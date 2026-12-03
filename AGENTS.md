@@ -1,3 +1,61 @@
+# AGENTS.md
+
+Guide for anyone, human or AI, changing this repository.
+Keep it short: one fact per line, under one page.
+
+## What this project is
+
+- WorkBot: an enterprise workflow platform, built during Plank's AI FDE course.
+- One Next.js 16 app: App Router, React 19, TypeScript, Tailwind CSS v4, shadcn/ui.
+- From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
+- The course grades each day by reading the commits, so the git history matters.
+
+## Commands
+
+Use npm. Do not add a pnpm or yarn lockfile.
+
+- `npm install` installs dependencies.
+- `npm run dev` starts the dev server.
+- `npm run lint` runs ESLint.
+- `npm run format` fixes formatting with Prettier.
+- `npm run format:check` checks formatting without changing files.
+- `npm run typecheck` generates Next.js types, then runs `tsc`.
+- `npm run build` makes a production build.
+- `npm run check` runs lint, format:check, typecheck and build. CI runs this too.
+- `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
+
+## Rules for every commit
+
+- Do run `npm run check` and make sure it passes.
+- Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
+- Do keep each commit to one change, with a message that says what it does.
+- Don't commit `.env` files, secrets or build output.
+
+## Where files go
+
+- `src/app/` holds routes: pages, layouts and route handlers.
+- `src/components/ui/` holds shadcn/ui components. Add them with the CLI.
+- `src/components/` holds the app's own shared components.
+- `src/lib/` holds helpers and other non-UI code.
+- `src/lib/env.ts` is the only file that reads `process.env`.
+- `.env.example` lists every environment variable, with safe example values.
+
+## Rules for code
+
+- Do read the matching page in `node_modules/next/dist/docs/` first.
+  This Next.js is newer than most examples online.
+- Do write Server Components by default. Add `"use client"` only when a
+  component needs state, effects or browser APIs, and keep it small.
+- Do read environment variables only through `env` from `@/lib/env`.
+  ESLint blocks `process` everywhere else in `src/`.
+- Do use `window` and `globalThis` with dot access only (`window.location`).
+  ESLint enforces this so nothing can reach `process` through them.
+- Do add each new variable to both `src/lib/env.ts` and `.env.example`.
+- Do import with the `@/` alias instead of long `../../` paths.
+- Don't use `any` or `@ts-ignore`.
+- Do style with Tailwind classes. Theme colors live in `src/app/globals.css`.
+- Don't edit the blocks below. The Next.js CLI writes them; commit them as they are.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

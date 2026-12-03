@@ -1,0 +1,21 @@
+// The only module that reads process.env. Everything else imports `env` from here.
+// ESLint blocks `process` in every other file under src/.
+//
+// To add a variable:
+//   - Server-only (secrets, API keys): `apiKey: required("API_KEY", process.env.API_KEY)`.
+//     Next.js never sends these to the browser.
+//   - Browser (NEXT_PUBLIC_*): write it out in full, as `process.env.NEXT_PUBLIC_NAME`.
+//     Next.js only inlines that exact form into client code, at build time.
+//   - Add the name to .env.example so others know it exists.
+
+export function required(name: string, value: string | undefined): string {
+  if (!value) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+  return value;
+}
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV,
+  isProduction: process.env.NODE_ENV === "production",
+} as const;
