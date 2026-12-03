@@ -12,7 +12,8 @@ Keep it short: one fact per line, under one page.
 
 ## Commands
 
-Use npm. Do not add a pnpm or yarn lockfile.
+Use npm and Node 24 (set in `package.json` `engines`; CI and Vercel read it).
+Do not add a pnpm or yarn lockfile.
 
 - `npm install` installs dependencies.
 - `npm run dev` starts the dev server.
