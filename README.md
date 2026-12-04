@@ -82,6 +82,11 @@ with a file, a line and a one-line fix.
 
 Ask Claude Code, for example: "use the security-reviewer on this branch".
 
+### Claude Code hooks
+
+`.claude/settings.json` runs Prettier on every file Claude Code edits or
+writes in this project, so its changes are always formatted.
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is
