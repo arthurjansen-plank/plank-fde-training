@@ -57,11 +57,11 @@ Stop the dev server with **Ctrl + C**.
 
 ## 🗺️ Routes
 
-| Route         | Type | What it is                                                   |
-| ------------- | ---- | ------------------------------------------------------------ |
-| `/`           | Page | Home page                                                    |
-| `/api/health` | API  | Health check: returns `{ "status": "ok", "commit": "..." }`  |
-| `/settings`   | Page | Settings: this deployment and the Vercel deployments running |
+| Route         | Type | What it is                                                       |
+| ------------- | ---- | ---------------------------------------------------------------- |
+| `/`           | Page | Landing page: what WorkBot is, with links to settings and health |
+| `/api/health` | API  | Health check: returns `{ "status": "ok", "commit": "..." }`      |
+| `/settings`   | Page | Settings: this deployment and the Vercel deployments running     |
 
 Check that the app is up:
 
