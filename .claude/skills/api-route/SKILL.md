@@ -38,8 +38,28 @@ TypeScript type, so one schema is both the check and the type.
 - Export one `async function <METHOD>(request: NextRequest): Promise<Response>`
   per method (`import type { NextRequest } from "next/server"`).
 - Read input, then validate it with `safeParse`:
-  - `GET` and `DELETE`: the query string,
-    `Object.fromEntries(request.nextUrl.searchParams)`.
+  - `GET` and `DELETE`: the query string, through this helper. Don't use
+    `Object.fromEntries(searchParams)`: it keeps only the last value of a
+    repeated key, so `?tag=a&tag=b` would lose `a`.
+
+    ```ts
+    // Keeps repeated keys: ?tag=a&tag=b becomes { tag: ["a", "b"] }.
+    function queryOf(
+      searchParams: URLSearchParams,
+    ): Record<string, string | string[]> {
+      const query: Record<string, string | string[]> = {};
+      for (const key of new Set(searchParams.keys())) {
+        const values = searchParams.getAll(key);
+        query[key] =
+          values.length === 1 ? (searchParams.get(key) ?? "") : values;
+      }
+      return query;
+    }
+    ```
+
+    A key that may repeat gets a schema that takes one value or many:
+    `z.array(z.string()).or(z.string().transform((value) => [value]))`.
+
   - `POST`, `PUT` and `PATCH`: the body,
     `await request.json().catch(() => null)`, so broken JSON fails validation
     instead of throwing.
@@ -69,6 +89,7 @@ TypeScript type, so one schema is both the check and the type.
 - **One test per method** with valid input: check the status, then check the
   body with the response schema, e.g. `WorkflowsResponse.parse(await res.json())`.
 - **One test with invalid input**: expect status 400 and a non-empty `issues`.
+- If a query key may repeat, test it too: `?tag=a&tag=b` must keep both values.
 
 ## 5. Check it
 
