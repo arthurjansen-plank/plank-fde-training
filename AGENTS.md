@@ -31,10 +31,12 @@ Do not add a pnpm or yarn lockfile.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
 - Do keep each commit to one change, with a message that says what it does.
 - Don't commit `.env` files, secrets or build output.
+- Do update `README.md` and this file in the same commit when you add a main
+  route, command or rule, so both stay true.
 
 ## Where files go
 
-- `src/app/` holds routes: pages, layouts and route handlers.
+- `src/app/<route>/page.tsx` is a page; `src/app/api/<name>/route.ts` is an API endpoint.
 - `src/components/ui/` holds shadcn/ui components. Add them with the CLI.
 - `src/components/` holds the app's own shared components.
 - `src/lib/` holds helpers and other non-UI code.
@@ -53,6 +55,8 @@ Do not add a pnpm or yarn lockfile.
   ESLint enforces this so nothing can reach `process` through them.
 - Do add each new variable to both `src/lib/env.ts` and `.env.example`.
 - Do import with the `@/` alias instead of long `../../` paths.
+- Cache Components is on: routes are prerendered unless they read request data.
+  Call `await connection()` first when output must be fresh on every request.
 - Don't use `any` or `@ts-ignore`.
 - Do style with Tailwind classes. Theme colors live in `src/app/globals.css`.
 - Don't edit the blocks below. The Next.js CLI writes them; commit them as they are.
