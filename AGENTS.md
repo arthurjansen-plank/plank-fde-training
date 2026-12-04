@@ -9,6 +9,9 @@ Keep it short: one fact per line, under one page.
 - One Next.js 16 app: App Router, React 19, TypeScript, Tailwind CSS v4, shadcn/ui.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
+- `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
+  `/pr-review`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
+  and a hook that runs Prettier on every file it edits.
 
 ## Commands
 
