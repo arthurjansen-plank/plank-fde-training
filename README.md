@@ -67,6 +67,20 @@ Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
 | `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests                                  |
 | `/pre-deploy`                 | Type check, tests, no `console.log` in `src/`, every `.env.example` variable set: a pass/fail table and a verdict |
 
+### Claude Code review agents
+
+Subagents in `.claude/agents/` each review code from one angle and leave the
+others to the rest. They answer with findings only, most severe first, each
+with a file, a line and a one-line fix.
+
+| Agent                  | Looks for                                                       |
+| ---------------------- | --------------------------------------------------------------- |
+| `bug-hunter`           | Wrong results, crashes, edge cases, missed `await`, stale cache |
+| `performance-reviewer` | Needless dynamic routes, client JavaScript, serial requests     |
+| `security-reviewer`    | Leaked secrets, unvalidated input, injection, unsafe redirects  |
+
+Ask Claude Code, for example: "use the security-reviewer on this branch".
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is
