@@ -11,6 +11,9 @@ coverage/
 .vercel/
 .turbo/
 
+# pull request loop timings (npm run loop)
+.loop/
+
 # next.js / typescript
 /out/
 *.tsbuildinfo
