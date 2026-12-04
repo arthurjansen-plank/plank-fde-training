@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { cn } from "cn";
 
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -11,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { config } from "@/lib/config";
+import { config, type Environment } from "@/lib/config";
 import {
   getDeployments,
   isInProgress,
@@ -23,6 +24,16 @@ import { RefreshButton } from "./refresh-button";
 
 export const metadata: Metadata = {
   title: "Settings",
+};
+
+const ENVIRONMENT_BADGE: Record<
+  Environment,
+  "default" | "secondary" | "outline"
+> = {
+  production: "default",
+  preview: "secondary",
+  development: "outline",
+  test: "outline",
 };
 
 const STATE_STYLES: Record<DeploymentState, string> = {
@@ -195,7 +206,14 @@ export default function SettingsPage() {
         <CardContent>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <dt className="text-muted-foreground">Environment</dt>
-            <dd className="capitalize">{config.environment}</dd>
+            <dd>
+              <Badge
+                variant={ENVIRONMENT_BADGE[config.environment]}
+                className="capitalize"
+              >
+                {config.environment}
+              </Badge>
+            </dd>
             <dt className="text-muted-foreground">Commit</dt>
             <dd className="font-mono">{config.deployment.commit}</dd>
           </dl>
