@@ -28,6 +28,7 @@ Do not add a pnpm or yarn lockfile.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
 - `/api-route <name> [methods]` (a Claude Code skill) creates an API endpoint, its Zod schemas and tests.
+- `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 
 ## Rules for every commit
 
@@ -63,6 +64,7 @@ Do not add a pnpm or yarn lockfile.
 - Do use `window` and `globalThis` with dot access only (`window.location`).
   ESLint enforces this so nothing can reach `process` through them.
 - Do add each new variable to both `src/lib/env.ts` and `.env.example`.
+  Put `# optional` on the line above one the app can run without.
 - Do import with the `@/` alias instead of long `../../` paths.
 - Cache Components is on: routes are prerendered unless they read request data.
   Call `await connection()` first when output must be fresh on every request.

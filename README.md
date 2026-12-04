@@ -61,10 +61,11 @@ Stop the dev server with **Ctrl + C**.
 
 Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
 
-| Skill                         | What it does                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it |
-| `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests           |
+| Skill                         | What it does                                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it                        |
+| `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests                                  |
+| `/pre-deploy`                 | Type check, tests, no `console.log` in `src/`, every `.env.example` variable set: a pass/fail table and a verdict |
 
 ### The pull request loop
 
