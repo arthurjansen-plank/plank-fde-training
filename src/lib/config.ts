@@ -4,8 +4,9 @@ import { env } from "@/lib/env";
 // Code that needs a setting imports `config` from here instead of reading `env`,
 // so names, defaults and derived values live in one place.
 
-// Where the app runs: a Vercel production or preview deploy, or your machine.
-export type Environment = "production" | "preview" | "development";
+// Where the app runs: a Vercel production or preview deploy, or your machine
+// ("test" when NODE_ENV is test, "development" otherwise).
+export type Environment = "production" | "preview" | "development" | "test";
 
 export type AppConfig = {
   app: {
@@ -27,13 +28,14 @@ export type AppConfig = {
 };
 
 // Fallbacks for your machine, where Vercel sets no variables.
-const LOCAL_ENVIRONMENT: Environment = "development";
 const LOCAL_COMMIT = "local";
 
-function toEnvironment(value: string | undefined): Environment {
-  return value === "production" || value === "preview"
-    ? value
-    : LOCAL_ENVIRONMENT;
+function toEnvironment(
+  vercelEnv: string | undefined,
+  nodeEnv: string | undefined,
+): Environment {
+  if (vercelEnv === "production" || vercelEnv === "preview") return vercelEnv;
+  return nodeEnv === "test" ? "test" : "development";
 }
 
 function shortCommit(sha: string | undefined): string {
@@ -45,7 +47,7 @@ export const config: AppConfig = {
     name: "WorkBot",
     service: "workbot",
   },
-  environment: toEnvironment(env.vercelEnv),
+  environment: toEnvironment(env.vercelEnv, env.nodeEnv),
   isProduction: env.isProduction,
   deployment: {
     commit: shortCommit(env.commitSha),

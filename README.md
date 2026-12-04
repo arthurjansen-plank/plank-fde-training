@@ -72,7 +72,8 @@ curl http://localhost:3000/api/health
 
 `commit` comes from `src/lib/config.ts`: the first 7 characters of the deployed
 Git commit on Vercel (`VERCEL_GIT_COMMIT_SHA`), or `local` on your machine. The
-same module reads `VERCEL_ENV` (`production`, `preview`, or `development` locally).
+same module reads `VERCEL_ENV` (`production`, `preview`, or locally `development`,
+or `test` when `NODE_ENV=test`).
 
 `/settings` lists deployments in progress and recent ones from the Vercel API.
 Set `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` (plus `VERCEL_TEAM_ID` for a team
