@@ -17,7 +17,15 @@ export const metadata: Metadata = {
     template: "%s | WorkBot",
     default: "WorkBot",
   },
-  description: "WorkBot, an enterprise workflow platform.",
+  description:
+    "WorkBot turns the work your team repeats every week into workflows that run on their own.",
+  applicationName: "WorkBot",
+  openGraph: {
+    siteName: "WorkBot",
+    title: "WorkBot",
+    description: "Workflows that run themselves.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
