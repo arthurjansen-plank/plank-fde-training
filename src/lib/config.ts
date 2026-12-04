@@ -4,7 +4,8 @@ import { env } from "@/lib/env";
 // Code that needs a setting imports `config` from here instead of reading `env`,
 // so names, defaults and derived values live in one place.
 
-export type Environment = "development" | "production" | "test";
+// Where the app runs: a Vercel production or preview deploy, or your machine.
+export type Environment = "production" | "preview" | "development";
 
 export type AppConfig = {
   app: {
@@ -14,8 +15,8 @@ export type AppConfig = {
   environment: Environment;
   isProduction: boolean;
   deployment: {
-    // The Git commit that is deployed; null when running locally.
-    commit: string | null;
+    // The deployed Git commit, shortened to 7 characters; "local" on your machine.
+    commit: string;
   };
   // Credentials for the Vercel API; null when not set, so /settings can say so.
   vercel: {
@@ -25,8 +26,18 @@ export type AppConfig = {
   } | null;
 };
 
+// Fallbacks for your machine, where Vercel sets no variables.
+const LOCAL_ENVIRONMENT: Environment = "development";
+const LOCAL_COMMIT = "local";
+
 function toEnvironment(value: string | undefined): Environment {
-  return value === "production" || value === "test" ? value : "development";
+  return value === "production" || value === "preview"
+    ? value
+    : LOCAL_ENVIRONMENT;
+}
+
+function shortCommit(sha: string | undefined): string {
+  return sha ? sha.slice(0, 7) : LOCAL_COMMIT;
 }
 
 export const config: AppConfig = {
@@ -34,10 +45,10 @@ export const config: AppConfig = {
     name: "WorkBot",
     service: "workbot",
   },
-  environment: toEnvironment(env.nodeEnv),
+  environment: toEnvironment(env.vercelEnv),
   isProduction: env.isProduction,
   deployment: {
-    commit: env.commitSha ?? null,
+    commit: shortCommit(env.commitSha),
   },
   vercel:
     env.vercelToken && env.vercelProjectId
