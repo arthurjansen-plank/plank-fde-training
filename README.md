@@ -57,6 +57,14 @@ Today it needs none.
 
 Stop the dev server with **Ctrl + C**.
 
+### Claude Code skills
+
+Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
+
+| Skill               | What it does                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `/component <Name>` | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it |
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is
