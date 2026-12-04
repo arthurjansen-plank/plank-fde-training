@@ -11,6 +11,9 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-24-5FA04E?logo=nodedotjs&logoColor=white)
 
+**[🚀 Live demo](https://plank-fde-training-3zyg17u29-plank16.vercel.app)** ·
+[Health check](https://plank-fde-training-3zyg17u29-plank16.vercel.app/api/health)
+
 </div>
 
 ---
@@ -54,9 +57,25 @@ Stop the dev server with **Ctrl + C**.
 
 ## 🗺️ Routes
 
-| Route | Type | What it is |
-| ----- | ---- | ---------- |
-| `/`   | Page | Home page  |
+| Route         | Type | What it is                                                    |
+| ------------- | ---- | ------------------------------------------------------------- |
+| `/`           | Page | Home page                                                     |
+| `/api/health` | API  | Health check: returns `{ "status": "ok", ... }` on every call |
+| `/settings`   | Page | Settings: this deployment and the Vercel deployments running  |
+
+Check that the app is up:
+
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok","service":"workbot","environment":"development","commit":null,"timestamp":"..."}
+```
+
+The values come from `src/lib/config.ts`. On Vercel, `commit` shows the
+deployed Git commit.
+
+`/settings` lists deployments in progress and recent ones from the Vercel API.
+Set `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` (plus `VERCEL_TEAM_ID` for a team
+project) in `.env.local` to turn it on; without them the page says what to set.
 
 New pages go in `src/app/<route>/page.tsx` and API endpoints in
 `src/app/api/<name>/route.ts`. Add each main route to this table.
@@ -75,10 +94,14 @@ New pages go in `src/app/<route>/page.tsx` and API endpoints in
 src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
-│   └── page.tsx          /
+│   ├── page.tsx          /
+│   ├── settings/         /settings
+│   └── api/health/       /api/health
 ├── components/
 │   └── ui/               shadcn/ui components
 └── lib/
+    ├── config.ts         the app's settings, built from env
+    ├── deployments.ts    reads deployments from the Vercel API
     └── env.ts            the only file that reads environment variables
 ```
 
