@@ -19,6 +19,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV,
   isProduction: process.env.NODE_ENV === "production",
   // Set by Vercel on every deploy; undefined when running locally.
+  vercelEnv: process.env.VERCEL_ENV,
   commitSha: process.env.VERCEL_GIT_COMMIT_SHA,
   // Optional: lets /settings list deployments from the Vercel API. Server-only.
   vercelToken: process.env.VERCEL_TOKEN,

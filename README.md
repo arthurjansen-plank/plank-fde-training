@@ -57,21 +57,23 @@ Stop the dev server with **Ctrl + C**.
 
 ## 🗺️ Routes
 
-| Route         | Type | What it is                                                    |
-| ------------- | ---- | ------------------------------------------------------------- |
-| `/`           | Page | Home page                                                     |
-| `/api/health` | API  | Health check: returns `{ "status": "ok", ... }` on every call |
-| `/settings`   | Page | Settings: this deployment and the Vercel deployments running  |
+| Route         | Type | What it is                                                   |
+| ------------- | ---- | ------------------------------------------------------------ |
+| `/`           | Page | Home page                                                    |
+| `/api/health` | API  | Health check: returns `{ "status": "ok", "commit": "..." }`  |
+| `/settings`   | Page | Settings: this deployment and the Vercel deployments running |
 
 Check that the app is up:
 
 ```bash
 curl http://localhost:3000/api/health
-# {"status":"ok","service":"workbot","environment":"development","commit":null,"timestamp":"..."}
+# {"status":"ok","commit":"local"}
 ```
 
-The values come from `src/lib/config.ts`. On Vercel, `commit` shows the
-deployed Git commit.
+`commit` comes from `src/lib/config.ts`: the first 7 characters of the deployed
+Git commit on Vercel (`VERCEL_GIT_COMMIT_SHA`), or `local` on your machine. The
+same module reads `VERCEL_ENV` (`production`, `preview`, or locally `development`,
+or `test` when `NODE_ENV=test`).
 
 `/settings` lists deployments in progress and recent ones from the Vercel API.
 Set `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` (plus `VERCEL_TEAM_ID` for a team

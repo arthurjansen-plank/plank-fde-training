@@ -197,9 +197,7 @@ export default function SettingsPage() {
             <dt className="text-muted-foreground">Environment</dt>
             <dd className="capitalize">{config.environment}</dd>
             <dt className="text-muted-foreground">Commit</dt>
-            <dd className="font-mono">
-              {config.deployment.commit?.slice(0, 7) ?? "local (not deployed)"}
-            </dd>
+            <dd className="font-mono">{config.deployment.commit}</dd>
           </dl>
         </CardContent>
       </Card>
