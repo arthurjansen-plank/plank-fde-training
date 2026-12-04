@@ -49,6 +49,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/` holds helpers and other non-UI code.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
+- `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
