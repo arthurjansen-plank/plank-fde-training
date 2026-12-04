@@ -29,6 +29,7 @@ Do not add a pnpm or yarn lockfile.
 ## Rules for every commit
 
 - Do run `npm run check` and make sure it passes.
+- Don't commit, push or merge without the owner's OK. Merge only an approved PR.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
 - Do keep each commit to one change, with a message that says what it does.
 - Don't commit `.env` files, secrets or build output.
