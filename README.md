@@ -11,6 +11,9 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-24-5FA04E?logo=nodedotjs&logoColor=white)
 
+**[🚀 Live demo](https://plank-fde-training-3zyg17u29-plank16.vercel.app)** ·
+[Health check](https://plank-fde-training-3zyg17u29-plank16.vercel.app/api/health)
+
 </div>
 
 ---
