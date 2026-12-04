@@ -17,6 +17,12 @@ export type AppConfig = {
     // The Git commit that is deployed; null when running locally.
     commit: string | null;
   };
+  // Credentials for the Vercel API; null when not set, so /settings can say so.
+  vercel: {
+    token: string;
+    projectId: string;
+    teamId: string | null;
+  } | null;
 };
 
 function toEnvironment(value: string | undefined): Environment {
@@ -33,4 +39,12 @@ export const config: AppConfig = {
   deployment: {
     commit: env.commitSha ?? null,
   },
+  vercel:
+    env.vercelToken && env.vercelProjectId
+      ? {
+          token: env.vercelToken,
+          projectId: env.vercelProjectId,
+          teamId: env.vercelTeamId || null,
+        }
+      : null,
 };
