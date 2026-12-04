@@ -52,8 +52,25 @@ Today it needs none.
 | `npm start`      | Serve the production build (run `build` first)                |
 | `npm run check`  | Lint, format check, type check and build: run before a commit |
 | `npm run format` | Fix formatting with Prettier                                  |
+| `npm run loop`   | Run and time the pull request loop (see below)                |
 
 Stop the dev server with **Ctrl + C**.
+
+### The pull request loop
+
+Every change goes branch → check → PR → Codex review → CI → merge. The aim is
+10 merged PRs an hour, so at most 6 minutes from branch to merge.
+`scripts/loop.mjs` runs those steps and times each one:
+
+```bash
+npm run loop -- start feature-name   # create the branch, start the clock
+# write the code, commit it
+npm run loop -- ship                 # check, push, open the PR, Codex review
+npm run loop -- merge                # wait for CI and Vercel, merge, back to main
+npm run loop -- report               # time per step, and the slowest one
+```
+
+Timings go to `.loop/log.jsonl`, which stays on your machine.
 
 ## 🗺️ Routes
 

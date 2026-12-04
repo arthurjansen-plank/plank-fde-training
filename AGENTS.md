@@ -23,6 +23,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run typecheck` generates Next.js types, then runs `tsc`.
 - `npm run build` makes a production build.
 - `npm run check` runs lint, format:check, typecheck and build. CI runs this too.
+- `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
 
 ## Rules for every commit
@@ -40,6 +41,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/components/ui/` holds shadcn/ui components. Add them with the CLI.
 - `src/components/` holds the app's own shared components.
 - `src/lib/` holds helpers and other non-UI code.
+- `scripts/` holds dev scripts that run with Node, outside the app.
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `.env.example` lists every environment variable, with safe example values.
