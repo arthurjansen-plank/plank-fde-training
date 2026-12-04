@@ -79,6 +79,7 @@ Timings go to `.loop/log.jsonl`, which stays on your machine.
 | `/`           | Page | Landing page: what WorkBot is, with links to settings and health |
 | `/api/health` | API  | Health check: returns `{ "status": "ok", "commit": "..." }`      |
 | `/settings`   | Page | Settings: this deployment and the Vercel deployments running     |
+| `/robots.txt` | File | Tells crawlers to index the pages and skip `/api/`               |
 
 Check that the app is up:
 
