@@ -29,6 +29,7 @@ Do not add a pnpm or yarn lockfile.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
 - `/api-route <name> [methods]` (a Claude Code skill) creates an API endpoint, its Zod schemas and tests.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
+- `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 
 ## Rules for every commit
 
