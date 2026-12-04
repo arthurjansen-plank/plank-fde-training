@@ -50,6 +50,7 @@ Today it needs none.
 | `npm run dev`    | Start the dev server with live reload                         |
 | `npm run build`  | Make a production build                                       |
 | `npm start`      | Serve the production build (run `build` first)                |
+| `npm test`       | Run the unit tests once with Vitest                           |
 | `npm run check`  | Lint, format check, type check and build: run before a commit |
 | `npm run format` | Fix formatting with Prettier                                  |
 | `npm run loop`   | Run and time the pull request loop (see below)                |
