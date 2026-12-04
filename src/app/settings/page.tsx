@@ -24,6 +24,8 @@ import { RefreshButton } from "./refresh-button";
 
 export const metadata: Metadata = {
   title: "Settings",
+  description:
+    "This deployment's environment and commit, and recent deployments.",
 };
 
 const ENVIRONMENT_BADGE: Record<
