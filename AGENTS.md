@@ -27,6 +27,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
+- `/api-route <name> [methods]` (a Claude Code skill) creates an API endpoint, its Zod schemas and tests.
 
 ## Rules for every commit
 
@@ -67,6 +68,7 @@ Do not add a pnpm or yarn lockfile.
   Call `await connection()` first when output must be fresh on every request.
 - Keep `/api/health` free of database or network calls, so it only says
   whether the app is up.
+- Do validate API input with Zod and answer 400 with the issues when it fails.
 - Don't use `any` or `@ts-ignore`.
 - Do style with Tailwind classes. Theme colors live in `src/app/globals.css`.
 - Don't edit the blocks below. The Next.js CLI writes them; commit them as they are.

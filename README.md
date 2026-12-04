@@ -61,9 +61,10 @@ Stop the dev server with **Ctrl + C**.
 
 Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
 
-| Skill               | What it does                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `/component <Name>` | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it |
+| Skill                         | What it does                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it |
+| `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests           |
 
 ### The pull request loop
 
@@ -189,6 +190,8 @@ New pages go in `src/app/<route>/page.tsx` and API endpoints in
 
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
 - **React 19** and **TypeScript** in strict mode
+- **[Zod](https://zod.dev)** to validate API input and output
+- **[Vitest](https://vitest.dev)** for unit tests
 - **[Tailwind CSS v4](https://tailwindcss.com)** and **[shadcn/ui](https://ui.shadcn.com)** components
 - **ESLint** and **Prettier**, checked in CI by **GitHub Actions**
 - Deployed on **[Vercel](https://vercel.com)**
