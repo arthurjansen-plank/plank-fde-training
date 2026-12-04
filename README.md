@@ -54,9 +54,20 @@ Stop the dev server with **Ctrl + C**.
 
 ## 🗺️ Routes
 
-| Route | Type | What it is |
-| ----- | ---- | ---------- |
-| `/`   | Page | Home page  |
+| Route         | Type | What it is                                                    |
+| ------------- | ---- | ------------------------------------------------------------- |
+| `/`           | Page | Home page                                                     |
+| `/api/health` | API  | Health check: returns `{ "status": "ok", ... }` on every call |
+
+Check that the app is up:
+
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok","service":"workbot","environment":"development","commit":null,"timestamp":"..."}
+```
+
+The values come from `src/lib/config.ts`. On Vercel, `commit` shows the
+deployed Git commit.
 
 New pages go in `src/app/<route>/page.tsx` and API endpoints in
 `src/app/api/<name>/route.ts`. Add each main route to this table.
@@ -75,10 +86,12 @@ New pages go in `src/app/<route>/page.tsx` and API endpoints in
 src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
-│   └── page.tsx          /
+│   ├── page.tsx          /
+│   └── api/health/       /api/health
 ├── components/
 │   └── ui/               shadcn/ui components
 └── lib/
+    ├── config.ts         the app's settings, built from env
     └── env.ts            the only file that reads environment variables
 ```
 

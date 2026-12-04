@@ -18,4 +18,6 @@ export function required(name: string, value: string | undefined): string {
 export const env = {
   nodeEnv: process.env.NODE_ENV,
   isProduction: process.env.NODE_ENV === "production",
+  // Set by Vercel on every deploy; undefined when running locally.
+  commitSha: process.env.VERCEL_GIT_COMMIT_SHA,
 } as const;

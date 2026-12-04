@@ -41,6 +41,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/components/` holds the app's own shared components.
 - `src/lib/` holds helpers and other non-UI code.
 - `src/lib/env.ts` is the only file that reads `process.env`.
+- `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code
@@ -49,6 +50,7 @@ Do not add a pnpm or yarn lockfile.
   This Next.js is newer than most examples online.
 - Do write Server Components by default. Add `"use client"` only when a
   component needs state, effects or browser APIs, and keep it small.
+- Do read settings from `config` in `@/lib/config`. Only `config.ts` imports `env`.
 - Do read environment variables only through `env` from `@/lib/env`.
   ESLint blocks `process` everywhere else in `src/`.
 - Do use `window` and `globalThis` with dot access only (`window.location`).
@@ -57,6 +59,8 @@ Do not add a pnpm or yarn lockfile.
 - Do import with the `@/` alias instead of long `../../` paths.
 - Cache Components is on: routes are prerendered unless they read request data.
   Call `await connection()` first when output must be fresh on every request.
+- Keep `/api/health` free of database or network calls, so it only says
+  whether the app is up.
 - Don't use `any` or `@ts-ignore`.
 - Do style with Tailwind classes. Theme colors live in `src/app/globals.css`.
 - Don't edit the blocks below. The Next.js CLI writes them; commit them as they are.
