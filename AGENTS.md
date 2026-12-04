@@ -22,6 +22,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run format:check` checks formatting without changing files.
 - `npm run typecheck` generates Next.js types, then runs `tsc`.
 - `npm run build` makes a production build.
+- `npm test` runs the unit tests once, with Vitest.
 - `npm run check` runs lint, format:check, typecheck and build. CI runs this too.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
