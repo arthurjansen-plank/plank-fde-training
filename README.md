@@ -72,6 +72,82 @@ npm run loop -- report               # time per step, and the slowest one
 
 Timings go to `.loop/log.jsonl`, which stays on your machine.
 
+### How fast is the loop?
+
+Each PR is timed from branch to merge. The course target is 6 minutes per PR
+(10 PRs an hour).
+
+**By hand**: I typed every command myself.
+
+| PR  | Change                 | Time  |
+| --- | ---------------------- | ----- |
+| #1  | Health endpoint        | 15:47 |
+| #2  | Environment and commit | 5:11  |
+| #3  | Landing page           | 3:30  |
+| #4  | Environment badge      | 6:31  |
+|     | **Average**            | 7:45  |
+
+These times start at the first commit (the branch time wasn't logged), so the
+real times are a little longer.
+
+**With Claude Code**: it ran the whole loop with `npm run loop`, after my go-ahead.
+
+| PR  | Change               | Time |
+| --- | -------------------- | ---- |
+| #6  | 404 page             | 0:55 |
+| #7  | Favicon              | 0:57 |
+| #8  | robots.txt           | 1:10 |
+| #9  | Page metadata        | 0:50 |
+| #10 | Footer               | 0:58 |
+| #11 | Build cache in CI    | 1:07 |
+|     | **Average (#6–#10)** | 0:58 |
+
+#8 ran `ship` twice because the session restarted. All of these were small
+changes, so most of the gain is in the steps around the code.
+
+Average time per step for #6–#10, from `npm run loop -- report`:
+
+| Step   | What happens                                | Time |
+| ------ | ------------------------------------------- | ---- |
+| check  | lint, format, types and build on my machine | 0:05 |
+| push   | send the branch to GitHub                   | 0:02 |
+| pr     | open the pull request                       | 0:04 |
+| review | Codex reviews the diff                      | 0:09 |
+| ci     | wait for GitHub Actions and Vercel          | 0:17 |
+| merge  | merge, delete the branch, back to `main`    | 0:07 |
+| coding | writing the change, outside the steps above | 0:14 |
+
+Every step was already fast. The slowest one, `ci`, is the wait for GitHub
+Actions (about 20 to 30 seconds a run) and the Vercel deploy.
+
+**What made it faster**
+
+- **One script, not seven commands.** `npm run loop` runs every step, so no
+  time goes to typing commands or remembering the next one.
+- **Problems caught early.** `npm run check` runs before the push and the
+  Codex review before the merge, so CI rarely fails and nothing is done twice.
+- **A cached build in CI (#11).** CI keeps `.next/cache` between runs, so
+  `next build` doesn't start from scratch. A PR can only read the cache saved
+  by `main`, so the gain starts from the PR after #11.
+
+### Working with Claude Code
+
+Claude Code works through the loop on its own, with this setup:
+
+- **`AGENTS.md`** gives it the project's commands and rules.
+- **`npm run loop`** runs and times each step.
+- **Codex** reviews every PR, and checks Claude's work when it finishes.
+- **A sound plays** on my machine when Claude asks me something, so I never
+  leave it waiting.
+
+It stops for me only where it matters:
+
+- It **asks before every commit**, and shows me the change first.
+- It **merges only an approved PR**: a reviewer approves it on GitHub, or I
+  say so.
+- It **asks** before anything risky or hard to undo, when a choice has real
+  trade-offs, or when a check fails without a clean fix.
+
 ## 🗺️ Routes
 
 | Route         | Type | What it is                                                       |
