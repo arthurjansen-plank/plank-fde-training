@@ -18,6 +18,10 @@ describe("SiteHeader", () => {
     expect(markup).toContain('href="/requests"');
   });
 
+  it("links to the admin console", () => {
+    expect(markup).toContain('href="/admin"');
+  });
+
   it("links to the settings page", () => {
     expect(markup).toContain('href="/settings"');
   });
