@@ -4,8 +4,9 @@ import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
-import { listRequests } from "@/lib/requests";
+import { listRequests, parseRequestFilters } from "@/lib/requests";
 
+import { RequestFilters } from "./request-filters";
 import { RequestsTable } from "./requests-table";
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   description: "Every work request filed for a team, newest first.",
 };
 
-export default function RequestsPage() {
+export default function RequestsPage({ searchParams }: PageProps<"/requests">) {
   return (
     <div className="flex flex-1 flex-col">
       <SiteHeader />
@@ -32,23 +33,38 @@ export default function RequestsPage() {
         </div>
 
         <Suspense fallback={<RequestsFallback />}>
-          <Requests />
+          <Requests searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-// listRequests awaits io(), so this part renders on each request; while it
-// waits, the fallback is what the prerendered shell shows.
-async function Requests() {
-  return <RequestsTable requests={await listRequests()} />;
+// The filters come from the address and listRequests awaits io(), so this
+// part renders on each request; while it waits, the fallback is what the
+// prerendered shell shows.
+async function Requests({
+  searchParams,
+}: {
+  searchParams: PageProps<"/requests">["searchParams"];
+}) {
+  const filters = parseRequestFilters(await searchParams);
+  const requests = await listRequests(filters);
+  return (
+    <div className="space-y-6">
+      <RequestFilters filters={filters} />
+      <RequestsTable
+        requests={requests}
+        filtered={Boolean(filters.team || filters.status)}
+      />
+    </div>
+  );
 }
 
 function RequestsFallback() {
   return (
     <div className="space-y-2" aria-label="Loading requests">
-      {[0, 1, 2].map((row) => (
+      {[0, 1, 2, 3, 4].map((row) => (
         <div key={row} className="h-10 animate-pulse rounded-md bg-muted" />
       ))}
     </div>

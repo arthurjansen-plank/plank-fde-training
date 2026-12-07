@@ -24,6 +24,15 @@ describe("RequestsTable", () => {
     expect(markup).not.toContain("<table");
   });
 
+  it("says nothing matches, with a link to clear the filters, when a filtered list is empty", () => {
+    const markup = renderToStaticMarkup(
+      <RequestsTable requests={[]} filtered />,
+    );
+    expect(markup).toContain("No requests match these filters");
+    expect(markup).toContain('href="/requests"');
+    expect(markup).not.toContain("No requests yet");
+  });
+
   it("lists the requests in the order given, as table rows", () => {
     const markup = renderToStaticMarkup(
       <RequestsTable
