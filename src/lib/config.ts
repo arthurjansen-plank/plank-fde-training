@@ -19,7 +19,7 @@ export type AppConfig = {
     // The deployed Git commit, shortened to 7 characters; "local" on your machine.
     commit: string;
   };
-  // Credentials for the Vercel API; null when not set, so /settings can say so.
+  // Credentials for the Vercel API; null when not set, so /admin/settings can say so.
   vercel: {
     token: string;
     projectId: string;

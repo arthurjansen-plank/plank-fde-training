@@ -200,16 +200,16 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route           | Type | What it is                                                                |
-| --------------- | ---- | ------------------------------------------------------------------------- |
-| `/`             | Page | Landing page: what WorkBot is, with links to settings and health          |
-| `/api/health`   | API  | Health check: returns `{ "status": "ok", "commit": "..." }`               |
-| `/api/requests` | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues) |
-| `/admin`        | Page | Admin console: side navigation, and the overview of requests              |
-| `/requests`     | Page | Requests: every work request in a table, newest first                     |
-| `/requests/new` | Page | Intake form: file a request; a Server Action checks it and shows errors   |
-| `/settings`     | Page | Settings: this deployment and the Vercel deployments running              |
-| `/robots.txt`   | File | Tells crawlers to index the pages and skip `/api/`                        |
+| Route             | Type | What it is                                                                        |
+| ----------------- | ---- | --------------------------------------------------------------------------------- |
+| `/`               | Page | Landing page: what WorkBot is, with links to settings and health                  |
+| `/api/health`     | API  | Health check: returns `{ "status": "ok", "commit": "..." }`                       |
+| `/api/requests`   | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
+| `/admin`          | Page | Admin console: side navigation, and the overview of requests                      |
+| `/requests`       | Page | Requests: every work request in a table, newest first                             |
+| `/requests/new`   | Page | Intake form: file a request; a Server Action checks it and shows errors           |
+| `/admin/settings` | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
+| `/robots.txt`     | File | Tells crawlers to index the pages and skip `/api/`                                |
 
 Check that the app is up:
 
@@ -223,7 +223,7 @@ Git commit on Vercel (`VERCEL_GIT_COMMIT_SHA`), or `local` on your machine. The
 same module reads `VERCEL_ENV` (`production`, `preview`, or locally `development`,
 or `test` when `NODE_ENV=test`).
 
-`/settings` lists deployments in progress and recent ones from the Vercel API.
+`/admin/settings` lists deployments in progress and recent ones from the Vercel API.
 Set `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` (plus `VERCEL_TEAM_ID` for a team
 project) in `.env.local` to turn it on; without them the page says what to set.
 
@@ -247,8 +247,9 @@ src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
-│   ├── settings/         /settings
-│   └── api/health/       /api/health
+│   ├── admin/            /admin, /admin/settings
+│   ├── requests/         /requests, /requests/new
+│   └── api/              /api/health, /api/requests
 ├── components/
 │   └── ui/               shadcn/ui components
 └── lib/

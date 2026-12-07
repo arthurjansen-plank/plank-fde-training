@@ -23,6 +23,6 @@ describe("SiteHeader", () => {
   });
 
   it("links to the settings page", () => {
-    expect(markup).toContain('href="/settings"');
+    expect(markup).toContain('href="/admin/settings"');
   });
 });
