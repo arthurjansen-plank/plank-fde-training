@@ -243,6 +243,33 @@ Read **[AGENTS.md](AGENTS.md)** before changing anything. It holds the
 commands and the rules every change follows, for people and AI agents alike.
 In short: run `npm run check`, and keep commits small with honest messages.
 
+### Commit messages
+
+One change per commit. The subject line follows this pattern:
+
+```text
+[TYPE] Short message in the imperative (WB-<n>)
+```
+
+| Type        | Use it when the commit…                                      | Example                                                 |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------- |
+| `[CREATE]`  | adds something new: a page, route, component, script         | `[CREATE] Add workflow list page (WB-6)`                |
+| `[UPDATE]`  | changes what existing code does, its content or settings     | `[UPDATE] Show branch name on deployments (WB-4)`       |
+| `[FIX]`     | fixes a bug: something gave a wrong result or broke          | `[FIX] Show a message when the Vercel token is missing` |
+| `[IMPROVE]` | makes it faster, cleaner or easier to use, same behavior     | `[IMPROVE] Cache the Next.js build in CI`               |
+| `[REMOVE]`  | deletes code, files or dependencies                          | `[REMOVE] Delete the unused favicon.ico`                |
+| `[DOCS]`    | changes only documentation: README, AGENTS.md, `docs/`       | `[DOCS] Add the commit message pattern`                 |
+| `[TEST]`    | adds or changes only tests                                   | `[TEST] Check that /api/health runs on each request`    |
+| `[CHORE]`   | upkeep with no app change: dependencies, CI, tooling, config | `[CHORE] Move shadcn to devDependencies`                |
+
+- **Ticket id:** when the commit works on a ticket in
+  [`docs/backlog.md`](docs/backlog.md), end the subject with its id, like
+  `(WB-6)`. That links the commit to the ticket's acceptance criteria. Ticket
+  ids go in commit subjects only, never in code.
+- **Short:** at most 72 characters, in English, starting with a verb (Add,
+  Show, Fix, Remove…), no period at the end.
+- **Branch:** `feature-<name>-<detail>`, e.g. `feature-workflows-list-page`.
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
