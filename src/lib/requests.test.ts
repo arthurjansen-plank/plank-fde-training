@@ -5,6 +5,7 @@ import {
   clearRequests,
   createRequest,
   listRequests,
+  parseRequestFilters,
   WorkRequest,
 } from "@/lib/requests";
 
@@ -87,6 +88,49 @@ describe("requests", () => {
       const list = await listRequests();
       list.pop();
       expect(await listRequests()).toHaveLength(1);
+    });
+
+    it("keeps only the requests of the team and status asked for", async () => {
+      const ops = createRequest({ ...valid, team: "operations" });
+      const finance = createRequest({ ...valid, team: "finance" });
+      // There is no way to change a status yet, so set it on the stored object.
+      finance.status = "done";
+
+      expect(
+        (await listRequests({ team: "operations" })).map((r) => r.id),
+      ).toEqual([ops.id]);
+      expect((await listRequests({ status: "done" })).map((r) => r.id)).toEqual(
+        [finance.id],
+      );
+      expect(
+        await listRequests({ team: "operations", status: "done" }),
+      ).toEqual([]);
+    });
+  });
+
+  describe("parseRequestFilters", () => {
+    it("reads a known team and status", () => {
+      expect(
+        parseRequestFilters({ team: "finance", status: "in_progress" }),
+      ).toEqual({ team: "finance", status: "in_progress" });
+    });
+
+    it("ignores unknown values and unknown keys", () => {
+      expect(
+        parseRequestFilters({ team: "legal", status: "lost", page: "2" }),
+      ).toEqual({ team: undefined, status: undefined });
+    });
+
+    it("uses the first value of a repeated key", () => {
+      expect(parseRequestFilters({ team: ["support", "finance"] })).toEqual({
+        team: "support",
+        status: undefined,
+      });
+    });
+
+    it("gives no filters for input that is not an object", () => {
+      expect(parseRequestFilters(null)).toEqual({});
+      expect(parseRequestFilters("team=finance")).toEqual({});
     });
   });
 });

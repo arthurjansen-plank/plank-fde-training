@@ -83,11 +83,39 @@ export function createRequest(input: unknown): WorkRequest {
   return request;
 }
 
-// Every request, newest first. io() tells Next.js this read happens at
-// request time, so pages that call it render on each request.
-export async function listRequests(): Promise<WorkRequest[]> {
+// Filters for the requests list, read from the address (?team=&status=).
+// A repeated key counts once (its first value), and an unknown or missing
+// value means "no filter", so a bad link still shows a list instead of failing.
+const firstValue = (value: unknown) =>
+  Array.isArray(value) ? value[0] : value;
+
+export const RequestFilters = z.object({
+  team: z.preprocess(firstValue, z.enum(TEAMS).optional()).catch(undefined),
+  status: z
+    .preprocess(firstValue, z.enum(STATUSES).optional())
+    .catch(undefined),
+});
+
+export type RequestFilters = z.infer<typeof RequestFilters>;
+
+// Turns search params (or anything else) into filters. Never throws.
+export function parseRequestFilters(input: unknown): RequestFilters {
+  const result = RequestFilters.safeParse(input);
+  return result.success ? result.data : {};
+}
+
+// Requests that match the filters, newest first; no filters means every
+// request. io() tells Next.js this read happens at request time, so pages
+// that call it render on each request.
+export async function listRequests(
+  filters: RequestFilters = {},
+): Promise<WorkRequest[]> {
   await io();
-  return [...requests()];
+  return requests().filter(
+    (request) =>
+      (!filters.team || request.team === filters.team) &&
+      (!filters.status || request.status === filters.status),
+  );
 }
 
 // Empties the list. For tests only.
