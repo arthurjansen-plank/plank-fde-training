@@ -192,9 +192,9 @@ function DeploymentListSkeleton() {
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-6 px-6 py-12">
+    <div className="max-w-3xl space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
           How {config.app.name} is running and what is being deployed.
         </p>
@@ -238,6 +238,6 @@ export default function SettingsPage() {
           </Suspense>
         </CardContent>
       </Card>
-    </main>
+    </div>
   );
 }

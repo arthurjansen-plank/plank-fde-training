@@ -21,7 +21,7 @@ export const env = {
   // Set by Vercel on every deploy; undefined when running locally.
   vercelEnv: process.env.VERCEL_ENV,
   commitSha: process.env.VERCEL_GIT_COMMIT_SHA,
-  // Optional: lets /settings list deployments from the Vercel API. Server-only.
+  // Optional: lets /admin/settings list deployments from the Vercel API. Server-only.
   vercelToken: process.env.VERCEL_TOKEN,
   vercelProjectId: process.env.VERCEL_PROJECT_ID,
   vercelTeamId: process.env.VERCEL_TEAM_ID,

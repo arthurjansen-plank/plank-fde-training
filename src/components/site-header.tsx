@@ -20,7 +20,7 @@ export function SiteHeader() {
           <Link href="/admin" className={NAV_LINK}>
             Admin
           </Link>
-          <Link href="/settings" className={NAV_LINK}>
+          <Link href="/admin/settings" className={NAV_LINK}>
             Settings
           </Link>
         </nav>
