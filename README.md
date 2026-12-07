@@ -208,6 +208,7 @@ It stops for me only where it matters:
 | `/admin`          | Page | Admin console: side navigation, and the overview of requests                      |
 | `/requests`       | Page | Requests: every work request in a table, newest first                             |
 | `/requests/new`   | Page | Intake form: file a request; a Server Action checks it and shows errors           |
+| `/requests/<id>`  | Page | One request in full, with team, priority and status badges; 404 page if unknown   |
 | `/admin/settings` | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
 | `/robots.txt`     | File | Tells crawlers to index the pages and skip `/api/`                                |
 

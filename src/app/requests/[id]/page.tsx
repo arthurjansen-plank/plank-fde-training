@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { SiteHeader } from "@/components/site-header";
+import { getRequest } from "@/lib/requests";
+
+import { RequestDetail } from "./request-detail";
+
+export const metadata: Metadata = {
+  title: "Request",
+};
+
+// The id is only known at request time, so the page reads it inside
+// Suspense. An unknown id shows the 404 page. The shell has already been
+// sent by then, so the status stays 200 and Next.js adds a noindex tag.
+export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <SiteHeader />
+
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
+        <Link
+          href="/requests"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          ← All requests
+        </Link>
+
+        <Suspense fallback={<RequestFallback />}>
+          {params.then(({ id }) => (
+            <RequestById id={id} />
+          ))}
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function RequestById({ id }: { id: string }) {
+  const request = await getRequest(id);
+  if (!request) notFound();
+  return <RequestDetail request={request} />;
+}
+
+function RequestFallback() {
+  return (
+    <div className="space-y-4" aria-label="Loading request">
+      <div className="h-9 w-2/3 animate-pulse rounded-md bg-muted" />
+      <div className="h-32 animate-pulse rounded-xl bg-muted" />
+    </div>
+  );
+}
