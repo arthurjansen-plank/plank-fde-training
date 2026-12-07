@@ -14,6 +14,10 @@ describe("SiteHeader", () => {
     expect(markup).toContain('href="/"');
   });
 
+  it("links to the requests list", () => {
+    expect(markup).toContain('href="/requests"');
+  });
+
   it("links to the settings page", () => {
     expect(markup).toContain('href="/settings"');
   });

@@ -2,7 +2,10 @@ import Link from "next/link";
 
 import { config } from "@/lib/config";
 
-// The bar at the top of the landing page: the product name and a link to settings.
+const NAV_LINK =
+  "text-sm text-muted-foreground transition-colors hover:text-foreground";
+
+// The bar at the top of the pages: the product name, requests and settings.
 export function SiteHeader() {
   return (
     <header className="border-b">
@@ -10,11 +13,11 @@ export function SiteHeader() {
         <Link href="/" className="text-lg font-semibold tracking-tight">
           {config.app.name}
         </Link>
-        <nav>
-          <Link
-            href="/settings"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+        <nav className="flex items-center gap-6">
+          <Link href="/requests" className={NAV_LINK}>
+            Requests
+          </Link>
+          <Link href="/settings" className={NAV_LINK}>
             Settings
           </Link>
         </nav>
