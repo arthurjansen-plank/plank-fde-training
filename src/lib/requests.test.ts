@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import {
   clearRequests,
   createRequest,
+  getRequest,
   listRequests,
   WorkRequest,
 } from "@/lib/requests";
@@ -87,6 +88,21 @@ describe("requests", () => {
       const list = await listRequests();
       list.pop();
       expect(await listRequests()).toHaveLength(1);
+    });
+  });
+
+  describe("getRequest", () => {
+    it("finds a stored request by its id", async () => {
+      createRequest({ ...valid, title: "Another one" });
+      const request = createRequest(valid);
+      expect(await getRequest(request.id)).toEqual(request);
+    });
+
+    it("returns undefined for an unknown id", async () => {
+      createRequest(valid);
+      expect(
+        await getRequest("00000000-0000-4000-8000-000000000999"),
+      ).toBeUndefined();
     });
   });
 });

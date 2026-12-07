@@ -90,6 +90,13 @@ export async function listRequests(): Promise<WorkRequest[]> {
   return [...requests()];
 }
 
+// One request by its id, or undefined when there is none. Reads at request
+// time, like listRequests.
+export async function getRequest(id: string): Promise<WorkRequest | undefined> {
+  await io();
+  return requests().find((request) => request.id === id);
+}
+
 // Empties the list. For tests only.
 export function clearRequests(): void {
   requests().length = 0;

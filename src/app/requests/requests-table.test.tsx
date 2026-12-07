@@ -53,4 +53,13 @@ describe("RequestsTable", () => {
     expect(markup).toContain(">In progress<");
     expect(markup).toContain('data-slot="badge"');
   });
+
+  it("links each title to its request's page", () => {
+    const markup = renderToStaticMarkup(
+      <RequestsTable requests={[request({})]} />,
+    );
+    expect(markup).toMatch(
+      /href="\/requests\/00000000-0000-4000-8000-000000000001"[^>]*>Renew the office lease</,
+    );
+  });
 });
