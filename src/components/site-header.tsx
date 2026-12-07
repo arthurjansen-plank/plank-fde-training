@@ -5,7 +5,8 @@ import { config } from "@/lib/config";
 const NAV_LINK =
   "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-// The bar at the top of the pages: the product name, requests and settings.
+// The bar at the top of the pages: the product name, requests, policies,
+// admin and settings.
 export function SiteHeader() {
   return (
     <header className="border-b">
@@ -16,6 +17,9 @@ export function SiteHeader() {
         <nav className="flex items-center gap-6">
           <Link href="/requests" className={NAV_LINK}>
             Requests
+          </Link>
+          <Link href="/policies" className={NAV_LINK}>
+            Policies
           </Link>
           <Link href="/admin" className={NAV_LINK}>
             Admin
