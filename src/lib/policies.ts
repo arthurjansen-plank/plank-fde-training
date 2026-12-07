@@ -77,6 +77,12 @@ export function parsePolicy(slug: string, source: string): Policy {
   };
 }
 
+// Every .md file in the folder is a policy, except CLAUDE.md: the
+// instructions for writing them.
+export function isPolicyFile(name: string): boolean {
+  return name.endsWith(".md") && name !== "CLAUDE.md";
+}
+
 async function readPolicy(slug: string): Promise<Policy> {
   const source = await readFile(path.join(POLICIES_DIR, `${slug}.md`), "utf8");
   return parsePolicy(slug, source);
@@ -88,7 +94,7 @@ export async function listPolicies(): Promise<PolicySummary[]> {
   "use cache";
   const files = await readdir(POLICIES_DIR);
   const slugs = files
-    .filter((name) => name.endsWith(".md"))
+    .filter(isPolicyFile)
     .map((name) => name.slice(0, -".md".length));
   const policies = await Promise.all(slugs.map(readPolicy));
   return policies

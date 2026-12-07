@@ -1,6 +1,13 @@
+import { readdirSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { getPolicy, listPolicies, parsePolicy } from "@/lib/policies";
+import {
+  getPolicy,
+  isPolicyFile,
+  listPolicies,
+  parsePolicy,
+} from "@/lib/policies";
 
 const valid = `---
 title: Expenses
@@ -61,12 +68,22 @@ describe("parsePolicy", () => {
   });
 });
 
+describe("isPolicyFile", () => {
+  it("takes Markdown files but not CLAUDE.md", () => {
+    expect(isPolicyFile("travel.md")).toBe(true);
+    expect(isPolicyFile("CLAUDE.md")).toBe(false);
+    expect(isPolicyFile("notes.txt")).toBe(false);
+  });
+});
+
 // These read the real files in content/policies/, so a policy with bad
 // front matter fails here, not only in the build.
 describe("content/policies", () => {
-  it("has 8 valid policies, sorted by title", async () => {
+  it("reads every policy file, at least the first 8, sorted by title", async () => {
+    const files = readdirSync("content/policies").filter(isPolicyFile);
     const policies = await listPolicies();
-    expect(policies).toHaveLength(8);
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    expect(policies).toHaveLength(files.length);
     const titles = policies.map((policy) => policy.title);
     expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
     expect(policies.map((policy) => policy.slug)).toContain("expenses");

@@ -65,6 +65,9 @@ Do not add a pnpm or yarn lockfile.
   GitHub reads `${GITHUB_PAT}` from the shell.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
+- Some folders have their own `CLAUDE.md` with rules for that folder only; read it
+  before working there: `src/app/api/CLAUDE.md` (API routes) and
+  `content/policies/CLAUDE.md` (company policies).
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `.env.example` lists every environment variable, with safe example values.
