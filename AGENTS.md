@@ -54,6 +54,7 @@ Do not add a pnpm or yarn lockfile.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
 - `scripts/` holds dev scripts that run with Node, outside the app.
+- `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `.env.example` lists every environment variable, with safe example values.
