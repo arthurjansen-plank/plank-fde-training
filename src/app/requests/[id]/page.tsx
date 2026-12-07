@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getRequest } from "@/lib/requests";
 
 import { RequestDetail } from "./request-detail";
+import { StatusButtons } from "./status-buttons";
 
 export const metadata: Metadata = {
   title: "Request",
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 // The id is only known at request time, so the page reads it inside
 // Suspense. An unknown id shows the 404 page. The shell has already been
 // sent by then, so the status stays 200 and Next.js adds a noindex tag.
+// Below the request, buttons move it to another status.
 export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
@@ -41,7 +43,12 @@ export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
 async function RequestById({ id }: { id: string }) {
   const request = await getRequest(id);
   if (!request) notFound();
-  return <RequestDetail request={request} />;
+  return (
+    <div className="space-y-8">
+      <RequestDetail request={request} />
+      <StatusButtons request={request} />
+    </div>
+  );
 }
 
 function RequestFallback() {
