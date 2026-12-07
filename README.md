@@ -200,16 +200,18 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route             | Type | What it is                                                                        |
-| ----------------- | ---- | --------------------------------------------------------------------------------- |
-| `/`               | Page | Landing page: what WorkBot is, with links to settings and health                  |
-| `/api/health`     | API  | Health check: returns `{ "status": "ok", "commit": "..." }`                       |
-| `/api/requests`   | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
-| `/admin`          | Page | Admin console: side navigation, and the overview of requests                      |
-| `/requests`       | Page | Requests: every work request in a table, newest first                             |
-| `/requests/new`   | Page | Intake form: file a request; a Server Action checks it and shows errors           |
-| `/admin/settings` | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
-| `/robots.txt`     | File | Tells crawlers to index the pages and skip `/api/`                                |
+| Route              | Type | What it is                                                                        |
+| ------------------ | ---- | --------------------------------------------------------------------------------- |
+| `/`                | Page | Landing page: what WorkBot is, with links to settings and health                  |
+| `/api/health`      | API  | Health check: returns `{ "status": "ok", "commit": "..." }`                       |
+| `/api/requests`    | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
+| `/admin`           | Page | Admin console: side navigation, and the overview of requests                      |
+| `/requests`        | Page | Requests: every work request in a table, newest first                             |
+| `/requests/new`    | Page | Intake form: file a request; a Server Action checks it and shows errors           |
+| `/policies`        | Page | Policies: every company policy, from `content/policies/`                          |
+| `/policies/<slug>` | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404   |
+| `/admin/settings`  | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
+| `/robots.txt`      | File | Tells crawlers to index the pages and skip `/api/`                                |
 
 Check that the app is up:
 
@@ -230,6 +232,11 @@ project) in `.env.local` to turn it on; without them the page says what to set.
 New pages go in `src/app/<route>/page.tsx` and API endpoints in
 `src/app/api/<name>/route.ts`. Add each main route to this table.
 
+Company policies are Markdown files in `content/policies/`, one per policy, named
+`<slug>.md`. Each starts with front matter: `title`, `summary`, `owner` and
+`updated` (a date such as `2026-01-31`). `src/lib/policies.ts` reads and checks
+them, so a missing field fails `npm test` and the build.
+
 ## 🧱 Tech stack
 
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
@@ -243,18 +250,22 @@ New pages go in `src/app/<route>/page.tsx` and API endpoints in
 ## 📁 Project structure
 
 ```text
+content/
+└── policies/             company policies, one Markdown file each
 src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
 │   ├── admin/            /admin, /admin/settings
 │   ├── requests/         /requests, /requests/new
+│   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests
 ├── components/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── config.ts         the app's settings, built from env
     ├── deployments.ts    reads deployments from the Vercel API
+    ├── policies.ts       reads and checks the policy files
     └── env.ts            the only file that reads environment variables
 ```
 
