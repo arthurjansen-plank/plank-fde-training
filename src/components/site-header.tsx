@@ -17,6 +17,9 @@ export function SiteHeader() {
           <Link href="/requests" className={NAV_LINK}>
             Requests
           </Link>
+          <Link href="/admin" className={NAV_LINK}>
+            Admin
+          </Link>
           <Link href="/settings" className={NAV_LINK}>
             Settings
           </Link>

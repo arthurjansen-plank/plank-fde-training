@@ -205,6 +205,7 @@ It stops for me only where it matters:
 | `/`             | Page | Landing page: what WorkBot is, with links to settings and health          |
 | `/api/health`   | API  | Health check: returns `{ "status": "ok", "commit": "..." }`               |
 | `/api/requests` | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues) |
+| `/admin`        | Page | Admin console: side navigation, and the overview of requests              |
 | `/requests`     | Page | Requests: every work request in a table, newest first                     |
 | `/requests/new` | Page | Intake form: file a request; a Server Action checks it and shows errors   |
 | `/settings`     | Page | Settings: this deployment and the Vercel deployments running              |
