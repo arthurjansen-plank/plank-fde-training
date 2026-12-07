@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { ZodError } from "zod";
+
+import {
+  clearRequests,
+  createRequest,
+  listRequests,
+  WorkRequest,
+} from "@/lib/requests";
+
+const valid = {
+  title: "Renew the office lease",
+  details: "Expires in March.",
+  team: "operations",
+  priority: "high",
+};
+
+describe("requests", () => {
+  beforeEach(() => {
+    clearRequests();
+  });
+
+  describe("createRequest", () => {
+    it("returns a stored request that matches the WorkRequest schema", () => {
+      const request = createRequest(valid);
+      expect(WorkRequest.parse(request)).toEqual(request);
+      expect(request).toMatchObject(valid);
+    });
+
+    it("trims the title and the details", () => {
+      const request = createRequest({
+        ...valid,
+        title: "  Renew the office lease  ",
+        details: "\n Expires in March. \t",
+      });
+      expect(request.title).toBe("Renew the office lease");
+      expect(request.details).toBe("Expires in March.");
+    });
+
+    it("fills defaults: empty details, medium priority, open status, an id and a date", () => {
+      const request = createRequest({
+        title: "Order laptops",
+        team: "finance",
+      });
+      expect(request.details).toBe("");
+      expect(request.priority).toBe("medium");
+      expect(request.status).toBe("open");
+      expect(request.id).toMatch(/^[0-9a-f-]{36}$/);
+      expect(Number.isNaN(Date.parse(request.createdAt))).toBe(false);
+    });
+
+    it("rejects a title that is too short once trimmed", () => {
+      expect(() => createRequest({ ...valid, title: "  ab  " })).toThrow(
+        ZodError,
+      );
+    });
+
+    it("rejects an unknown team or priority", () => {
+      expect(() => createRequest({ ...valid, team: "legal" })).toThrow(
+        ZodError,
+      );
+      expect(() => createRequest({ ...valid, priority: "urgent" })).toThrow(
+        ZodError,
+      );
+    });
+
+    it("rejects input that is not an object, and stores nothing", async () => {
+      expect(() => createRequest(null)).toThrow(ZodError);
+      expect(await listRequests()).toEqual([]);
+    });
+  });
+
+  describe("listRequests", () => {
+    it("is empty at first", async () => {
+      expect(await listRequests()).toEqual([]);
+    });
+
+    it("returns requests newest first", async () => {
+      const first = createRequest({ ...valid, title: "First request" });
+      const second = createRequest({ ...valid, title: "Second request" });
+      const list = await listRequests();
+      expect(list.map((r) => r.id)).toEqual([second.id, first.id]);
+    });
+
+    it("returns a copy, so callers can't change the stored list", async () => {
+      createRequest(valid);
+      const list = await listRequests();
+      list.pop();
+      expect(await listRequests()).toHaveLength(1);
+    });
+  });
+});
