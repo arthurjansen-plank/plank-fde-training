@@ -200,12 +200,13 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route         | Type | What it is                                                       |
-| ------------- | ---- | ---------------------------------------------------------------- |
-| `/`           | Page | Landing page: what WorkBot is, with links to settings and health |
-| `/api/health` | API  | Health check: returns `{ "status": "ok", "commit": "..." }`      |
-| `/settings`   | Page | Settings: this deployment and the Vercel deployments running     |
-| `/robots.txt` | File | Tells crawlers to index the pages and skip `/api/`               |
+| Route           | Type | What it is                                                                |
+| --------------- | ---- | ------------------------------------------------------------------------- |
+| `/`             | Page | Landing page: what WorkBot is, with links to settings and health          |
+| `/api/health`   | API  | Health check: returns `{ "status": "ok", "commit": "..." }`               |
+| `/api/requests` | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues) |
+| `/settings`     | Page | Settings: this deployment and the Vercel deployments running              |
+| `/robots.txt`   | File | Tells crawlers to index the pages and skip `/api/`                        |
 
 Check that the app is up:
 
