@@ -43,4 +43,19 @@ describe("/api/health", () => {
     // Without connection() first, Cache Components prerenders the route at build time.
     expect(calls).toEqual(["connection", "config"]);
   });
+
+  it("makes no network call, so it can't fail because another service is down", async () => {
+    // A tripwire: any fetch from the handler fails the test.
+    const tripwire = vi.fn(() => {
+      throw new Error("/api/health must not call the network");
+    });
+    vi.stubGlobal("fetch", tripwire);
+    try {
+      const res = await GET();
+      expect(res.status).toBe(200);
+      expect(tripwire).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

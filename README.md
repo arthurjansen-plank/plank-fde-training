@@ -213,6 +213,7 @@ It stops for me only where it matters:
 | `/policies/<slug>` | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404   |
 | `/admin/settings`  | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
 | `/robots.txt`      | File | Tells crawlers to index the pages and skip `/api/`                                |
+| `/icon.svg`        | File | The app icon, shown in the browser tab                                            |
 
 Check that the app is up:
 

@@ -25,7 +25,9 @@ const components: Components = {
   a: ({ href = "", children }) => {
     const className =
       "font-medium text-primary underline underline-offset-4 hover:no-underline";
-    return href.startsWith("/") ? (
+    // "//host/path" starts with "/" but leaves the site: it is external.
+    const internal = href.startsWith("/") && !href.startsWith("//");
+    return internal ? (
       <Link href={href} className={className}>
         {children}
       </Link>

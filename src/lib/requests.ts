@@ -111,18 +111,21 @@ export async function listRequests(
   filters: RequestFilters = {},
 ): Promise<WorkRequest[]> {
   await io();
-  return requests().filter(
-    (request) =>
-      (!filters.team || request.team === filters.team) &&
-      (!filters.status || request.status === filters.status),
-  );
+  return requests()
+    .filter(
+      (request) =>
+        (!filters.team || request.team === filters.team) &&
+        (!filters.status || request.status === filters.status),
+    )
+    .map((request) => ({ ...request })); // copies: callers can't edit the store
 }
 
 // One request by its id, or undefined when there is none. Reads at request
 // time, like listRequests.
 export async function getRequest(id: string): Promise<WorkRequest | undefined> {
   await io();
-  return requests().find((request) => request.id === id);
+  const request = requests().find((r) => r.id === id);
+  return request && { ...request }; // a copy, like listRequests
 }
 
 // The statuses a request can move to: every status but its current one.
