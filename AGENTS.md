@@ -40,6 +40,12 @@ Do not add a pnpm or yarn lockfile.
 - Don't commit, push or merge without the owner's OK. Merge only an approved PR.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
 - Do keep each commit to one change, with a message that says what it does.
+- Do write the subject as `[TYPE] Short message (WB-<n>)`, in English, imperative,
+  at most 72 characters. TYPE is one of: CREATE, UPDATE, FIX, IMPROVE, REMOVE,
+  DOCS, TEST, CHORE (see `README.md`, "Commit messages").
+- Do add the ticket id from `docs/backlog.md` when the commit works on a ticket.
+  Ticket ids go in commit subjects only, never in code.
+- Do name branches `feature-<name>-<detail>`, in lowercase kebab-case.
 - Don't commit `.env` files, secrets or build output.
 - Do update `README.md` and this file in the same commit when you add a main
   route, command or rule, so both stay true.
