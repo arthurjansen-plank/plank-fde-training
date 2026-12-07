@@ -125,6 +125,23 @@ export async function getRequest(id: string): Promise<WorkRequest | undefined> {
   return requests().find((request) => request.id === id);
 }
 
+// The statuses a request can move to: every status but its current one.
+export function nextStatuses(current: Status): Status[] {
+  return STATUSES.filter((status) => status !== current);
+}
+
+// Moves a request to a new status and returns it, or undefined when no
+// request has that id.
+export function setRequestStatus(
+  id: string,
+  status: Status,
+): WorkRequest | undefined {
+  const request = requests().find((r) => r.id === id);
+  if (!request) return undefined;
+  request.status = status;
+  return { ...request };
+}
+
 // Empties the list. For tests only.
 export function clearRequests(): void {
   requests().length = 0;

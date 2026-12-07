@@ -6,7 +6,9 @@ import {
   createRequest,
   getRequest,
   listRequests,
+  nextStatuses,
   parseRequestFilters,
+  setRequestStatus,
   WorkRequest,
 } from "@/lib/requests";
 
@@ -147,6 +149,30 @@ describe("requests", () => {
       expect(
         await getRequest("00000000-0000-4000-8000-000000000999"),
       ).toBeUndefined();
+    });
+  });
+
+  describe("nextStatuses", () => {
+    it("lists every status but the current one", () => {
+      expect(nextStatuses("open")).toEqual(["in_progress", "done"]);
+      expect(nextStatuses("in_progress")).toEqual(["open", "done"]);
+      expect(nextStatuses("done")).toEqual(["open", "in_progress"]);
+    });
+  });
+
+  describe("setRequestStatus", () => {
+    it("moves the request to the new status", async () => {
+      const request = createRequest(valid);
+      expect(setRequestStatus(request.id, "done")?.status).toBe("done");
+      expect((await getRequest(request.id))?.status).toBe("done");
+    });
+
+    it("returns undefined for an unknown id, and changes nothing", async () => {
+      const request = createRequest(valid);
+      expect(
+        setRequestStatus("00000000-0000-4000-8000-000000000000", "done"),
+      ).toBeUndefined();
+      expect((await getRequest(request.id))?.status).toBe("open");
     });
   });
 });
