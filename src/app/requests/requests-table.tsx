@@ -10,15 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatFiledAt } from "@/lib/format";
 import { TEAM_LABELS, type WorkRequest } from "@/lib/requests";
 
 // The requests list on /requests: a table, newest first, or an empty state.
-
-const filedAt = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
+// Each title links to its request's page.
 
 export function RequestsTable({ requests }: { requests: WorkRequest[] }) {
   if (requests.length === 0) {
@@ -49,7 +45,14 @@ export function RequestsTable({ requests }: { requests: WorkRequest[] }) {
       <TableBody>
         {requests.map((request) => (
           <TableRow key={request.id}>
-            <TableCell className="font-medium">{request.title}</TableCell>
+            <TableCell className="font-medium">
+              <Link
+                href={`/requests/${request.id}`}
+                className="underline-offset-4 hover:underline"
+              >
+                {request.title}
+              </Link>
+            </TableCell>
             <TableCell>{TEAM_LABELS[request.team]}</TableCell>
             <TableCell>
               <PriorityBadge priority={request.priority} />
@@ -58,7 +61,7 @@ export function RequestsTable({ requests }: { requests: WorkRequest[] }) {
               <StatusBadge status={request.status} />
             </TableCell>
             <TableCell className="text-right text-muted-foreground">
-              {filedAt.format(new Date(request.createdAt))}
+              {formatFiledAt(request.createdAt)}
             </TableCell>
           </TableRow>
         ))}
