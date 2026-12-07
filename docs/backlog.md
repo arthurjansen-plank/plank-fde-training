@@ -1,33 +1,74 @@
 # WorkBot backlog
 
-A copy of the WorkBot tickets from Linear (team **WB**, project
+A copy of the WorkBot tickets in Linear (team **WB**, project
 **FDE-Project-Demo**), so a Claude Code session can read a ticket without
 Linear access. Linear is the source of truth: when a ticket changes there,
 update it here in the same pull request.
 
 Each ticket is one `##` section, headed by its ID. Read one by its path:
 
-- Link: `docs/backlog.md#wb-3-landing-page`
-- Shell: `sed -n '/^## WB-3:/,/^## WB-/p' docs/backlog.md`
+- Link: `docs/backlog.md#wb-19-intake-form-requestsnew`
+- Shell: `sed -n '/^## WB-19:/,/^## WB-/p' docs/backlog.md`
 
-Sizes: **S** is under an hour, **M** is 2 to 4 hours. Screens link their
-Figma frame, Figma's name for the design of one screen.
+Sizes: **S** is under an hour, **M** is 2 to 4 hours. A ticket with a
+screen links its Figma frame, Figma's name for the design of one screen.
 
-| ID                                                                        | Title                                                       | Status | Size | Figma                     |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ---- | ------------------------- |
-| [WB-1](#wb-1-health-endpoint-apihealth)                                   | Health endpoint (/api/health)                               | Done   | S    | none (API only)           |
-| [WB-2](#wb-2-config-module-environment--short-commit)                     | Config module: environment + short commit                   | Done   | S    | none (no UI)              |
-| [WB-3](#wb-3-landing-page)                                                | Landing page                                                | Done   | S    | [Landing page][f-landing] |
-| [WB-4](#wb-4-settings-page-with-environment-badge-and-vercel-deployments) | Settings page with environment badge and Vercel deployments | Done   | S    | [Settings][f-settings]    |
+Our numbers differ from the course's reference run, because the Day 3
+tickets were created last. Each ticket's notes name the course ticket it
+matches.
+
+### Day 1: the starting app (done before the backlog) (4 of 4 done)
+
+| ID                                                                        | Title                                                       | Status | Size | Figma                                                                             | PRs                                                                                                                                          |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ---- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [WB-1](#wb-1-health-endpoint-apihealth)                                   | Health endpoint (/api/health)                               | Done   | S    | none                                                                              | [#1](https://github.com/arthurjansen-plank/plank-fde-training/pull/1)                                                                        |
+| [WB-2](#wb-2-config-module-environment--short-commit)                     | Config module: environment + short commit                   | Done   | S    | none                                                                              | [#2](https://github.com/arthurjansen-plank/plank-fde-training/pull/2)                                                                        |
+| [WB-3](#wb-3-landing-page)                                                | Landing page                                                | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-2)  | [#3](https://github.com/arthurjansen-plank/plank-fde-training/pull/3)                                                                        |
+| [WB-4](#wb-4-settings-page-with-environment-badge-and-vercel-deployments) | Settings page with environment badge and Vercel deployments | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23) | [#1](https://github.com/arthurjansen-plank/plank-fde-training/pull/1), [#4](https://github.com/arthurjansen-plank/plank-fde-training/pull/4) |
+
+### Day 3: the request flow (7 of 7 done)
+
+| ID                                                    | Title                                     | Status | Size | Figma                                                                               | PRs                                                                     |
+| ----------------------------------------------------- | ----------------------------------------- | ------ | ---- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [WB-17](#wb-17-request-data-model)                    | Request data model                        | Done   | S    | none                                                                                | [#30](https://github.com/arthurjansen-plank/plank-fde-training/pull/30) |
+| [WB-18](#wb-18-requests-api-get-and-post-apirequests) | Requests API (GET and POST /api/requests) | Done   | M    | none                                                                                | [#31](https://github.com/arthurjansen-plank/plank-fde-training/pull/31) |
+| [WB-19](#wb-19-intake-form-requestsnew)               | Intake form (/requests/new)               | Done   | M    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-110) | [#33](https://github.com/arthurjansen-plank/plank-fde-training/pull/33) |
+| [WB-20](#wb-20-requests-list-requests)                | Requests list (/requests)                 | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-2)   | [#32](https://github.com/arthurjansen-plank/plank-fde-training/pull/32) |
+| [WB-21](#wb-21-admin-overview-admin)                  | Admin overview (/admin)                   | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-167) | [#36](https://github.com/arthurjansen-plank/plank-fde-training/pull/36) |
+| [WB-22](#wb-22-admin-shell-with-side-navigation)      | Admin shell with side navigation          | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-167) | [#34](https://github.com/arthurjansen-plank/plank-fde-training/pull/34) |
+| [WB-23](#wb-23-move-settings-to-adminsettings)        | Move settings to /admin/settings          | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23)   | [#35](https://github.com/arthurjansen-plank/plank-fde-training/pull/35) |
+
+### Day 4: parallel sessions (0 of 8 done)
+
+| ID                                                        | Title                                     | Status | Size | Figma | PRs |
+| --------------------------------------------------------- | ----------------------------------------- | ------ | ---- | ----- | --- |
+| [WB-5](#wb-5-request-detail-page-requestsid)              | Request detail page (/requests/<id>)      | Todo   | M    | none  |     |
+| [WB-6](#wb-6-change-a-requests-status-from-its-page)      | Change a request's status from its page   | Todo   | M    | none  |     |
+| [WB-7](#wb-7-filter-requests-by-team-and-status)          | Filter requests by team and status        | Todo   | S    | none  |     |
+| [WB-8](#wb-8-company-policies-as-markdown)                | Company policies as Markdown              | Todo   | M    | none  |     |
+| [WB-9](#wb-9-folder-level-claudemd-files)                 | Folder-level CLAUDE.md files              | Todo   | S    | none  |     |
+| [WB-10](#wb-10-public-site-as-a-second-app-site)          | Public site as a second app (site/)       | Todo   | M    | none  |     |
+| [WB-11](#wb-11-measure-parallel-vs-sequential-throughput) | Measure parallel vs sequential throughput | Todo   | S    | none  |     |
+| [WB-24](#wb-24-set-up-worktrees-and-ghostty-splits)       | Set up worktrees and Ghostty splits       | Todo   | S    | none  |     |
+
+### Day 5: Postgres, MCP servers and analytics (0 of 5 done)
+
+| ID                                                                 | Title                                               | Status | Size | Figma | PRs |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | --- |
+| [WB-12](#wb-12-store-requests-in-postgres)                         | Store requests in Postgres                          | Todo   | M    | none  |     |
+| [WB-13](#wb-13-health-check-reports-the-database-plus-error-pages) | Health check reports the database, plus error pages | Todo   | S    | none  |     |
+| [WB-14](#wb-14-read-only-database-mcp-server)                      | Read-only database MCP server                       | Todo   | M    | none  |     |
+| [WB-15](#wb-15-track-the-intake-funnel-with-posthog)               | Track the intake funnel with PostHog                | Todo   | M    | none  |     |
+| [WB-16](#wb-16-posthog-mcp-server)                                 | PostHog MCP server                                  | Todo   | M    | none  |     |
 
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
 - **Size:** S
-- **Labels:** Feature
+- **Day:** 1
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-1/health-endpoint-apihealth
-- **PRs:** [#1](https://github.com/arthurjansen-plank/plank-fde-training/pull/1) (tests in [#25](https://github.com/arthurjansen-plank/plank-fde-training/pull/25))
-- **Figma:** none (API only)
+- **PRs:** [#1](https://github.com/arthurjansen-plank/plank-fde-training/pull/1)
+- **Figma:** none
 
 An endpoint that says whether WorkBot is up and which commit is deployed.
 
@@ -42,9 +83,10 @@ An endpoint that says whether WorkBot is up and which commit is deployed.
 
 - **Status:** Done
 - **Size:** S
+- **Day:** 1
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-2/config-module-environment-short-commit
 - **PRs:** [#2](https://github.com/arthurjansen-plank/plank-fde-training/pull/2)
-- **Figma:** none (no UI)
+- **Figma:** none
 
 One typed `config` object that the app reads its settings from.
 
@@ -59,10 +101,10 @@ One typed `config` object that the app reads its settings from.
 
 - **Status:** Done
 - **Size:** S
-- **Labels:** Feature
+- **Day:** 1
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-3/landing-page
 - **PRs:** [#3](https://github.com/arthurjansen-plank/plank-fde-training/pull/3)
-- **Figma:** [Landing page][f-landing]
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-2
 
 The home page at `/` that explains what WorkBot is.
 
@@ -77,13 +119,12 @@ The home page at `/` that explains what WorkBot is.
 
 - **Status:** Done
 - **Size:** S
-- **Labels:** Feature
+- **Day:** 1
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-4/settings-page-with-environment-badge-and-vercel-deployments
 - **PRs:** [#1](https://github.com/arthurjansen-plank/plank-fde-training/pull/1), [#4](https://github.com/arthurjansen-plank/plank-fde-training/pull/4)
-- **Figma:** [Settings][f-settings]
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23
 
-A `/settings` page that shows where this deployment runs and lists recent
-Vercel deployments.
+A `/settings` page that shows where this deployment runs and lists recent Vercel deployments.
 
 ### Acceptance criteria
 
@@ -92,5 +133,370 @@ Vercel deployments.
 - [x] When `VERCEL_TOKEN` or `VERCEL_PROJECT_ID` is missing, the page explains which variables to set instead of failing; an API error shows a message.
 - [x] A refresh button reloads the deployment list.
 
-[f-landing]: https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-2
-[f-settings]: https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23
+## WB-5: Request detail page (/requests/<id>)
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-5/request-detail-page-requestsid
+- **Figma:** none
+
+A page for each request, linked from the requests list.
+
+### Acceptance criteria
+
+- [ ] /requests/<id> shows the request in full, with badges for team, priority and status.
+- [ ] An unknown id answers with the 404 page.
+- [ ] Each title on the /requests list links to its request's page.
+
+**Notes:** Course reference run: its WB-12. Depends on the Day 3 request features (form, API, list, src/lib/requests.ts). Built in parallel in its own worktree; expect merge conflicts in src/lib/requests.ts.
+
+## WB-6: Change a request's status from its page
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-6/change-a-requests-status-from-its-page
+- **Figma:** none
+
+Buttons on the detail page move a request to another status.
+
+### Acceptance criteria
+
+- [ ] The detail page shows one button for each status the request can move to.
+- [ ] Each button is bound to a Server Action that updates the request and calls refresh() from next/cache.
+- [ ] After a click the page shows the new status without a manual reload.
+
+**Notes:** Course reference run: its WB-13. Depends on "Request detail page". Changes src/lib/requests.ts.
+
+## WB-7: Filter requests by team and status
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-7/filter-requests-by-team-and-status
+- **Figma:** none
+
+Filters on the requests list, carried in the address.
+
+### Acceptance criteria
+
+- [ ] /requests shows rows of filter links for team and status, and /requests?team=&status= shows the filtered list.
+- [ ] A filtered list loads directly from its address.
+- [ ] The query is parsed with a Zod schema that ignores unknown values.
+
+**Notes:** Course reference run: its WB-14. Changes src/lib/requests.ts.
+
+## WB-8: Company policies as Markdown
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-8/company-policies-as-markdown
+- **Figma:** none
+
+Company policies written as Markdown files and shown in the app.
+
+### Acceptance criteria
+
+- [ ] 8 policies (such as expenses and travel) live in content/policies/, one Markdown file each, with front matter read and validated in one module.
+- [ ] /policies lists every policy.
+- [ ] /policies/<slug> renders each policy, prerendered with generateStaticParams and cached with "use cache"; an unknown slug answers 404.
+
+**Notes:** Course reference run: its WB-15.
+
+## WB-9: Folder-level CLAUDE.md files
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-9/folder-level-claudemd-files
+- **Figma:** none
+
+Instructions that Claude Code loads only in the folder where they apply.
+
+### Acceptance criteria
+
+- [ ] src/app/api/CLAUDE.md says a route is a folder with route.ts, types.ts and route.test.ts, that its schemas are the contract, lists the status codes, and says handlers call src/lib and hold no logic of their own.
+- [ ] content/policies/CLAUDE.md (after "Company policies as Markdown") says one policy per file, lists the front matter fields and how to write a policy.
+- [ ] AGENTS.md has a line saying these files exist.
+- [ ] A route made with /api-route has the 3 files and passes npm run check, and a 9th policy file passes npm test.
+
+## WB-10: Public site as a second app (site/)
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-10/public-site-as-a-second-app-site
+- **Figma:** none
+
+A public site that tells visitors what WorkBot does, built beside the app in the same repository.
+
+### Acceptance criteria
+
+- [ ] site/ is a Next.js app named workbot-site, created with create-next-app, served on port 3001.
+- [ ] It is an npm workspace, excluded from the root tsconfig.json and ESLint config, and the root check runs the site's check last.
+- [ ] Its landing page shows the product in one sentence and 3 capabilities, and needs no secret.
+- [ ] site/AGENTS.md says what the site is and what it is not.
+
+**Notes:** The course uses pnpm workspaces; this project uses npm, so use npm workspaces.
+
+## WB-11: Measure parallel vs sequential throughput
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-11/measure-parallel-vs-sequential-throughput
+- **Figma:** none
+
+Find out whether parallel Claude Code sessions ship more features per hour.
+
+### Acceptance criteria
+
+- [ ] Parallel time per feature: from starting the 4 worktree sessions to merging the last of their 4 PRs, divided by 4, merging included.
+- [ ] Sequential time for 1 feature: from starting the public site's session to merging its PR.
+- [ ] Both numbers and the slowest step are written in the Day 4 PR descriptions.
+
+**Notes:** Setup: one git worktree per ticket (git worktree add ../workbot-wb-<n> -b wb-<n> main, npm install in each), one Ghostty split per worktree. Same clock as the Day 1 loop (npm run loop).
+
+## WB-12: Store requests in Postgres
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 5
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-12/store-requests-in-postgres
+- **Figma:** none
+
+Requests move from server memory into Postgres, so they survive a restart.
+
+### Acceptance criteria
+
+- [ ] src/lib/db.ts exports query(text, params): postgres.js with a postgres:// DATABASE_URL, embedded PGlite in .data/pg without one, and memory:// for tests; it runs the idempotent schema in src/lib/schema.ts at startup.
+- [ ] src/lib/request-model.ts holds the schemas, constants and labels with no database code; src/lib/requests.ts holds the queries.
+- [ ] createRequest, listRequests, getRequest and updateRequest run SQL, and every row is parsed through the WorkRequest schema.
+- [ ] npm test passes on the in-memory database, and a request filed in the app is still there after restarting npm run dev.
+
+**Notes:** Depends on the Day 3 request features. DATABASE_URL goes in src/lib/env.ts and .env.example.
+
+## WB-13: Health check reports the database, plus error pages
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 5
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-13/health-check-reports-the-database-plus-error-pages
+- **Figma:** none
+
+/api/health tells whether the database is reachable, and the app gets an error boundary.
+
+### Acceptance criteria
+
+- [ ] /api/health runs select 1 and answers 503 when the database is unreachable.
+- [ ] src/app/error.tsx gives the app an error boundary; src/app/not-found.tsx remains the 404 page.
+- [ ] Tests cover the 200 and 503 answers.
+
+**Notes:** Changes the AGENTS.md rule "Keep /api/health free of database or network calls": update that rule in the same PR.
+
+## WB-14: Read-only database MCP server
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 5
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-14/read-only-database-mcp-server
+- **Figma:** none
+
+An MCP server that lets Claude Code read WorkBot's database and never change it.
+
+### Acceptance criteria
+
+- [ ] src/mcp/database.ts exports databaseServer(query) with tools query (one statement, up to 100 rows), schema (columns and constraints from information_schema and pg_constraint) and describe-table (columns, row count, 5 sample rows), and the resource db://tables.
+- [ ] An in-process test connects the SDK Client over InMemoryTransport, creates a request and calls each tool.
+- [ ] mcp/database.ts at the repo root opens a read-only connection to DATABASE_URL and serves on stdio, with an entry in .mcp.json.
+- [ ] In Claude Code, /mcp shows the server connected, and it answers how many requests each team has by calling the query tool.
+
+**Notes:** Depends on "Store requests in Postgres".
+
+## WB-15: Track the intake funnel with PostHog
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 5
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-15/track-the-intake-funnel-with-posthog
+- **Figma:** none
+
+WorkBot records each step from opening the form to changing a request's status.
+
+### Acceptance criteria
+
+- [ ] src/proxy.ts gives every visitor a visitor cookie holding crypto.randomUUID(); its matcher skips /api, /_next and the favicon.
+- [ ] src/lib/analytics.tsx exports track(event, properties), which posts to PostHog inside after() and does nothing without POSTHOG_KEY, and a Track component for page views.
+- [ ] The events request_form_viewed, request_submitted, request_viewed and request_status_changed appear in PostHog; the last 3 carry requestId.
+- [ ] No event carries personal data.
+
+**Notes:** POSTHOG_KEY goes in src/lib/env.ts and .env.example (optional).
+
+## WB-16: PostHog MCP server
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 5
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-16/posthog-mcp-server
+- **Figma:** none
+
+An MCP server over PostHog's API, so Claude Code can check which events fired and add what is missing.
+
+### Acceptance criteria
+
+- [ ] src/mcp/posthog.ts exports posthogServer(api) with tools get-events (by name, visitor, time window), get-event-definitions and check-event-fired (one sentence: captured in the last N minutes or not); it strips PostHog's own $ properties.
+- [ ] A test against a fake fetch asserts the URLs the server builds and the shape it returns.
+- [ ] mcp/posthog.ts serves on stdio, reads POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY from .env.local, and has an entry in .mcp.json.
+- [ ] After a funnel run, Claude Code reports the 4 events with their properties through the server, finds a gap, adds it, and a second run shows the fix.
+
+**Notes:** The personal key never leaves .env.local. Depends on "Track the intake funnel with PostHog".
+
+## WB-17: Request data model
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-17/request-data-model
+- **PRs:** [#30](https://github.com/arthurjansen-plank/plank-fde-training/pull/30)
+- **Figma:** none
+
+The shape of a request, a piece of work for a team, and an in-memory list that stores it.
+
+### Acceptance criteria
+
+- [x] src/lib/requests.ts exports a Zod schema for a request (title, details, team: operations, finance or support, priority) and its inferred type, with defaults for the generated fields.
+- [x] Requests live in one in-memory list shared through globalThis, with createRequest and listRequests (newest first); listRequests awaits io() from next/cache.
+- [x] Unit tests check trimming, defaults and rejection of invalid input; each criterion in the brief is a sentence a test can check.
+
+**Notes:** Course reference run: its WB-5. A restart loses the list; Day 5 (WB-12) moves it to Postgres.
+
+## WB-18: Requests API (GET and POST /api/requests)
+
+- **Status:** Done
+- **Size:** M
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-18/requests-api-get-and-post-apirequests
+- **PRs:** [#31](https://github.com/arthurjansen-plank/plank-fde-training/pull/31)
+- **Figma:** none
+
+An API to list and file requests, validated by the same schema as the form.
+
+### Acceptance criteria
+
+- [x] GET /api/requests answers 200 with the list; POST validates the JSON body with the request schema and answers 201 with the request, or 400 with the issues.
+- [x] types.ts holds a response schema, and the tests call the exported GET and POST with a Request object and parse every response through it.
+- [x] The route has route.ts, types.ts and route.test.ts (made with /api-route), and its handlers call src/lib/requests.ts.
+
+**Notes:** Course reference run: its WB-8. Depends on WB-17.
+
+## WB-19: Intake form (/requests/new)
+
+- **Status:** Done
+- **Size:** M
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-19/intake-form-requestsnew
+- **PRs:** [#33](https://github.com/arthurjansen-plank/plank-fde-training/pull/33)
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-110
+
+A form where people file a request for a team.
+
+### Acceptance criteria
+
+- [x] /requests/new uses shadcn/ui Input, Textarea and NativeSelect; the selects are filled from the schema's lists, so the form submits without JavaScript.
+- [x] A Server Action (with useActionState) parses the FormData with the request schema and returns { errors } from z.flattenError(error).fieldErrors, each shown under its field.
+- [x] On success it redirects to /requests, where the new request appears first.
+
+**Notes:** Course reference run: its WB-6. Depends on WB-17.
+
+## WB-20: Requests list (/requests)
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-20/requests-list-requests
+- **PRs:** [#32](https://github.com/arthurjansen-plank/plank-fde-training/pull/32)
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-2
+
+Every filed request in one table, newest first.
+
+### Acceptance criteria
+
+- [x] /requests shows the requests newest first in a Table, with priority and status as badges.
+- [x] With no requests it shows an empty state; a button leads to /requests/new, and the header links to /requests.
+- [x] The list renders on each request inside a Suspense boundary with a fallback.
+
+**Notes:** Course reference run: its WB-7. Depends on WB-17.
+
+## WB-21: Admin overview (/admin)
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-21/admin-overview-admin
+- **PRs:** [#36](https://github.com/arthurjansen-plank/plank-fde-training/pull/36)
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-167
+
+The admin console's first page: how many requests are in each status, and the latest ones.
+
+### Acceptance criteria
+
+- [x] /admin shows one card per status with its count.
+- [x] It lists the 5 latest requests.
+- [x] A request filed on the production form changes the counts and appears among the latest.
+
+**Notes:** Course reference run: its WB-10. Depends on WB-17 and WB-22.
+
+## WB-22: Admin shell with side navigation
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-22/admin-shell-with-side-navigation
+- **PRs:** [#34](https://github.com/arthurjansen-plank/plank-fde-training/pull/34)
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-167
+
+A layout for every admin page, with side navigation.
+
+### Acceptance criteria
+
+- [x] /admin has a layout with side navigation that every page under /admin shares.
+- [x] The side navigation links to the overview (/admin) and to settings (/admin/settings) and marks the current page.
+
+**Notes:** Course reference run: its WB-9.
+
+## WB-23: Move settings to /admin/settings
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 3
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-23/move-settings-to-adminsettings
+- **PRs:** [#35](https://github.com/arthurjansen-plank/plank-fde-training/pull/35)
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23
+
+The settings page moves inside the admin console.
+
+### Acceptance criteria
+
+- [x] The settings page (WB-4) is served at /admin/settings, inside the admin layout.
+- [x] The header and the landing page link to /admin/settings, and /settings no longer shows the old page (it redirects to /admin/settings).
+
+**Notes:** Course reference run: its WB-11. Depends on WB-22.
+
+## WB-24: Set up worktrees and Ghostty splits
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 4
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-24/set-up-worktrees-and-ghostty-splits
+- **Figma:** none
+
+Four Claude Code sessions working at once, each in its own worktree.
+
+### Acceptance criteria
+
+- [ ] git worktree list shows 4 worktrees on 4 branches made from main (git worktree add ../workbot-wb-<n> -b wb-<n> main), each with its own npm install.
+- [ ] One Ghostty tab with 4 splits runs one Claude Code session per worktree.
+- [ ] Each session is briefed with its ticket id, acceptance criteria and branch, and told to run npm run check and open the PR.
+- [ ] After the last merge, git worktree remove runs on each folder, then git worktree prune.
