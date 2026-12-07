@@ -59,6 +59,8 @@ Do not add a pnpm or yarn lockfile.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
+- `.mcp.json` holds the Linear, GitHub and Figma MCP servers. Never put a token in it:
+  GitHub reads `${GITHUB_PAT}` from the shell.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
 - `src/lib/env.ts` is the only file that reads `process.env`.

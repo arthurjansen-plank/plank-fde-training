@@ -87,6 +87,25 @@ Ask Claude Code, for example: "use the security-reviewer on this branch".
 `.claude/settings.json` runs Prettier on every file Claude Code edits or
 writes in this project, so its changes are always formatted.
 
+### MCP servers
+
+`.mcp.json` connects Claude Code to 3 services over HTTP, so it reads a
+ticket, a design or a pull request without you pasting it.
+
+| Server | URL                                  | Sign-in                                          |
+| ------ | ------------------------------------ | ------------------------------------------------ |
+| Linear | `https://mcp.linear.app/mcp`         | `/mcp` → linear → Authenticate (browser)         |
+| Figma  | `https://mcp.figma.com/mcp`          | `/mcp` → figma → Authenticate (browser)          |
+| GitHub | `https://api.githubcopilot.com/mcp/` | a token in `GITHUB_PAT`, sent as a Bearer header |
+
+GitHub's token never goes in the file. Start Claude Code with it set:
+
+```bash
+GITHUB_PAT="$(gh auth token)" claude
+```
+
+On first launch Claude Code asks you to approve the project's servers.
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is
