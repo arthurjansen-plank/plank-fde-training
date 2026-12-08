@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/site-header";
+import { Track } from "@/lib/analytics";
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -38,6 +39,7 @@ export default function NewRequestPage() {
         </div>
 
         <RequestForm teams={teams} priorities={priorities} />
+        <Track event="request_form_viewed" />
       </main>
     </div>
   );

@@ -30,4 +30,7 @@ export const env = {
   vercelTeamId: process.env.VERCEL_TEAM_ID,
   // Optional: where requests are stored. Server-only. See src/lib/config.ts.
   databaseUrl: process.env.DATABASE_URL,
+  // Optional: the PostHog project key and host for analytics. Server-only.
+  posthogKey: process.env.POSTHOG_KEY,
+  posthogHost: process.env.POSTHOG_HOST,
 } as const;

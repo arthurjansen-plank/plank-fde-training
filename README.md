@@ -57,6 +57,22 @@ createdb workbot
 echo "DATABASE_URL=postgres://localhost/workbot" >> .env.local
 ```
 
+### Analytics
+
+WorkBot measures the intake funnel in [PostHog](https://posthog.com):
+
+```text
+request_form_viewed → request_submitted → request_viewed → request_status_changed
+```
+
+`src/proxy.ts` gives each visitor an anonymous id in the `visitor` cookie, and
+`track()` in `src/lib/analytics.tsx` posts each step to PostHog after the page
+is sent, so analytics never slows a page down. Events name the record they are
+about (`requestId`, `team`, `status`) and never anything a person typed.
+To turn it on, set `POSTHOG_KEY` (your project key, `phc_...`) in `.env.local`,
+plus `POSTHOG_HOST=https://eu.i.posthog.com` for the EU cloud. Without a key,
+nothing is sent.
+
 `npm test` runs every query on a fresh in-memory Postgres (`memory://`), so
 tests need no server. The table is created on the first connection, from
 `src/lib/schema.ts`.
@@ -296,9 +312,11 @@ src/
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests
+├── proxy.ts              runs before each page: the anonymous visitor cookie
 ├── components/
 │   └── ui/               shadcn/ui components
 └── lib/
+    ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health

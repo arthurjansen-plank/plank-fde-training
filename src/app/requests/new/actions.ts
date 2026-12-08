@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { NewRequest } from "@/lib/request-model";
+import { track } from "@/lib/analytics";
 import { createRequest } from "@/lib/requests";
 
 // The intake form's Server Action. It parses the form with the same schema
@@ -34,7 +35,11 @@ export async function fileRequest(
     return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
-  await createRequest(parsed.data);
+  const request = await createRequest(parsed.data);
+  await track("request_submitted", {
+    requestId: request.id,
+    team: request.team,
+  });
   // redirect throws, so nothing after it runs.
   redirect("/requests");
 }
