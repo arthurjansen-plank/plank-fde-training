@@ -73,6 +73,7 @@ tests need no server. The table is created on the first connection, from
 | `npm run dev -w site` | Start the public site on http://localhost:3001                                   |
 | `npm run format`      | Fix formatting with Prettier                                                     |
 | `npm run loop`        | Run and time the pull request loop (see below)                                   |
+| `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment              |
 
 Stop the dev server with **Ctrl + C**.
 
@@ -200,6 +201,7 @@ It stops for me only where it matters:
 | ------------------ | ---- | --------------------------------------------------------------------------------- |
 | `/`                | Page | Landing page: what WorkBot is, with links to settings and health                  |
 | `/api/health`      | API  | Health check: app and database up (200), or database unreachable (503)            |
+| `/health`          | Page | System health: the same check as a page, green or red, with the terminal commands |
 | `/api/requests`    | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
 | `/admin`           | Page | Admin console: side navigation, and the overview of requests                      |
 | `/requests`        | Page | Requests: every work request in a table, newest first                             |
@@ -211,12 +213,18 @@ It stops for me only where it matters:
 | `/robots.txt`      | File | Tells crawlers to index the pages and skip `/api/`                                |
 | `/icon.svg`        | File | The app icon, shown in the browser tab                                            |
 
-Check that the app and its database are up:
+Check that the app and its database are up, from a browser at
+[`/health`](http://localhost:3000/health), or from a terminal:
 
 ```bash
-curl http://localhost:3000/api/health
+npm run health                     # ✓ app up · ✓ database ok · commit local · 200 in 18 ms
+npm run health -- --url https://plank-fde-training-app.vercel.app
+curl -s http://localhost:3000/api/health   # no repo needed
 # {"status":"ok","commit":"local","database":"ok"}
 ```
+
+`npm run health` exits with code 1 when the answer is not 200, so a script
+or CI job can stop on it.
 
 It runs `select 1` on the database. If that fails or takes over 5 seconds,
 it answers **503** with `"status":"error"` and `"database":"unreachable"`, so
@@ -273,6 +281,7 @@ src/
 └── lib/
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
+    ├── health.ts         the health check, shared by /api/health and /health
     ├── schema.ts         the tables, created on the first connection
     ├── request-model.ts  request schemas, constants and labels (no database)
     ├── requests.ts       the request queries: create, list, get, update

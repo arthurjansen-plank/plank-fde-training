@@ -15,6 +15,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run check -w site",
     "loop": "node scripts/loop.mjs",
+    "health": "node scripts/health.mjs",
     "test": "vitest run"
   },
   "dependencies": {

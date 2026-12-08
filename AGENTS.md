@@ -30,6 +30,7 @@ Do not add a pnpm or yarn lockfile.
   check (`npm run check -w site`). CI runs this too.
 - `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
+- `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
 - `git worktree add ../workbot-<ticket> -b feature-<name> main`, then `npm install`
   in it, gives a ticket its own folder for a parallel session (README, "Parallel
   sessions in worktrees"). Remove it with `git worktree remove` after the merge.

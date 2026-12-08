@@ -30,12 +30,12 @@ export default function Home() {
           >
             Open settings
           </Link>
-          <a
-            href="/api/health"
+          <Link
+            href="/health"
             className={buttonVariants({ variant: "outline", size: "lg" })}
           >
-            Health check
-          </a>
+            System health
+          </Link>
         </div>
       </main>
     </div>
