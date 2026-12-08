@@ -31,6 +31,9 @@ export type AppConfig = {
   // Read access to PostHog's API, for the PostHog MCP server only; null
   // without POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY.
   posthogApi: { projectId: string; personalKey: string } | null;
+  // API keys for the model providers (src/lib/providers.ts); undefined when
+  // not set, and the provider says so on its first call.
+  ai: { anthropicKey: string | undefined; openaiKey: string | undefined };
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -113,4 +116,8 @@ export const config: AppConfig = {
           personalKey: env.posthogPersonalKey,
         }
       : null,
+  ai: {
+    anthropicKey: env.anthropicApiKey || undefined,
+    openaiKey: env.openaiApiKey || undefined,
+  },
 };

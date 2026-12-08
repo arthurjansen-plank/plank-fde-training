@@ -57,6 +57,16 @@ createdb workbot
 echo "DATABASE_URL=postgres://localhost/workbot" >> .env.local
 ```
 
+### Model providers
+
+`src/lib/providers.ts` puts the Anthropic and OpenAI SDKs behind one
+`Provider`: `stream(completion, onText)` streams a reply and resolves with the
+tokens used. `anthropic()` and `openai()` each list their models with the
+published price per million tokens, the default first, and let the SDK retry
+rate limits and overloaded servers 3 times. Set `ANTHROPIC_API_KEY` (and
+`OPENAI_API_KEY`, optional) in `.env.local`. The current Claude models refuse
+a temperature, so `anthropic()` asks for an effort instead.
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):

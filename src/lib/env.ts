@@ -36,4 +36,7 @@ export const env = {
   // A personal API key is a secret for your whole PostHog account.
   posthogProjectId: process.env.POSTHOG_PROJECT_ID,
   posthogPersonalKey: process.env.POSTHOG_PERSONAL_KEY,
+  // Optional: model provider API keys (src/lib/providers.ts). Server-only.
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+  openaiApiKey: process.env.OPENAI_API_KEY,
 } as const;

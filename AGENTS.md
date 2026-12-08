@@ -99,6 +99,8 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
   `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
+- `src/lib/providers.ts` is the only place that calls a model provider: `anthropic()` and
+  `openai()` return the same `Provider`; each model lists its price per million tokens.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code
