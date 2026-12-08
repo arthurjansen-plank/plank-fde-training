@@ -19,6 +19,11 @@
       "type": "stdio",
       "command": "npx",
       "args": ["tsx", "--env-file-if-exists=.env.local", "mcp/database.ts"]
+    },
+    "posthog": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["tsx", "--env-file-if-exists=.env.local", "mcp/posthog.ts"]
     }
   }
 }

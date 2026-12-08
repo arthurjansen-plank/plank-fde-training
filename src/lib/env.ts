@@ -32,4 +32,8 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL,
   // Optional: the PostHog project key for analytics. Server-only.
   posthogKey: process.env.POSTHOG_KEY,
+  // Optional: for the PostHog MCP server (mcp/posthog.ts) only, never the app.
+  // A personal API key is a secret for your whole PostHog account.
+  posthogProjectId: process.env.POSTHOG_PROJECT_ID,
+  posthogPersonalKey: process.env.POSTHOG_PERSONAL_KEY,
 } as const;
