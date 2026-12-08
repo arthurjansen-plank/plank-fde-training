@@ -275,6 +275,16 @@ describe("openai()", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("lists its models without a key, and says which key is missing on the first call", async () => {
+    const { fetch } = fakeFetch();
+    const provider = openai({ fetch }); // no OPENAI_API_KEY in tests
+    expect(provider.models.length).toBeGreaterThan(0);
+    await expect(provider.stream(completion, () => {})).rejects.toThrow(
+      "OPENAI_API_KEY is not set",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("lists its models with prices, the default first", () => {
     const { models } = openai({ apiKey: "k" });
     expect(models[0].id).toBe("gpt-5.4-mini");

@@ -76,12 +76,22 @@ export const OPENAI_MODELS: readonly Model[] = [
   { id: "gpt-5.4-nano", inputPerMillion: 0.2, outputPerMillion: 1.25 },
 ];
 
+// Creates a value once, on first use. The SDK clients are made on the first
+// stream(), so a provider without its key still lists its models.
+function once<T>(make: () => T): () => T {
+  let value: T | undefined;
+  return () => (value ??= make());
+}
+
 export function anthropic(options: ProviderOptions = {}): Provider {
-  const client = new Anthropic({
-    apiKey: options.apiKey ?? config.ai.anthropicKey,
-    fetch: options.fetch,
-    maxRetries: MAX_RETRIES,
-  });
+  const client = once(
+    () =>
+      new Anthropic({
+        apiKey: options.apiKey ?? config.ai.anthropicKey,
+        fetch: options.fetch,
+        maxRetries: MAX_RETRIES,
+      }),
+  );
 
   return {
     name: "anthropic",
@@ -92,7 +102,7 @@ export function anthropic(options: ProviderOptions = {}): Provider {
           "Claude models don't take a temperature; set the effort instead.",
         );
       }
-      const stream = client.messages.stream({
+      const stream = client().messages.stream({
         model: completion.model,
         max_tokens: completion.maxTokens ?? DEFAULT_MAX_TOKENS,
         system: completion.system,
@@ -117,17 +127,23 @@ export function anthropic(options: ProviderOptions = {}): Provider {
 }
 
 export function openai(options: ProviderOptions = {}): Provider {
-  const client = new OpenAI({
-    apiKey: options.apiKey ?? config.ai.openaiKey,
-    fetch: options.fetch,
-    maxRetries: MAX_RETRIES,
+  const client = once(() => {
+    const apiKey = options.apiKey ?? config.ai.openaiKey;
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY is not set: add it to .env.local.");
+    }
+    return new OpenAI({
+      apiKey,
+      fetch: options.fetch,
+      maxRetries: MAX_RETRIES,
+    });
   });
 
   return {
     name: "openai",
     models: OPENAI_MODELS,
     async stream(completion, onText) {
-      const stream = await client.responses.create({
+      const stream = await client().responses.create({
         model: completion.model,
         instructions: completion.system,
         input: completion.messages.map(({ role, content }) => ({
