@@ -11,8 +11,8 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-24-5FA04E?logo=nodedotjs&logoColor=white)
 
-**[🚀 Live demo](https://plank-fde-training-3zyg17u29-plank16.vercel.app)** ·
-[Health check](https://plank-fde-training-3zyg17u29-plank16.vercel.app/api/health)
+**[🚀 Live demo](https://plank-fde-training-app.vercel.app)** ·
+[Health check](https://plank-fde-training-app.vercel.app/api/health)
 
 </div>
 
@@ -46,17 +46,29 @@ Today it needs none.
 
 ### Commands
 
-| Command          | What it does                                              |
-| ---------------- | --------------------------------------------------------- |
-| `npm run dev`    | Start the dev server with live reload                     |
-| `npm run build`  | Make a production build                                   |
-| `npm start`      | Serve the production build (run `build` first)            |
-| `npm test`       | Run the unit tests once with Vitest                       |
-| `npm run check`  | Lint, format, types, tests and build: run before a commit |
-| `npm run format` | Fix formatting with Prettier                              |
-| `npm run loop`   | Run and time the pull request loop (see below)            |
+| Command               | What it does                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`         | Start the dev server with live reload                                            |
+| `npm run build`       | Make a production build                                                          |
+| `npm start`           | Serve the production build (run `build` first)                                   |
+| `npm test`            | Run the unit tests once with Vitest                                              |
+| `npm run check`       | Lint, format, types, tests and build, then the site's check: run before a commit |
+| `npm run dev -w site` | Start the public site on http://localhost:3001                                   |
+| `npm run format`      | Fix formatting with Prettier                                                     |
+| `npm run loop`        | Run and time the pull request loop (see below)                                   |
 
 Stop the dev server with **Ctrl + C**.
+
+### The public site
+
+`site/` is a second Next.js app, `workbot-site`: WorkBot's public page, with
+the product in one sentence and its 3 capabilities. It is an
+[npm workspace](https://docs.npmjs.com/cli/using-npm/workspaces), so one
+`npm install` at the root installs both apps and there is one lockfile. It
+runs on port 3001, beside the app on 3000, and needs no secret. The root
+TypeScript and ESLint configs skip it; it has its own, and `npm run check`
+runs the site's check last. [`site/AGENTS.md`](site/AGENTS.md) says what the
+site is and what it is not.
 
 ### Claude Code skills
 
@@ -199,6 +211,7 @@ them, so a missing field fails `npm test` and the build.
 ```text
 content/
 └── policies/             company policies, one Markdown file each
+site/                     the public site: a second Next.js app (npm workspace)
 src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
@@ -216,8 +229,8 @@ src/
     └── env.ts            the only file that reads environment variables
 ```
 
-From Week 6 the course moves WorkBot into a monorepo, with room for several
-apps and shared packages.
+`site/` is the first step towards the monorepo the course moves to from
+Week 6, with room for several apps and shared packages.
 
 ## 🤝 Contributing
 
