@@ -30,6 +30,9 @@ Do not add a pnpm or yarn lockfile.
   check (`npm run check -w site`). CI runs this too.
 - `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
+- `git worktree add ../workbot-<ticket> -b feature-<name> main`, then `npm install`
+  in it, gives a ticket its own folder for a parallel session (README, "Parallel
+  sessions in worktrees"). Remove it with `git worktree remove` after the merge.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
 - `/api-route <name> [methods]` (a Claude Code skill) creates an API endpoint, its Zod schemas and tests.

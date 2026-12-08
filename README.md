@@ -137,6 +137,28 @@ Timings go to `.loop/log.jsonl`, which stays on your machine.
 How much faster this made each PR, step by step, is in
 [Day 2's notes](docs/days/day-2.md#how-fast-is-the-loop).
 
+### Parallel sessions in worktrees
+
+To work on several tickets at once, give each ticket its own
+[git worktree](https://git-scm.com/docs/git-worktree): a second folder with
+its own branch and `node_modules`, so Claude Code sessions don't step on each
+other. Open one terminal split per worktree and run one session in each.
+
+```bash
+git worktree add ../workbot-wb-5 -b feature-request-detail-page main
+cd ../workbot-wb-5 && npm install     # every worktree installs its own
+# brief the session: ticket id, its criteria, its branch
+git worktree remove ../workbot-wb-5   # after its PR merges
+git worktree prune                    # forget folders deleted by hand
+```
+
+- A branch can be checked out in only one worktree at a time.
+- All worktrees share one git stash: set work aside with a commit, not
+  `git stash pop`.
+- Merge one PR at a time and move the next branch onto the new `main` first.
+- Parallel is as fast as its slowest session: Day 4 measured
+  [12:58 per feature in parallel against 6:36 alone](docs/days/day-4.md#numbers).
+
 ### Working with Claude Code
 
 Claude Code works through the loop on its own, with this setup:
