@@ -52,4 +52,5 @@ Use one `badRequest(issues)` helper per route for the 400 answer.
   `await connection()` first, or read through a `src/lib` function that
   awaits `io()`, so it runs on each request. The build must list it as `ƒ`.
 - Answer with `Cache-Control: no-store` when the data changes between calls.
-- Keep `/api/health` free of database and network calls.
+- Keep `/api/health` to `checkDatabase()` (`select 1`) and no other call: 200 when
+  the database answers, 503 when it doesn't, never the reason why.
