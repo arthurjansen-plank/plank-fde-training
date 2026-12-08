@@ -51,15 +51,15 @@ matches.
 | [WB-11](#wb-11-measure-parallel-vs-sequential-throughput) | Measure parallel vs sequential throughput | Done   | S    | none  |                                                                         |
 | [WB-24](#wb-24-set-up-worktrees-and-ghostty-splits)       | Set up worktrees and Ghostty splits       | Done   | S    | none  |                                                                         |
 
-### Day 5: Postgres, MCP servers and analytics (0 of 5 done)
+### Day 5: Postgres, MCP servers and analytics (1 of 5 done)
 
-| ID                                                                 | Title                                               | Status | Size | Figma | PRs |
-| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | --- |
-| [WB-12](#wb-12-store-requests-in-postgres)                         | Store requests in Postgres                          | Todo   | M    | none  |     |
-| [WB-13](#wb-13-health-check-reports-the-database-plus-error-pages) | Health check reports the database, plus error pages | Todo   | S    | none  |     |
-| [WB-14](#wb-14-read-only-database-mcp-server)                      | Read-only database MCP server                       | Todo   | M    | none  |     |
-| [WB-15](#wb-15-track-the-intake-funnel-with-posthog)               | Track the intake funnel with PostHog                | Todo   | M    | none  |     |
-| [WB-16](#wb-16-posthog-mcp-server)                                 | PostHog MCP server                                  | Todo   | M    | none  |     |
+| ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                     |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ----------------------------------------------------------------------- |
+| [WB-12](#wb-12-store-requests-in-postgres)                         | Store requests in Postgres                          | Todo   | M    | none  |                                                                         |
+| [WB-13](#wb-13-health-check-reports-the-database-plus-error-pages) | Health check reports the database, plus error pages | Todo   | S    | none  |                                                                         |
+| [WB-14](#wb-14-read-only-database-mcp-server)                      | Read-only database MCP server                       | Done   | M    | none  | [#52](https://github.com/arthurjansen-plank/plank-fde-training/pull/52) |
+| [WB-15](#wb-15-track-the-intake-funnel-with-posthog)               | Track the intake funnel with PostHog                | Todo   | M    | none  |                                                                         |
+| [WB-16](#wb-16-posthog-mcp-server)                                 | PostHog MCP server                                  | Todo   | M    | none  |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -304,7 +304,7 @@ Requests move from server memory into Postgres, so they survive a restart.
 
 ## WB-14: Read-only database MCP server
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-14/read-only-database-mcp-server
