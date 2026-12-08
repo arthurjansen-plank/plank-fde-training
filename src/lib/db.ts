@@ -74,7 +74,8 @@ export async function checkDatabase(
     timer = setTimeout(() => resolve(false), timeoutMs);
   });
   const ping = query("select 1 as ok").then(
-    (rows) => rows[0]?.ok === 1,
+    // Number(): some drivers return integers as text ("1").
+    (rows) => Number(rows[0]?.ok) === 1,
     (error: unknown) => {
       // The reason goes to the server logs only, never to the caller.
       console.error("Database check failed:", error);

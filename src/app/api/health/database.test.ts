@@ -64,6 +64,14 @@ describe("checkDatabase", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
+  it("accepts the answer as a number or as text, whatever the driver returns", async () => {
+    const { checkDatabase } = await import("@/lib/db");
+    for (const ok of [1, "1"]) {
+      globalThis.workbotDb = Promise.resolve({ query: async () => [{ ok }] });
+      expect(await checkDatabase()).toBe(true);
+    }
+  });
+
   it("is false when select 1 comes back with the wrong answer", async () => {
     const { checkDatabase } = await import("@/lib/db");
     globalThis.workbotDb = Promise.resolve({
