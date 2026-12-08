@@ -172,6 +172,23 @@ Postgres and never change it.
 - Check it with `/mcp` (database → connected), then ask "how many requests
   does each team have?".
 
+A 5th server, **posthog**, also runs on your machine (`mcp/posthog.ts`). It
+reads WorkBot's analytics events from PostHog's API, so Claude can check which
+events fired and with which properties.
+
+| Tool                    | What it answers                                                          |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `get-events`            | recent events, newest first; filter by name, visitor and minutes back    |
+| `get-event-definitions` | every custom event name PostHog has received, with when it was last seen |
+| `check-event-fired`     | one sentence: was this event captured in the last N minutes, and when    |
+
+- It needs `POSTHOG_PROJECT_ID` (the number in `us.posthog.com/project/<id>`)
+  and `POSTHOG_PERSONAL_KEY` (Settings → Personal API keys, `phx_...`, with
+  read access to events) in `.env.local`. The key never leaves that file.
+- It only reads, and strips PostHog's own `$` properties from every answer.
+- Check it with `/mcp` (posthog → connected), walk the funnel, then ask
+  "which events fired in the last 15 minutes?".
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is

@@ -28,6 +28,9 @@ export type AppConfig = {
   database: Database;
   // Where analytics events go; null without POSTHOG_KEY, so nothing is sent.
   posthog: { key: string; host: string } | null;
+  // Read access to PostHog's API, for the PostHog MCP server only; null
+  // without POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY.
+  posthogApi: { projectId: string; personalKey: string } | null;
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -41,6 +44,9 @@ export type Database =
 // Events go to PostHog's US cloud. A project in the EU cloud would need
 // https://eu.i.posthog.com here instead.
 export const POSTHOG_HOST = "https://us.i.posthog.com";
+// PostHog's API for reading data lives on the app's address, not the
+// ingestion one above.
+export const POSTHOG_API_HOST = "https://us.posthog.com";
 
 export const MEMORY_DATABASE = "memory://";
 const LOCAL_DATA_DIR = ".data/pg";
@@ -100,4 +106,11 @@ export const config: AppConfig = {
         host: POSTHOG_HOST,
       }
     : null,
+  posthogApi:
+    env.posthogProjectId && env.posthogPersonalKey
+      ? {
+          projectId: env.posthogProjectId,
+          personalKey: env.posthogPersonalKey,
+        }
+      : null,
 };
