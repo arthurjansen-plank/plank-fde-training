@@ -1,5 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { nextStatuses, STATUS_LABELS, type WorkRequest } from "@/lib/requests";
+import {
+  nextStatuses,
+  STATUS_LABELS,
+  type WorkRequest,
+} from "@/lib/request-model";
 
 import { changeStatus } from "./actions";
 

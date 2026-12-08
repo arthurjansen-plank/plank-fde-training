@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 
+import { query } from "@/lib/db";
+import { WorkRequest } from "@/lib/request-model";
 import {
   clearRequests,
   createRequest,
   getRequest,
   listRequests,
-  nextStatuses,
-  parseRequestFilters,
-  setRequestStatus,
-  WorkRequest,
+  updateRequest,
 } from "@/lib/requests";
+
+// These run real SQL on an in-memory Postgres (PGlite, DATABASE_URL=memory://
+// in vitest.config.mts), so they test the queries, not a stand-in.
 
 const valid = {
   title: "Renew the office lease",
@@ -19,20 +21,22 @@ const valid = {
   priority: "high",
 };
 
+const UNKNOWN_ID = "00000000-0000-4000-8000-000000000999";
+
 describe("requests", () => {
-  beforeEach(() => {
-    clearRequests();
+  beforeEach(async () => {
+    await clearRequests();
   });
 
   describe("createRequest", () => {
-    it("returns a stored request that matches the WorkRequest schema", () => {
-      const request = createRequest(valid);
+    it("returns a stored request that matches the WorkRequest schema", async () => {
+      const request = await createRequest(valid);
       expect(WorkRequest.parse(request)).toEqual(request);
       expect(request).toMatchObject(valid);
     });
 
-    it("trims the title and the details", () => {
-      const request = createRequest({
+    it("trims the title and the details", async () => {
+      const request = await createRequest({
         ...valid,
         title: "  Renew the office lease  ",
         details: "\n Expires in March. \t",
@@ -41,8 +45,8 @@ describe("requests", () => {
       expect(request.details).toBe("Expires in March.");
     });
 
-    it("fills defaults: empty details, medium priority, open status, an id and a date", () => {
-      const request = createRequest({
+    it("fills defaults: empty details, medium priority, open status, an id and a date", async () => {
+      const request = await createRequest({
         title: "Order laptops",
         team: "finance",
       });
@@ -53,24 +57,31 @@ describe("requests", () => {
       expect(Number.isNaN(Date.parse(request.createdAt))).toBe(false);
     });
 
-    it("rejects a title that is too short once trimmed", () => {
-      expect(() => createRequest({ ...valid, title: "  ab  " })).toThrow(
-        ZodError,
-      );
+    it("rejects a title that is too short once trimmed", async () => {
+      await expect(
+        createRequest({ ...valid, title: "  ab  " }),
+      ).rejects.toThrow(ZodError);
     });
 
-    it("rejects an unknown team or priority", () => {
-      expect(() => createRequest({ ...valid, team: "legal" })).toThrow(
+    it("rejects an unknown team or priority", async () => {
+      await expect(createRequest({ ...valid, team: "legal" })).rejects.toThrow(
         ZodError,
       );
-      expect(() => createRequest({ ...valid, priority: "urgent" })).toThrow(
-        ZodError,
-      );
+      await expect(
+        createRequest({ ...valid, priority: "urgent" }),
+      ).rejects.toThrow(ZodError);
     });
 
     it("rejects input that is not an object, and stores nothing", async () => {
-      expect(() => createRequest(null)).toThrow(ZodError);
+      await expect(createRequest(null)).rejects.toThrow(ZodError);
       expect(await listRequests()).toEqual([]);
+    });
+
+    it("stores SQL in a title as plain text", async () => {
+      const title = "Fix it'); DROP TABLE requests; --";
+      const request = await createRequest({ ...valid, title });
+      expect((await getRequest(request.id))?.title).toBe(title);
+      expect(await listRequests()).toHaveLength(1);
     });
   });
 
@@ -79,25 +90,18 @@ describe("requests", () => {
       expect(await listRequests()).toEqual([]);
     });
 
-    it("returns requests newest first", async () => {
-      const first = createRequest({ ...valid, title: "First request" });
-      const second = createRequest({ ...valid, title: "Second request" });
-      const list = await listRequests();
-      expect(list.map((r) => r.id)).toEqual([second.id, first.id]);
-    });
-
-    it("returns a copy, so callers can't change the stored list", async () => {
-      createRequest(valid);
-      const list = await listRequests();
-      list.pop();
-      expect(await listRequests()).toHaveLength(1);
+    it("returns requests newest first, even within the same millisecond", async () => {
+      const ids: string[] = [];
+      for (let i = 0; i < 20; i++) {
+        ids.push((await createRequest({ ...valid, title: `Request ${i}` })).id);
+      }
+      expect((await listRequests()).map((r) => r.id)).toEqual(ids.reverse());
     });
 
     it("keeps only the requests of the team and status asked for", async () => {
-      const ops = createRequest({ ...valid, team: "operations" });
-      const finance = createRequest({ ...valid, team: "finance" });
-      // There is no way to change a status yet, so set it on the stored object.
-      finance.status = "done";
+      const ops = await createRequest({ ...valid, team: "operations" });
+      const finance = await createRequest({ ...valid, team: "finance" });
+      await updateRequest(finance.id, { status: "done" });
 
       expect(
         (await listRequests({ team: "operations" })).map((r) => r.id),
@@ -109,70 +113,71 @@ describe("requests", () => {
         await listRequests({ team: "operations", status: "done" }),
       ).toEqual([]);
     });
-  });
 
-  describe("parseRequestFilters", () => {
-    it("reads a known team and status", () => {
-      expect(
-        parseRequestFilters({ team: "finance", status: "in_progress" }),
-      ).toEqual({ team: "finance", status: "in_progress" });
-    });
-
-    it("ignores unknown values and unknown keys", () => {
-      expect(
-        parseRequestFilters({ team: "legal", status: "lost", page: "2" }),
-      ).toEqual({ team: undefined, status: undefined });
-    });
-
-    it("uses the first value of a repeated key", () => {
-      expect(parseRequestFilters({ team: ["support", "finance"] })).toEqual({
-        team: "support",
-        status: undefined,
-      });
-    });
-
-    it("gives no filters for input that is not an object", () => {
-      expect(parseRequestFilters(null)).toEqual({});
-      expect(parseRequestFilters("team=finance")).toEqual({});
+    it("fails loudly on a row the schema rejects, instead of showing it", async () => {
+      await query(
+        `INSERT INTO requests (id, title, team, priority, status, created_at)
+         VALUES ($1, 'Bad row', 'legal', 'high', 'open', now())`,
+        [crypto.randomUUID()],
+      );
+      await expect(listRequests()).rejects.toThrow(ZodError);
     });
   });
 
   describe("getRequest", () => {
     it("finds a stored request by its id", async () => {
-      createRequest({ ...valid, title: "Another one" });
-      const request = createRequest(valid);
+      await createRequest({ ...valid, title: "Another one" });
+      const request = await createRequest(valid);
       expect(await getRequest(request.id)).toEqual(request);
     });
 
     it("returns undefined for an unknown id", async () => {
-      createRequest(valid);
-      expect(
-        await getRequest("00000000-0000-4000-8000-000000000999"),
-      ).toBeUndefined();
+      await createRequest(valid);
+      expect(await getRequest(UNKNOWN_ID)).toBeUndefined();
+    });
+
+    it("returns undefined for an id that is not a uuid, without a database error", async () => {
+      expect(await getRequest("not-a-uuid")).toBeUndefined();
+      expect(await getRequest("1 OR 1=1")).toBeUndefined();
     });
   });
 
-  describe("nextStatuses", () => {
-    it("lists every status but the current one", () => {
-      expect(nextStatuses("open")).toEqual(["in_progress", "done"]);
-      expect(nextStatuses("in_progress")).toEqual(["open", "done"]);
-      expect(nextStatuses("done")).toEqual(["open", "in_progress"]);
-    });
-  });
-
-  describe("setRequestStatus", () => {
+  describe("updateRequest", () => {
     it("moves the request to the new status", async () => {
-      const request = createRequest(valid);
-      expect(setRequestStatus(request.id, "done")?.status).toBe("done");
+      const request = await createRequest(valid);
+      expect(
+        (await updateRequest(request.id, { status: "done" }))?.status,
+      ).toBe("done");
       expect((await getRequest(request.id))?.status).toBe("done");
     });
 
+    it("changes nothing else", async () => {
+      const request = await createRequest(valid);
+      const updated = await updateRequest(request.id, {
+        status: "in_progress",
+      });
+      expect(updated).toEqual({ ...request, status: "in_progress" });
+    });
+
+    it("keeps the status when no change is given", async () => {
+      const request = await createRequest(valid);
+      expect(await updateRequest(request.id, {})).toEqual(request);
+    });
+
     it("returns undefined for an unknown id, and changes nothing", async () => {
-      const request = createRequest(valid);
+      const request = await createRequest(valid);
       expect(
-        setRequestStatus("00000000-0000-4000-8000-000000000000", "done"),
+        await updateRequest(UNKNOWN_ID, { status: "done" }),
       ).toBeUndefined();
+      expect(await updateRequest("nope", { status: "done" })).toBeUndefined();
       expect((await getRequest(request.id))?.status).toBe("open");
+    });
+
+    it("rejects an unknown status", async () => {
+      const request = await createRequest(valid);
+      await expect(
+        updateRequest(request.id, { status: "lost" } as never),
+      ).rejects.toThrow(ZodError);
     });
   });
 });

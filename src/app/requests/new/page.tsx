@@ -6,7 +6,7 @@ import {
   PRIORITY_LABELS,
   TEAM_LABELS,
   TEAMS,
-} from "@/lib/requests";
+} from "@/lib/request-model";
 
 import { RequestForm } from "./request-form";
 

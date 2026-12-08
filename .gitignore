@@ -21,3 +21,6 @@ next-env.d.ts
 *.pem
 .pnp
 .pnp.*
+
+# embedded Postgres (PGlite) used when DATABASE_URL is empty
+/.data/

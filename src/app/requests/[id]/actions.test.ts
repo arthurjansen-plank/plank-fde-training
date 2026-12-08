@@ -12,20 +12,26 @@ vi.mock("next/cache", async (importOriginal) => ({
 }));
 
 describe("changeStatus", () => {
-  beforeEach(() => {
-    clearRequests();
+  beforeEach(async () => {
+    await clearRequests();
     vi.mocked(refresh).mockClear();
   });
 
   it("moves the request to the new status, then refreshes the page", async () => {
-    const request = createRequest({ title: "Order laptops", team: "finance" });
+    const request = await createRequest({
+      title: "Order laptops",
+      team: "finance",
+    });
     await changeStatus(request.id, "in_progress");
     expect((await getRequest(request.id))?.status).toBe("in_progress");
     expect(refresh).toHaveBeenCalledOnce();
   });
 
   it("ignores an unknown status", async () => {
-    const request = createRequest({ title: "Order laptops", team: "finance" });
+    const request = await createRequest({
+      title: "Order laptops",
+      team: "finance",
+    });
     await changeStatus(request.id, "archived");
     expect((await getRequest(request.id))?.status).toBe("open");
     expect(refresh).not.toHaveBeenCalled();

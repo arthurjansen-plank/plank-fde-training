@@ -32,6 +32,8 @@ export async function POST(request: NextRequest): Promise<Response> {
   const parsed = PostRequest.safeParse(json);
   if (!parsed.success) return badRequest(parsed.error.issues);
 
-  const body: RequestResponse = { request: createRequest(parsed.data) };
+  const body: RequestResponse = {
+    request: await createRequest(parsed.data),
+  };
   return Response.json(body, { status: 201 });
 }

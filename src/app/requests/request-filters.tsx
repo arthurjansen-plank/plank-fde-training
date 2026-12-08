@@ -7,7 +7,7 @@ import {
   TEAM_LABELS,
   TEAMS,
   type RequestFilters as Filters,
-} from "@/lib/requests";
+} from "@/lib/request-model";
 
 // Filter links above the requests list on /requests. Each link is a plain
 // address (?team=&status=), so a filtered list can be shared or reloaded.

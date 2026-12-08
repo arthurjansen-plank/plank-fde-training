@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { NewRequest, WorkRequest } from "@/lib/requests";
+import { NewRequest, WorkRequest } from "@/lib/request-model";
 
 // The contract of /api/requests. Client code validates responses against
 // these schemas; the route's tests parse every response through them.

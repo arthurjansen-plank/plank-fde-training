@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { STATUS_LABELS, STATUSES, type WorkRequest } from "@/lib/requests";
+import { STATUS_LABELS, STATUSES, type WorkRequest } from "@/lib/request-model";
 
 // The admin overview: one card per status with its count, then the latest
 // requests. It takes the list newest first, as listRequests returns it.

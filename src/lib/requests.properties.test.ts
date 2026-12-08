@@ -2,17 +2,19 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { countByStatus } from "@/app/admin/overview";
 import {
+  NewRequest,
+  nextStatuses,
+  PRIORITIES,
+  STATUSES,
+  TEAMS,
+  WorkRequest,
+} from "@/lib/request-model";
+import {
   clearRequests,
   createRequest,
   getRequest,
   listRequests,
-  NewRequest,
-  nextStatuses,
-  PRIORITIES,
-  setRequestStatus,
-  STATUSES,
-  TEAMS,
-  WorkRequest,
+  updateRequest,
 } from "@/lib/requests";
 import { random, type Random } from "@/test/random";
 
@@ -103,9 +105,9 @@ describe("NewRequest, against a reference model", () => {
     }
   });
 
-  it("never lets a client choose the status, id or creation time", () => {
+  it("never lets a client choose the status, id or creation time", async () => {
     const r = random(99);
-    clearRequests();
+    await clearRequests();
     for (let i = 0; i < 300; i++) {
       const input = {
         ...randomInput(r),
@@ -116,7 +118,7 @@ describe("NewRequest, against a reference model", () => {
         createdAt: "1999-01-01T00:00:00.000Z",
       };
       if (!NewRequest.safeParse(input).success) continue;
-      const stored = createRequest(input);
+      const stored = await createRequest(input);
       expect(stored.status).toBe("open");
       expect(stored.id).not.toBe(input.id);
       expect(stored.createdAt).not.toBe(input.createdAt);
@@ -126,22 +128,24 @@ describe("NewRequest, against a reference model", () => {
 });
 
 describe("the requests list, as a set", () => {
-  beforeEach(() => clearRequests());
+  beforeEach(async () => {
+    await clearRequests();
+  });
 
   // Fills the store with requests in random teams and statuses.
-  function populate(r: Random, count: number) {
+  async function populate(r: Random, count: number) {
     for (let i = 0; i < count; i++) {
-      const request = createRequest({
+      const request = await createRequest({
         title: `Request ${i}`,
         team: r.pick(TEAMS),
         priority: r.pick(PRIORITIES),
       });
-      setRequestStatus(request.id, r.pick(STATUSES));
+      await updateRequest(request.id, { status: r.pick(STATUSES) });
     }
   }
 
   it("filters partition it: every request is in exactly one team × status cell", async () => {
-    populate(random(3), 120);
+    await populate(random(3), 120);
     const all = await listRequests();
 
     const seen = new Map<string, number>();
@@ -159,7 +163,7 @@ describe("the requests list, as a set", () => {
   });
 
   it("a filtered list keeps the newest-first order of the full list", async () => {
-    populate(random(11), 60);
+    await populate(random(11), 60);
     const order = (await listRequests()).map((request) => request.id);
     for (const team of [undefined, ...TEAMS]) {
       for (const status of [undefined, ...STATUSES]) {
@@ -172,7 +176,7 @@ describe("the requests list, as a set", () => {
 
   it("the admin counts match the filtered lists through 500 random status changes", async () => {
     const r = random(5);
-    populate(r, 40);
+    await populate(r, 40);
     const ids = (await listRequests()).map((request) => request.id);
 
     for (let step = 0; step < 500; step++) {
@@ -181,7 +185,7 @@ describe("the requests list, as a set", () => {
       // Only moves the buttons offer: never to the status it already has.
       const target = r.pick(nextStatuses(current.status));
       expect(target).not.toBe(current.status);
-      setRequestStatus(id, target);
+      await updateRequest(id, { status: target });
 
       const all = await listRequests();
       const counts = countByStatus(all);
@@ -193,8 +197,12 @@ describe("the requests list, as a set", () => {
   });
 
   it("hands out copies: editing what a read returns changes nothing stored", async () => {
-    const { id } = createRequest({ title: "Order laptops", team: "finance" });
-    // A page or a test that edits its data in place must not edit the store.
+    const { id } = await createRequest({
+      title: "Order laptops",
+      team: "finance",
+    });
+    // Each read parses fresh rows, so a page that edits its data in place
+    // can't edit what is stored.
     (await listRequests())[0].status = "done";
     (await getRequest(id))!.title = "Changed";
     const stored = (await getRequest(id))!;

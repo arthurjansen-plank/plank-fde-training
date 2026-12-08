@@ -4,7 +4,7 @@ import {
   STATUS_LABELS,
   type Priority,
   type Status,
-} from "@/lib/requests";
+} from "@/lib/request-model";
 
 // Badges for a request's priority and status, shared by every request view.
 
