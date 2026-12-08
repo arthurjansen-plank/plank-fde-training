@@ -1,0 +1,164 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { query } from "@/lib/db";
+import { createRequest, listRequests } from "@/lib/requests";
+
+import { asSubquery, databaseServer, ROW_LIMIT } from "./database";
+
+// The server and an SDK Client talk over a linked pair of in-memory
+// transports: the same MCP messages Claude Code sends, without a process.
+// The database is the app's in-memory Postgres (vitest.config.mts).
+
+const client = new Client({ name: "test", version: "1.0.0" });
+
+beforeAll(async () => {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await databaseServer(query).connect(serverSide);
+  await client.connect(clientSide);
+});
+
+afterAll(async () => {
+  await client.close();
+});
+
+type ToolAnswer = { isError?: boolean; text: string };
+
+async function call(
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<ToolAnswer> {
+  const result = await client.callTool({ name, arguments: args });
+  const [first] = result.content as { type: string; text: string }[];
+  return { isError: result.isError === true, text: first.text };
+}
+
+async function callJson(name: string, args: Record<string, unknown> = {}) {
+  const answer = await call(name, args);
+  expect(answer.isError, answer.text).toBe(false);
+  return JSON.parse(answer.text);
+}
+
+describe("database MCP server", () => {
+  beforeAll(async () => {
+    await createRequest({ title: "Order laptops", team: "finance" });
+  });
+
+  it("lists its three tools and the tables resource", async () => {
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "describe-table",
+      "query",
+      "schema",
+    ]);
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toEqual(["db://tables"]);
+  });
+
+  describe("query", () => {
+    it("answers a SELECT with its rows", async () => {
+      const answer = await callJson("query", {
+        sql: "SELECT team, count(*)::int AS requests FROM requests GROUP BY team;",
+      });
+      expect(answer).toEqual({
+        rowCount: 1,
+        truncated: false,
+        rows: [{ team: "finance", requests: 1 }],
+      });
+    });
+
+    it(`stops at ${ROW_LIMIT} rows and says the answer was cut`, async () => {
+      const answer = await callJson("query", {
+        sql: "SELECT n FROM generate_series(1, 500) AS n",
+      });
+      expect(answer.rowCount).toBe(ROW_LIMIT);
+      expect(answer.truncated).toBe(true);
+      expect(answer.rows).toHaveLength(ROW_LIMIT);
+    });
+
+    it.each([
+      // A complete row, so only the read-only guard can refuse it.
+      [
+        "an INSERT",
+        `INSERT INTO requests (id, title, team, priority, status, created_at)
+         VALUES (gen_random_uuid(), 'x', 'finance', 'low', 'open', now())`,
+      ],
+      ["a DELETE", "DELETE FROM requests"],
+      ["a DROP", "DROP TABLE requests"],
+      ["two statements", "SELECT 1; DELETE FROM requests"],
+      [
+        "a DELETE inside WITH",
+        "WITH gone AS (DELETE FROM requests RETURNING id) SELECT * FROM gone",
+      ],
+      ["a subquery escape", "SELECT 1) AS a; DELETE FROM requests; SELECT (1"],
+    ])("refuses %s and changes nothing", async (_name, sql) => {
+      const answer = await call("query", { sql });
+      expect(answer.isError).toBe(true);
+      expect(await listRequests()).toHaveLength(1);
+    });
+
+    it("answers a bad query with Postgres's message", async () => {
+      const answer = await call("query", { sql: "SELECT nope FROM requests" });
+      expect(answer.isError).toBe(true);
+      expect(answer.text).toMatch(/nope/);
+    });
+  });
+
+  it("schema lists each table with its columns and constraints", async () => {
+    const { tables } = await callJson("schema");
+    expect(tables.map((t: { name: string }) => t.name)).toEqual(["requests"]);
+    const [requests] = tables;
+    expect(requests.columns).toContainEqual({
+      name: "id",
+      type: "uuid",
+      nullable: false,
+      default: null,
+    });
+    expect(requests.constraints).toContainEqual({
+      name: "requests_pkey",
+      definition: "PRIMARY KEY (id)",
+    });
+  });
+
+  describe("describe-table", () => {
+    it("shows the columns, the row count and sample rows", async () => {
+      const answer = await callJson("describe-table", { table: "requests" });
+      expect(answer.table).toBe("requests");
+      expect(answer.rowCount).toBe(1);
+      expect(answer.columns.map((c: { name: string }) => c.name)).toContain(
+        "title",
+      );
+      expect(answer.sample).toHaveLength(1);
+      expect(answer.sample[0].title).toBe("Order laptops");
+    });
+
+    it("refuses a table that doesn't exist, even one carrying SQL", async () => {
+      for (const table of ["missing", 'requests"; DROP TABLE requests; --']) {
+        const answer = await call("describe-table", { table });
+        expect(answer.isError).toBe(true);
+        expect(answer.text).toMatch(/No table named/);
+      }
+      expect(await listRequests()).toHaveLength(1);
+    });
+  });
+
+  it("db://tables lists the tables", async () => {
+    const { contents } = await client.readResource({ uri: "db://tables" });
+    const [first] = contents;
+    // A resource holds text or binary (blob); this one is text.
+    expect(first.mimeType).toBe("application/json");
+    expect("text" in first && JSON.parse(first.text)).toEqual({
+      tables: ["requests"],
+    });
+  });
+});
+
+describe("asSubquery", () => {
+  it("drops a trailing semicolon and keeps a trailing comment closed", () => {
+    expect(asSubquery("  SELECT 1; ")).toBe(
+      `SELECT * FROM (\nSELECT 1\n) AS result LIMIT ${ROW_LIMIT + 1}`,
+    );
+    expect(asSubquery("SELECT 1 -- note")).toContain("-- note\n)");
+  });
+});

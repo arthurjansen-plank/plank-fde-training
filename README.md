@@ -137,6 +137,26 @@ GITHUB_PAT="$(gh auth token)" claude
 
 On first launch Claude Code asks you to approve the project's servers.
 
+A 4th server, **database**, runs on your machine: Claude Code starts
+`mcp/database.ts` and talks to it over stdio. It lets Claude read WorkBot's
+Postgres and never change it.
+
+| Tool / resource  | What it answers                                 |
+| ---------------- | ----------------------------------------------- |
+| `query`          | one SELECT, up to 100 rows                      |
+| `schema`         | every table, with its columns and constraints   |
+| `describe-table` | one table: columns, row count and 5 sample rows |
+| `db://tables`    | the table names (a resource, for `@` mentions)  |
+
+- It needs a Postgres server: `DATABASE_URL=postgres://...` in `.env.local`.
+  The embedded database (`.data/pg`) can be open in one process only, so the
+  server refuses it.
+- Reads only, twice over: each statement runs as a subquery (no writes, one
+  statement, at most 100 rows) inside a `READ ONLY` transaction that is
+  always rolled back.
+- Check it with `/mcp` (database → connected), then ask "how many requests
+  does each team have?".
+
 ### The pull request loop
 
 Every change goes branch → check → PR → Codex review → CI → merge. The aim is
