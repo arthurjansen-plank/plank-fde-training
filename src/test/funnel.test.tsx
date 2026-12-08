@@ -7,9 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   pending: [] as (() => Promise<void> | void)[],
+  // The request's headers: a Server Action's request carries Next-Action.
+  headers: new Headers(),
 }));
 
 vi.mock("next/headers", () => ({
+  headers: async () => state.headers,
   cookies: async () => ({
     get: (name: string) =>
       name === "visitor"
@@ -85,6 +88,7 @@ describe("the intake funnel", () => {
   beforeEach(async () => {
     await clearRequests();
     state.pending.length = 0;
+    state.headers = new Headers();
     fetchMock.mockClear();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -114,7 +118,44 @@ describe("the intake funnel", () => {
       expect(event.properties.requestId).toBe(request.id);
     }
     expect(events[1].properties.team).toBe("finance");
-    expect(events[3].properties.status).toBe("in_progress");
+    expect(events[3].properties).toMatchObject({
+      from: "open",
+      status: "in_progress",
+    });
+  });
+
+  it("counts the visit once: the re-render after a status change is not a view", async () => {
+    await fileRequest({}, form({ ...TYPED, team: "finance" })).catch(() => {});
+    const [request] = await listRequests();
+    await render(<RequestPage {...detailProps(request.id)} />);
+
+    // Two status changes, each answered with the page re-rendered by
+    // refresh(), in a request that carries the Next-Action header.
+    state.headers = new Headers({ "next-action": "7f00c0ffee" });
+    for (const status of ["in_progress", "done"]) {
+      await changeStatus(request.id, status);
+      await render(<RequestPage {...detailProps(request.id)} />);
+    }
+
+    const events = (await sentEvents()).filter(
+      (e) => e.event !== "request_submitted",
+    );
+    expect(
+      events.map((e) => [e.event, e.properties.from, e.properties.status]),
+    ).toEqual([
+      ["request_viewed", undefined, undefined],
+      ["request_status_changed", "open", "in_progress"],
+      ["request_status_changed", "in_progress", "done"],
+    ]);
+  });
+
+  it("records nothing when the status doesn't change", async () => {
+    await fileRequest({}, form({ ...TYPED, team: "finance" })).catch(() => {});
+    const [request] = await listRequests();
+    await sentEvents();
+    fetchMock.mockClear(); // only what follows counts
+    await changeStatus(request.id, "open");
+    expect(await sentEvents()).toEqual([]);
   });
 
   it("sends nothing anyone typed: no title, details, names, emails or phones", async () => {

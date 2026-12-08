@@ -18,7 +18,8 @@ export type AnalyticsEvents = {
   request_form_viewed: Record<string, never>;
   request_submitted: { requestId: string; team: Team };
   request_viewed: { requestId: string };
-  request_status_changed: { requestId: string; status: Status };
+  // from: the status before the change, so reopened requests can be counted.
+  request_status_changed: { requestId: string; from: Status; status: Status };
   request_edited: { requestId: string; team: Team };
 };
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -46,7 +47,13 @@ export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
 async function RequestById({ id }: { id: string }) {
   const request = await getRequest(id);
   if (!request) notFound();
-  await track("request_viewed", { requestId: request.id });
+  // A status change re-renders this page with refresh(), in the response to
+  // its Server Action (a request with a Next-Action header). That render is
+  // not a new visit, so it isn't counted as one.
+  const answersAnAction = (await headers()).has("next-action");
+  if (!answersAnAction) {
+    await track("request_viewed", { requestId: request.id });
+  }
   return (
     <div className="space-y-8">
       <RequestDetail request={request} />
