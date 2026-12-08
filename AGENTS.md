@@ -69,8 +69,14 @@ Do not add a pnpm or yarn lockfile.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
-- `.mcp.json` holds the Linear, GitHub and Figma MCP servers. Never put a token in it:
-  GitHub reads `${GITHUB_PAT}` from the shell.
+- `.mcp.json` holds the Linear, GitHub and Figma MCP servers, and the local
+  database one. Never put a token in it: GitHub reads `${GITHUB_PAT}` from the shell.
+- `src/mcp/` holds our MCP servers, each a function that takes its dependencies
+  (such as the SQL runner) so tests connect to it in memory.
+- `mcp/` holds their stdio entry points for `.mcp.json`, run with `tsx`.
+  They write only to stderr: stdout carries the MCP messages.
+- The database MCP server reads only. Keep both guards: the subquery in
+  `src/mcp/database.ts` and the rolled-back `READ ONLY` transaction in `mcp/database.ts`.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `site/` is the public site, a second Next.js app and npm workspace (`workbot-site`).
   Read `site/AGENTS.md` before changing it; the root tsconfig and ESLint skip it.
