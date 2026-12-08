@@ -67,6 +67,8 @@ Do not add a pnpm or yarn lockfile.
   GitHub reads `${GITHUB_PAT}` from the shell.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
+- `docs/days/` holds the course journal, one `day-<n>.md` per day: what was
+  built, numbers, lessons. Add to it when a day ends; README links each day.
 - Some folders have their own `CLAUDE.md` with rules for that folder only; read it
   before working there: `src/app/api/CLAUDE.md` (API routes) and
   `content/policies/CLAUDE.md` (company policies).
