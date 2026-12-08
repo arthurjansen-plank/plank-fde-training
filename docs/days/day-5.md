@@ -96,5 +96,3 @@ Dec 8 · PRs #49–#56 · Linear WB-12 to WB-16, WB-25, WB-26
   each function uses its own in-memory database and pages can disagree, as
   on Day 3. It needs a hosted Postgres, which is the owner's decision.
 - `POSTHOG_KEY` is not set on Vercel yet, so production sends no events.
-- `docs/backlog.md` still shows WB-12, 13, 15 and 16 as Todo; Linear has
-  them Done.

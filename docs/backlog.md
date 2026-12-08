@@ -267,7 +267,7 @@ Find out whether parallel Claude Code sessions ship more features per hour.
 
 ## WB-12: Store requests in Postgres
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-12/store-requests-in-postgres
@@ -277,16 +277,16 @@ Requests move from server memory into Postgres, so they survive a restart.
 
 ### Acceptance criteria
 
-- [ ] src/lib/db.ts exports query(text, params): postgres.js with a postgres:// DATABASE_URL, embedded PGlite in .data/pg without one, and memory:// for tests; it runs the idempotent schema in src/lib/schema.ts at startup.
-- [ ] src/lib/request-model.ts holds the schemas, constants and labels with no database code; src/lib/requests.ts holds the queries.
-- [ ] createRequest, listRequests, getRequest and updateRequest run SQL, and every row is parsed through the WorkRequest schema.
-- [ ] npm test passes on the in-memory database, and a request filed in the app is still there after restarting npm run dev.
+- [x] src/lib/db.ts exports query(text, params): postgres.js with a postgres:// DATABASE_URL, embedded PGlite in .data/pg without one, and memory:// for tests; it runs the idempotent schema in src/lib/schema.ts at startup.
+- [x] src/lib/request-model.ts holds the schemas, constants and labels with no database code; src/lib/requests.ts holds the queries.
+- [x] createRequest, listRequests, getRequest and updateRequest run SQL, and every row is parsed through the WorkRequest schema.
+- [x] npm test passes on the in-memory database, and a request filed in the app is still there after restarting npm run dev.
 
 **Notes:** Depends on the Day 3 request features. DATABASE_URL goes in src/lib/env.ts and .env.example.
 
 ## WB-13: Health check reports the database, plus error pages
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-13/health-check-reports-the-database-plus-error-pages
@@ -296,9 +296,9 @@ Requests move from server memory into Postgres, so they survive a restart.
 
 ### Acceptance criteria
 
-- [ ] /api/health runs select 1 and answers 503 when the database is unreachable.
-- [ ] src/app/error.tsx gives the app an error boundary; src/app/not-found.tsx remains the 404 page.
-- [ ] Tests cover the 200 and 503 answers.
+- [x] /api/health runs select 1 and answers 503 when the database is unreachable.
+- [x] src/app/error.tsx gives the app an error boundary; src/app/not-found.tsx remains the 404 page.
+- [x] Tests cover the 200 and 503 answers.
 
 **Notes:** Changes the AGENTS.md rule "Keep /api/health free of database or network calls": update that rule in the same PR.
 
@@ -323,7 +323,7 @@ An MCP server that lets Claude Code read WorkBot's database and never change it.
 
 ## WB-15: Track the intake funnel with PostHog
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-15/track-the-intake-funnel-with-posthog
@@ -333,16 +333,16 @@ WorkBot records each step from opening the form to changing a request's status.
 
 ### Acceptance criteria
 
-- [ ] src/proxy.ts gives every visitor a visitor cookie holding crypto.randomUUID(); its matcher skips /api, /_next and the favicon.
-- [ ] src/lib/analytics.tsx exports track(event, properties), which posts to PostHog inside after() and does nothing without POSTHOG_KEY, and a Track component for page views.
-- [ ] The events request_form_viewed, request_submitted, request_viewed and request_status_changed appear in PostHog; the last 3 carry requestId.
-- [ ] No event carries personal data.
+- [x] src/proxy.ts gives every visitor a visitor cookie holding crypto.randomUUID(); its matcher skips /api, /_next and the favicon.
+- [x] src/lib/analytics.tsx exports track(event, properties), which posts to PostHog inside after() and does nothing without POSTHOG_KEY, and a Track component for page views.
+- [x] The events request_form_viewed, request_submitted, request_viewed and request_status_changed appear in PostHog; the last 3 carry requestId.
+- [x] No event carries personal data.
 
 **Notes:** POSTHOG_KEY goes in src/lib/env.ts and .env.example (optional).
 
 ## WB-16: PostHog MCP server
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-16/posthog-mcp-server
@@ -352,10 +352,10 @@ An MCP server over PostHog's API, so Claude Code can check which events fired an
 
 ### Acceptance criteria
 
-- [ ] src/mcp/posthog.ts exports posthogServer(api) with tools get-events (by name, visitor, time window), get-event-definitions and check-event-fired (one sentence: captured in the last N minutes or not); it strips PostHog's own $ properties.
-- [ ] A test against a fake fetch asserts the URLs the server builds and the shape it returns.
-- [ ] mcp/posthog.ts serves on stdio, reads POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY from .env.local, and has an entry in .mcp.json.
-- [ ] After a funnel run, Claude Code reports the 4 events with their properties through the server, finds a gap, adds it, and a second run shows the fix.
+- [x] src/mcp/posthog.ts exports posthogServer(api) with tools get-events (by name, visitor, time window), get-event-definitions and check-event-fired (one sentence: captured in the last N minutes or not); it strips PostHog's own $ properties.
+- [x] A test against a fake fetch asserts the URLs the server builds and the shape it returns.
+- [x] mcp/posthog.ts serves on stdio, reads POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY from .env.local, and has an entry in .mcp.json.
+- [x] After a funnel run, Claude Code reports the 4 events with their properties through the server, finds a gap, adds it, and a second run shows the fix.
 
 **Notes:** The personal key never leaves .env.local. Depends on "Track the intake funnel with PostHog".
 
