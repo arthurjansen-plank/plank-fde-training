@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
+import { POSTHOG_API_HOST } from "@/lib/config";
+
 // An MCP server over PostHog's API, so Claude Code can check which analytics
 // events fired, with which properties, and spot the ones that are missing.
 // It only reads. It takes the function that calls the API, so tests pass a
@@ -16,8 +18,9 @@ export type PosthogApi = (
   query?: Record<string, string | undefined>,
 ) => Promise<unknown>;
 
+// The host is always PostHog's own (POSTHOG_API_HOST), never a setting, so
+// the personal key can't be sent anywhere else.
 type ApiSettings = {
-  host: string;
   projectId: string;
   personalKey: string;
   fetch?: typeof fetch;
@@ -26,7 +29,6 @@ type ApiSettings = {
 const REQUEST_TIMEOUT_MS = 10_000;
 
 export function posthogApi({
-  host,
   projectId,
   personalKey,
   fetch: fetchImpl = fetch,
@@ -34,7 +36,7 @@ export function posthogApi({
   return async (path, query = {}) => {
     const url = new URL(
       `/api/projects/${encodeURIComponent(projectId)}${path}`,
-      host,
+      POSTHOG_API_HOST,
     );
     for (const [name, value] of Object.entries(query)) {
       if (value !== undefined) url.searchParams.set(name, value);

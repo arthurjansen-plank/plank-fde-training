@@ -30,7 +30,7 @@ export type AppConfig = {
   posthog: { key: string; host: string } | null;
   // Read access to PostHog's API, for the PostHog MCP server only; null
   // without POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_KEY.
-  posthogApi: { host: string; projectId: string; personalKey: string } | null;
+  posthogApi: { projectId: string; personalKey: string } | null;
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -109,7 +109,6 @@ export const config: AppConfig = {
   posthogApi:
     env.posthogProjectId && env.posthogPersonalKey
       ? {
-          host: POSTHOG_API_HOST,
           projectId: env.posthogProjectId,
           personalKey: env.posthogPersonalKey,
         }

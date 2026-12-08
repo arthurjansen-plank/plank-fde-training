@@ -30,7 +30,6 @@ const sentUrls = () =>
 
 async function connect() {
   const api = posthogApi({
-    host: "https://us.posthog.com",
     projectId: "4242",
     personalKey: KEY,
     fetch: fetchMock,
