@@ -232,21 +232,22 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route              | Type | What it is                                                                        |
-| ------------------ | ---- | --------------------------------------------------------------------------------- |
-| `/`                | Page | Landing page: what WorkBot is, with links to settings and health                  |
-| `/api/health`      | API  | Health check: app and database up (200), or database unreachable (503)            |
-| `/health`          | Page | System health: the same check as a page, green or red, with the terminal commands |
-| `/api/requests`    | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
-| `/admin`           | Page | Admin console: side navigation, and the overview of requests                      |
-| `/requests`        | Page | Requests: every work request in a table, newest first                             |
-| `/requests/new`    | Page | Intake form: file a request; a Server Action checks it and shows errors           |
-| `/requests/<id>`   | Page | One request in full, with buttons that move it to another status; 404 if unknown  |
-| `/policies`        | Page | Policies: every company policy, from `content/policies/`                          |
-| `/policies/<slug>` | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404   |
-| `/admin/settings`  | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
-| `/robots.txt`      | File | Tells crawlers to index the pages and skip `/api/`                                |
-| `/icon.svg`        | File | The app icon, shown in the browser tab                                            |
+| Route                 | Type | What it is                                                                        |
+| --------------------- | ---- | --------------------------------------------------------------------------------- |
+| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                  |
+| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)            |
+| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands |
+| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
+| `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
+| `/requests`           | Page | Requests: every work request in a table, newest first                             |
+| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors           |
+| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown  |
+| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority    |
+| `/policies`           | Page | Policies: every company policy, from `content/policies/`                          |
+| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404   |
+| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
+| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                |
+| `/icon.svg`           | File | The app icon, shown in the browser tab                                            |
 
 Check that the app and its database are up, from a browser at
 [`/health`](http://localhost:3000/health), or from a terminal:

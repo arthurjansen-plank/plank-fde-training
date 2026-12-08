@@ -12,23 +12,34 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { fileRequest, type FormState } from "./actions";
 
-// The intake form. Native selects and a plain <form action> submit without
-// JavaScript; useActionState adds the pending state and keeps the errors.
+// The request form, for filing a request and for editing one. Native selects
+// and a plain <form action> submit without JavaScript; useActionState adds
+// the pending state and keeps the errors.
 
 type Option = { value: string; label: string };
 
 type RequestFormProps = {
   teams: Option[];
   priorities: Option[];
+  // The Server Action to submit to: filing by default, or a bound edit.
+  action?: (state: FormState, formData: FormData) => Promise<FormState>;
+  // What the fields start with: empty to file, the request's values to edit.
+  initialValues?: FormState["values"];
+  submitLabel?: string;
+  pendingLabel?: string;
 };
 
-const initialState: FormState = {};
-
-export function RequestForm({ teams, priorities }: RequestFormProps) {
-  const [state, formAction, pending] = useActionState(
-    fileRequest,
-    initialState,
-  );
+export function RequestForm({
+  teams,
+  priorities,
+  action = fileRequest,
+  initialValues = {},
+  submitLabel = "File request",
+  pendingLabel = "Filing…",
+}: RequestFormProps) {
+  const [state, formAction, pending] = useActionState(action, {
+    values: initialValues,
+  });
   const values = state.values ?? {};
   const errors = state.errors ?? {};
 
@@ -98,7 +109,7 @@ export function RequestForm({ teams, priorities }: RequestFormProps) {
 
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? "Filing…" : "File request"}
+          {pending ? pendingLabel : submitLabel}
         </Button>
       </div>
     </form>

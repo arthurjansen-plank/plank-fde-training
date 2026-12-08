@@ -75,9 +75,9 @@ export async function getRequest(id: string): Promise<WorkRequest | undefined> {
   return rows[0] && toRequest(rows[0]);
 }
 
-// Applies the changes (today, only a new status) and returns the updated
-// request, or undefined when no request has that id. Throws a ZodError when
-// the changes are invalid.
+// Applies the changes (any of title, details, team, priority and status) and
+// returns the updated request, or undefined when no request has that id.
+// A field left out keeps its value. Throws a ZodError when a change is invalid.
 export async function updateRequest(
   id: string,
   changes: RequestChanges,
@@ -85,10 +85,22 @@ export async function updateRequest(
   const data = RequestChanges.parse(changes);
   if (!isId(id)) return undefined;
   const rows = await query(
-    `UPDATE requests SET status = COALESCE($2, status)
+    `UPDATE requests SET
+       title    = COALESCE($2, title),
+       details  = COALESCE($3, details),
+       team     = COALESCE($4, team),
+       priority = COALESCE($5, priority),
+       status   = COALESCE($6, status)
      WHERE id = $1
      RETURNING ${COLUMNS}`,
-    [id, data.status ?? null],
+    [
+      id,
+      data.title ?? null,
+      data.details ?? null,
+      data.team ?? null,
+      data.priority ?? null,
+      data.status ?? null,
+    ],
   );
   return rows[0] && toRequest(rows[0]);
 }
