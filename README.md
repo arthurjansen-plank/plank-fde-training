@@ -110,12 +110,13 @@ site is and what it is not.
 
 Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
 
-| Skill                         | What it does                                                                                                      |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it                        |
-| `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests                                  |
-| `/pre-deploy`                 | Type check, tests, no `console.log` in `src/`, every `.env.example` variable set: a pass/fail table and a verdict |
-| `/pr-review [number]`         | Runs the 3 review agents on a PR (or this branch) and writes one review by severity, with a verdict               |
+| Skill                         | What it does                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test beside it                                          |
+| `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests                                                    |
+| `/pre-deploy`                 | Type check, tests, no `console.log` in `src/`, every `.env.example` variable set: a pass/fail table and a verdict                   |
+| `/pr-review [number]`         | Runs the 3 review agents on a PR (or this branch) and writes one review by severity, with a verdict                                 |
+| `/linear-issue <task>`        | Turns a task into Linear issues: clear title, summary, 2–4 criteria, type, size, day, due date and Figma; asks before creating them |
 
 ### Claude Code review agents
 
