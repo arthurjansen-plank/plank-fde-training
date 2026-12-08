@@ -335,16 +335,29 @@ the short version; [`docs/days/`](docs/days/) has the full notes.
 </details>
 
 <details>
-<summary><b>Day 4</b> · Parallel sessions, worktrees and a second app · PRs #38–#46</summary>
+<summary><b>Day 4</b> · Parallel sessions, worktrees and a second app · PRs #38–#47</summary>
 
-- Four tickets at once, one worktree each (detail page, status buttons,
-  filters, Markdown policies); folder `CLAUDE.md` files; tests that check
-  rules, not examples; then the public site, `site/`, as an npm workspace.
+Four tickets ran at once, one Claude Code session per git worktree, then the
+public site ran alone to compare the two.
+
+| Ticket | What                                                      | How        | PR  |
+| ------ | --------------------------------------------------------- | ---------- | --- |
+| WB-5   | `/requests/<id>`: one request in full, 404 if unknown     | worktree   | #38 |
+| WB-6   | Buttons that move a request to another status             | worktree   | #41 |
+| WB-7   | Team and status filters, kept in the address              | worktree   | #39 |
+| WB-8   | 8 company policies as Markdown, at `/policies`            | worktree   | #40 |
+| WB-9   | Folder `CLAUDE.md` files for API routes and policies      | sequential | #42 |
+| WB-10  | The public site, `site/`, as a second app (npm workspace) | sequential | #46 |
+| WB-11  | Parallel against sequential time, in the PRs and notes    | sequential | #47 |
+| WB-24  | Worktrees and terminal splits, one session each           | setup      | #48 |
+
 - **Parallel vs sequential:** 12:58 per feature in parallel (4 features in
   51:53) against 6:36 for one feature alone. The slowest step was one
   parallel session that stopped, then had to catch up with main.
+- **Tests:** from 43 to 142, with property, contract, XSS and docs ↔ routes
+  checks (#43). 11 bugs planted on purpose, 11 caught; 2 real bugs fixed.
 - **Learned:** parallel is as fast as its slowest session; worktrees share
-  one git stash; good tests find bugs (11 of 11 planted, 2 real ones fixed).
+  one git stash; Codex review catches drift too (a dead "Live demo" link).
 
 [Full notes →](docs/days/day-4.md)
 
