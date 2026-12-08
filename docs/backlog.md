@@ -38,18 +38,18 @@ matches.
 | [WB-22](#wb-22-admin-shell-with-side-navigation)      | Admin shell with side navigation          | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=10-167) | [#34](https://github.com/arthurjansen-plank/plank-fde-training/pull/34) |
 | [WB-23](#wb-23-move-settings-to-adminsettings)        | Move settings to /admin/settings          | Done   | S    | [frame](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=4-23)   | [#35](https://github.com/arthurjansen-plank/plank-fde-training/pull/35) |
 
-### Day 4: parallel sessions (0 of 8 done)
+### Day 4: parallel sessions (8 of 8 done)
 
-| ID                                                        | Title                                     | Status | Size | Figma | PRs |
-| --------------------------------------------------------- | ----------------------------------------- | ------ | ---- | ----- | --- |
-| [WB-5](#wb-5-request-detail-page-requestsid)              | Request detail page (/requests/<id>)      | Todo   | M    | none  |     |
-| [WB-6](#wb-6-change-a-requests-status-from-its-page)      | Change a request's status from its page   | Todo   | M    | none  |     |
-| [WB-7](#wb-7-filter-requests-by-team-and-status)          | Filter requests by team and status        | Todo   | S    | none  |     |
-| [WB-8](#wb-8-company-policies-as-markdown)                | Company policies as Markdown              | Todo   | M    | none  |     |
-| [WB-9](#wb-9-folder-level-claudemd-files)                 | Folder-level CLAUDE.md files              | Todo   | S    | none  |     |
-| [WB-10](#wb-10-public-site-as-a-second-app-site)          | Public site as a second app (site/)       | Todo   | M    | none  |     |
-| [WB-11](#wb-11-measure-parallel-vs-sequential-throughput) | Measure parallel vs sequential throughput | Todo   | S    | none  |     |
-| [WB-24](#wb-24-set-up-worktrees-and-ghostty-splits)       | Set up worktrees and Ghostty splits       | Todo   | S    | none  |     |
+| ID                                                        | Title                                     | Status | Size | Figma | PRs                                                                     |
+| --------------------------------------------------------- | ----------------------------------------- | ------ | ---- | ----- | ----------------------------------------------------------------------- |
+| [WB-5](#wb-5-request-detail-page-requestsid)              | Request detail page (/requests/<id>)      | Done   | M    | none  | [#38](https://github.com/arthurjansen-plank/plank-fde-training/pull/38) |
+| [WB-6](#wb-6-change-a-requests-status-from-its-page)      | Change a request's status from its page   | Done   | M    | none  | [#41](https://github.com/arthurjansen-plank/plank-fde-training/pull/41) |
+| [WB-7](#wb-7-filter-requests-by-team-and-status)          | Filter requests by team and status        | Done   | S    | none  | [#39](https://github.com/arthurjansen-plank/plank-fde-training/pull/39) |
+| [WB-8](#wb-8-company-policies-as-markdown)                | Company policies as Markdown              | Done   | M    | none  | [#40](https://github.com/arthurjansen-plank/plank-fde-training/pull/40) |
+| [WB-9](#wb-9-folder-level-claudemd-files)                 | Folder-level CLAUDE.md files              | Done   | S    | none  | [#42](https://github.com/arthurjansen-plank/plank-fde-training/pull/42) |
+| [WB-10](#wb-10-public-site-as-a-second-app-site)          | Public site as a second app (site/)       | Done   | M    | none  | [#46](https://github.com/arthurjansen-plank/plank-fde-training/pull/46) |
+| [WB-11](#wb-11-measure-parallel-vs-sequential-throughput) | Measure parallel vs sequential throughput | Done   | S    | none  |                                                                         |
+| [WB-24](#wb-24-set-up-worktrees-and-ghostty-splits)       | Set up worktrees and Ghostty splits       | Done   | S    | none  |                                                                         |
 
 ### Day 5: Postgres, MCP servers and analytics (0 of 5 done)
 
@@ -135,115 +135,121 @@ A `/settings` page that shows where this deployment runs and lists recent Vercel
 
 ## WB-5: Request detail page (/requests/<id>)
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-5/request-detail-page-requestsid
+- **PRs:** [#38](https://github.com/arthurjansen-plank/plank-fde-training/pull/38)
 - **Figma:** none
 
 A page for each request, linked from the requests list.
 
 ### Acceptance criteria
 
-- [ ] /requests/<id> shows the request in full, with badges for team, priority and status.
-- [ ] An unknown id answers with the 404 page.
-- [ ] Each title on the /requests list links to its request's page.
+- [x] /requests/<id> shows the request in full, with badges for team, priority and status.
+- [x] An unknown id answers with the 404 page.
+- [x] Each title on the /requests list links to its request's page.
 
 **Notes:** Course reference run: its WB-12. Depends on the Day 3 request features (form, API, list, src/lib/requests.ts). Built in parallel in its own worktree; expect merge conflicts in src/lib/requests.ts.
 
 ## WB-6: Change a request's status from its page
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-6/change-a-requests-status-from-its-page
+- **PRs:** [#41](https://github.com/arthurjansen-plank/plank-fde-training/pull/41)
 - **Figma:** none
 
 Buttons on the detail page move a request to another status.
 
 ### Acceptance criteria
 
-- [ ] The detail page shows one button for each status the request can move to.
-- [ ] Each button is bound to a Server Action that updates the request and calls refresh() from next/cache.
-- [ ] After a click the page shows the new status without a manual reload.
+- [x] The detail page shows one button for each status the request can move to.
+- [x] Each button is bound to a Server Action that updates the request and calls refresh() from next/cache.
+- [x] After a click the page shows the new status without a manual reload.
 
 **Notes:** Course reference run: its WB-13. Depends on "Request detail page". Changes src/lib/requests.ts.
 
 ## WB-7: Filter requests by team and status
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-7/filter-requests-by-team-and-status
+- **PRs:** [#39](https://github.com/arthurjansen-plank/plank-fde-training/pull/39)
 - **Figma:** none
 
 Filters on the requests list, carried in the address.
 
 ### Acceptance criteria
 
-- [ ] /requests shows rows of filter links for team and status, and /requests?team=&status= shows the filtered list.
-- [ ] A filtered list loads directly from its address.
-- [ ] The query is parsed with a Zod schema that ignores unknown values.
+- [x] /requests shows rows of filter links for team and status, and /requests?team=&status= shows the filtered list.
+- [x] A filtered list loads directly from its address.
+- [x] The query is parsed with a Zod schema that ignores unknown values.
 
 **Notes:** Course reference run: its WB-14. Changes src/lib/requests.ts.
 
 ## WB-8: Company policies as Markdown
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-8/company-policies-as-markdown
+- **PRs:** [#40](https://github.com/arthurjansen-plank/plank-fde-training/pull/40)
 - **Figma:** none
 
 Company policies written as Markdown files and shown in the app.
 
 ### Acceptance criteria
 
-- [ ] 8 policies (such as expenses and travel) live in content/policies/, one Markdown file each, with front matter read and validated in one module.
-- [ ] /policies lists every policy.
-- [ ] /policies/<slug> renders each policy, prerendered with generateStaticParams and cached with "use cache"; an unknown slug answers 404.
+- [x] 8 policies (such as expenses and travel) live in content/policies/, one Markdown file each, with front matter read and validated in one module.
+- [x] /policies lists every policy.
+- [x] /policies/<slug> renders each policy, prerendered with generateStaticParams and cached with "use cache"; an unknown slug answers 404.
 
 **Notes:** Course reference run: its WB-15.
 
 ## WB-9: Folder-level CLAUDE.md files
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-9/folder-level-claudemd-files
+- **PRs:** [#42](https://github.com/arthurjansen-plank/plank-fde-training/pull/42)
 - **Figma:** none
 
 Instructions that Claude Code loads only in the folder where they apply.
 
 ### Acceptance criteria
 
-- [ ] src/app/api/CLAUDE.md says a route is a folder with route.ts, types.ts and route.test.ts, that its schemas are the contract, lists the status codes, and says handlers call src/lib and hold no logic of their own.
-- [ ] content/policies/CLAUDE.md (after "Company policies as Markdown") says one policy per file, lists the front matter fields and how to write a policy.
-- [ ] AGENTS.md has a line saying these files exist.
-- [ ] A route made with /api-route has the 3 files and passes npm run check, and a 9th policy file passes npm test.
+- [x] src/app/api/CLAUDE.md says a route is a folder with route.ts, types.ts and route.test.ts, that its schemas are the contract, lists the status codes, and says handlers call src/lib and hold no logic of their own.
+- [x] content/policies/CLAUDE.md (after "Company policies as Markdown") says one policy per file, lists the front matter fields and how to write a policy.
+- [x] AGENTS.md has a line saying these files exist.
+- [x] A route made with /api-route has the 3 files and passes npm run check, and a 9th policy file passes npm test.
 
 ## WB-10: Public site as a second app (site/)
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-10/public-site-as-a-second-app-site
+- **PRs:** [#46](https://github.com/arthurjansen-plank/plank-fde-training/pull/46)
 - **Figma:** none
 
 A public site that tells visitors what WorkBot does, built beside the app in the same repository.
 
 ### Acceptance criteria
 
-- [ ] site/ is a Next.js app named workbot-site, created with create-next-app, served on port 3001.
-- [ ] It is an npm workspace, excluded from the root tsconfig.json and ESLint config, and the root check runs the site's check last.
-- [ ] Its landing page shows the product in one sentence and 3 capabilities, and needs no secret.
-- [ ] site/AGENTS.md says what the site is and what it is not.
+- [x] site/ is a Next.js app named workbot-site, created with create-next-app, served on port 3001.
+- [x] It is an npm workspace, excluded from the root tsconfig.json and ESLint config, and the root check runs the site's check last.
+- [x] Its landing page shows the product in one sentence and 3 capabilities, and needs no secret.
+- [x] site/AGENTS.md says what the site is and what it is not.
 
 **Notes:** The course uses pnpm workspaces; this project uses npm, so use npm workspaces.
 
 ## WB-11: Measure parallel vs sequential throughput
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-11/measure-parallel-vs-sequential-throughput
@@ -253,9 +259,9 @@ Find out whether parallel Claude Code sessions ship more features per hour.
 
 ### Acceptance criteria
 
-- [ ] Parallel time per feature: from starting the 4 worktree sessions to merging the last of their 4 PRs, divided by 4, merging included.
-- [ ] Sequential time for 1 feature: from starting the public site's session to merging its PR.
-- [ ] Both numbers and the slowest step are written in the Day 4 PR descriptions.
+- [x] Parallel time per feature: from starting the 4 worktree sessions to merging the last of their 4 PRs, divided by 4, merging included.
+- [x] Sequential time for 1 feature: from starting the public site's session to merging its PR.
+- [x] Both numbers and the slowest step are written in the Day 4 PR descriptions.
 
 **Notes:** Setup: one git worktree per ticket (git worktree add ../workbot-wb-<n> -b wb-<n> main, npm install in each), one Ghostty split per worktree. Same clock as the Day 1 loop (npm run loop).
 
@@ -486,7 +492,7 @@ The settings page moves inside the admin console.
 
 ## WB-24: Set up worktrees and Ghostty splits
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 4
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-24/set-up-worktrees-and-ghostty-splits
@@ -496,7 +502,7 @@ Four Claude Code sessions working at once, each in its own worktree.
 
 ### Acceptance criteria
 
-- [ ] git worktree list shows 4 worktrees on 4 branches made from main (git worktree add ../workbot-wb-<n> -b wb-<n> main), each with its own npm install.
-- [ ] One Ghostty tab with 4 splits runs one Claude Code session per worktree.
-- [ ] Each session is briefed with its ticket id, acceptance criteria and branch, and told to run npm run check and open the PR.
-- [ ] After the last merge, git worktree remove runs on each folder, then git worktree prune.
+- [x] git worktree list shows 4 worktrees on 4 branches made from main (git worktree add ../workbot-wb-<n> -b wb-<n> main), each with its own npm install.
+- [x] One Ghostty tab with 4 splits runs one Claude Code session per worktree.
+- [x] Each session is briefed with its ticket id, acceptance criteria and branch, and told to run npm run check and open the PR.
+- [x] After the last merge, git worktree remove runs on each folder, then git worktree prune.

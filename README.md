@@ -313,16 +313,16 @@ the short version; [`docs/days/`](docs/days/) has the full notes.
 </details>
 
 <details>
-<summary><b>Day 4</b> · Parallel sessions in git worktrees · PRs #38–#43 · in progress</summary>
+<summary><b>Day 4</b> · Parallel sessions, worktrees and a second app · PRs #38–#46</summary>
 
-- Four tickets at once, one worktree each: request detail page, status
-  buttons, filters and Markdown policies. Then folder `CLAUDE.md` files and
-  tests that check rules, not examples.
-- **Numbers:** three PRs merged within 3 minutes of each other; tests from
-  43 to 142; 11 planted bugs, 11 caught.
-- **Learned:** worktrees share one git stash; scripts must not assume the
-  main folder; parallel tickets conflict where the ticket says they will;
-  good tests find bugs (two were fixed).
+- Four tickets at once, one worktree each (detail page, status buttons,
+  filters, Markdown policies); folder `CLAUDE.md` files; tests that check
+  rules, not examples; then the public site, `site/`, as an npm workspace.
+- **Parallel vs sequential:** 12:58 per feature in parallel (4 features in
+  51:53) against 6:36 for one feature alone. The slowest step was one
+  parallel session that stopped, then had to catch up with main.
+- **Learned:** parallel is as fast as its slowest session; worktrees share
+  one git stash; good tests find bugs (11 of 11 planted, 2 real ones fixed).
 
 [Full notes →](docs/days/day-4.md)
 
