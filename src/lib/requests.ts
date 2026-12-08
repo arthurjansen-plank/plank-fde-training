@@ -14,24 +14,13 @@ import {
 // a bad row fails loudly here instead of reaching a page. Schemas, constants
 // and labels live in src/lib/request-model.ts.
 
-const COLUMNS = `id, title, details, team, priority, status, created_at`;
+// Rows arrive in the shape WorkRequest expects: created_at is renamed to
+// createdAt and written as an ISO string in UTC (2026-12-08T14:32:20.000Z),
+// so a row is parsed as it is, with no mapping code.
+const COLUMNS = `id, title, details, team, priority, status,
+  to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt"`;
 
-// Postgres hands back timestamps as Date; the schema wants an ISO string.
-function toRequest(row: Row): WorkRequest {
-  const createdAt = row.created_at;
-  return WorkRequest.parse({
-    id: row.id,
-    title: row.title,
-    details: row.details,
-    team: row.team,
-    priority: row.priority,
-    status: row.status,
-    createdAt:
-      createdAt instanceof Date
-        ? createdAt.toISOString()
-        : new Date(String(createdAt)).toISOString(),
-  });
-}
+const toRequest = (row: Row): WorkRequest => WorkRequest.parse(row);
 
 // An id Postgres can compare with a uuid column. Any other string would make
 // the query fail, so it simply matches no request.
