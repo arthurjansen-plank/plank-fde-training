@@ -199,7 +199,7 @@ It stops for me only where it matters:
 | Route              | Type | What it is                                                                        |
 | ------------------ | ---- | --------------------------------------------------------------------------------- |
 | `/`                | Page | Landing page: what WorkBot is, with links to settings and health                  |
-| `/api/health`      | API  | Health check: returns `{ "status": "ok", "commit": "..." }`                       |
+| `/api/health`      | API  | Health check: app and database up (200), or database unreachable (503)            |
 | `/api/requests`    | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
 | `/admin`           | Page | Admin console: side navigation, and the overview of requests                      |
 | `/requests`        | Page | Requests: every work request in a table, newest first                             |
@@ -211,12 +211,19 @@ It stops for me only where it matters:
 | `/robots.txt`      | File | Tells crawlers to index the pages and skip `/api/`                                |
 | `/icon.svg`        | File | The app icon, shown in the browser tab                                            |
 
-Check that the app is up:
+Check that the app and its database are up:
 
 ```bash
 curl http://localhost:3000/api/health
-# {"status":"ok","commit":"local"}
+# {"status":"ok","commit":"local","database":"ok"}
 ```
+
+It runs `select 1` on the database. If that fails or takes over 5 seconds,
+it answers **503** with `"status":"error"` and `"database":"unreachable"`, so
+an uptime monitor sees the outage; the reason goes to the server logs only.
+A page that fails to render shows the error page (`src/app/error.tsx`), with
+a **Try again** button and an error reference to find in the logs; unknown
+URLs still get the 404 page (`src/app/not-found.tsx`).
 
 `commit` comes from `src/lib/config.ts`: the first 7 characters of the deployed
 Git commit on Vercel (`VERCEL_GIT_COMMIT_SHA`), or `local` on your machine. The

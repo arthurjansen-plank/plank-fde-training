@@ -103,8 +103,8 @@ Do not add a pnpm or yarn lockfile.
 - Do import with the `@/` alias instead of long `../../` paths.
 - Cache Components is on: routes are prerendered unless they read request data.
   Call `await connection()` first when output must be fresh on every request.
-- Keep `/api/health` free of database or network calls, so it only says
-  whether the app is up.
+- Keep `/api/health` to one database call, `checkDatabase()` (`select 1`), and no
+  other database or network call: 200 when the database answers, 503 when not.
 - Do validate API input with Zod and answer 400 with the issues when it fails.
 - Do pass SQL values as `$1, $2` params, never inside the text, and parse every row
   with its Zod schema before returning it.

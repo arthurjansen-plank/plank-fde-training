@@ -19,7 +19,12 @@ async function connect(database: Database): Promise<Connection> {
   if (database.driver === "postgres") {
     const { default: postgres } = await import("postgres");
     // onnotice: silence "already exists, skipping" from the schema.
-    const sql = postgres(database.url, { max: 5, onnotice: () => {} });
+    // connect_timeout: give up on an unreachable server after 5 seconds.
+    const sql = postgres(database.url, {
+      max: 5,
+      connect_timeout: 5,
+      onnotice: () => {},
+    });
     await sql.unsafe(SCHEMA);
     return {
       // unsafe() only means "raw SQL text": values still travel as $1, $2.
@@ -54,4 +59,32 @@ function connection(): Promise<Connection> {
 // ($1, $2, ...), never inside the text.
 export async function query(text: string, params: unknown[] = []) {
   return (await connection()).query(text, params);
+}
+
+// How long checkDatabase waits for an answer before calling it down.
+export const CHECK_TIMEOUT_MS = 5000;
+
+// True when the database answers `select 1` within the timeout. Never throws:
+// a refused connection, a failed query and a hang all give false.
+export async function checkDatabase(
+  timeoutMs = CHECK_TIMEOUT_MS,
+): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), timeoutMs);
+  });
+  const ping = query("select 1 as ok").then(
+    // Number(): some drivers return integers as text ("1").
+    (rows) => Number(rows[0]?.ok) === 1,
+    (error: unknown) => {
+      // The reason goes to the server logs only, never to the caller.
+      console.error("Database check failed:", error);
+      return false;
+    },
+  );
+  try {
+    return await Promise.race([ping, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
