@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
+import { track } from "@/lib/analytics";
 import { getRequest } from "@/lib/requests";
 
 import { RequestDetail } from "./request-detail";
@@ -43,6 +44,7 @@ export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
 async function RequestById({ id }: { id: string }) {
   const request = await getRequest(id);
   if (!request) notFound();
+  await track("request_viewed", { requestId: request.id });
   return (
     <div className="space-y-8">
       <RequestDetail request={request} />

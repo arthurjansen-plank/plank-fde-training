@@ -89,6 +89,11 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/db.ts` is the only file that talks to the database; call `query(text, params)`.
   Tables live in `src/lib/schema.ts`, as statements safe to run again (IF NOT EXISTS).
+- `src/proxy.ts` runs before each page (Next.js 16's name for middleware); it sets the
+  anonymous `visitor` cookie. Keep it self-contained: it imports nothing from `src/`.
+- `src/lib/analytics.tsx` is the only place that talks to PostHog: `track(event, props)` in
+  actions and pages, `<Track event="..." />` for page views. Add new events to its
+  `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
 - `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
   `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.

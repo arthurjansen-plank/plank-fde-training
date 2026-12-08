@@ -26,6 +26,8 @@ export type AppConfig = {
     teamId: string | null;
   } | null;
   database: Database;
+  // Where analytics events go; null without POSTHOG_KEY, so nothing is sent.
+  posthog: { key: string; host: string } | null;
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -35,6 +37,10 @@ export type AppConfig = {
 //   Vercel, whose disk is read-only, it lives in memory instead.
 export type Database =
   { driver: "postgres"; url: string } | { driver: "pglite"; dataDir: string };
+
+// Events go to PostHog's US cloud. A project in the EU cloud would need
+// https://eu.i.posthog.com here instead.
+export const POSTHOG_HOST = "https://us.i.posthog.com";
 
 export const MEMORY_DATABASE = "memory://";
 const LOCAL_DATA_DIR = ".data/pg";
@@ -88,4 +94,10 @@ export const config: AppConfig = {
         }
       : null,
   database: toDatabase(env.databaseUrl, env.onVercel),
+  posthog: env.posthogKey
+    ? {
+        key: env.posthogKey,
+        host: POSTHOG_HOST,
+      }
+    : null,
 };

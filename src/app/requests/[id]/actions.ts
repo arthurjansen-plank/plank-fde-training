@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { STATUSES } from "@/lib/request-model";
+import { track } from "@/lib/analytics";
 import { updateRequest } from "@/lib/requests";
 
 // The detail page's Server Action: moves a request to another status, then
@@ -23,5 +24,10 @@ export async function changeStatus(id: string, status: string): Promise<void> {
   const changed = await updateRequest(parsed.data.id, {
     status: parsed.data.status,
   });
-  if (changed) refresh();
+  if (!changed) return;
+  await track("request_status_changed", {
+    requestId: changed.id,
+    status: changed.status,
+  });
+  refresh();
 }
