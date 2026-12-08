@@ -19,6 +19,7 @@ export type AnalyticsEvents = {
   request_submitted: { requestId: string; team: Team };
   request_viewed: { requestId: string };
   request_status_changed: { requestId: string; status: Status };
+  request_edited: { requestId: string; team: Team };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

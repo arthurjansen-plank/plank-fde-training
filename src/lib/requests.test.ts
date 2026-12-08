@@ -173,6 +173,51 @@ describe("requests", () => {
       expect((await getRequest(request.id))?.status).toBe("open");
     });
 
+    it("edits the fields someone fills in, trimmed, and keeps the rest", async () => {
+      const request = await createRequest(valid);
+      const updated = await updateRequest(request.id, {
+        title: "  Renew the lease for 2 years  ",
+        team: "finance",
+      });
+      expect(updated).toEqual({
+        ...request,
+        title: "Renew the lease for 2 years",
+        team: "finance",
+      });
+      expect(await getRequest(request.id)).toEqual(updated);
+    });
+
+    it("can clear the details, which is not the same as leaving them out", async () => {
+      const request = await createRequest(valid);
+      expect((await updateRequest(request.id, { details: "" }))?.details).toBe(
+        "",
+      );
+      const again = await updateRequest(request.id, { priority: "low" });
+      expect(again).toMatchObject({ details: "", priority: "low" });
+    });
+
+    it("never changes the id or the creation time", async () => {
+      const request = await createRequest(valid);
+      const updated = await updateRequest(request.id, {
+        id: "00000000-0000-4000-8000-000000000000",
+        createdAt: "1999-01-01T00:00:00.000Z",
+        title: "Still the same request",
+      } as never);
+      expect(updated?.id).toBe(request.id);
+      expect(updated?.createdAt).toBe(request.createdAt);
+    });
+
+    it("rejects an edit that breaks the filing rules, and changes nothing", async () => {
+      const request = await createRequest(valid);
+      await expect(
+        updateRequest(request.id, { title: "  ab  " }),
+      ).rejects.toThrow(ZodError);
+      await expect(
+        updateRequest(request.id, { team: "legal" } as never),
+      ).rejects.toThrow(ZodError);
+      expect(await getRequest(request.id)).toEqual(request);
+    });
+
     it("rejects an unknown status", async () => {
       const request = await createRequest(valid);
       await expect(

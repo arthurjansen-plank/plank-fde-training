@@ -31,8 +31,9 @@ export const STATUS_LABELS: Record<Status, string> = {
   done: "Done",
 };
 
-// What someone fills in. Text is trimmed before its length is checked.
-export const NewRequest = z.object({
+// The rules for each field someone fills in, shared by filing and editing.
+// Text is trimmed before its length is checked.
+const fields = {
   title: z
     .string()
     .trim()
@@ -41,10 +42,16 @@ export const NewRequest = z.object({
   details: z
     .string()
     .trim()
-    .max(2000, "Details can have at most 2000 characters")
-    .default(""),
+    .max(2000, "Details can have at most 2000 characters"),
   team: z.enum(TEAMS, "Choose a team"),
-  priority: z.enum(PRIORITIES, "Choose a priority").default("medium"),
+  priority: z.enum(PRIORITIES, "Choose a priority"),
+};
+
+// What someone fills in to file a request.
+export const NewRequest = z.object({
+  ...fields,
+  details: fields.details.default(""),
+  priority: fields.priority.default("medium"),
 });
 
 // What the input looks like before parsing (defaults still optional).
@@ -85,7 +92,11 @@ export function nextStatuses(current: Status): Status[] {
   return STATUSES.filter((status) => status !== current);
 }
 
-// What can change on a stored request. Only the status, for now.
-export const RequestChanges = z.object({ status: z.enum(STATUSES) }).partial();
+// What can change on a stored request: any field someone fills in, and the
+// status. Built from the fields without their defaults, so a change that
+// leaves out details or priority keeps them instead of resetting them.
+export const RequestChanges = z
+  .object({ ...fields, status: z.enum(STATUSES) })
+  .partial();
 
 export type RequestChanges = z.infer<typeof RequestChanges>;
