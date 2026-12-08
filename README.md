@@ -26,8 +26,9 @@ turns those steps into workflows that run on their own, with people stepping
 in only where a decision is needed.
 
 This repository is the whole project. Day 1 scaffolded it, and every day of
-the [AI FDE Course](https://joinplank.com/ai-fde-course) adds to it. There are
-no per-day folders: the app itself is the deliverable.
+the [AI FDE Course](https://joinplank.com/ai-fde-course) adds to it. The app
+has no per-day folders: the app itself is the deliverable. What each day
+built and taught is in the [course journal](#-course-journal).
 
 ## 🚀 Getting started
 
@@ -306,6 +307,69 @@ One change per commit. The subject line follows this pattern:
 - **Short:** at most 72 characters, in English, starting with a verb (Add,
   Show, Fix, Remove…), no period at the end.
 - **Branch:** `feature-<name>-<detail>`, e.g. `feature-workflows-list-page`.
+
+## 📅 Course journal
+
+What each day built, what we measured and what we learned. Open a day for
+the short version; [`docs/days/`](docs/days/) has the full notes.
+
+<details>
+<summary><b>Day 1</b> · The starting app and a timed PR loop · PRs #1–#12</summary>
+
+- Built config, `/api/health`, the landing page and `/settings`, then
+  `npm run loop` to run and time every step from branch to merge.
+- **The loop got 8× faster:** 7:45 per PR by hand, 0:58 with Claude Code and
+  the script. The slowest step was waiting for CI and Vercel (0:17).
+- **Learned:** the time goes to the steps around the code, so script them;
+  run `npm run check` and the Codex review before CI, so nothing runs twice.
+
+[Full notes →](docs/days/day-1.md)
+
+</details>
+
+<details>
+<summary><b>Day 2</b> · Tests and Claude Code tooling · PRs #13–#24</summary>
+
+- Added Vitest, the `/component`, `/api-route`, `/pre-deploy` and
+  `/pr-review` skills, three review agents and a Prettier hook.
+- **Learned:** a test must be able to fail (break it once and watch); write a
+  pattern down once as a skill; split reviews by angle (bugs, speed,
+  security).
+
+[Full notes →](docs/days/day-2.md)
+
+</details>
+
+<details>
+<summary><b>Day 3</b> · Linear, MCP servers and the request flow · PRs #25–#37</summary>
+
+- 24 tickets in Linear with criteria and sizes; Linear, GitHub and Figma
+  over MCP; then 7 tickets shipped one PR each: the request model, API, form,
+  list and admin console.
+- **Numbers:** 7 tickets in about 50 minutes; tests from 20 to 43.
+- **Learned:** never reinstall under a running dev server (`rm -rf .next`
+  fixes it); an in-memory store is one per server process, so on Vercel
+  pages disagree until Postgres on Day 5.
+
+[Full notes →](docs/days/day-3.md)
+
+</details>
+
+<details>
+<summary><b>Day 4</b> · Parallel sessions in git worktrees · PRs #38–#43 · in progress</summary>
+
+- Four tickets at once, one worktree each: request detail page, status
+  buttons, filters and Markdown policies. Then folder `CLAUDE.md` files and
+  tests that check rules, not examples.
+- **Numbers:** three PRs merged within 3 minutes of each other; tests from
+  43 to 142; 11 planted bugs, 11 caught.
+- **Learned:** worktrees share one git stash; scripts must not assume the
+  main folder; parallel tickets conflict where the ticket says they will;
+  good tests find bugs (two were fixed).
+
+[Full notes →](docs/days/day-4.md)
+
+</details>
 
 ## 🎓 About the course
 
