@@ -2,7 +2,7 @@ import { PriorityBadge, StatusBadge } from "@/components/request-badges";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatFiledAt } from "@/lib/format";
-import { TEAM_LABELS, type WorkRequest } from "@/lib/requests";
+import { TEAM_LABELS, type WorkRequest } from "@/lib/request-model";
 
 // One request in full, on /requests/<id>: its title, badges for team,
 // priority and status, the details, and when it was filed.

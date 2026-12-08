@@ -26,7 +26,7 @@ To make a new one, run `/api-route <name> [methods]`: it follows them.
   instead of throwing.
 - Type each body you send as its response type before `Response.json`.
 - Reuse the schemas in `src/lib` instead of copying them (`PostRequest` is
-  `NewRequest` from `src/lib/requests.ts`).
+  `NewRequest` from `src/lib/request-model.ts`).
 
 ## Status codes
 

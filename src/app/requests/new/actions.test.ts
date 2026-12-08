@@ -11,8 +11,8 @@ function form(fields: Record<string, string>): FormData {
 }
 
 describe("fileRequest", () => {
-  beforeEach(() => {
-    clearRequests();
+  beforeEach(async () => {
+    await clearRequests();
   });
 
   it("returns an error for each invalid field, and the values typed", async () => {

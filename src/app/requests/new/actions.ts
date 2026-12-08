@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { createRequest, NewRequest } from "@/lib/requests";
+import { NewRequest } from "@/lib/request-model";
+import { createRequest } from "@/lib/requests";
 
 // The intake form's Server Action. It parses the form with the same schema
 // as the API, then either returns the field errors or files the request.
@@ -33,7 +34,7 @@ export async function fileRequest(
     return { errors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
-  createRequest(parsed.data);
+  await createRequest(parsed.data);
   // redirect throws, so nothing after it runs.
   redirect("/requests");
 }

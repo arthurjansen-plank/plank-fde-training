@@ -64,3 +64,40 @@ describe("config", () => {
     expect(both.vercel).toEqual({ token: "t", projectId: "p", teamId: null });
   });
 });
+
+describe("config.database", () => {
+  it("uses a Postgres server for a postgres:// or postgresql:// URL", async () => {
+    for (const url of [
+      "postgres://localhost/workbot",
+      "postgresql://user@db.example.com:5432/workbot",
+    ]) {
+      const config = await loadConfig({ DATABASE_URL: url });
+      expect(config.database).toEqual({ driver: "postgres", url });
+    }
+  });
+
+  it("uses an in-memory Postgres for memory://", async () => {
+    const config = await loadConfig({ DATABASE_URL: "memory://" });
+    expect(config.database).toEqual({ driver: "pglite", dataDir: "memory://" });
+  });
+
+  it("keeps data in .data/pg without a URL, even with a .env pulled from Vercel", async () => {
+    const config = await loadConfig({
+      DATABASE_URL: undefined,
+      VERCEL: undefined,
+      VERCEL_ENV: "preview",
+    });
+    expect(config.database).toEqual({ driver: "pglite", dataDir: ".data/pg" });
+  });
+
+  it("falls back to memory on Vercel, whose disk is read-only", async () => {
+    const config = await loadConfig({ DATABASE_URL: undefined, VERCEL: "1" });
+    expect(config.database).toEqual({ driver: "pglite", dataDir: "memory://" });
+  });
+
+  it("refuses any other URL instead of guessing", async () => {
+    await expect(
+      loadConfig({ DATABASE_URL: "mysql://localhost/workbot" }),
+    ).rejects.toThrow("DATABASE_URL must start with postgres://");
+  });
+});

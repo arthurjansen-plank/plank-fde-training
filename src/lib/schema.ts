@@ -1,0 +1,19 @@
+// The database schema. src/lib/db.ts runs it every time it connects, so each
+// statement must be safe to run again (IF NOT EXISTS). To change a table, add
+// a new idempotent statement below; never edit one that has already run.
+
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS requests (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  title      text NOT NULL,
+  details    text NOT NULL DEFAULT '',
+  team       text NOT NULL,
+  priority   text NOT NULL,
+  status     text NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS requests_newest_first
+  ON requests (created_at DESC, seq DESC);
+`;

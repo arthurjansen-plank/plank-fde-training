@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { clearRequests, listRequests, NewRequest } from "@/lib/requests";
+import { NewRequest } from "@/lib/request-model";
+import { clearRequests, listRequests } from "@/lib/requests";
 
 import { fileRequest } from "./actions";
 import NewRequestPage from "./page";

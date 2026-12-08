@@ -3,7 +3,8 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { setRequestStatus, STATUSES } from "@/lib/requests";
+import { STATUSES } from "@/lib/request-model";
+import { updateRequest } from "@/lib/requests";
 
 // The detail page's Server Action: moves a request to another status, then
 // refresh() re-renders the page so it shows the new status without a reload.
@@ -19,5 +20,8 @@ export async function changeStatus(id: string, status: string): Promise<void> {
   const parsed = StatusChange.safeParse({ id, status });
   if (!parsed.success) return;
 
-  if (setRequestStatus(parsed.data.id, parsed.data.status)) refresh();
+  const changed = await updateRequest(parsed.data.id, {
+    status: parsed.data.status,
+  });
+  if (changed) refresh();
 }

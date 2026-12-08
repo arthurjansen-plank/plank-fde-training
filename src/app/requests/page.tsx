@@ -4,7 +4,8 @@ import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
-import { listRequests, parseRequestFilters } from "@/lib/requests";
+import { parseRequestFilters } from "@/lib/request-model";
+import { listRequests } from "@/lib/requests";
 
 import { RequestFilters } from "./request-filters";
 import { RequestsTable } from "./requests-table";

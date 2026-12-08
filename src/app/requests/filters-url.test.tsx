@@ -6,7 +6,7 @@ import {
   type RequestFilters as Filters,
   STATUSES,
   TEAMS,
-} from "@/lib/requests";
+} from "@/lib/request-model";
 import { random } from "@/test/random";
 
 import { RequestFilters, requestsHref } from "./request-filters";

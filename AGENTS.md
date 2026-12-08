@@ -80,6 +80,10 @@ Do not add a pnpm or yarn lockfile.
   before working there: `src/app/api/CLAUDE.md` (API routes) and
   `content/policies/CLAUDE.md` (company policies).
 - `src/lib/env.ts` is the only file that reads `process.env`.
+- `src/lib/db.ts` is the only file that talks to the database; call `query(text, params)`.
+  Tables live in `src/lib/schema.ts`, as statements safe to run again (IF NOT EXISTS).
+- `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
+  `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `.env.example` lists every environment variable, with safe example values.
 
@@ -102,6 +106,8 @@ Do not add a pnpm or yarn lockfile.
 - Keep `/api/health` free of database or network calls, so it only says
   whether the app is up.
 - Do validate API input with Zod and answer 400 with the issues when it fails.
+- Do pass SQL values as `$1, $2` params, never inside the text, and parse every row
+  with its Zod schema before returning it.
 - Don't use `any` or `@ts-ignore`.
 - Do style with Tailwind classes. Theme colors live in `src/app/globals.css`.
 - Don't edit the blocks below. The Next.js CLI writes them; commit them as they are.

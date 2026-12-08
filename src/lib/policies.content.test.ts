@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getPolicy, listPolicies, type Policy } from "@/lib/policies";
-import { TEAM_LABELS } from "@/lib/requests";
+import { TEAM_LABELS } from "@/lib/request-model";
 import { appRoutes, routeFor } from "@/test/app-routes";
 
 // The rules in content/policies/CLAUDE.md, checked on every real policy, so

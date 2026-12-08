@@ -42,7 +42,24 @@ npm run dev     # start the app at http://localhost:3000
 ```
 
 Copy `.env.example` to `.env.local` when the app needs environment variables.
-Today it needs none.
+None is required.
+
+### The database
+
+Requests are stored in Postgres. Without any setup, the app runs an embedded
+Postgres ([PGlite](https://pglite.dev)) and keeps its data in `.data/pg`, so
+requests survive a restart. To use a real Postgres server instead:
+
+```bash
+brew install postgresql@18          # on Linux, your distribution's package
+brew services start postgresql@18
+createdb workbot
+echo "DATABASE_URL=postgres://localhost/workbot" >> .env.local
+```
+
+`npm test` runs every query on a fresh in-memory Postgres (`memory://`), so
+tests need no server. The table is created on the first connection, from
+`src/lib/schema.ts`.
 
 ### Commands
 
@@ -223,6 +240,8 @@ them, so a missing field fails `npm test` and the build.
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
 - **React 19** and **TypeScript** in strict mode
 - **[Zod](https://zod.dev)** to validate API input and output
+- **Postgres**, through [postgres.js](https://github.com/porsager/postgres),
+  or embedded with [PGlite](https://pglite.dev) when there is no server
 - **[Vitest](https://vitest.dev)** for unit tests
 - **[Tailwind CSS v4](https://tailwindcss.com)** and **[shadcn/ui](https://ui.shadcn.com)** components
 - **ESLint** and **Prettier**, checked in CI by **GitHub Actions**
@@ -246,6 +265,10 @@ src/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── config.ts         the app's settings, built from env
+    ├── db.ts             the only file that talks to the database: query()
+    ├── schema.ts         the tables, created on the first connection
+    ├── request-model.ts  request schemas, constants and labels (no database)
+    ├── requests.ts       the request queries: create, list, get, update
     ├── deployments.ts    reads deployments from the Vercel API
     ├── policies.ts       reads and checks the policy files
     └── env.ts            the only file that reads environment variables

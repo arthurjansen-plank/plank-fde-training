@@ -20,8 +20,8 @@ const valid = {
 };
 
 describe("/api/requests", () => {
-  beforeEach(() => {
-    clearRequests();
+  beforeEach(async () => {
+    await clearRequests();
   });
 
   it("GET answers 200 with an empty list at first", async () => {

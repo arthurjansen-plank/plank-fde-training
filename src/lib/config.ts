@@ -25,7 +25,34 @@ export type AppConfig = {
     projectId: string;
     teamId: string | null;
   } | null;
+  database: Database;
 };
+
+// Where requests are stored (src/lib/db.ts):
+// - a postgres:// URL: that Postgres server, through postgres.js;
+// - memory://: an embedded Postgres (PGlite) that lives in memory, for tests;
+// - no URL: an embedded Postgres in .data/pg, kept between restarts; on
+//   Vercel, whose disk is read-only, it lives in memory instead.
+export type Database =
+  { driver: "postgres"; url: string } | { driver: "pglite"; dataDir: string };
+
+export const MEMORY_DATABASE = "memory://";
+const LOCAL_DATA_DIR = ".data/pg";
+
+export function toDatabase(
+  url: string | undefined,
+  onVercel: boolean,
+): Database {
+  if (!url) {
+    return {
+      driver: "pglite",
+      dataDir: onVercel ? MEMORY_DATABASE : LOCAL_DATA_DIR,
+    };
+  }
+  if (url === MEMORY_DATABASE) return { driver: "pglite", dataDir: url };
+  if (/^postgres(ql)?:\/\//.test(url)) return { driver: "postgres", url };
+  throw new Error("DATABASE_URL must start with postgres:// or be memory://");
+}
 
 // Fallbacks for your machine, where Vercel sets no variables.
 const LOCAL_COMMIT = "local";
@@ -60,4 +87,5 @@ export const config: AppConfig = {
           teamId: env.vercelTeamId || null,
         }
       : null,
+  database: toDatabase(env.databaseUrl, env.onVercel),
 };

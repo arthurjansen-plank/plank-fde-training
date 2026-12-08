@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import type { Status, WorkRequest } from "@/lib/requests";
+import type { Status, WorkRequest } from "@/lib/request-model";
 
 import { countByStatus, Overview } from "./overview";
 
