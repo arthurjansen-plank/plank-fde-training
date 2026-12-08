@@ -506,3 +506,82 @@ Four Claude Code sessions working at once, each in its own worktree.
 - [x] One Ghostty tab with 4 splits runs one Claude Code session per worktree.
 - [x] Each session is briefed with its ticket id, acceptance criteria and branch, and told to run npm run check and open the PR.
 - [x] After the last merge, git worktree remove runs on each folder, then git worktree prune.
+
+## WB-27: Put Anthropic and OpenAI behind one provider interface
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 6
+- **Type:** Feature
+- **Due:** 2026-12-09
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-27/put-anthropic-and-openai-behind-one-provider-interface
+- **Figma:** none
+
+WorkBot calls models through one `Provider` type, so every later day can talk to either company the same way.
+
+### Acceptance criteria
+
+- [ ] `src/lib/providers.ts` exports `Provider` and the factories `anthropic()` and `openai()` (with `maxRetries: 3`). Each model has its price per million tokens, and the first model is the default.
+- [ ] Offline tests with a fake fetch, for both providers: text arrives in order, usage comes from the final event, and the request carries the right fields.
+- [ ] A call to `claude-haiku-5-5` through `anthropic().stream` prints a reply.
+
+**Notes:** Needs `ANTHROPIC_API_KEY` in `.env.local` (`OPENAI_API_KEY` optional). Use npm, not pnpm.
+
+## WB-28: Write WorkBot's system prompt
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 6
+- **Type:** Feature
+- **Due:** 2026-12-09
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-28/write-workbots-system-prompt
+- **Figma:** none
+
+The prompt sets WorkBot's persona, source rules and safety rules for every conversation.
+
+### Acceptance criteria
+
+- [ ] `src/lib/system-prompt.ts` has 4 parts (who, sources, safety, style) in under 200 words.
+- [ ] Asked for a support agent's refund limit, or for a colleague's salary, WorkBot declines and names a team, with no figure and no personal detail.
+
+**Notes:** The second criterion is checked in the terminal chat.
+
+## WB-29: Add a terminal chat with /model, /system and /cost
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 6
+- **Type:** Feature
+- **Due:** 2026-12-09
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-29/add-a-terminal-chat-with-model-system-and-cost
+- **Figma:** none
+
+A `Session` keeps the conversation and what it cost; `cli/chat.ts` is a thin loop around it, so WorkBot can be tested in the terminal.
+
+### Acceptance criteria
+
+- [ ] `npm run chat` holds a conversation, with the flags `--provider`, `--model`, `--effort`, `--temperature` and `--max-tokens`, and the commands `/help` and `/exit`.
+- [ ] `/model openai gpt-5.4-mini` continues the same conversation on the other provider, and `/system` shows or replaces the prompt.
+- [ ] `/cost` shows tokens and dollars, priced by the model that answered each turn, and names any model with no price.
+- [ ] Session tests with a fake provider cover the history, the cost, a failed turn (which leaves nothing in the history) and the model switch.
+
+**Notes:** Depends on "Put Anthropic and OpenAI behind one provider interface" and "Write WorkBot's system prompt".
+
+## WB-30: Add a live test suite on the real API
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 6
+- **Type:** Feature
+- **Due:** 2026-12-09
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-30/add-a-live-test-suite-on-the-real-api
+- **Figma:** none
+
+A few tests call the real API on the small model, to catch what fake streams can't.
+
+### Acceptance criteria
+
+- [ ] `npm test` stays offline and green; `vitest.live.config.ts` runs only `src/**/*.live.test.ts`.
+- [ ] `npm run test:live` asks `claude-haiku-5-5` the sky's color, gets "blue" with usage above zero, and costs under $0.01.
+
+**Notes:** AGENTS.md says when to run it. Depends on "Put Anthropic and OpenAI behind one provider interface".
