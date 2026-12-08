@@ -78,6 +78,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The public site is its own workspace, linted by its own config.
+    "site/**",
   ]),
 ]);
 

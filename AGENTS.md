@@ -26,7 +26,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run typecheck` generates Next.js types, then runs `tsc`.
 - `npm run build` makes a production build.
 - `npm test` runs the unit tests once, with Vitest.
-- `npm run check` runs lint, format:check, typecheck, test and build. CI runs this too.
+- `npm run check` runs lint, format:check, typecheck, test and build, then the site's
+  check (`npm run check -w site`). CI runs this too.
+- `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npx shadcn@latest add <name>` adds a UI component. Run `npm run format` after.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
@@ -66,6 +68,8 @@ Do not add a pnpm or yarn lockfile.
 - `.mcp.json` holds the Linear, GitHub and Figma MCP servers. Never put a token in it:
   GitHub reads `${GITHUB_PAT}` from the shell.
 - `scripts/` holds dev scripts that run with Node, outside the app.
+- `site/` is the public site, a second Next.js app and npm workspace (`workbot-site`).
+  Read `site/AGENTS.md` before changing it; the root tsconfig and ESLint skip it.
 - `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
 - `docs/days/` holds the course journal, one `day-<n>.md` per day: what was
   built, numbers, lessons. Add to it when a day ends; README links each day.
