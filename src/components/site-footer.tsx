@@ -14,9 +14,9 @@ export function SiteFooter() {
           <Link href="/admin/settings" className={LINK_CLASS}>
             Settings
           </Link>
-          <a href="/api/health" className={LINK_CLASS}>
-            Health check
-          </a>
+          <Link href="/health" className={LINK_CLASS}>
+            Health
+          </Link>
           <a
             href="https://github.com/arthurjansen-plank/plank-fde-training"
             className={LINK_CLASS}

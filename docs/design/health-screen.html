@@ -1,0 +1,420 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · System health</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+      }
+      .frame {
+        width: 1200px;
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .nav {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav .active {
+        color: #18181b;
+        font-weight: 500;
+      }
+      .main {
+        padding: 40px 32px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .eyebrow {
+        font-size: 13px;
+        font-weight: 500;
+        color: #71717a;
+      }
+      h1 {
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin-top: 6px;
+      }
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 28px;
+        border-radius: 14px;
+      }
+      .hero.ok {
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+      }
+      .hero.down {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+      }
+      .pulse {
+        width: 56px;
+        height: 56px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ok .pulse {
+        background: #d1fae5;
+      }
+      .down .pulse {
+        background: #fee2e2;
+      }
+      .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+      }
+      .ok .dot {
+        background: #10b981;
+      }
+      .down .dot {
+        background: #ef4444;
+      }
+      .hero-title {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .hero-sub {
+        font-size: 14px;
+        color: #52525b;
+        margin-top: 4px;
+      }
+      .code-badge {
+        margin-left: auto;
+        font-family: "Geist Mono", ui-monospace, monospace;
+        font-size: 13px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+      .ok .code-badge {
+        background: #10b981;
+        color: #fff;
+      }
+      .down .code-badge {
+        background: #ef4444;
+        color: #fff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 14px;
+        color: #71717a;
+        font-weight: 500;
+      }
+      .pill {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+      .pill.ok {
+        background: #d1fae5;
+        color: #047857;
+      }
+      .pill.down {
+        background: #fee2e2;
+        color: #b91c1c;
+      }
+      .pill.info {
+        background: #f4f4f5;
+        color: #3f3f46;
+      }
+      .value {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .mono {
+        font-family: "Geist Mono", ui-monospace, monospace;
+      }
+      .muted {
+        font-size: 13px;
+        color: #71717a;
+      }
+      .terminal {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #27272a;
+      }
+      .term-bar {
+        background: #27272a;
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .light {
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+      }
+      .term-title {
+        margin-left: 10px;
+        font-size: 12px;
+        color: #a1a1aa;
+        font-family: "Geist Mono", ui-monospace, monospace;
+      }
+      .term-body {
+        background: #09090b;
+        padding: 18px 20px;
+        font-family: "Geist Mono", ui-monospace, monospace;
+        font-size: 13px;
+        line-height: 1.75;
+        color: #e4e4e7;
+      }
+      .prompt {
+        color: #10b981;
+      }
+      .comment {
+        color: #71717a;
+      }
+      .out-ok {
+        color: #6ee7b7;
+      }
+      .out-down {
+        color: #fca5a5;
+      }
+      .section-title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .btn {
+        font-size: 14px;
+        font-weight: 500;
+        padding: 9px 16px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+      }
+      .btn.outline {
+        background: #fff;
+        color: #18181b;
+        border: 1px solid #e4e4e7;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Frame 1: everything up -->
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav">
+          <span>Requests</span><span>Policies</span><span>Admin</span
+          ><span class="active">Health</span>
+        </div>
+      </div>
+      <div class="main">
+        <div class="row">
+          <div>
+            <div class="eyebrow">/health · refreshes every 30 s</div>
+            <h1>System health</h1>
+          </div>
+          <div class="btn outline">↻ Check again</div>
+        </div>
+
+        <div class="hero ok">
+          <div class="pulse"><div class="dot"></div></div>
+          <div>
+            <div class="hero-title">All systems operational</div>
+            <div class="hero-sub">
+              The app and its database answered just now.
+            </div>
+          </div>
+          <div class="code-badge">200 OK</div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <div class="card-head">App <span class="pill ok">Up</span></div>
+            <div class="value">Production</div>
+            <div class="muted">Running on Vercel · Next.js 16</div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              Database <span class="pill ok">Reachable</span>
+            </div>
+            <div class="value">12 ms</div>
+            <div class="muted">
+              <span class="mono">select 1</span> answered · timeout 5 s
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              Deployed commit <span class="pill info">main</span>
+            </div>
+            <div class="value mono">ec18923</div>
+            <div class="muted">Last checked 14:32:20 UTC</div>
+          </div>
+        </div>
+
+        <div class="section-title">From the terminal</div>
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="light" style="background: #ef4444"></div>
+            <div class="light" style="background: #f59e0b"></div>
+            <div class="light" style="background: #10b981"></div>
+            <div class="term-title">zsh — workbot</div>
+          </div>
+          <div class="term-body">
+            <div>
+              <span class="prompt">❯</span> npm run health
+              <span class="comment"># checks http://localhost:3000</span>
+            </div>
+            <div class="out-ok">
+              ✓ app up · ✓ database ok · commit local · 200 in 18 ms
+            </div>
+            <div>&nbsp;</div>
+            <div>
+              <span class="prompt">❯</span> npm run health -- --url
+              https://plank-fde-training-app.vercel.app
+            </div>
+            <div class="out-ok">
+              ✓ app up · ✓ database ok · commit ec18923 · 200 in 142 ms
+            </div>
+            <div>&nbsp;</div>
+            <div>
+              <span class="prompt">❯</span> curl -s
+              https://plank-fde-training-app.vercel.app/api/health
+              <span class="comment"># no install needed</span>
+            </div>
+            <div>{"status":"ok","commit":"ec18923","database":"ok"}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frame 2: database down -->
+    <div class="frame" style="width: 720px">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav"><span class="active">Health</span></div>
+      </div>
+      <div class="main">
+        <div>
+          <div class="eyebrow">/health · outage state</div>
+          <h1>System health</h1>
+        </div>
+
+        <div class="hero down">
+          <div class="pulse"><div class="dot"></div></div>
+          <div>
+            <div class="hero-title">Database unreachable</div>
+            <div class="hero-sub">
+              The app is up, but <span class="mono">select 1</span> failed.
+              Requests can't load.
+            </div>
+          </div>
+          <div class="code-badge">503</div>
+        </div>
+
+        <div class="grid" style="grid-template-columns: 1fr 1fr">
+          <div class="card">
+            <div class="card-head">App <span class="pill ok">Up</span></div>
+            <div class="value">Production</div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              Database <span class="pill down">Unreachable</span>
+            </div>
+            <div class="value">—</div>
+            <div class="muted">
+              No answer within 5 s · reason in server logs
+            </div>
+          </div>
+        </div>
+
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="light" style="background: #ef4444"></div>
+            <div class="light" style="background: #f59e0b"></div>
+            <div class="light" style="background: #10b981"></div>
+            <div class="term-title">zsh — workbot</div>
+          </div>
+          <div class="term-body">
+            <div><span class="prompt">❯</span> npm run health</div>
+            <div class="out-down">
+              ✗ database unreachable · 503 · exit code 1
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
