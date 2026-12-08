@@ -68,7 +68,10 @@ request_form_viewed → request_submitted → request_viewed → request_status_
 `src/proxy.ts` gives each visitor an anonymous id in the `visitor` cookie, and
 `track()` in `src/lib/analytics.tsx` posts each step to PostHog after the page
 is sent, so analytics never slows a page down. Events name the record they are
-about (`requestId`, `team`, `status`) and never anything a person typed.
+about (`requestId`, `team`, `status`, and `from` for the status before a
+change) and never anything a person typed. A visit counts once:
+`request_viewed` skips the page's re-render after a status change, and moving
+a request to the status it already has records nothing.
 To turn it on, set `POSTHOG_KEY` (your project key, `phc_...`) in `.env.local`;
 events go to PostHog's US cloud. Without a key, nothing is sent.
 
