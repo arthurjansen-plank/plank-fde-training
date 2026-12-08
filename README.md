@@ -460,6 +460,33 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 5</b> · Postgres, health checks, analytics and MCP servers · PRs #49–#56</summary>
+
+| Ticket | What                                                        | PR       |
+| ------ | ----------------------------------------------------------- | -------- |
+| WB-12  | Requests stored in Postgres (local server or embedded)      | #49      |
+| WB-13  | `/api/health` checks the database: 200 or 503; `error.tsx`  | #50      |
+| WB-25  | A `/health` page and `npm run health` for the terminal      | #51      |
+| WB-14  | A read-only database MCP server                             | #52      |
+| WB-15  | The intake funnel in PostHog, anonymous and typed-text-free | #53      |
+| WB-26  | Edit a request at `/requests/<id>/edit`                     | #54      |
+| WB-16  | A PostHog MCP server, and the funnel gaps it found          | #55, #56 |
+
+- **Numbers:** 7 loops, 7:49 on average (3 within 6:00); coding was the
+  slowest step each time. Tests from 142 to 230.
+- **The PostHog MCP server paid off:** on real data it showed an extra
+  `request_viewed` on every status change (`refresh()` re-renders the
+  page); fixed, and a second run confirmed it.
+- **Learned:** `.env.local` beats `.env` even when empty; PostHog's `phc_`
+  key sends and `phx_` reads; check secrets by prefix and length, never by
+  printing them; analytics needs checking against real events.
+- **Open:** production still has no hosted Postgres.
+
+[Full notes →](docs/days/day-5.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
