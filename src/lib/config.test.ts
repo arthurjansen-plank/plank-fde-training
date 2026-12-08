@@ -101,3 +101,18 @@ describe("config.database", () => {
     ).rejects.toThrow("DATABASE_URL must start with postgres://");
   });
 });
+
+describe("config.posthog", () => {
+  it("is off without POSTHOG_KEY", async () => {
+    const config = await loadConfig({ POSTHOG_KEY: undefined });
+    expect(config.posthog).toBeNull();
+  });
+
+  it("sends to PostHog's US cloud with the key", async () => {
+    const config = await loadConfig({ POSTHOG_KEY: "phc_example" });
+    expect(config.posthog).toEqual({
+      key: "phc_example",
+      host: "https://us.i.posthog.com",
+    });
+  });
+});

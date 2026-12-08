@@ -69,9 +69,8 @@ request_form_viewed → request_submitted → request_viewed → request_status_
 `track()` in `src/lib/analytics.tsx` posts each step to PostHog after the page
 is sent, so analytics never slows a page down. Events name the record they are
 about (`requestId`, `team`, `status`) and never anything a person typed.
-To turn it on, set `POSTHOG_KEY` (your project key, `phc_...`) in `.env.local`,
-plus `POSTHOG_HOST=https://eu.i.posthog.com` for the EU cloud. Without a key,
-nothing is sent.
+To turn it on, set `POSTHOG_KEY` (your project key, `phc_...`) in `.env.local`;
+events go to PostHog's US cloud. Without a key, nothing is sent.
 
 `npm test` runs every query on a fresh in-memory Postgres (`memory://`), so
 tests need no server. The table is created on the first connection, from

@@ -38,8 +38,9 @@ export type AppConfig = {
 export type Database =
   { driver: "postgres"; url: string } | { driver: "pglite"; dataDir: string };
 
-// PostHog's US cloud. Set POSTHOG_HOST for the EU cloud or your own instance.
-export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+// Events go to PostHog's US cloud. A project in the EU cloud would need
+// https://eu.i.posthog.com here instead.
+export const POSTHOG_HOST = "https://us.i.posthog.com";
 
 export const MEMORY_DATABASE = "memory://";
 const LOCAL_DATA_DIR = ".data/pg";
@@ -96,7 +97,7 @@ export const config: AppConfig = {
   posthog: env.posthogKey
     ? {
         key: env.posthogKey,
-        host: (env.posthogHost || DEFAULT_POSTHOG_HOST).replace(/\/+$/, ""),
+        host: POSTHOG_HOST,
       }
     : null,
 };
