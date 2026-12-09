@@ -4,7 +4,13 @@
 
 import { createInterface } from "node:readline/promises";
 
-import { formatToolCall, HELP, parseChatFlags, runCommand } from "@/lib/chat";
+import {
+  formatToolCall,
+  HELP,
+  parseChatFlags,
+  runCommand,
+  runResearch,
+} from "@/lib/chat";
 import { anthropic, openai } from "@/lib/providers";
 import { Session } from "@/lib/session";
 
@@ -36,6 +42,17 @@ async function main() {
     if (!line) continue;
 
     const command = runCommand(session, line);
+    if (command?.research) {
+      try {
+        await runResearch(session, command.research, (text) =>
+          process.stdout.write(text),
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.log(`\nResearch failed: ${message}`);
+      }
+      continue;
+    }
     if (command) {
       console.log(command.output);
       if (command.exit) terminal.close();

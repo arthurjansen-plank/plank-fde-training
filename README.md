@@ -134,6 +134,31 @@ you> What is 1234 * 5678?
 workbot> 1234 × 5678 = 7,006,652.
 ```
 
+### Research with citations
+
+`/research <question>` in `npm run chat` runs a chain of focused model calls
+(`src/lib/research.ts`), instead of one big prompt:
+
+1. **Plan** (`claude-haiku-5-5`): pick up to 3 policies by slug and, with
+   `BRAVE_SEARCH_KEY`, up to 3 web searches. The reply must be JSON that Zod
+   accepts; one retry sends the error back.
+2. **Gather** (code): read those policies, and the top result of each search.
+3. **Extract** (`claude-sonnet-5-5`): the relevant facts of each source.
+4. **Write** (`claude-sonnet-5-5`): the answer, with a numbered citation
+   after every fact and the sources at the end.
+
+```text
+you> /research How much can a support agent refund without approval?
+… Planning sources (claude-haiku-5-5)…
+… Reading policy refunds…
+A support agent can refund up to US$200 per order without approval [1].
+Sources:
+[1] Refunds policy, /policies/refunds
+```
+
+Every call is recorded in the session, so `/cost` counts the chain (about
+$0.006 for this question).
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):

@@ -126,6 +126,12 @@ export class Session {
     return answer;
   }
 
+  // Counts a model call made outside send(), such as each step of
+  // /research, so /cost includes it. It adds nothing to the history.
+  record(model: string, usage: Usage, provider = this.#provider): void {
+    this.#turns.push({ provider, model, usage });
+  }
+
   // Tokens and dollars so far, each turn priced by the model that answered it.
   cost(): Cost {
     const byModel = new Map<string, ModelCost>();
