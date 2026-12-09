@@ -592,6 +592,51 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 6</b> · Model providers, a system prompt and a terminal chat · PRs #58–#65</summary>
+
+| Ticket | What                                                         | PR  |
+| ------ | ------------------------------------------------------------ | --- |
+| WB-27  | Anthropic and OpenAI behind one `Provider`, priced per model | #60 |
+| WB-28  | WorkBot's system prompt: 4 parts, 169 words                  | #61 |
+| WB-29  | `npm run chat` with `/model`, `/system` and `/cost`          | #64 |
+| WB-30  | `npm run test:live` on the real API, kept out of `npm test`  | #65 |
+
+- **Numbers:** 8 loops, 3:47 on average (7 within 6:00). Tests from 230 to
+  261, plus 3 live. The first real reply cost $0.000005.
+- **Also:** a `/linear-issue` skill (#58) drafted Day 6 and Day 7's issues.
+- **Learned:** an API key needs a workspace, credits and a spend limit
+  above zero; current Claude models refuse `temperature`; cleanup runs only
+  after a PR reads `MERGED`.
+- **Open:** OpenAI never called live (no key).
+
+[Full notes →](docs/days/day-6.md)
+
+</details>
+
+<details>
+<summary><b>Day 7</b> · Tools, a tool loop and a research chain · PRs #66–#69</summary>
+
+| Ticket | What                                                        | PR  |
+| ------ | ----------------------------------------------------------- | --- |
+| WB-31  | A tool registry: `calculator` and `save_note`               | #66 |
+| WB-32  | `read_url` and `web_search`, safe against private addresses | #67 |
+| WB-33  | The tool loop on both providers; the chat shows each call   | #68 |
+| WB-34  | `/research`: answers from the policies, with citations      | #69 |
+
+- **Numbers:** 4 loops, 7:48 on average (1 within 6:00); review rounds
+  were the cost. Tests from 261 to 385. `/research` costs about $0.006.
+- **Codex raised 7 findings**, all addressed: DNS rebinding, reserved
+  ranges, IPv6 spellings of private addresses, and the last tool round
+  being dropped.
+- **Learned:** allow IPv6 by list, don't deny by list; check the address
+  you connect to, not only the URL; a small model plans, a large one writes.
+- **Open:** no Brave key (policies only), no OpenAI key.
+
+[Full notes →](docs/days/day-7.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
