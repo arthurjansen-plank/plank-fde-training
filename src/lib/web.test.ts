@@ -60,6 +60,7 @@ describe("checkUrl", () => {
     ["http://0.0.0.0/", "private or local"],
     ["http://[::1]/", "private or local"],
     ["http://[::ffff:127.0.0.1]/", "private or local"],
+    ["http://[::7f00:1]/", "private or local"],
     ["http://[fd00::1]/", "private or local"],
     ["http://[fe80::1]/", "private or local"],
   ])("refuses %s", async (url, message) => {
@@ -99,6 +100,12 @@ describe("checkUrl", () => {
     "203.0.113.9",
     "192.88.99.1",
     "2001:db8::1",
+    "::7f00:1",
+    "::127.0.0.1",
+    "::1",
+    "::",
+    "2002:7f00:1::1",
+    "2001:0:7f00:1::1",
     "::ffff:7f00:1",
     "::ffff:10.0.0.1",
   ])("treats reserved %s as not public", (address) => {

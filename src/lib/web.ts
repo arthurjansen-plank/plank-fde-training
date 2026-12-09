@@ -40,11 +40,12 @@ for (const [network, prefix] of [
   BLOCKED.addSubnet(network, prefix, "ipv4");
 }
 for (const [network, prefix] of [
-  ["::", 128], // unspecified
-  ["::1", 128], // loopback
+  ["::", 96], // unspecified, loopback and IPv4-compatible (::7f00:1)
   ["64:ff9b::", 96], // NAT64, another way to spell an IPv4 address
   ["100::", 64], // discard-only
   ["2001:db8::", 32], // documentation
+  ["2001::", 32], // Teredo, which embeds an IPv4 address
+  ["2002::", 16], // 6to4, which embeds an IPv4 address
   ["fc00::", 7], // unique local (private)
   ["fe80::", 10], // link-local
   ["ff00::", 8], // multicast
