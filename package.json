@@ -21,9 +21,13 @@
     "test:live": "vitest run --config vitest.live.config.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/openai": "^4.0.133",
+    "@ai-sdk/react": "^4.0.199",
     "@anthropic-ai/sdk": "^1.18.0",
     "@base-ui/react": "^1.9.0",
     "@electric-sql/pglite": "^0.6.2",
+    "ai": "^7.1.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
@@ -37,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ai-sdk/provider": "^4.0.40",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",

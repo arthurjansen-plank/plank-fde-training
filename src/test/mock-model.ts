@@ -1,0 +1,72 @@
+import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+
+// A fake AI SDK model for tests: each call streams the next scripted step,
+// with no network. A step is text, or one tool call with its JSON input.
+
+export type MockStep = { text: string } | { tool: string; input: unknown };
+
+const USAGE = {
+  inputTokens: {
+    total: 10,
+    noCache: 10,
+    cacheRead: undefined,
+    cacheWrite: undefined,
+  },
+  outputTokens: { total: 5, text: 5, reasoning: undefined },
+};
+
+function chunks(step: MockStep, index: number): LanguageModelV4StreamPart[] {
+  if ("text" in step) {
+    const id = `text-${index}`;
+    return [
+      { type: "text-start" as const, id },
+      ...step.text
+        .split(/(?<= )/)
+        .map((delta) => ({ type: "text-delta" as const, id, delta })),
+      { type: "text-end" as const, id },
+      {
+        type: "finish" as const,
+        finishReason: { unified: "stop" as const, raw: undefined },
+        usage: USAGE,
+      },
+    ];
+  }
+  return [
+    {
+      type: "tool-call" as const,
+      toolCallId: `call-${index}`,
+      toolName: step.tool,
+      input: JSON.stringify(step.input),
+    },
+    {
+      type: "finish" as const,
+      finishReason: { unified: "tool-calls" as const, raw: undefined },
+      usage: USAGE,
+    },
+  ];
+}
+
+export function mockModel(...steps: MockStep[]) {
+  let call = 0;
+  return new MockLanguageModelV4({
+    doStream: async () => {
+      const step = steps[Math.min(call, steps.length - 1)];
+      const stream = simulateReadableStream({ chunks: chunks(step, call) });
+      call += 1;
+      return { stream };
+    },
+  });
+}
+
+// Reads a UI message stream response into its parts, in order.
+export async function readUIStream(
+  response: Response,
+): Promise<Record<string, unknown>[]> {
+  const text = await response.text();
+  return text
+    .split("\n")
+    .filter((line) => line.startsWith("data: ") && line !== "data: [DONE]")
+    .map((line) => JSON.parse(line.slice("data: ".length)));
+}

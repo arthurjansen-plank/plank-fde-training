@@ -171,6 +171,35 @@ Sources:
 Every call is recorded in the session, so `/cost` counts the chain (about
 $0.006 for this question).
 
+### Web chat API
+
+`POST /api/chat` streams WorkBot's reply on Vercel's
+[AI SDK](https://ai-sdk.dev), in the UI message stream format its `useChat`
+hook reads. `src/lib/web-chat.ts` maps the Day 7 tool registry into the SDK's
+tools (one set for the terminal and the web), runs `streamText` with the
+system prompt and up to 8 steps, and answers with
+`createUIMessageStreamResponse`. The body is `{ id, messages }`; the messages
+are checked with `safeValidateUIMessages` against the tools, and a bad body
+gets a 400.
+
+The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list),
+or `CHAT_MODEL`. Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
+`ANTHROPIC_AUTH=login`, with the `ant auth login` token (on your machine).
+
+```bash
+curl -N http://localhost:3000/api/chat -H 'content-type: application/json' \
+  -d '{"id":"c1","messages":[{"id":"m1","role":"user","parts":[{"type":"text","text":"What is 1234 * 5678?"}]}]}'
+```
+
+```text
+data: {"type":"start"}
+data: {"type":"tool-input-available","toolName":"calculator","input":{"expression":"1234 * 5678"},…}
+data: {"type":"tool-output-available","output":"1234 * 5678 = 7006652",…}
+data: {"type":"text-delta","delta":"1234 × 5678 = **7,006,652**",…}
+data: {"type":"finish",…}
+data: [DONE]
+```
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):
@@ -375,6 +404,7 @@ It stops for me only where it matters:
 | `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)            |
 | `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands |
 | `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
+| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls        |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
 | `/requests`           | Page | Requests: every work request in a table, newest first                             |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors           |
