@@ -121,7 +121,9 @@ With `tools` in the completion, each provider's `stream` runs the **tool
 loop**: the model asks for tools, `runTool` finds each one, parses its input
 with the schema and runs it, and the results go back (`tool_result` on
 Anthropic, `function_call_output` on OpenAI, with the reasoning items), until
-the model answers in text, for at most 8 rounds. An unknown tool, bad input
+the model answers in text. After 8 rounds of tool calls, one last call
+goes out with tools off (`tool_choice: none`), so the model answers with what
+it has. An unknown tool, bad input
 or a failure goes back as an error result for the model to fix, never as an
 exception. A reply cut off mid-call runs nothing. `npm run chat` offers
 every tool and shows each call, dimmed:

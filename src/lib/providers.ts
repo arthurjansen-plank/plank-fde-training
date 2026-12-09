@@ -73,8 +73,9 @@ export const DEFAULT_MAX_TOKENS = 16_000;
 // server errors this many times, with exponential backoff, before failing.
 export const MAX_RETRIES = 3;
 
-// Model calls in one turn, at most: the model may ask for tools this many
-// times before it must answer.
+// Rounds of tool calls in one turn, at most. After the last one, a final
+// call goes out with tools switched off (tool_choice "none"), so the model
+// answers with the results it has instead of losing them.
 export const MAX_TOOL_ROUNDS = 8;
 
 // Runs one tool call for either provider. Whatever goes wrong (an unknown
@@ -123,7 +124,7 @@ const NO_USAGE: Usage = { inputTokens: 0, outputTokens: 0 };
 
 function tooManyRounds(): Error {
   return new Error(
-    `The model asked for tools ${MAX_TOOL_ROUNDS} times without answering; the turn was stopped.`,
+    `The model kept asking for tools after ${MAX_TOOL_ROUNDS} rounds; the turn was stopped.`,
   );
 }
 
@@ -177,7 +178,8 @@ export function anthropic(options: ProviderOptions = {}): Provider {
       const messages: Anthropic.MessageParam[] = [...completion.messages];
       let total = NO_USAGE;
 
-      for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+      for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
+        const final = round === MAX_TOOL_ROUNDS;
         const stream = client().messages.stream({
           model: completion.model,
           max_tokens: completion.maxTokens ?? DEFAULT_MAX_TOKENS,
@@ -192,6 +194,7 @@ export function anthropic(options: ProviderOptions = {}): Provider {
               description: tool.description,
               input_schema: inputJsonSchema(tool) as Anthropic.Tool.InputSchema,
             })),
+            ...(final && { tool_choice: { type: "none" as const } }),
           }),
         });
         stream.on("text", (delta) => events.text(delta));
@@ -210,6 +213,7 @@ export function anthropic(options: ProviderOptions = {}): Provider {
         // Only "tool_use" continues. Anything else ends the turn, max_tokens
         // included: a call cut off mid-input is never run.
         if (message.stop_reason !== "tool_use") return total;
+        if (final) throw tooManyRounds();
 
         const calls = message.content.filter(
           (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
@@ -258,7 +262,8 @@ export function openai(options: ProviderOptions = {}): Provider {
         completion.messages.map(({ role, content }) => ({ role, content }));
       let total = NO_USAGE;
 
-      for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+      for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
+        const final = round === MAX_TOOL_ROUNDS;
         const stream = await client().responses.create({
           model: completion.model,
           instructions: completion.system,
@@ -278,6 +283,7 @@ export function openai(options: ProviderOptions = {}): Provider {
               parameters: inputJsonSchema(tool),
               strict: false,
             })),
+            ...(final && { tool_choice: "none" as const }),
             // store is false, so the reasoning travels back encrypted: a
             // reasoning model needs it to carry on after a tool call.
             include: ["reasoning.encrypted_content" as const],
@@ -322,6 +328,7 @@ export function openai(options: ProviderOptions = {}): Provider {
             item.type === "function_call",
         );
         if (calls.length === 0) return total;
+        if (final) throw tooManyRounds();
 
         // The whole output goes back (reasoning, text and calls), then one
         // function_call_output per call, matched by call_id.

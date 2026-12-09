@@ -247,15 +247,35 @@ describe("anthropic() with tools", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it(`stops after ${MAX_TOOL_ROUNDS} rounds of tool calls`, async () => {
+  it(`after ${MAX_TOOL_ROUNDS} rounds, makes one last call with tools off, and uses its answer`, async () => {
     const rounds = Array.from({ length: MAX_TOOL_ROUNDS }, () =>
       sse(claudeTurn(askCalculator, "tool_use")),
     );
-    const { fetch } = fakeFetch(...rounds);
-    await expect(run(anthropic({ apiKey: "k", fetch }).stream)).rejects.toThrow(
-      `${MAX_TOOL_ROUNDS} times without answering`,
+    const { fetch, bodies } = fakeFetch(
+      ...rounds,
+      sse(claudeTurn([{ type: "text", text: " Done: 7006652." }], "end_turn")),
     );
-    expect(fetch).toHaveBeenCalledTimes(MAX_TOOL_ROUNDS);
+    const { text, calls } = await run(anthropic({ apiKey: "k", fetch }).stream);
+    expect(calls).toHaveLength(MAX_TOOL_ROUNDS);
+    expect(text.endsWith("Done: 7006652.")).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(MAX_TOOL_ROUNDS + 1);
+    expect(bodies[MAX_TOOL_ROUNDS - 1]).not.toHaveProperty("tool_choice");
+    expect(bodies[MAX_TOOL_ROUNDS].tool_choice).toEqual({ type: "none" });
+  });
+
+  it("stops if the model still asks for a tool on the last call", async () => {
+    const rounds = Array.from({ length: MAX_TOOL_ROUNDS + 1 }, () =>
+      sse(claudeTurn(askCalculator, "tool_use")),
+    );
+    const { fetch } = fakeFetch(...rounds);
+    const calls: ToolCall[] = [];
+    await expect(
+      anthropic({ apiKey: "k", fetch }).stream(completion, {
+        text: () => {},
+        tool: (c) => calls.push(c),
+      }),
+    ).rejects.toThrow(`after ${MAX_TOOL_ROUNDS} rounds`);
+    expect(calls).toHaveLength(MAX_TOOL_ROUNDS);
   });
 });
 
@@ -396,6 +416,21 @@ describe("openai() with tools", () => {
         /^Error: There is no tool named "delete_everything"/,
       ),
     });
+  });
+
+  it(`after ${MAX_TOOL_ROUNDS} rounds, asks once more with tool_choice none`, async () => {
+    const rounds = Array.from({ length: MAX_TOOL_ROUNDS }, () =>
+      sse(openaiTurn([functionCall])),
+    );
+    const { fetch, bodies } = fakeFetch(
+      ...rounds,
+      sse(openaiTurn([], ["7006652"])),
+    );
+    const { text, calls } = await run(openai({ apiKey: "k", fetch }).stream);
+    expect(calls).toHaveLength(MAX_TOOL_ROUNDS);
+    expect(text).toBe("7006652");
+    expect(bodies[MAX_TOOL_ROUNDS].tool_choice).toBe("none");
+    expect(bodies[0]).not.toHaveProperty("tool_choice");
   });
 
   it("runs nothing when the reply is cut off inside a function call", async () => {
