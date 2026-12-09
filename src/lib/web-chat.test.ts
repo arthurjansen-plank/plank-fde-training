@@ -38,6 +38,15 @@ describe("chatModelId", () => {
       chatModelId({ provider: "anthropic", model: "claude-haiku-5-5" }),
     ).toBe("claude-haiku-5-5");
   });
+
+  it("refuses a CHAT_MODEL the provider doesn't list, naming the choices", () => {
+    expect(() =>
+      chatModelId({ provider: "anthropic", model: "gpt-5.4-mini" }),
+    ).toThrow(/not on the anthropic list.*claude-haiku-5-5/);
+    expect(() =>
+      chatModelId({ provider: "openai", model: "gpt-5.4-typo" }),
+    ).toThrow("gpt-5.4-nano");
+  });
 });
 
 describe("chatTools", () => {

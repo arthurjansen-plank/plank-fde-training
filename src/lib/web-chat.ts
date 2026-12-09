@@ -31,9 +31,18 @@ const MODELS: Record<ChatProvider, readonly { id: string }[]> = {
 };
 
 // The model id the web chat uses: CHAT_MODEL, or the provider's default (the
-// first in its Day 6 list).
+// first in its Day 6 list). A CHAT_MODEL not in the provider's list (a typo,
+// or the other provider's model) fails here, naming the choices, instead of
+// as an error in the middle of a reply.
 export function chatModelId(settings = config.chat): string {
-  return settings.model ?? MODELS[settings.provider][0].id;
+  const ids = MODELS[settings.provider].map((m) => m.id);
+  if (settings.model === undefined) return ids[0];
+  if (!ids.includes(settings.model)) {
+    throw new Error(
+      `CHAT_MODEL "${settings.model}" is not on the ${settings.provider} list. Use one of: ${ids.join(", ")}.`,
+    );
+  }
+  return settings.model;
 }
 
 // The configured model, through its provider's AI SDK adapter. Claude signs
