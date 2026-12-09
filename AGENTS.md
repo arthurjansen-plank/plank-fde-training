@@ -31,6 +31,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
+- `npm run chat [-- --provider --model --effort --temperature --max-tokens]` talks to WorkBot in the terminal.
 - `git worktree add ../workbot-<ticket> -b feature-<name> main`, then `npm install`
   in it, gives a ticket its own folder for a parallel session (README, "Parallel
   sessions in worktrees"). Remove it with `git worktree remove` after the merge.
@@ -77,6 +78,8 @@ Do not add a pnpm or yarn lockfile.
   (such as the SQL runner) so tests connect to it in memory.
 - `mcp/` holds their stdio entry points for `.mcp.json`, run with `tsx`.
   They write only to stderr: stdout carries the MCP messages.
+- `cli/` holds terminal programs run with `tsx`, such as `cli/chat.ts`; keep them thin
+  loops over code in `src/lib/` (`session.ts`, `chat.ts`), which the tests cover.
 - The database MCP server reads only. Keep both guards: the subquery in
   `src/mcp/database.ts` and the rolled-back `READ ONLY` transaction in `mcp/database.ts`.
 - `scripts/` holds dev scripts that run with Node, outside the app.

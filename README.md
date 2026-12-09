@@ -72,6 +72,21 @@ a temperature, so `anthropic()` asks for an effort instead.
 otherwise the team to ask), what it never does (unsourced limits, one
 employee's personal details to another, approvals) and how it writes.
 
+`npm run chat` talks to WorkBot in the terminal, with that prompt:
+
+```bash
+npm run chat -- --model claude-haiku-5-5 --effort low
+```
+
+Flags: `--provider anthropic|openai`, `--model`, `--effort low|medium|high`,
+`--temperature 0-1` (OpenAI only; Claude refuses it), `--max-tokens`.
+Commands: `/model <provider> [model]` switches and keeps the conversation,
+`/system` shows or replaces the prompt, `/cost` gives tokens and dollars by
+the model that answered each turn (and names any model with no price),
+`/help`, `/exit`. A turn that fails leaves nothing in the history.
+`src/lib/session.ts` holds the conversation and its cost; `src/lib/chat.ts`
+the flags and commands; `cli/chat.ts` is only the terminal loop.
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):
@@ -107,6 +122,7 @@ tests need no server. The table is created on the first connection, from
 | `npm run format`      | Fix formatting with Prettier                                                     |
 | `npm run loop`        | Run and time the pull request loop (see below)                                   |
 | `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment              |
+| `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                          |
 
 Stop the dev server with **Ctrl + C**.
 

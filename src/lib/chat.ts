@@ -1,0 +1,144 @@
+import { parseArgs } from "node:util";
+
+import { EFFORTS, type Effort, type ProviderName } from "@/lib/providers";
+import type { Cost, Session, SessionOptions } from "@/lib/session";
+
+// The terminal chat's flags and slash commands, kept apart from the terminal
+// (cli/chat.ts) so tests can run them without a keyboard.
+
+const PROVIDERS: readonly ProviderName[] = ["anthropic", "openai"];
+
+export type ChatFlags = Omit<SessionOptions, "providers">;
+
+export const HELP = `Type a message to talk to WorkBot. Commands:
+  /model                       show the current model and the ones you can pick
+  /model <provider> [model]    switch, keeping the conversation (e.g. /model openai gpt-5.4-mini)
+  /model <model>               switch model on the same provider
+  /system                      show the system prompt
+  /system <text>               replace the system prompt
+  /cost                        tokens and dollars so far, by model
+  /help                        this list
+  /exit                        leave (Ctrl-D works too)
+Flags: --provider anthropic|openai  --model <id>  --effort low|medium|high
+       --temperature 0-1  --max-tokens <n>`;
+
+function isProvider(value: string): value is ProviderName {
+  return (PROVIDERS as readonly string[]).includes(value);
+}
+
+function isEffort(value: string): value is Effort {
+  return (EFFORTS as readonly string[]).includes(value);
+}
+
+// Reads the command-line flags. Throws an Error that names the bad flag.
+export function parseChatFlags(args: string[]): ChatFlags {
+  const { values } = parseArgs({
+    args,
+    strict: true,
+    options: {
+      provider: { type: "string" },
+      model: { type: "string" },
+      effort: { type: "string" },
+      temperature: { type: "string" },
+      "max-tokens": { type: "string" },
+    },
+  });
+
+  const flags: ChatFlags = {};
+  if (values.provider !== undefined) {
+    if (!isProvider(values.provider)) {
+      throw new Error(`--provider must be ${PROVIDERS.join(" or ")}.`);
+    }
+    flags.provider = values.provider;
+  }
+  if (values.model !== undefined) flags.model = values.model;
+  if (values.effort !== undefined) {
+    if (!isEffort(values.effort)) {
+      throw new Error(`--effort must be ${EFFORTS.join(", ")}.`);
+    }
+    flags.effort = values.effort;
+  }
+  if (values.temperature !== undefined) {
+    const temperature = Number(values.temperature);
+    if (!(temperature >= 0 && temperature <= 1)) {
+      throw new Error("--temperature must be a number from 0 to 1.");
+    }
+    flags.temperature = temperature;
+  }
+  if (values["max-tokens"] !== undefined) {
+    const maxTokens = Number(values["max-tokens"]);
+    if (!Number.isInteger(maxTokens) || maxTokens < 1) {
+      throw new Error("--max-tokens must be a whole number above 0.");
+    }
+    flags.maxTokens = maxTokens;
+  }
+  return flags;
+}
+
+function dollars(amount: number): string {
+  return `$${amount.toFixed(6)}`;
+}
+
+export function formatCost(cost: Cost): string {
+  if (cost.models.length === 0) return "No turns yet: $0.";
+  const lines = cost.models.map(
+    (m) =>
+      `  ${m.provider}/${m.model}: ${m.turns} turn${m.turns === 1 ? "" : "s"}, ` +
+      `${m.inputTokens} in + ${m.outputTokens} out = ` +
+      (m.dollars === null ? "no price" : dollars(m.dollars)),
+  );
+  lines.push(
+    `Total: ${cost.inputTokens} in + ${cost.outputTokens} out = ${dollars(cost.dollars)}`,
+  );
+  if (cost.unpriced.length > 0) {
+    lines.push(`Not counted, no price for: ${cost.unpriced.join(", ")}`);
+  }
+  return lines.join("\n");
+}
+
+function describeModels(session: Session): string {
+  const lines = [`Now: ${session.provider}/${session.model}`];
+  for (const provider of PROVIDERS) {
+    const ids = session.providers[provider].models.map((m) => m.id);
+    lines.push(`  ${provider}: ${ids.join(", ")}`);
+  }
+  return lines.join("\n");
+}
+
+export type CommandResult = { output: string; exit?: boolean };
+
+// Runs a slash command. Returns null when the line is a message, not a command.
+export function runCommand(
+  session: Session,
+  line: string,
+): CommandResult | null {
+  if (!line.startsWith("/")) return null;
+  const [name, ...args] = line.trim().split(/\s+/);
+  const rest = line.trim().slice(name.length).trim();
+
+  switch (name) {
+    case "/help":
+      return { output: HELP };
+    case "/exit":
+      return { output: "Bye.", exit: true };
+    case "/cost":
+      return { output: formatCost(session.cost()) };
+    case "/system":
+      if (!rest) return { output: session.system };
+      session.system = rest;
+      return { output: "System prompt replaced." };
+    case "/model": {
+      if (args.length === 0) return { output: describeModels(session) };
+      if (args.length > 2) return { output: "Use /model <provider> [model]." };
+      const [first, second] = args;
+      if (isProvider(first)) session.setModel(first, second);
+      else if (second === undefined) session.setModel(session.provider, first);
+      else return { output: `Unknown provider "${first}". Try /model.` };
+      return {
+        output: `Now on ${session.provider}/${session.model}; the conversation carries over.`,
+      };
+    }
+    default:
+      return { output: `Unknown command ${name}. Type /help.` };
+  }
+}
