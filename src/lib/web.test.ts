@@ -117,6 +117,8 @@ describe("checkUrl", () => {
     "100::1",
     "::ffff:7f00:1",
     "::ffff:10.0.0.1",
+    "::ffff:8.8.8.8",
+    "0:0:0:0:0:ffff:7f00:1",
   ])("treats reserved %s as not public", (address) => {
     expect(isPublicAddress(address)).toBe(false);
   });

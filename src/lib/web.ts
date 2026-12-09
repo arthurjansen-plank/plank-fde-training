@@ -40,8 +40,8 @@ for (const [network, prefix] of [
   BLOCKED.addSubnet(network, prefix, "ipv4");
 }
 // IPv6 is an allowlist: only global unicast (2000::/3) counts as public, so
-// loopback, link-local, unique-local, NAT64, IPv4-compatible and any range
-// not yet thought of are out. Inside it, these special ranges are out too.
+// loopback, link-local, unique-local, NAT64, IPv4-mapped (::ffff:7f00:1, in
+// any spelling), IPv4-compatible and any range not yet thought of are out. Inside it, these special ranges are out too.
 const GLOBAL_V6 = new BlockList();
 GLOBAL_V6.addSubnet("2000::", 3, "ipv6");
 const SPECIAL_V6 = new BlockList();
@@ -54,23 +54,9 @@ for (const [network, prefix] of [
   SPECIAL_V6.addSubnet(network, prefix, "ipv6");
 }
 
-// ::ffff:7f00:1 is 127.0.0.1 written as IPv6. (Not a BlockList subnet: Node
-// matches IPv4 addresses against ::ffff:0:0/96 too, which blocks them all.)
-function mappedIPv4(address: string): string | null {
-  const match = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(address);
-  if (!match)
-    return /^::ffff:(\d+\.){3}\d+$/i.exec(address) ? address.slice(7) : null;
-  const [high, low] = [parseInt(match[1], 16), parseInt(match[2], 16)];
-  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
-}
-
 export function isPublicAddress(address: string): boolean {
   const version = isIP(address);
   if (version === 0) return false;
-  if (version === 6) {
-    const v4 = mappedIPv4(address);
-    if (v4) return isPublicAddress(v4);
-  }
   if (version === 4) return !BLOCKED.check(address, "ipv4");
   return GLOBAL_V6.check(address, "ipv6") && !SPECIAL_V6.check(address, "ipv6");
 }
@@ -117,9 +103,8 @@ export async function checkUrl(
     throw refused();
   }
 
-  // An IP in the URL isn't looked up when the socket connects, so it is
-  // judged here alone; an IPv4 address dressed as IPv6 is refused outright.
-  if (isIP(host) === 6 && mappedIPv4(host)) throw refused();
+  // An IP in the URL isn't looked up when the socket connects: it is judged
+  // here, once, and can't change.
   const addresses = isIP(host) ? [host] : await resolveAll(host, resolve);
   if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
     throw refused();
