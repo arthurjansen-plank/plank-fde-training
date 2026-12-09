@@ -107,6 +107,8 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/providers.ts` is the only place that calls a model provider: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens.
   Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
+- `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
+  model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
   lives in its own module with its own test. A description says when to call the tool.
 - `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its

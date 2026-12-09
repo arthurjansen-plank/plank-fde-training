@@ -6,6 +6,7 @@ import {
   type ProviderName,
   type ToolCall,
 } from "@/lib/providers";
+import { research, type ResearchOptions } from "@/lib/research";
 import type { Cost, Session, SessionOptions } from "@/lib/session";
 
 // The terminal chat's flags and slash commands, kept apart from the terminal
@@ -22,6 +23,7 @@ export const HELP = `Type a message to talk to WorkBot. Commands:
   /system                      show the system prompt
   /system <text>               replace the system prompt
   /cost                        tokens and dollars so far, by model
+  /research <question>         answer from company policies (and the web), with citations
   /help                        this list
   /exit                        leave (Ctrl-D works too)
 Flags: --provider anthropic|openai  --model <id>  --effort low|medium|high
@@ -126,7 +128,12 @@ export function formatToolCall(call: ToolCall, color = true): string {
   return color ? `\n${DIM}${line}${RESET}\n` : `\n${line}\n`;
 }
 
-export type CommandResult = { output: string; exit?: boolean };
+export type CommandResult = {
+  output: string;
+  exit?: boolean;
+  // /research's question: the caller runs runResearch with it.
+  research?: string;
+};
 
 // Runs a slash command. Returns null when the line is a message, not a command.
 export function runCommand(
@@ -144,6 +151,9 @@ export function runCommand(
       return { output: "Bye.", exit: true };
     case "/cost":
       return { output: formatCost(session.cost()) };
+    case "/research":
+      if (!rest) return { output: "Use /research <question>." };
+      return { output: "", research: rest };
     case "/system":
       if (!rest) return { output: session.system };
       session.system = rest;
@@ -162,4 +172,29 @@ export function runCommand(
     default:
       return { output: `Unknown command ${name}. Type /help.` };
   }
+}
+
+// Runs /research on the session's provider: each step dimmed, the answer
+// streamed, and every call recorded so /cost counts the chain.
+export async function runResearch(
+  session: Session,
+  question: string,
+  write: (text: string) => void,
+  options: ResearchOptions = {},
+  color = true,
+): Promise<string> {
+  const dim = (line: string) =>
+    color ? `${DIM}${line}${RESET}\n` : `${line}\n`;
+  const answer = await research(
+    question,
+    session.providers[session.provider],
+    {
+      step: (message) => write(dim(`… ${message}`)),
+      text: (delta) => write(delta),
+      spend: (model, usage) => session.record(model, usage),
+    },
+    options,
+  );
+  write("\n");
+  return answer;
 }

@@ -686,7 +686,7 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 
 ## WB-34: Add a /research chain that cites company policies
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 7
 - **Type:** Feature
@@ -698,9 +698,9 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 
 ### Acceptance criteria
 
-- [ ] Step 1 (`claude-haiku-5-5`) returns JSON with up to 3 policy slugs and up to 3 web searches, validated with Zod, with one retry that sends the error back; steps 3 and 4 use `claude-sonnet-5-5`.
-- [ ] `content/policies/refunds.md` adds the refunds policy, with the limit a support agent can refund without approval.
-- [ ] `/research How much can a support agent refund without approval?` answers with that limit and cites the refunds policy; `/cost` afterwards includes every call of the chain (`session.record`).
-- [ ] Scripted-provider tests cover the steps, the model per call, the citations and the JSON retry; `research.live.test.ts` runs the chain on the small model and checks it cites the refunds policy.
+- [x] Step 1 (`claude-haiku-5-5`) returns JSON with up to 3 policy slugs and up to 3 web searches, validated with Zod, with one retry that sends the error back; steps 3 and 4 use `claude-sonnet-5-5`.
+- [x] `content/policies/refunds.md` adds the refunds policy, with the limit a support agent can refund without approval.
+- [x] `/research How much can a support agent refund without approval?` answers with that limit and cites the refunds policy; `/cost` afterwards includes every call of the chain (`session.record`).
+- [x] Scripted-provider tests cover the steps, the model per call, the citations and the JSON retry; `research.live.test.ts` runs the chain on the small model and checks it cites the refunds policy.
 
 **Notes:** Depends on "Add read_url and web_search tools with safe fetching". Without `BRAVE_SEARCH_KEY` it uses policies only.
