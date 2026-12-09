@@ -607,7 +607,7 @@ A `Session` keeps the conversation and what it cost; `cli/chat.ts` is a thin loo
 
 ## WB-30: Add a live test suite on the real API
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 6
 - **Type:** Feature
@@ -619,7 +619,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ### Acceptance criteria
 
-- [ ] `npm test` stays offline and green; `vitest.live.config.ts` runs only `src/**/*.live.test.ts`.
-- [ ] `npm run test:live` asks `claude-haiku-5-5` the sky's color, gets "blue" with usage above zero, and costs under $0.01.
+- [x] `npm test` stays offline and green; `vitest.live.config.ts` runs only `src/**/*.live.test.ts`.
+- [x] `npm run test:live` asks `claude-haiku-5-5` the sky's color, gets "blue" with usage above zero, and costs under $0.01.
 
 **Notes:** AGENTS.md says when to run it. Depends on "Put Anthropic and OpenAI behind one provider interface".
