@@ -35,8 +35,10 @@ describe("Session", () => {
     );
     const pieces: string[] = [];
 
-    expect(await session.send("Hi", (t) => pieces.push(t))).toBe("Hello");
-    await session.send("How are you?", () => {});
+    expect(await session.send("Hi", { text: (t) => pieces.push(t) })).toBe(
+      "Hello",
+    );
+    await session.send("How are you?", { text: () => {} });
 
     expect(pieces).toEqual(["Hel", "lo"]);
     expect(session.history).toEqual([
@@ -49,12 +51,32 @@ describe("Session", () => {
     expect(claude.received[1].system).toBe(SYSTEM_PROMPT);
   });
 
+  it("offers the registry's tools and passes tool calls on", async () => {
+    const { session, claude } = setup();
+    const call = { name: "calculator", input: {}, result: "2", isError: false };
+    claude.provider.stream = async (completion, events) => {
+      claude.received.push(completion);
+      events.tool?.(call);
+      events.text("2");
+      return { inputTokens: 1, outputTokens: 1 };
+    };
+    const seen: unknown[] = [];
+    await session.send("1+1?", { text: () => {}, tool: (c) => seen.push(c) });
+    expect(claude.received[0].tools?.map((t) => t.name)).toEqual(
+      session.tools.map((t) => t.name),
+    );
+    expect(session.tools.map((t) => t.name)).toContain("calculator");
+    expect(seen).toEqual([call]);
+    // Only the question and the final text stay in the history.
+    expect(session.history.map((m) => m.content)).toEqual(["1+1?", "2"]);
+  });
+
   it("passes the settings to the provider", async () => {
     const { session, claude } = setup();
     session.effort = "low";
     session.maxTokens = 500;
     session.system = "Be brief.";
-    await session.send("Hi", () => {});
+    await session.send("Hi", { text: () => {} });
     expect(claude.received[0]).toMatchObject({
       model: "claude-a",
       system: "Be brief.",
@@ -69,15 +91,15 @@ describe("Session", () => {
       { text: ["One"], usage: { inputTokens: 5, outputTokens: 1 } },
       { error: "429 rate limited" },
     );
-    await session.send("First", () => {});
+    await session.send("First", { text: () => {} });
 
-    await expect(session.send("Second", () => {})).rejects.toThrow(
+    await expect(session.send("Second", { text: () => {} })).rejects.toThrow(
       "429 rate limited",
     );
     expect(session.history).toHaveLength(2);
     expect(session.turns).toHaveLength(1);
 
-    await session.send("Third", () => {});
+    await session.send("Third", { text: () => {} });
     expect(claude.received[2].messages.map((m) => m.content)).toEqual([
       "First",
       "One",
@@ -87,11 +109,11 @@ describe("Session", () => {
 
   it("switches provider mid-conversation and carries the history over", async () => {
     const { session, claude, gpt } = setup();
-    await session.send("Hi", () => {});
+    await session.send("Hi", { text: () => {} });
 
     session.setModel("openai");
     expect(session.model).toBe("gpt-a");
-    await session.send("Still there?", () => {});
+    await session.send("Still there?", { text: () => {} });
 
     expect(claude.received).toHaveLength(1);
     expect(gpt.received[0].model).toBe("gpt-a");
@@ -112,9 +134,9 @@ describe("Session", () => {
       text: ["b"],
       usage: { inputTokens: 500_000, outputTokens: 200_000 },
     });
-    await session.send("1", () => {});
+    await session.send("1", { text: () => {} });
     session.setModel("openai");
-    await session.send("2", () => {});
+    await session.send("2", { text: () => {} });
 
     const cost = session.cost();
     // claude-a: 1 + 0.5 = $1.50; gpt-a: 1 + 2 = $3.00.
@@ -130,9 +152,9 @@ describe("Session", () => {
 
   it("names a model with no price and leaves it out of the total", async () => {
     const { session } = setup();
-    await session.send("1", () => {});
+    await session.send("1", { text: () => {} });
     session.setModel("anthropic", "claude-new");
-    await session.send("2", () => {});
+    await session.send("2", { text: () => {} });
 
     const cost = session.cost();
     expect(cost.unpriced).toEqual(["claude-new"]);

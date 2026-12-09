@@ -1,6 +1,11 @@
 import { parseArgs } from "node:util";
 
-import { EFFORTS, type Effort, type ProviderName } from "@/lib/providers";
+import {
+  EFFORTS,
+  type Effort,
+  type ProviderName,
+  type ToolCall,
+} from "@/lib/providers";
 import type { Cost, Session, SessionOptions } from "@/lib/session";
 
 // The terminal chat's flags and slash commands, kept apart from the terminal
@@ -103,6 +108,22 @@ function describeModels(session: Session): string {
     lines.push(`  ${provider}: ${ids.join(", ")}`);
   }
   return lines.join("\n");
+}
+
+const DIM = "\x1b[2m";
+const RESET = "\x1b[0m";
+
+function oneLine(text: string, max: number): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+}
+
+// A tool call as the terminal shows it, dimmed, on its own line:
+//   ⚙ calculator {"expression":"1234 * 5678"} → 1234 * 5678 = 7006652
+export function formatToolCall(call: ToolCall, color = true): string {
+  const mark = call.isError ? "✗" : "⚙";
+  const line = `${mark} ${call.name} ${oneLine(JSON.stringify(call.input), 120)} → ${oneLine(call.result, 120)}`;
+  return color ? `\n${DIM}${line}${RESET}\n` : `\n${line}\n`;
 }
 
 export type CommandResult = { output: string; exit?: boolean };

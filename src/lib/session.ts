@@ -3,9 +3,11 @@ import {
   type Message,
   type Provider,
   type ProviderName,
+  type StreamEvents,
   type Usage,
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
+import { availableTools, type Tool } from "@/lib/tools";
 
 // A conversation with WorkBot: the history, the settings for the next turn
 // and what each turn cost. It knows nothing about the terminal, so the chat
@@ -20,6 +22,8 @@ export type SessionOptions = {
   effort?: Effort;
   temperature?: number;
   maxTokens?: number;
+  // The tools offered to the model; availableTools() by default.
+  tools?: readonly Tool[];
 };
 
 // One answered turn: who answered and the tokens it used.
@@ -50,6 +54,7 @@ export class Session {
   effort: Effort | undefined;
   temperature: number | undefined;
   maxTokens: number | undefined;
+  tools: readonly Tool[];
   #provider: ProviderName;
   #model: string;
   #history: Message[] = [];
@@ -61,6 +66,7 @@ export class Session {
     this.effort = options.effort;
     this.temperature = options.temperature;
     this.maxTokens = options.maxTokens;
+    this.tools = options.tools ?? availableTools();
     this.#provider = options.provider ?? "anthropic";
     this.#model = options.model ?? this.providers[this.#provider].models[0].id;
   }
@@ -89,10 +95,11 @@ export class Session {
     this.#model = model ?? this.providers[provider].models[0].id;
   }
 
-  // Sends one message and streams the reply to onText. The history keeps the
-  // question and the answer only when the reply completes: a failed turn
-  // leaves nothing behind, so the next message starts from a clean state.
-  async send(text: string, onText: (text: string) => void): Promise<string> {
+  // Sends one message and streams the reply's text and tool calls to events.
+  // The history keeps the question and the final answer only when the reply
+  // completes (the tool calls stay inside the turn): a failed turn leaves
+  // nothing behind, so the next message starts from a clean state.
+  async send(text: string, events: StreamEvents): Promise<string> {
     const provider = this.providers[this.#provider];
     const question: Message = { role: "user", content: text };
     let answer = "";
@@ -104,10 +111,14 @@ export class Session {
         maxTokens: this.maxTokens,
         effort: this.effort,
         temperature: this.temperature,
+        tools: this.tools,
       },
-      (piece) => {
-        answer += piece;
-        onText(piece);
+      {
+        text: (piece) => {
+          answer += piece;
+          events.text(piece);
+        },
+        tool: (call) => events.tool?.(call),
       },
     );
     this.#history.push(question, { role: "assistant", content: answer });

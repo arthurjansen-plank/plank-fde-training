@@ -4,7 +4,7 @@
 
 import { createInterface } from "node:readline/promises";
 
-import { HELP, parseChatFlags, runCommand } from "@/lib/chat";
+import { formatToolCall, HELP, parseChatFlags, runCommand } from "@/lib/chat";
 import { anthropic, openai } from "@/lib/providers";
 import { Session } from "@/lib/session";
 
@@ -44,7 +44,10 @@ async function main() {
 
     process.stdout.write("workbot> ");
     try {
-      await session.send(line, (text) => process.stdout.write(text));
+      await session.send(line, {
+        text: (text) => process.stdout.write(text),
+        tool: (call) => process.stdout.write(formatToolCall(call)),
+      });
       process.stdout.write("\n");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

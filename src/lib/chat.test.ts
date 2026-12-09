@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCost, parseChatFlags, runCommand } from "@/lib/chat";
+import {
+  formatCost,
+  formatToolCall,
+  parseChatFlags,
+  runCommand,
+} from "@/lib/chat";
 import { Session } from "@/lib/session";
 import { fakeProvider } from "@/test/fake-provider";
 
@@ -96,9 +101,9 @@ describe("runCommand", () => {
   it("/cost shows tokens and dollars by model, and names unpriced ones", async () => {
     const s = session();
     expect(runCommand(s, "/cost")?.output).toBe("No turns yet: $0.");
-    await s.send("1", () => {});
+    await s.send("1", { text: () => {} });
     s.setModel("openai", "gpt-new");
-    await s.send("2", () => {});
+    await s.send("2", { text: () => {} });
 
     const output = formatCost(s.cost());
     expect(output).toContain(
@@ -107,5 +112,29 @@ describe("runCommand", () => {
     expect(output).toContain("openai/gpt-new: 1 turn, 1 in + 1 out = no price");
     expect(output).toContain("Total: 2 in + 2 out = $0.000006");
     expect(output).toContain("Not counted, no price for: gpt-new");
+  });
+});
+
+describe("formatToolCall", () => {
+  it("shows the tool, its input and its result on one dimmed line", () => {
+    const call = {
+      name: "calculator",
+      input: { expression: "1234 * 5678" },
+      result: "1234 * 5678 = 7006652",
+      isError: false,
+    };
+    expect(formatToolCall(call, false)).toBe(
+      '\n⚙ calculator {"expression":"1234 * 5678"} → 1234 * 5678 = 7006652\n',
+    );
+    expect(formatToolCall(call)).toContain("\x1b[2m");
+  });
+
+  it("marks a failed call and shortens long results", () => {
+    const line = formatToolCall(
+      { name: "read_url", input: {}, result: "x".repeat(500), isError: true },
+      false,
+    );
+    expect(line).toMatch(/^\n✗ read_url \{\} → x+…\n$/);
+    expect(line.length).toBeLessThan(150);
   });
 });
