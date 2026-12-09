@@ -87,6 +87,12 @@ the model that answered each turn (and names any model with no price),
 `src/lib/session.ts` holds the conversation and its cost; `src/lib/chat.ts`
 the flags and commands; `cli/chat.ts` is only the terminal loop.
 
+`npm run test:live` runs `src/**/*.live.test.ts` against the real API
+(`vitest.live.config.ts`): it asks `claude-haiku-5-5` the sky's color and
+expects "blue", usage above zero and a cost under $0.01, and checks a wrong
+key gets a 401. It reads only the model keys from `.env.local`. `npm test`
+and CI skip these files, so they stay offline and free.
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):
@@ -117,6 +123,7 @@ tests need no server. The table is created on the first connection, from
 | `npm run build`       | Make a production build                                                          |
 | `npm start`           | Serve the production build (run `build` first)                                   |
 | `npm test`            | Run the unit tests once with Vitest                                              |
+| `npm run test:live`   | Run the live tests on the real API (see "Model providers"); costs under $0.01    |
 | `npm run check`       | Lint, format, types, tests and build, then the site's check: run before a commit |
 | `npm run dev -w site` | Start the public site on http://localhost:3001                                   |
 | `npm run format`      | Fix formatting with Prettier                                                     |

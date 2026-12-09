@@ -25,7 +25,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run format:check` checks formatting without changing files.
 - `npm run typecheck` generates Next.js types, then runs `tsc`.
 - `npm run build` makes a production build.
-- `npm test` runs the unit tests once, with Vitest.
+- `npm test` runs the unit tests once, with Vitest. It skips `*.live.test.ts`: it stays offline.
+- `npm run test:live` runs `src/**/*.live.test.ts` on the real API (under $0.01). Run it
+  after changing `src/lib/providers.ts` or the model list, and when a key changes; not in CI.
 - `npm run check` runs lint, format:check, typecheck, test and build, then the site's
   check (`npm run check -w site`). CI runs this too.
 - `npm run dev -w site` starts the public site on port 3001.
