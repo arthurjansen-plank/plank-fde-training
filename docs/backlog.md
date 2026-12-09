@@ -10,7 +10,8 @@ Each ticket is one `##` section, headed by its ID. Read one by its path:
 - Link: `docs/backlog.md#wb-19-intake-form-requestsnew`
 - Shell: `sed -n '/^## WB-19:/,/^## WB-/p' docs/backlog.md`
 
-Sizes: **S** is under an hour, **M** is 2 to 4 hours. A ticket with a
+Sizes: **S** is under an hour, **M** is 2 to 4 hours, **L** is 6 hours or
+more. A ticket with a
 screen links its Figma frame, Figma's name for the design of one screen.
 
 Our numbers differ from the course's reference run, because the Day 3
@@ -51,15 +52,35 @@ matches.
 | [WB-11](#wb-11-measure-parallel-vs-sequential-throughput) | Measure parallel vs sequential throughput | Done   | S    | none  |                                                                         |
 | [WB-24](#wb-24-set-up-worktrees-and-ghostty-splits)       | Set up worktrees and Ghostty splits       | Done   | S    | none  |                                                                         |
 
-### Day 5: Postgres, MCP servers and analytics (1 of 5 done)
+### Day 5: Postgres, MCP servers and analytics (7 of 7 done)
 
-| ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                     |
-| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ----------------------------------------------------------------------- |
-| [WB-12](#wb-12-store-requests-in-postgres)                         | Store requests in Postgres                          | Todo   | M    | none  |                                                                         |
-| [WB-13](#wb-13-health-check-reports-the-database-plus-error-pages) | Health check reports the database, plus error pages | Todo   | S    | none  |                                                                         |
-| [WB-14](#wb-14-read-only-database-mcp-server)                      | Read-only database MCP server                       | Done   | M    | none  | [#52](https://github.com/arthurjansen-plank/plank-fde-training/pull/52) |
-| [WB-15](#wb-15-track-the-intake-funnel-with-posthog)               | Track the intake funnel with PostHog                | Todo   | M    | none  |                                                                         |
-| [WB-16](#wb-16-posthog-mcp-server)                                 | PostHog MCP server                                  | Todo   | M    | none  |                                                                         |
+| ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                                                                                              |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [WB-12](#wb-12-store-requests-in-postgres)                         | Store requests in Postgres                          | Done   | M    | none  | [#49](https://github.com/arthurjansen-plank/plank-fde-training/pull/49)                                                                          |
+| [WB-13](#wb-13-health-check-reports-the-database-plus-error-pages) | Health check reports the database, plus error pages | Done   | S    | none  | [#50](https://github.com/arthurjansen-plank/plank-fde-training/pull/50)                                                                          |
+| [WB-25](#wb-25-health-page-and-a-terminal-health-command)          | Health page and a terminal health command           | Done   | S    | none  | [#51](https://github.com/arthurjansen-plank/plank-fde-training/pull/51)                                                                          |
+| [WB-14](#wb-14-read-only-database-mcp-server)                      | Read-only database MCP server                       | Done   | M    | none  | [#52](https://github.com/arthurjansen-plank/plank-fde-training/pull/52)                                                                          |
+| [WB-15](#wb-15-track-the-intake-funnel-with-posthog)               | Track the intake funnel with PostHog                | Done   | M    | none  | [#53](https://github.com/arthurjansen-plank/plank-fde-training/pull/53)                                                                          |
+| [WB-26](#wb-26-edit-a-request)                                     | Edit a request                                      | Done   | S    | none  | [#54](https://github.com/arthurjansen-plank/plank-fde-training/pull/54)                                                                          |
+| [WB-16](#wb-16-posthog-mcp-server)                                 | PostHog MCP server                                  | Done   | M    | none  | [#55](https://github.com/arthurjansen-plank/plank-fde-training/pull/55), [#56](https://github.com/arthurjansen-plank/plank-fde-training/pull/56) |
+
+### Day 6: model providers and a terminal chat (4 of 4 done)
+
+| ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ----------------------------------------------------------------------- |
+| [WB-27](#wb-27-put-anthropic-and-openai-behind-one-provider-interface) | Put Anthropic and OpenAI behind one provider interface | Done   | M    | none  | [#60](https://github.com/arthurjansen-plank/plank-fde-training/pull/60) |
+| [WB-28](#wb-28-write-workbots-system-prompt)                           | Write WorkBot's system prompt                          | Done   | S    | none  | [#61](https://github.com/arthurjansen-plank/plank-fde-training/pull/61) |
+| [WB-29](#wb-29-add-a-terminal-chat-with-model-system-and-cost)         | Add a terminal chat with /model, /system and /cost     | Done   | M    | none  | [#64](https://github.com/arthurjansen-plank/plank-fde-training/pull/64) |
+| [WB-30](#wb-30-add-a-live-test-suite-on-the-real-api)                  | Add a live test suite on the real API                  | Done   | S    | none  | [#65](https://github.com/arthurjansen-plank/plank-fde-training/pull/65) |
+
+### Day 7: tools and a research chain (4 of 4 done)
+
+| ID                                                                   | Title                                                | Status | Size | Figma | PRs                                                                     |
+| -------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----- | ----------------------------------------------------------------------- |
+| [WB-31](#wb-31-add-a-tool-registry-with-calculator-and-save_note)    | Add a tool registry with calculator and save_note    | Done   | M    | none  | [#66](https://github.com/arthurjansen-plank/plank-fde-training/pull/66) |
+| [WB-32](#wb-32-add-read_url-and-web_search-tools-with-safe-fetching) | Add read_url and web_search tools with safe fetching | Done   | M    | none  | [#67](https://github.com/arthurjansen-plank/plank-fde-training/pull/67) |
+| [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
+| [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -271,6 +292,7 @@ Find out whether parallel Claude Code sessions ship more features per hour.
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-12/store-requests-in-postgres
+- **PRs:** [#49](https://github.com/arthurjansen-plank/plank-fde-training/pull/49)
 - **Figma:** none
 
 Requests move from server memory into Postgres, so they survive a restart.
@@ -290,6 +312,7 @@ Requests move from server memory into Postgres, so they survive a restart.
 - **Size:** S
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-13/health-check-reports-the-database-plus-error-pages
+- **PRs:** [#50](https://github.com/arthurjansen-plank/plank-fde-training/pull/50)
 - **Figma:** none
 
 /api/health tells whether the database is reachable, and the app gets an error boundary.
@@ -308,6 +331,7 @@ Requests move from server memory into Postgres, so they survive a restart.
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-14/read-only-database-mcp-server
+- **PRs:** [#52](https://github.com/arthurjansen-plank/plank-fde-training/pull/52)
 - **Figma:** none
 
 An MCP server that lets Claude Code read WorkBot's database and never change it.
@@ -327,6 +351,7 @@ An MCP server that lets Claude Code read WorkBot's database and never change it.
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-15/track-the-intake-funnel-with-posthog
+- **PRs:** [#53](https://github.com/arthurjansen-plank/plank-fde-training/pull/53)
 - **Figma:** none
 
 WorkBot records each step from opening the form to changing a request's status.
@@ -346,6 +371,7 @@ WorkBot records each step from opening the form to changing a request's status.
 - **Size:** M
 - **Day:** 5
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-16/posthog-mcp-server
+- **PRs:** [#55](https://github.com/arthurjansen-plank/plank-fde-training/pull/55), [#56](https://github.com/arthurjansen-plank/plank-fde-training/pull/56)
 - **Figma:** none
 
 An MCP server over PostHog's API, so Claude Code can check which events fired and add what is missing.
@@ -514,6 +540,7 @@ Four Claude Code sessions working at once, each in its own worktree.
 - **Day:** 5
 - **Type:** Feature
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-25/health-page-and-a-terminal-health-command
+- **PRs:** [#51](https://github.com/arthurjansen-plank/plank-fde-training/pull/51)
 - **Figma:** none (design in `docs/design/health-screen.html`)
 
 An addition to "Health check reports the database, plus error pages" (WB-13): a visual page for the health check, and a way to run it from the command line.
@@ -534,6 +561,7 @@ An addition to "Health check reports the database, plus error pages" (WB-13): a 
 - **Day:** 5
 - **Type:** Feature
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-26/edit-a-request
+- **PRs:** [#54](https://github.com/arthurjansen-plank/plank-fde-training/pull/54)
 - **Figma:** none
 
 Anyone can change a request after filing it: its title, details, team and priority.
@@ -553,6 +581,7 @@ Anyone can change a request after filing it: its title, details, team and priori
 - **Type:** Feature
 - **Due:** 2026-12-09
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-27/put-anthropic-and-openai-behind-one-provider-interface
+- **PRs:** [#60](https://github.com/arthurjansen-plank/plank-fde-training/pull/60)
 - **Figma:** none
 
 WorkBot calls models through one `Provider` type, so every later day can talk to either company the same way.
@@ -573,6 +602,7 @@ WorkBot calls models through one `Provider` type, so every later day can talk to
 - **Type:** Feature
 - **Due:** 2026-12-09
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-28/write-workbots-system-prompt
+- **PRs:** [#61](https://github.com/arthurjansen-plank/plank-fde-training/pull/61)
 - **Figma:** none
 
 The prompt sets WorkBot's persona, source rules and safety rules for every conversation.
@@ -592,6 +622,7 @@ The prompt sets WorkBot's persona, source rules and safety rules for every conve
 - **Type:** Feature
 - **Due:** 2026-12-09
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-29/add-a-terminal-chat-with-model-system-and-cost
+- **PRs:** [#64](https://github.com/arthurjansen-plank/plank-fde-training/pull/64)
 - **Figma:** none
 
 A `Session` keeps the conversation and what it cost; `cli/chat.ts` is a thin loop around it, so WorkBot can be tested in the terminal.
@@ -613,6 +644,7 @@ A `Session` keeps the conversation and what it cost; `cli/chat.ts` is a thin loo
 - **Type:** Feature
 - **Due:** 2026-12-09
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-30/add-a-live-test-suite-on-the-real-api
+- **PRs:** [#65](https://github.com/arthurjansen-plank/plank-fde-training/pull/65)
 - **Figma:** none
 
 A few tests call the real API on the small model, to catch what fake streams can't.
@@ -632,6 +664,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 - **Type:** Feature
 - **Due:** 2026-12-09
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-31/add-a-tool-registry-with-calculator-and-save-note
+- **PRs:** [#66](https://github.com/arthurjansen-plank/plank-fde-training/pull/66)
 - **Figma:** none
 
 `src/lib/tools.ts` describes each tool (name, description, Zod input schema and the function that runs it), so both providers can offer it to the model. The first tools are an exact calculator and `save_note`, which keeps notes in the database.
@@ -651,6 +684,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-32/add-read-url-and-web-search-tools-with-safe-fetching
+- **PRs:** [#67](https://github.com/arthurjansen-plank/plank-fde-training/pull/67)
 - **Figma:** none
 
 `readPage` turns a URL into plain text for the model without letting it reach internal addresses; `searchWeb` queries Brave Search.
@@ -671,6 +705,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-33/run-tools-in-a-loop-on-anthropic-and-openai
+- **PRs:** [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68)
 - **Figma:** none
 
 Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs it and sends the result back, until the model answers in text. The terminal chat shows each call as it happens.
@@ -692,6 +727,7 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-34/add-a-research-chain-that-cites-company-policies
+- **PRs:** [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69)
 - **Figma:** none
 
 `research()` chains four calls — Haiku plans the sources, code reads the chosen policies and pages, Sonnet extracts the facts and writes the answer with a numbered citation after every fact — so WorkBot answers policy questions from the company's own documents.
