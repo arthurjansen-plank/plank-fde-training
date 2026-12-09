@@ -11,10 +11,20 @@ import {
 } from "@/lib/tools";
 
 describe("the tool registry", () => {
-  it("holds the calculator and save_note, with unique snake_case names", () => {
-    const names = availableTools().map((t) => t.name);
-    expect(names).toEqual(["calculator", "save_note"]);
+  it("holds calculator, save_note and read_url, with unique snake_case names", () => {
+    const names = availableTools({}).map((t) => t.name);
+    expect(names).toEqual(["calculator", "save_note", "read_url"]);
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
+  });
+
+  it("adds web_search only when a Brave key is set", () => {
+    const names = availableTools({ braveSearchKey: "k" }).map((t) => t.name);
+    expect(names).toEqual([
+      "calculator",
+      "save_note",
+      "read_url",
+      "web_search",
+    ]);
   });
 
   it("gives each tool an object JSON Schema with its required fields", () => {
@@ -27,7 +37,7 @@ describe("the tool registry", () => {
       type: "object",
       required: ["text"],
     });
-    for (const t of availableTools()) {
+    for (const t of availableTools({ braveSearchKey: "k" })) {
       expect(inputJsonSchema(t)).not.toHaveProperty("$schema");
     }
   });
@@ -35,6 +45,9 @@ describe("the tool registry", () => {
   it("says when to call each tool, not only what it does", () => {
     expect(calculator.description).toContain("Call it for any calculation");
     expect(saveNoteTool.description).toContain("Call it when");
+    for (const t of availableTools({ braveSearchKey: "k" })) {
+      expect(t.description).toMatch(/Call it (when|for)/);
+    }
   });
 });
 

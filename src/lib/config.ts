@@ -34,6 +34,8 @@ export type AppConfig = {
   // API keys for the model providers (src/lib/providers.ts); undefined when
   // not set, and the provider says so on its first call.
   ai: { anthropicKey: string | undefined; openaiKey: string | undefined };
+  // Brave Search's key for the web_search tool; without it, the tool is left out.
+  braveSearchKey: string | undefined;
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -120,4 +122,5 @@ export const config: AppConfig = {
     anthropicKey: env.anthropicApiKey || undefined,
     openaiKey: env.openaiApiKey || undefined,
   },
+  braveSearchKey: env.braveSearchKey || undefined,
 };

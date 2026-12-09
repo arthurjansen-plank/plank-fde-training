@@ -108,6 +108,8 @@ Do not add a pnpm or yarn lockfile.
   `openai()` return the same `Provider`; each model lists its price per million tokens.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
   lives in its own module with its own test. A description says when to call the tool.
+- `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its
+  guards: public http(s) addresses only, every redirect hop checked, 512 KB read at most.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code

@@ -105,6 +105,14 @@ returns text; `tool()` types `run`'s input from the schema.
 | ------------ | ----------------------------------------------------------------------------------------------------- |
 | `calculator` | Exact arithmetic: `+ - * / % ^` and parentheses (`src/lib/calculator.ts`, a recursive-descent parser) |
 | `save_note`  | Saves a note in the `notes` table (`src/lib/notes.ts`)                                                |
+| `read_url`   | Reads a public page as text (`readPage` in `src/lib/web.ts`)                                          |
+| `web_search` | Searches Brave (`searchWeb`); only when `BRAVE_SEARCH_KEY` is set                                     |
+
+`readPage` refuses anything but public http(s): `localhost`, `.internal`
+and `.local` names, private ranges, `100.64.0.0/10` and `169.254.0.0/16`
+(cloud metadata), including names that resolve there. It follows redirects
+by hand, checking every hop, reads at most 512 KB and returns at most 8,000
+characters of text.
 
 ### Analytics
 
