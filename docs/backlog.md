@@ -623,3 +623,84 @@ A few tests call the real API on the small model, to catch what fake streams can
 - [x] `npm run test:live` asks `claude-haiku-5-5` the sky's color, gets "blue" with usage above zero, and costs under $0.01.
 
 **Notes:** AGENTS.md says when to run it. Depends on "Put Anthropic and OpenAI behind one provider interface".
+
+## WB-31: Add a tool registry with calculator and save_note
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 7
+- **Type:** Feature
+- **Due:** 2026-12-09
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-31/add-a-tool-registry-with-calculator-and-save-note
+- **Figma:** none
+
+`src/lib/tools.ts` describes each tool (name, description, Zod input schema and the function that runs it), so both providers can offer it to the model. The first tools are an exact calculator and `save_note`, which keeps notes in the database.
+
+### Acceptance criteria
+
+- [ ] `tools.ts` exports `Tool` and `tool()`, which types `run`'s input from the Zod schema; `z.toJSONSchema` gives each tool's JSON Schema.
+- [ ] `calculator` handles `+ - * / % ^` and parentheses with the right precedence, and refuses input it can't tokenise and non-finite results (`1 / 0`); tests cover both.
+- [ ] `save_note` writes to a `notes` table through `query()`, with its `CREATE TABLE IF NOT EXISTS` in `schema.ts`; a test reads the note back.
+- [ ] Each description says **when** to call the tool (the calculator's: "for any calculation").
+
+## WB-32: Add read_url and web_search tools with safe fetching
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 7
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-32/add-read-url-and-web-search-tools-with-safe-fetching
+- **Figma:** none
+
+`readPage` turns a URL into plain text for the model without letting it reach internal addresses; `searchWeb` queries Brave Search.
+
+### Acceptance criteria
+
+- [ ] `readPage` refuses non-http(s) schemes, `localhost`, `.internal`, private ranges, `100.64.0.0/10` and `169.254.0.0/16`, and checks every redirect hop by hand; tests cover each refusal.
+- [ ] It reads at most 512 KB, drops scripts, styles and tags while keeping block line breaks, and caps the text at 8,000 characters; tests cover both caps.
+- [ ] `web_search` is registered only when `BRAVE_SEARCH_KEY` is set (`env.ts` and `.env.example`, optional); a test checks the search request's shape.
+
+**Notes:** Depends on "Add a tool registry with calculator and save_note". `BRAVE_SEARCH_KEY` stays in `.env.local`.
+
+## WB-33: Run tools in a loop on Anthropic and OpenAI
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 7
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-33/run-tools-in-a-loop-on-anthropic-and-openai
+- **Figma:** none
+
+Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs it and sends the result back, until the model answers in text. The terminal chat shows each call as it happens.
+
+### Acceptance criteria
+
+- [ ] `Completion` takes `tools`; `stream` takes events `text(delta)` and `tool(call)`; unknown tools, invalid input and failures go back to the model as error results, never as exceptions.
+- [ ] The loop runs up to 8 rounds, and any stop reason other than a tool call ends the turn; recorded-stream tests check the exact `tool_result` and `function_call_output` (with reasoning items) sent back, and that a reply cut off inside a call runs nothing.
+- [ ] `npm run chat` shows each tool call as it happens, dimmed, with its input.
+- [ ] `npm run test:live`: the small model answers "What is 1234 * 5678?" through the calculator (7006652).
+
+**Notes:** Depends on "Add a tool registry with calculator and save_note". Running it live on OpenAI needs `OPENAI_API_KEY`.
+
+## WB-34: Add a /research chain that cites company policies
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 7
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-34/add-a-research-chain-that-cites-company-policies
+- **Figma:** none
+
+`research()` chains four calls — Haiku plans the sources, code reads the chosen policies and pages, Sonnet extracts the facts and writes the answer with a numbered citation after every fact — so WorkBot answers policy questions from the company's own documents.
+
+### Acceptance criteria
+
+- [ ] Step 1 (`claude-haiku-5-5`) returns JSON with up to 3 policy slugs and up to 3 web searches, validated with Zod, with one retry that sends the error back; steps 3 and 4 use `claude-sonnet-5-5`.
+- [ ] `content/policies/refunds.md` adds the refunds policy, with the limit a support agent can refund without approval.
+- [ ] `/research How much can a support agent refund without approval?` answers with that limit and cites the refunds policy; `/cost` afterwards includes every call of the chain (`session.record`).
+- [ ] Scripted-provider tests cover the steps, the model per call, the citations and the JSON retry; `research.live.test.ts` runs the chain on the small model and checks it cites the refunds policy.
+
+**Notes:** Depends on "Add read_url and web_search tools with safe fetching". Without `BRAVE_SEARCH_KEY` it uses policies only.
