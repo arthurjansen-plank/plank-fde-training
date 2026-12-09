@@ -106,6 +106,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `src/lib/providers.ts` is the only place that calls a model provider: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens.
+  Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
   lives in its own module with its own test. A description says when to call the tool.
 - `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its

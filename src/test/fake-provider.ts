@@ -20,14 +20,16 @@ export function fakeProvider(
   const provider: Provider = {
     name,
     models,
-    async stream(completion, onText) {
-      received.push(structuredClone(completion));
+    async stream(completion, events) {
+      // Tools hold functions, which structuredClone can't copy.
+      const { tools, ...rest } = completion;
+      received.push({ ...structuredClone(rest), tools });
       const reply = replies.shift() ?? {
         text: ["ok"],
         usage: { inputTokens: 1, outputTokens: 1 },
       };
       if ("error" in reply) throw new Error(reply.error);
-      for (const piece of reply.text) onText(piece);
+      for (const piece of reply.text) events.text(piece);
       return reply.usage;
     },
   };

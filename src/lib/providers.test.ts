@@ -7,6 +7,8 @@ import {
   DEFAULT_MAX_TOKENS,
   openai,
   type Completion,
+  type StreamEvents,
+  type ToolCall,
 } from "./providers";
 
 // Each SDK runs for real over a fake fetch that answers with a Server-Sent
@@ -46,12 +48,16 @@ const completion: Completion = {
 };
 
 async function collect(
-  stream: (c: Completion, onText: (t: string) => void) => Promise<unknown>,
+  stream: (c: Completion, events: StreamEvents) => Promise<unknown>,
   c: Completion = completion,
 ) {
   const pieces: string[] = [];
-  const usage = await stream(c, (text) => pieces.push(text));
-  return { pieces, usage };
+  const calls: ToolCall[] = [];
+  const usage = await stream(c, {
+    text: (text) => pieces.push(text),
+    tool: (call) => calls.push(call),
+  });
+  return { pieces, calls, usage };
 }
 
 // ---------------------------------------------------------------- Anthropic
@@ -144,7 +150,7 @@ describe("anthropic()", () => {
     const { fetch } = fakeFetch();
     const provider = anthropic({ apiKey: "k", fetch });
     await expect(
-      provider.stream({ ...completion, temperature: 0.7 }, () => {}),
+      provider.stream({ ...completion, temperature: 0.7 }, { text: () => {} }),
     ).rejects.toThrow(/temperature/);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -260,7 +266,7 @@ describe("openai()", () => {
     const events = openaiEvents(["half"]).slice(0, -1);
     const { fetch } = fakeFetch(sse(events));
     await expect(
-      openai({ apiKey: "k", fetch }).stream(completion, () => {}),
+      openai({ apiKey: "k", fetch }).stream(completion, { text: () => {} }),
     ).rejects.toThrow(/ended before the reply completed/);
   });
 
@@ -279,9 +285,9 @@ describe("openai()", () => {
     const { fetch } = fakeFetch();
     const provider = openai({ fetch }); // no OPENAI_API_KEY in tests
     expect(provider.models.length).toBeGreaterThan(0);
-    await expect(provider.stream(completion, () => {})).rejects.toThrow(
-      "OPENAI_API_KEY is not set",
-    );
+    await expect(
+      provider.stream(completion, { text: () => {} }),
+    ).rejects.toThrow("OPENAI_API_KEY is not set");
     expect(fetch).not.toHaveBeenCalled();
   });
 

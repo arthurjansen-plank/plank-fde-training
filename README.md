@@ -117,6 +117,23 @@ changes its answer (DNS rebinding) is refused too. It follows redirects
 by hand, checking every hop, reads at most 512 KB and returns at most 8,000
 characters of text.
 
+With `tools` in the completion, each provider's `stream` runs the **tool
+loop**: the model asks for tools, `runTool` finds each one, parses its input
+with the schema and runs it, and the results go back (`tool_result` on
+Anthropic, `function_call_output` on OpenAI, with the reasoning items), until
+the model answers in text. After 8 rounds of tool calls, one last call
+goes out with tools off (`tool_choice: none`), so the model answers with what
+it has. An unknown tool, bad input
+or a failure goes back as an error result for the model to fix, never as an
+exception. A reply cut off mid-call runs nothing. `npm run chat` offers
+every tool and shows each call, dimmed:
+
+```text
+you> What is 1234 * 5678?
+⚙ calculator {"expression":"1234 * 5678"} → 1234 * 5678 = 7006652
+workbot> 1234 × 5678 = 7,006,652.
+```
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):

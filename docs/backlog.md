@@ -665,7 +665,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ## WB-33: Run tools in a loop on Anthropic and OpenAI
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 7
 - **Type:** Feature
@@ -677,10 +677,10 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 
 ### Acceptance criteria
 
-- [ ] `Completion` takes `tools`; `stream` takes events `text(delta)` and `tool(call)`; unknown tools, invalid input and failures go back to the model as error results, never as exceptions.
-- [ ] The loop runs up to 8 rounds, and any stop reason other than a tool call ends the turn; recorded-stream tests check the exact `tool_result` and `function_call_output` (with reasoning items) sent back, and that a reply cut off inside a call runs nothing.
-- [ ] `npm run chat` shows each tool call as it happens, dimmed, with its input.
-- [ ] `npm run test:live`: the small model answers "What is 1234 * 5678?" through the calculator (7006652).
+- [x] `Completion` takes `tools`; `stream` takes events `text(delta)` and `tool(call)`; unknown tools, invalid input and failures go back to the model as error results, never as exceptions.
+- [x] The loop runs up to 8 rounds, and any stop reason other than a tool call ends the turn; recorded-stream tests check the exact `tool_result` and `function_call_output` (with reasoning items) sent back, and that a reply cut off inside a call runs nothing.
+- [x] `npm run chat` shows each tool call as it happens, dimmed, with its input.
+- [x] `npm run test:live`: the small model answers "What is 1234 * 5678?" through the calculator (7006652).
 
 **Notes:** Depends on "Add a tool registry with calculator and save_note". Running it live on OpenAI needs `OPENAI_API_KEY`.
 
