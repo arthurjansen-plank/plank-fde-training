@@ -1,0 +1,432 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Conversations</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .frame {
+        width: 1200px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .phone {
+        width: 390px;
+        background: #fff;
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .caption {
+        width: 100%;
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: -28px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .nav {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav .active {
+        color: #18181b;
+        font-weight: 500;
+      }
+      .layout {
+        display: flex;
+        height: 760px;
+      }
+      .side {
+        width: 260px;
+        border-right: 1px solid #e4e4e7;
+        padding: 20px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: #fafafa;
+      }
+      .side .item {
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+        color: #3f3f46;
+      }
+      .side .item small {
+        display: block;
+        color: #a1a1aa;
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .side .item.active {
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        color: #18181b;
+        font-weight: 500;
+      }
+      .side .label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #a1a1aa;
+        padding: 12px 12px 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        background: #18181b;
+        color: #fff;
+      }
+      .btn.outline {
+        background: #fff;
+        color: #18181b;
+        border: 1px solid #e4e4e7;
+      }
+      .btn.small {
+        height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
+      .chat {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .messages {
+        flex: 1;
+        padding: 28px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        overflow: hidden;
+      }
+      .user {
+        align-self: flex-end;
+        max-width: 70%;
+        background: #18181b;
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 16px 16px 4px 16px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .assistant {
+        max-width: 82%;
+        font-size: 15px;
+        line-height: 1.6;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .assistant p strong {
+        font-weight: 600;
+      }
+      .assistant ul {
+        padding-left: 20px;
+      }
+      .tool {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        font-size: 13px;
+        overflow: hidden;
+      }
+      .tool .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #fafafa;
+      }
+      .tool .head .name {
+        font-family: ui-monospace, Menlo, monospace;
+        font-weight: 500;
+      }
+      .tool .head .state {
+        margin-left: auto;
+        color: #71717a;
+      }
+      .tool .body {
+        padding: 12px 14px;
+        border-top: 1px solid #e4e4e7;
+        display: grid;
+        grid-template-columns: 70px 1fr;
+        gap: 8px 12px;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12.5px;
+      }
+      .tool .body .k {
+        color: #a1a1aa;
+        font-family: Inter, sans-serif;
+      }
+      .tool.error {
+        border-color: #fecaca;
+      }
+      .tool.error .head {
+        background: #fef2f2;
+        color: #b91c1c;
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        border: 2px solid #d4d4d8;
+        border-top-color: #18181b;
+      }
+      .check {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: #10b981;
+        color: #fff;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .code {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #27272a;
+      }
+      .code .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #27272a;
+        color: #a1a1aa;
+        font-size: 12px;
+        padding: 6px 12px;
+      }
+      .code pre {
+        background: #18181b;
+        color: #e4e4e7;
+        padding: 14px;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .kw {
+        color: #c084fc;
+      }
+      .fn {
+        color: #60a5fa;
+      }
+      .num {
+        color: #fbbf24;
+      }
+      .str {
+        color: #34d399;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: #a1a1aa;
+        box-shadow: 0 0 0 6px #f4f4f5;
+      }
+      .composer {
+        padding: 16px 48px 24px;
+        border-top: 1px solid #e4e4e7;
+      }
+      .input {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        border: 1px solid #d4d4d8;
+        border-radius: 14px;
+        padding: 10px 10px 10px 16px;
+      }
+      .input .text {
+        flex: 1;
+        font-size: 15px;
+        color: #71717a;
+        line-height: 1.5;
+        padding-bottom: 6px;
+      }
+      .hint {
+        font-size: 12px;
+        color: #a1a1aa;
+        margin-top: 8px;
+      }
+      .jump {
+        align-self: center;
+        font-size: 12px;
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        border-radius: 999px;
+        padding: 6px 12px;
+        color: #3f3f46;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+      .select {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 14px;
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="caption">
+      Frame 1 · /chat on a computer: conversations in a sidebar, newest first,
+      titled by the first question
+    </div>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav">
+          <span class="active">Chat</span><span>Requests</span
+          ><span>Policies</span><span>Admin</span>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="side">
+          <span class="btn" style="margin-bottom: 10px">＋ New chat</span>
+          <div class="label">Conversations</div>
+          <div class="item active">
+            How much can I refund?<small>Today</small>
+          </div>
+          <div class="item">What is 1234 * 5678?<small>Today</small></div>
+          <div class="item">
+            Travel policy for Lisbon<small>Yesterday</small>
+          </div>
+          <div class="item">Laptop request steps<small>Dec 7</small></div>
+        </div>
+        <div class="chat">
+          <div class="messages">
+            <div class="user">
+              How much can a support agent refund without approval?
+            </div>
+            <div class="assistant">
+              <p>
+                A support agent can refund up to
+                <strong>US$200 per order</strong> without approval [1]. Team
+                leads approve up to US$1,000; Finance approves above that [1].
+              </p>
+              <p style="font-size: 13px; color: #71717a">
+                [1] Refunds policy, /policies/refunds
+              </p>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="input">
+              <div class="text">Ask WorkBot anything…</div>
+              <span class="btn">Send ↵</span>
+            </div>
+            <div class="hint">Enter to send · Shift+Enter for a new line</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">
+      Frame 2 · /chat on a phone: a select and a New chat button above the chat
+    </div>
+    <div class="phone">
+      <div class="header" style="padding: 16px 18px">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <span style="font-size: 20px">☰</span>
+      </div>
+      <div
+        style="
+          display: flex;
+          gap: 8px;
+          padding: 12px 16px;
+          border-bottom: 1px solid #e4e4e7;
+        "
+      >
+        <div class="select">How much can I refund? <span>▾</span></div>
+        <span class="btn">＋</span>
+      </div>
+      <div class="chat" style="height: 640px">
+        <div class="messages" style="padding: 20px 16px">
+          <div class="user">
+            How much can a support agent refund without approval?
+          </div>
+          <div class="assistant">
+            <p>
+              A support agent can refund up to
+              <strong>US$200 per order</strong> without approval [1]. Team leads
+              approve up to US$1,000; Finance approves above that [1].
+            </p>
+            <p style="font-size: 13px; color: #71717a">
+              [1] Refunds policy, /policies/refunds
+            </p>
+          </div>
+        </div>
+        <div class="composer" style="padding: 12px 16px 20px">
+          <div class="input">
+            <div class="text">Ask WorkBot anything…</div>
+            <span class="btn">Send ↵</span>
+          </div>
+          <div class="hint">Enter to send · Shift+Enter for a new line</div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

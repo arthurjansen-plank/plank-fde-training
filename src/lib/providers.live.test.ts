@@ -5,6 +5,7 @@ import {
   anthropic,
   openai,
   type Provider,
+  signInToken,
   type ToolCall,
 } from "@/lib/providers";
 import { calculator } from "@/lib/tools";
@@ -16,11 +17,13 @@ import { calculator } from "@/lib/tools";
 const MODEL = "claude-haiku-5-5";
 
 describe("anthropic() on the real API", () => {
-  it("needs ANTHROPIC_API_KEY, or ANTHROPIC_AUTH=login, in .env.local", () => {
-    expect(
-      config.ai.anthropicKey || config.ai.anthropicAuth === "login",
-      "Set ANTHROPIC_API_KEY in .env.local, or sign in with ant auth login and set ANTHROPIC_AUTH=login.",
-    ).toBeTruthy();
+  it("has a credential: ANTHROPIC_API_KEY, or the ant auth login sign-in", async () => {
+    if (config.ai.anthropicKey && config.ai.anthropicAuth === "key") return;
+    // No key (or ANTHROPIC_AUTH=login): the SDK uses the browser sign-in.
+    await expect(
+      signInToken()(),
+      "Set ANTHROPIC_API_KEY in .env.local, or run ant auth login.",
+    ).resolves.toBeTruthy();
   });
 
   it(`asks ${MODEL} the sky's color: blue, with usage, under $0.01`, async () => {

@@ -41,6 +41,9 @@ export const env = {
   // Optional: "login" signs in to Anthropic with `ant auth login` instead of a key.
   anthropicAuth: process.env.ANTHROPIC_AUTH,
   openaiApiKey: process.env.OPENAI_API_KEY,
+  // Optional: the web chat's provider and model (src/lib/web-chat.ts). Server-only.
+  chatProvider: process.env.CHAT_PROVIDER,
+  chatModel: process.env.CHAT_MODEL,
   // Optional: Brave Search, for the web_search tool (src/lib/web.ts). Server-only.
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
 } as const;

@@ -174,6 +174,31 @@ function signInError(error: unknown): unknown {
   );
 }
 
+// The browser sign-in as a bearer token, for code that can't use the SDK
+// client: the AI SDK adapter in src/lib/web-chat.ts. Each call reads the
+// sign-in, and the SDK renews the token when it is about to expire.
+export function signInToken(): () => Promise<string> {
+  const client = once(() => new Anthropic({ profile: LOGIN_PROFILE }));
+  return async () => {
+    try {
+      const sdk = client();
+      // The profile loads lazily; building a request waits for it.
+      if (!sdk.credentials) {
+        await sdk.buildRequest({ method: "get", path: "/v1/models" });
+      }
+      const credentials = sdk.credentials;
+      if (!credentials) {
+        throw new Anthropic.AnthropicError(
+          `Profile "${LOGIN_PROFILE}" has no sign-in.`,
+        );
+      }
+      return (await credentials()).token;
+    } catch (error) {
+      throw signInError(error);
+    }
+  };
+}
+
 export function anthropic(options: ProviderOptions = {}): Provider {
   const login =
     options.apiKey === undefined &&

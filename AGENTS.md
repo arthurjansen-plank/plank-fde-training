@@ -106,9 +106,12 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
   `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
-- `src/lib/providers.ts` is the only place that calls a model provider: `anthropic()` and
+- `src/lib/providers.ts` calls the model providers for the terminal: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens.
   Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
+- `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
+  `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
+  test with `mockModel` from `src/test/mock-model.ts`, never the network.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic

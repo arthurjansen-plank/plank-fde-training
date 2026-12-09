@@ -1,0 +1,72 @@
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
+
+import { mockModel, readUIStream } from "@/test/mock-model";
+
+import { POST } from "./route";
+import { ErrorResponse } from "./types";
+
+// The route builds its model with the Anthropic adapter; here the adapter
+// returns a scripted model, so no request leaves the test.
+const model = vi.hoisted(() => ({ current: undefined as unknown }));
+vi.mock("@ai-sdk/anthropic", () => ({
+  createAnthropic: () => () => model.current,
+}));
+
+const URL = "http://localhost/api/chat";
+
+function post(body: unknown): NextRequest {
+  return new NextRequest(URL, {
+    method: "POST",
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+const message = {
+  id: "m1",
+  role: "user",
+  parts: [{ type: "text", text: "What is 1234 * 5678?" }],
+};
+
+describe("POST /api/chat", () => {
+  it("streams a UI message stream with the tool call and the answer", async () => {
+    model.current = mockModel(
+      { tool: "calculator", input: { expression: "1234 * 5678" } },
+      { text: "7,006,652." },
+    );
+    const res = await POST(post({ id: "chat-1", messages: [message] }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("text/event-stream");
+    const types = (await readUIStream(res)).map((p) => p.type);
+    expect(types).toEqual(
+      expect.arrayContaining([
+        "start",
+        "tool-input-available",
+        "tool-output-available",
+        "text-delta",
+        "finish",
+      ]),
+    );
+  });
+
+  it("answers 400 to a body without an id", async () => {
+    const res = await POST(post({ messages: [message] }));
+    expect(res.status).toBe(400);
+    const body = ErrorResponse.parse(await res.json());
+    expect(body.issues[0].path).toEqual(["id"]);
+  });
+
+  it("answers 400 to a message without parts", async () => {
+    const res = await POST(
+      post({ id: "chat-1", messages: [{ id: "m1", role: "user" }] }),
+    );
+    expect(res.status).toBe(400);
+    const body = ErrorResponse.parse(await res.json());
+    expect(body.issues[0].path).toEqual(["messages"]);
+  });
+
+  it("answers 400 to broken JSON and to no messages", async () => {
+    expect((await POST(post("{not json"))).status).toBe(400);
+    expect((await POST(post({ id: "chat-1", messages: [] }))).status).toBe(400);
+  });
+});

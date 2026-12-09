@@ -41,6 +41,9 @@ export type AppConfig = {
   };
   // Brave Search's key for the web_search tool; without it, the tool is left out.
   braveSearchKey: string | undefined;
+  // The web chat (/api/chat): which provider answers, and an optional model id
+  // that replaces the provider's default.
+  chat: { provider: ChatProvider; model: string | undefined };
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -88,6 +91,18 @@ export function toAnthropicAuth(value: string | undefined): AnthropicAuth {
     return value as AnthropicAuth;
   }
   throw new Error("ANTHROPIC_AUTH must be key or login");
+}
+
+// The provider the web chat uses. Empty means "anthropic".
+export const CHAT_PROVIDERS = ["anthropic", "openai"] as const;
+export type ChatProvider = (typeof CHAT_PROVIDERS)[number];
+
+export function toChatProvider(value: string | undefined): ChatProvider {
+  if (!value) return "anthropic";
+  if ((CHAT_PROVIDERS as readonly string[]).includes(value)) {
+    return value as ChatProvider;
+  }
+  throw new Error("CHAT_PROVIDER must be anthropic or openai");
 }
 
 // Fallbacks for your machine, where Vercel sets no variables.
@@ -143,4 +158,8 @@ export const config: AppConfig = {
     openaiKey: env.openaiApiKey || undefined,
   },
   braveSearchKey: env.braveSearchKey || undefined,
+  chat: {
+    provider: toChatProvider(env.chatProvider),
+    model: env.chatModel || undefined,
+  },
 };
