@@ -93,6 +93,19 @@ expects "blue", usage above zero and a cost under $0.01, and checks a wrong
 key gets a 401. It reads only the model keys from `.env.local`. `npm test`
 and CI skip these files, so they stay offline and free.
 
+### Tools
+
+`src/lib/tools.ts` holds the tools WorkBot can offer a model. Each has a
+snake_case name, a description that says when to call it, a Zod input schema
+(sent to the API as JSON Schema with `inputJsonSchema`) and a `run` that
+returns text; `tool()` types `run`'s input from the schema.
+`availableTools()` lists them:
+
+| Tool         | What it does                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `calculator` | Exact arithmetic: `+ - * / % ^` and parentheses (`src/lib/calculator.ts`, a recursive-descent parser) |
+| `save_note`  | Saves a note in the `notes` table (`src/lib/notes.ts`)                                                |
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):

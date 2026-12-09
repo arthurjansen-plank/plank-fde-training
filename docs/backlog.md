@@ -626,7 +626,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ## WB-31: Add a tool registry with calculator and save_note
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 7
 - **Type:** Feature
@@ -638,10 +638,10 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ### Acceptance criteria
 
-- [ ] `tools.ts` exports `Tool` and `tool()`, which types `run`'s input from the Zod schema; `z.toJSONSchema` gives each tool's JSON Schema.
-- [ ] `calculator` handles `+ - * / % ^` and parentheses with the right precedence, and refuses input it can't tokenise and non-finite results (`1 / 0`); tests cover both.
-- [ ] `save_note` writes to a `notes` table through `query()`, with its `CREATE TABLE IF NOT EXISTS` in `schema.ts`; a test reads the note back.
-- [ ] Each description says **when** to call the tool (the calculator's: "for any calculation").
+- [x] `tools.ts` exports `Tool` and `tool()`, which types `run`'s input from the Zod schema; `z.toJSONSchema` gives each tool's JSON Schema.
+- [x] `calculator` handles `+ - * / % ^` and parentheses with the right precedence, and refuses input it can't tokenise and non-finite results (`1 / 0`); tests cover both.
+- [x] `save_note` writes to a `notes` table through `query()`, with its `CREATE TABLE IF NOT EXISTS` in `schema.ts`; a test reads the note back.
+- [x] Each description says **when** to call the tool (the calculator's: "for any calculation").
 
 ## WB-32: Add read_url and web_search tools with safe fetching
 

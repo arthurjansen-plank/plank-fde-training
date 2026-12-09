@@ -16,4 +16,11 @@ CREATE TABLE IF NOT EXISTS requests (
 
 CREATE INDEX IF NOT EXISTS requests_newest_first
   ON requests (created_at DESC, seq DESC);
+
+CREATE TABLE IF NOT EXISTS notes (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  text       text NOT NULL,
+  created_at timestamptz NOT NULL
+);
 `;

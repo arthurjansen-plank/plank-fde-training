@@ -106,6 +106,8 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `src/lib/providers.ts` is the only place that calls a model provider: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens.
+- `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
+  lives in its own module with its own test. A description says when to call the tool.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code
