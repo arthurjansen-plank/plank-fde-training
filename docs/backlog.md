@@ -82,6 +82,16 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
+### Day 8: the web chat (0 of 5 done)
+
+| ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs |
+| ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | --- |
+| [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Todo   | L    | none                                                         |     |
+| [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Todo   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) |     |
+| [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |     |
+| [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |     |
+| [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -740,3 +750,106 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 - [x] Scripted-provider tests cover the steps, the model per call, the citations and the JSON retry; `research.live.test.ts` runs the chain on the small model and checks it cites the refunds policy.
 
 **Notes:** Depends on "Add read_url and web_search tools with safe fetching". Without `BRAVE_SEARCH_KEY` it uses policies only.
+
+## WB-35: Stream the web chat from /api/chat on the AI SDK
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-35/stream-the-web-chat-from-apichat-on-the-ai-sdk
+- **Figma:** none
+
+A route handler streams WorkBot's replies through Vercel's AI SDK, on Anthropic or OpenAI, with the Day 7 tools. The terminal and the web then share one model list and one set of tools.
+
+### Acceptance criteria
+
+- [ ] `POST /api/chat` validates the body (400 without an `id`, or when a message has no `parts`), checks messages with `safeValidateUIMessages`, and answers with `createUIMessageStreamResponse`. It uses the system prompt, the tools and `stopWhen: isStepCount(8)`.
+- [ ] `chatModel()` returns the configured provider's default model from the Day 6 list, or `CHAT_MODEL`. `chatTools` maps the registry into the SDK's `tool()` shape, from the same Day 7 definitions.
+- [ ] A unit test on `MockLanguageModelV4` checks the stream's shape.
+- [ ] `curl -N` against `/api/chat` with one user message prints a UI message stream. `npm run test:live` shows the small model's calculator call in the stream.
+
+**Notes:** `src/lib/chat.ts` already holds the terminal chat, so the web helpers need another file (for example `src/lib/web-chat.ts`). Use npm, not pnpm. Keys stay in `.env.local`.
+
+## WB-36: Build the chat window with Markdown and tool calls
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-36/build-the-chat-window-with-markdown-and-tool-calls
+- **Figma:** none (design in `docs/design/chat-window-with-markdown-and-tool-calls.html`)
+
+A `/chat` page shows the stream as a conversation: Markdown with highlighted code, and each tool call as a panel that follows its state.
+
+### Acceptance criteria
+
+- [ ] `Message` shows a user bubble. For the assistant, text parts render as Markdown (react-markdown + rehype-highlight, a `CodeBlock` with a copy button), and each tool part as a collapsible `ToolCall` labeled by its state. The input shows while the tool runs; the output or the error shows once it is done.
+- [ ] `Chat` on `useChat` follows the stream while the reader is at the bottom and stops when they scroll up. It shows a pulsing dot while the request is pending and a Stop button while the reply streams.
+- [ ] The textarea grows with its content; Enter sends and Shift+Enter adds a new line.
+- [ ] An arithmetic question shows the calculator running, then its result, then a Markdown answer.
+
+**Notes:** Depends on "Stream the web chat from /api/chat on the AI SDK".
+
+## WB-37: Keep chat conversations in localStorage
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-37/keep-chat-conversations-in-localstorage
+- **Figma:** none (design in `docs/design/keep-chat-conversations-in-localstorage.html`)
+
+Conversations survive a reload. The page lists them so a person can switch between them or start a new one.
+
+### Acceptance criteria
+
+- [ ] `src/lib/conversations.ts` keeps conversations behind `subscribe`, `getConversations` and `saveConversations`, read with `useSyncExternalStore`. `upsert` takes the title from the first question and moves the conversation to the front.
+- [ ] `Conversations` shows a sidebar, or a select and a New chat button on a phone. After a reload the conversation is still listed, and New chat starts another.
+- [ ] `/chat` renders `Conversations` inside `Suspense`, with `io()` before `crypto.randomUUID()`. `npm run build` prerenders `/chat` with no conversation id in the HTML.
+
+**Notes:** Depends on "Build the chat window with Markdown and tool calls".
+
+## WB-38: Add the assistant to the admin console
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-38/add-the-assistant-to-the-admin-console
+- **Figma:** none (design in `docs/design/add-the-assistant-to-the-admin-console.html`)
+
+The operations team gets the same assistant inside the console, on the same component and route, with a conversation of its own.
+
+### Acceptance criteria
+
+- [ ] `/admin/assistant` shows `Chat` in a fixed-height panel, and the console's navigation links to it.
+- [ ] The header and the landing page link to `/chat`.
+- [ ] The console's assistant answers, and its conversation is separate from the one on `/chat` (a different `useChat` id).
+
+**Notes:** Depends on "Build the chat window with Markdown and tool calls".
+
+## WB-39: Deploy the web chat and verify it on Vercel
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-39/deploy-the-web-chat-and-verify-it-on-vercel
+- **Figma:** none
+
+The chat runs on the preview and in production, with the keys it needs and enough time for a tool loop.
+
+### Acceptance criteria
+
+- [ ] The chat route exports `maxDuration = 60`.
+- [ ] On Vercel, `ANTHROPIC_API_KEY` and `DATABASE_URL` are set for production and preview.
+- [ ] `/chat` streams a reply with a tool call on the PR's preview and then on production.
+- [ ] `/api/health` reports the database on both.
+
+**Notes:** The owner sets the Vercel variables (secrets never pass through the chat). Production still has no hosted Postgres since Day 5: choosing one is the owner's decision and blocks the `/api/health` criterion. Depends on "Add the assistant to the admin console".
