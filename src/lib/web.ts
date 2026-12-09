@@ -18,7 +18,7 @@ export const MAX_CHARS = 8000;
 export const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 10_000;
 
-// Addresses that aren't the public internet.
+// IPv4 addresses that aren't the public internet.
 const BLOCKED = new BlockList();
 for (const [network, prefix] of [
   ["0.0.0.0", 8], // "this network"
@@ -39,18 +39,19 @@ for (const [network, prefix] of [
 ] as const) {
   BLOCKED.addSubnet(network, prefix, "ipv4");
 }
+// IPv6 is an allowlist: only global unicast (2000::/3) counts as public, so
+// loopback, link-local, unique-local, NAT64, IPv4-compatible and any range
+// not yet thought of are out. Inside it, these special ranges are out too.
+const GLOBAL_V6 = new BlockList();
+GLOBAL_V6.addSubnet("2000::", 3, "ipv6");
+const SPECIAL_V6 = new BlockList();
 for (const [network, prefix] of [
-  ["::", 96], // unspecified, loopback and IPv4-compatible (::7f00:1)
-  ["64:ff9b::", 96], // NAT64, another way to spell an IPv4 address
-  ["100::", 64], // discard-only
+  ["2001::", 23], // IETF protocol assignments: Teredo, benchmarking, ORCHID
   ["2001:db8::", 32], // documentation
-  ["2001::", 32], // Teredo, which embeds an IPv4 address
   ["2002::", 16], // 6to4, which embeds an IPv4 address
-  ["fc00::", 7], // unique local (private)
-  ["fe80::", 10], // link-local
-  ["ff00::", 8], // multicast
+  ["3fff::", 20], // documentation
 ] as const) {
-  BLOCKED.addSubnet(network, prefix, "ipv6");
+  SPECIAL_V6.addSubnet(network, prefix, "ipv6");
 }
 
 // ::ffff:7f00:1 is 127.0.0.1 written as IPv6. (Not a BlockList subnet: Node
@@ -70,7 +71,8 @@ export function isPublicAddress(address: string): boolean {
     const v4 = mappedIPv4(address);
     if (v4) return isPublicAddress(v4);
   }
-  return !BLOCKED.check(address, version === 4 ? "ipv4" : "ipv6");
+  if (version === 4) return !BLOCKED.check(address, "ipv4");
+  return GLOBAL_V6.check(address, "ipv6") && !SPECIAL_V6.check(address, "ipv6");
 }
 
 export type Lookup = (hostname: string) => Promise<string[]>;

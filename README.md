@@ -110,7 +110,8 @@ returns text; `tool()` types `run`'s input from the schema.
 
 `readPage` refuses anything but public http(s): `localhost`, `.internal`
 and `.local` names, private ranges, `100.64.0.0/10` and `169.254.0.0/16`
-(cloud metadata), the documentation ranges, and names that resolve there:
+(cloud metadata), the documentation ranges, any IPv6 address outside global
+unicast (`2000::/3`, minus its special ranges), and names that resolve there:
 the address is checked again when the socket connects, so a name that
 changes its answer (DNS rebinding) is refused too. It follows redirects
 by hand, checking every hop, reads at most 512 KB and returns at most 8,000
