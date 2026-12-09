@@ -67,6 +67,11 @@ rate limits and overloaded servers 3 times. Set `ANTHROPIC_API_KEY` (and
 `OPENAI_API_KEY`, optional) in `.env.local`. The current Claude models refuse
 a temperature, so `anthropic()` asks for an effort instead.
 
+`src/lib/system-prompt.ts` is WorkBot's system prompt, under 200 words, in
+4 parts: who WorkBot is, where answers come from (company documents, named;
+otherwise the team to ask), what it never does (unsourced limits, one
+employee's personal details to another, approvals) and how it writes.
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):

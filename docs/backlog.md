@@ -509,7 +509,7 @@ Four Claude Code sessions working at once, each in its own worktree.
 
 ## WB-27: Put Anthropic and OpenAI behind one provider interface
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 6
 - **Type:** Feature
@@ -521,9 +521,9 @@ WorkBot calls models through one `Provider` type, so every later day can talk to
 
 ### Acceptance criteria
 
-- [ ] `src/lib/providers.ts` exports `Provider` and the factories `anthropic()` and `openai()` (with `maxRetries: 3`). Each model has its price per million tokens, and the first model is the default.
-- [ ] Offline tests with a fake fetch, for both providers: text arrives in order, usage comes from the final event, and the request carries the right fields.
-- [ ] A call to `claude-haiku-5-5` through `anthropic().stream` prints a reply.
+- [x] `src/lib/providers.ts` exports `Provider` and the factories `anthropic()` and `openai()` (with `maxRetries: 3`). Each model has its price per million tokens, and the first model is the default.
+- [x] Offline tests with a fake fetch, for both providers: text arrives in order, usage comes from the final event, and the request carries the right fields.
+- [x] A call to `claude-haiku-5-5` through `anthropic().stream` prints a reply.
 
 **Notes:** Needs `ANTHROPIC_API_KEY` in `.env.local` (`OPENAI_API_KEY` optional). Use npm, not pnpm.
 
