@@ -107,8 +107,13 @@ describe("database MCP server", () => {
 
   it("schema lists each table with its columns and constraints", async () => {
     const { tables } = await callJson("schema");
-    expect(tables.map((t: { name: string }) => t.name)).toEqual(["requests"]);
-    const [requests] = tables;
+    expect(tables.map((t: { name: string }) => t.name)).toEqual([
+      "notes",
+      "requests",
+    ]);
+    const requests = tables.find(
+      (t: { name: string }) => t.name === "requests",
+    );
     expect(requests.columns).toContainEqual({
       name: "id",
       type: "uuid",
@@ -149,7 +154,7 @@ describe("database MCP server", () => {
     // A resource holds text or binary (blob); this one is text.
     expect(first.mimeType).toBe("application/json");
     expect("text" in first && JSON.parse(first.text)).toEqual({
-      tables: ["requests"],
+      tables: ["notes", "requests"],
     });
   });
 });
