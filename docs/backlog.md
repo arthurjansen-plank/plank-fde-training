@@ -82,7 +82,7 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (0 of 5 done)
+### Day 8: the web chat (0 of 6 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | --- |
@@ -91,6 +91,7 @@ matches.
 | [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |     |
 | [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |     |
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |     |
+| [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Todo   | M    | none                                                         |     |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -853,3 +854,23 @@ The chat runs on the preview and in production, with the keys it needs and enoug
 - [ ] `/api/health` reports the database on both.
 
 **Notes:** The owner sets the Vercel variables (secrets never pass through the chat). Production still has no hosted Postgres since Day 5: choosing one is the owner's decision and blocks the `/api/health` criterion. Depends on "Add the assistant to the admin console".
+
+## WB-40: Limit how much the public web chat can spend
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-40/limit-how-much-the-public-web-chat-can-spend
+- **Figma:** none
+
+`/api/chat` is public and calls a paid model on every request, with tool loops of up to 8 steps. Before it ships to production (WB-39), cap what one visitor, and the whole app, can spend. Raised by Codex on the WB-35 pull request.
+
+### Acceptance criteria
+
+- [ ] A visitor (the `visitor` cookie, or the IP without one) gets at most N chat requests per minute; past that, `/api/chat` answers 429 with `Retry-After`, and a test covers it.
+- [ ] Each reply has a token cap (`maxOutputTokens`) and the conversation sent to the model is trimmed to its last messages, both set in `config`.
+- [ ] The cost of each reply (tokens times the model price in `src/lib/providers.ts`) is logged with the conversation id, never the text.
+
+**Notes:** In-memory limits reset per serverless instance; a shared store (Postgres or Vercel KV) is the durable fix. Depends on "Stream the web chat from /api/chat on the AI SDK". Blocks WB-39.
