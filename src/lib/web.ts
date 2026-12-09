@@ -117,6 +117,9 @@ export async function checkUrl(
     throw refused();
   }
 
+  // An IP in the URL isn't looked up when the socket connects, so it is
+  // judged here alone; an IPv4 address dressed as IPv6 is refused outright.
+  if (isIP(host) === 6 && mappedIPv4(host)) throw refused();
   const addresses = isIP(host) ? [host] : await resolveAll(host, resolve);
   if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
     throw refused();
