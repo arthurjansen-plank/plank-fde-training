@@ -1,5 +1,8 @@
 import { lookup } from "node:dns/promises";
-import { BlockList, isIP } from "node:net";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { BlockList, isIP, type LookupFunction } from "node:net";
+import { Readable } from "node:stream";
 
 import { z } from "zod";
 
@@ -25,8 +28,12 @@ for (const [network, prefix] of [
   ["169.254.0.0", 16], // link-local: cloud metadata services
   ["172.16.0.0", 12], // private
   ["192.0.0.0", 24], // protocol assignments
+  ["192.0.2.0", 24], // documentation (TEST-NET-1)
+  ["192.88.99.0", 24], // former 6to4 relay
   ["192.168.0.0", 16], // private
   ["198.18.0.0", 15], // benchmarking
+  ["198.51.100.0", 24], // documentation (TEST-NET-2)
+  ["203.0.113.0", 24], // documentation (TEST-NET-3)
   ["224.0.0.0", 4], // multicast
   ["240.0.0.0", 4], // reserved, and broadcast
 ] as const) {
@@ -36,6 +43,8 @@ for (const [network, prefix] of [
   ["::", 128], // unspecified
   ["::1", 128], // loopback
   ["64:ff9b::", 96], // NAT64, another way to spell an IPv4 address
+  ["100::", 64], // discard-only
+  ["2001:db8::", 32], // documentation
   ["fc00::", 7], // unique local (private)
   ["fe80::", 10], // link-local
   ["ff00::", 8], // multicast
@@ -122,6 +131,81 @@ async function resolveAll(host: string, resolve: Lookup): Promise<string[]> {
   }
 }
 
+// A DNS lookup for node:http that refuses to connect to a non-public
+// address. checkUrl() looks the name up first, for a clear error; this one
+// runs when the socket connects, so a name that changes its answer in
+// between (DNS rebinding) still can't reach the private network.
+export function guardedLookup(resolve: Lookup = dnsLookup): LookupFunction {
+  return (hostname, options, callback) => {
+    resolve(hostname).then(
+      (addresses) => {
+        const blocked = addresses.find((a) => !isPublicAddress(a));
+        if (addresses.length === 0 || blocked) {
+          const error = Object.assign(
+            new WebError(
+              `${hostname} resolved to ${blocked ?? "nothing"}, a private or local address; only public web pages can be read.`,
+            ),
+            { code: "ENOTFOUND" },
+          );
+          callback(error, "", 4);
+          return;
+        }
+        const entries = addresses.map((address) => ({
+          address,
+          family: isIP(address),
+        }));
+        if (options.all) callback(null, entries);
+        else callback(null, entries[0].address, entries[0].family);
+      },
+      (error: NodeJS.ErrnoException) => callback(error, "", 4),
+    );
+  };
+}
+
+const NULL_BODY = new Set([101, 204, 205, 304]);
+
+// fetch() for readPage, on node:http(s) with guardedLookup, so the address
+// checked is the address connected to. No redirects (readPage follows them)
+// and no compression (identity), so the byte cap counts what arrives.
+export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
+  return (input, init = {}) =>
+    new Promise<Response>((done, fail) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+      const headers = Object.fromEntries(new Headers(init.headers));
+      const outgoing = send(
+        url,
+        {
+          method: "GET",
+          headers: { ...headers, "accept-encoding": "identity" },
+          lookup: guardedLookup(resolve),
+          signal: init.signal ?? undefined,
+        },
+        (incoming) => {
+          const responseHeaders = new Headers();
+          for (const [name, value] of Object.entries(incoming.headers)) {
+            if (value === undefined) continue;
+            for (const one of [value].flat()) responseHeaders.append(name, one);
+          }
+          const status = incoming.statusCode ?? 502;
+          const body = NULL_BODY.has(status)
+            ? null
+            : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>);
+          if (!body) incoming.resume();
+          done(new Response(body, { status, headers: responseHeaders }));
+        },
+      );
+      outgoing.on("error", (error) =>
+        fail(
+          error instanceof WebError
+            ? error
+            : new WebError(`${url.host}: ${error.message}`),
+        ),
+      );
+      outgoing.end();
+    });
+}
+
 export type WebOptions = { fetch?: typeof fetch; lookup?: Lookup };
 
 const READABLE = /^(text\/(html|plain)|application\/(xhtml\+xml|json))\b/i;
@@ -132,7 +216,7 @@ export async function readPage(
   raw: string,
   options: WebOptions = {},
 ): Promise<{ url: string; title: string; text: string; truncated: boolean }> {
-  const fetchPage = options.fetch ?? fetch;
+  const fetchPage = options.fetch ?? guardedFetch(options.lookup);
   let url = await checkUrl(raw, options.lookup);
 
   for (let hop = 0; ; hop += 1) {

@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   BRAVE_SEARCH_URL,
   checkUrl,
+  guardedLookup,
   htmlToText,
   isPublicAddress,
   MAX_BYTES,
@@ -87,6 +91,18 @@ describe("checkUrl", () => {
     expect(isPublicAddress("100.127.255.255")).toBe(false);
     expect(isPublicAddress("100.128.0.1")).toBe(true);
     expect(isPublicAddress("not-an-ip")).toBe(false);
+  });
+
+  it.each([
+    "192.0.2.1",
+    "198.51.100.7",
+    "203.0.113.9",
+    "192.88.99.1",
+    "2001:db8::1",
+    "::ffff:7f00:1",
+    "::ffff:10.0.0.1",
+  ])("treats reserved %s as not public", (address) => {
+    expect(isPublicAddress(address)).toBe(false);
   });
 });
 
@@ -248,5 +264,63 @@ describe("searchWeb", () => {
     await expect(searchWeb("x", { key: "k", fetch })).rejects.toThrow(
       "429 (rate limited",
     );
+  });
+});
+
+describe("guardedLookup", () => {
+  const lookupOnce = (
+    resolve: (host: string) => Promise<string[]>,
+    all: boolean,
+  ) =>
+    new Promise<{ error: Error | null; result: unknown }>((done) => {
+      guardedLookup(resolve)("host.example", { all }, (error, result) =>
+        done({ error, result }),
+      );
+    });
+
+  it("passes public addresses on, in both callback forms", async () => {
+    const resolve = async () => [PUBLIC_IP];
+    expect(await lookupOnce(resolve, false)).toEqual({
+      error: null,
+      result: PUBLIC_IP,
+    });
+    expect(await lookupOnce(resolve, true)).toEqual({
+      error: null,
+      result: [{ address: PUBLIC_IP, family: 4 }],
+    });
+  });
+
+  it("refuses when any address is private", async () => {
+    const { error } = await lookupOnce(
+      async () => [PUBLIC_IP, "10.1.2.3"],
+      true,
+    );
+    expect(error).toBeInstanceOf(WebError);
+    expect(error?.message).toContain("10.1.2.3, a private or local address");
+  });
+});
+
+describe("readPage against DNS rebinding", () => {
+  let server: Server | undefined;
+  afterEach(() => server?.close());
+
+  it("checks the address again when it connects, so a name that turns private is refused", async () => {
+    let hits = 0;
+    server = createServer((_request, response) => {
+      hits += 1;
+      response.end("internal secrets");
+    });
+    await new Promise<void>((ready) => server!.listen(0, "127.0.0.1", ready));
+    const { port } = server.address() as AddressInfo;
+
+    // First answer public (passes checkUrl), then the private one.
+    let calls = 0;
+    const rebinding = async () => (calls++ === 0 ? [PUBLIC_IP] : ["127.0.0.1"]);
+
+    await expect(
+      readPage(`http://rebind.example:${port}/`, { lookup: rebinding }),
+    ).rejects.toThrow("127.0.0.1, a private or local address");
+    expect(calls).toBe(2);
+    expect(hits).toBe(0);
   });
 });
