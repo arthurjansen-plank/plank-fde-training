@@ -507,6 +507,44 @@ Four Claude Code sessions working at once, each in its own worktree.
 - [x] Each session is briefed with its ticket id, acceptance criteria and branch, and told to run npm run check and open the PR.
 - [x] After the last merge, git worktree remove runs on each folder, then git worktree prune.
 
+## WB-25: Health page and a terminal health command
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 5
+- **Type:** Feature
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-25/health-page-and-a-terminal-health-command
+- **Figma:** none (design in `docs/design/health-screen.html`)
+
+An addition to "Health check reports the database, plus error pages" (WB-13): a visual page for the health check, and a way to run it from the command line.
+
+### Acceptance criteria
+
+- [x] `/health` shows the health check as a page: one banner (all up, green; or database unreachable, red, with the HTTP code), and cards for the app, the database (with its response time) and the deployed commit. A "Check again" button re-runs it.
+- [x] `npm run health` calls `/api/health` (default `http://localhost:3000`, or `--url <base>`), prints one line such as `✓ app up · ✓ database ok · commit ec18923 · 200 in 18 ms`, and exits with code 1 when the answer is not 200.
+- [x] The page and the README show the plain `curl -s <base>/api/health` too, for anyone without the repo.
+- [x] Tests cover the page in both states and the command's exit codes.
+
+**Notes:** Two Figma frames ("Health · all up" and "Health · database down") were not added because the Figma MCP hit the Starter plan's call limit. Reads only `/api/health`, so it adds no database call.
+
+## WB-26: Edit a request
+
+- **Status:** Done
+- **Size:** S
+- **Day:** 5
+- **Type:** Feature
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-26/edit-a-request
+- **Figma:** none
+
+Anyone can change a request after filing it: its title, details, team and priority.
+
+### Acceptance criteria
+
+- [x] The request page has an "Edit request" link to `/requests/<id>/edit`.
+- [x] `/requests/<id>/edit` shows the request form filled in with the request's values; it follows the filing rules, shows errors next to the fields and keeps what was typed; saving returns to the request's page. Unknown ids show the 404 page.
+- [x] `updateRequest` edits title, details, team and priority; a field left out keeps its value; the status still changes only with its buttons.
+- [x] Tests cover the query, the action (success, errors, unknown id) and the filled-in page.
+
 ## WB-27: Put Anthropic and OpenAI behind one provider interface
 
 - **Status:** Done
