@@ -529,7 +529,7 @@ WorkBot calls models through one `Provider` type, so every later day can talk to
 
 ## WB-28: Write WorkBot's system prompt
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 6
 - **Type:** Feature
@@ -541,8 +541,8 @@ The prompt sets WorkBot's persona, source rules and safety rules for every conve
 
 ### Acceptance criteria
 
-- [ ] `src/lib/system-prompt.ts` has 4 parts (who, sources, safety, style) in under 200 words.
-- [ ] Asked for a support agent's refund limit, or for a colleague's salary, WorkBot declines and names a team, with no figure and no personal detail.
+- [x] `src/lib/system-prompt.ts` has 4 parts (who, sources, safety, style) in under 200 words.
+- [x] Asked for a support agent's refund limit, or for a colleague's salary, WorkBot declines and names a team, with no figure and no personal detail.
 
 **Notes:** The second criterion is checked in the terminal chat.
 
