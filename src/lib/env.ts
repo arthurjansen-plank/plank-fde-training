@@ -39,4 +39,6 @@ export const env = {
   // Optional: model provider API keys (src/lib/providers.ts). Server-only.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY,
   openaiApiKey: process.env.OPENAI_API_KEY,
+  // Optional: Brave Search, for the web_search tool (src/lib/web.ts). Server-only.
+  braveSearchKey: process.env.BRAVE_SEARCH_KEY,
 } as const;

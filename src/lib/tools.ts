@@ -1,7 +1,9 @@
 import { z } from "zod";
 
 import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
+import { config } from "@/lib/config";
 import { NOTE_MAX_LENGTH, saveNote } from "@/lib/notes";
+import { readPage, searchWeb, type WebOptions } from "@/lib/web";
 
 // The tools WorkBot can offer a model. A tool is a function in our code the
 // model may ask to run: it picks one from the name and description, so the
@@ -80,7 +82,56 @@ export const saveNoteTool = tool({
   },
 });
 
-// Every tool WorkBot offers a model.
-export function availableTools(): Tool[] {
-  return [calculator, saveNoteTool] as Tool[];
+export function readUrlTool(options: WebOptions = {}) {
+  return tool({
+    name: "read_url",
+    description:
+      "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused.",
+    input: z.object({
+      url: z.string().min(1).describe("The full URL, starting with https://."),
+    }),
+    async run({ url }) {
+      const page = await readPage(url, options);
+      const header = page.title ? `${page.title}\n${page.url}` : page.url;
+      const note = page.truncated ? "\n[Cut at 8,000 characters.]" : "";
+      return `${header}\n\n${page.text || "(The page has no text.)"}${note}`;
+    },
+  });
+}
+
+export function webSearchTool(key: string, options: WebOptions = {}) {
+  return tool({
+    name: "web_search",
+    description:
+      "Searches the web (Brave Search) and returns titles, URLs and snippets. Call it for facts outside the company's documents that may be recent or that you are unsure of. Then read the best result with read_url before relying on it. Don't use it for company policies.",
+    input: z.object({
+      query: z
+        .string()
+        .min(1)
+        .max(200)
+        .describe("A specific search query, a few words."),
+    }),
+    async run({ query }) {
+      const results = await searchWeb(query, { key, fetch: options.fetch });
+      if (results.length === 0) {
+        return `No results for "${query}". Try fewer or more general words.`;
+      }
+      return results
+        .map((r, i) => `${i + 1}. ${r.title}\n   ${r.url}\n   ${r.snippet}`)
+        .join("\n");
+    },
+  });
+}
+
+// Every tool WorkBot offers a model. web_search only with a Brave key.
+export function availableTools(
+  options: { braveSearchKey?: string } = {
+    braveSearchKey: config.braveSearchKey,
+  },
+): Tool[] {
+  const tools = [calculator, saveNoteTool, readUrlTool()] as Tool[];
+  if (options.braveSearchKey) {
+    tools.push(webSearchTool(options.braveSearchKey) as Tool);
+  }
+  return tools;
 }

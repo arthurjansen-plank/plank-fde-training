@@ -645,7 +645,7 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ## WB-32: Add read_url and web_search tools with safe fetching
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 7
 - **Type:** Feature
@@ -657,9 +657,9 @@ A few tests call the real API on the small model, to catch what fake streams can
 
 ### Acceptance criteria
 
-- [ ] `readPage` refuses non-http(s) schemes, `localhost`, `.internal`, private ranges, `100.64.0.0/10` and `169.254.0.0/16`, and checks every redirect hop by hand; tests cover each refusal.
-- [ ] It reads at most 512 KB, drops scripts, styles and tags while keeping block line breaks, and caps the text at 8,000 characters; tests cover both caps.
-- [ ] `web_search` is registered only when `BRAVE_SEARCH_KEY` is set (`env.ts` and `.env.example`, optional); a test checks the search request's shape.
+- [x] `readPage` refuses non-http(s) schemes, `localhost`, `.internal`, private ranges, `100.64.0.0/10` and `169.254.0.0/16`, and checks every redirect hop by hand; tests cover each refusal.
+- [x] It reads at most 512 KB, drops scripts, styles and tags while keeping block line breaks, and caps the text at 8,000 characters; tests cover both caps.
+- [x] `web_search` is registered only when `BRAVE_SEARCH_KEY` is set (`env.ts` and `.env.example`, optional); a test checks the search request's shape.
 
 **Notes:** Depends on "Add a tool registry with calculator and save_note". `BRAVE_SEARCH_KEY` stays in `.env.local`.
 
