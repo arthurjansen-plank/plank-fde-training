@@ -872,5 +872,6 @@ The chat runs on the preview and in production, with the keys it needs and enoug
 - [ ] A visitor (the `visitor` cookie, or the IP without one) gets at most N chat requests per minute; past that, `/api/chat` answers 429 with `Retry-After`, and a test covers it.
 - [ ] Each reply has a token cap (`maxOutputTokens`) and the conversation sent to the model is trimmed to its last messages, both set in `config`.
 - [ ] The cost of each reply (tokens times the model price in `src/lib/providers.ts`) is logged with the conversation id, never the text.
+- [ ] Anonymous visitors can't write to the database through tools: `save_note` is left out of the public route's tools (or requires a signed-in user), and a test checks it.
 
 **Notes:** In-memory limits reset per serverless instance; a shared store (Postgres or Vercel KV) is the durable fix. Depends on "Stream the web chat from /api/chat on the AI SDK". Blocks WB-39.
