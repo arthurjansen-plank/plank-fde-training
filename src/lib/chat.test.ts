@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+
+import { formatCost, parseChatFlags, runCommand } from "@/lib/chat";
+import { Session } from "@/lib/session";
+import { fakeProvider } from "@/test/fake-provider";
+
+function session() {
+  return new Session({
+    providers: {
+      anthropic: fakeProvider("anthropic", [
+        { id: "claude-a", inputPerMillion: 1, outputPerMillion: 5 },
+      ]).provider,
+      openai: fakeProvider("openai", [
+        { id: "gpt-a", inputPerMillion: 2, outputPerMillion: 10 },
+        { id: "gpt-b", inputPerMillion: 1, outputPerMillion: 1 },
+      ]).provider,
+    },
+  });
+}
+
+describe("parseChatFlags", () => {
+  it("reads every flag", () => {
+    expect(
+      parseChatFlags([
+        "--provider",
+        "openai",
+        "--model",
+        "gpt-b",
+        "--effort",
+        "high",
+        "--temperature",
+        "0.2",
+        "--max-tokens",
+        "800",
+      ]),
+    ).toEqual({
+      provider: "openai",
+      model: "gpt-b",
+      effort: "high",
+      temperature: 0.2,
+      maxTokens: 800,
+    });
+    expect(parseChatFlags([])).toEqual({});
+  });
+
+  it("refuses bad values and unknown flags, naming the flag", () => {
+    expect(() => parseChatFlags(["--provider", "gemini"])).toThrow(
+      "--provider",
+    );
+    expect(() => parseChatFlags(["--effort", "max"])).toThrow("--effort");
+    expect(() => parseChatFlags(["--temperature", "2"])).toThrow(
+      "--temperature",
+    );
+    expect(() => parseChatFlags(["--max-tokens", "0"])).toThrow("--max-tokens");
+    expect(() => parseChatFlags(["--verbose"])).toThrow();
+  });
+});
+
+describe("runCommand", () => {
+  it("leaves plain messages alone", () => {
+    expect(runCommand(session(), "hello /model")).toBeNull();
+  });
+
+  it("/model switches provider, or model on the same provider", () => {
+    const s = session();
+    expect(runCommand(s, "/model")?.output).toContain(
+      "Now: anthropic/claude-a",
+    );
+    expect(runCommand(s, "/model openai gpt-b")?.output).toContain(
+      "openai/gpt-b",
+    );
+    expect(runCommand(s, "/model gpt-a")?.output).toContain("openai/gpt-a");
+    expect(runCommand(s, "/model gemini pro")?.output).toContain(
+      'Unknown provider "gemini"',
+    );
+    expect(s.model).toBe("gpt-a");
+  });
+
+  it("/system shows the prompt, or replaces it", () => {
+    const s = session();
+    expect(runCommand(s, "/system")?.output).toMatch(/^You are WorkBot/);
+    runCommand(s, "/system Answer like a pirate.");
+    expect(s.system).toBe("Answer like a pirate.");
+  });
+
+  it("/help lists the commands, /exit leaves, others are unknown", () => {
+    const s = session();
+    const help = runCommand(s, "/help")?.output ?? "";
+    for (const name of ["/model", "/system", "/cost", "/help", "/exit"]) {
+      expect(help).toContain(name);
+    }
+    expect(runCommand(s, "/exit")).toEqual({ output: "Bye.", exit: true });
+    expect(runCommand(s, "/nope")?.output).toContain("Unknown command");
+  });
+
+  it("/cost shows tokens and dollars by model, and names unpriced ones", async () => {
+    const s = session();
+    expect(runCommand(s, "/cost")?.output).toBe("No turns yet: $0.");
+    await s.send("1", () => {});
+    s.setModel("openai", "gpt-new");
+    await s.send("2", () => {});
+
+    const output = formatCost(s.cost());
+    expect(output).toContain(
+      "anthropic/claude-a: 1 turn, 1 in + 1 out = $0.000006",
+    );
+    expect(output).toContain("openai/gpt-new: 1 turn, 1 in + 1 out = no price");
+    expect(output).toContain("Total: 2 in + 2 out = $0.000006");
+    expect(output).toContain("Not counted, no price for: gpt-new");
+  });
+});

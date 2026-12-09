@@ -586,7 +586,7 @@ The prompt sets WorkBot's persona, source rules and safety rules for every conve
 
 ## WB-29: Add a terminal chat with /model, /system and /cost
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 6
 - **Type:** Feature
@@ -598,10 +598,10 @@ A `Session` keeps the conversation and what it cost; `cli/chat.ts` is a thin loo
 
 ### Acceptance criteria
 
-- [ ] `npm run chat` holds a conversation, with the flags `--provider`, `--model`, `--effort`, `--temperature` and `--max-tokens`, and the commands `/help` and `/exit`.
-- [ ] `/model openai gpt-5.4-mini` continues the same conversation on the other provider, and `/system` shows or replaces the prompt.
-- [ ] `/cost` shows tokens and dollars, priced by the model that answered each turn, and names any model with no price.
-- [ ] Session tests with a fake provider cover the history, the cost, a failed turn (which leaves nothing in the history) and the model switch.
+- [x] `npm run chat` holds a conversation, with the flags `--provider`, `--model`, `--effort`, `--temperature` and `--max-tokens`, and the commands `/help` and `/exit`.
+- [x] `/model openai gpt-5.4-mini` continues the same conversation on the other provider, and `/system` shows or replaces the prompt.
+- [x] `/cost` shows tokens and dollars, priced by the model that answered each turn, and names any model with no price.
+- [x] Session tests with a fake provider cover the history, the cost, a failed turn (which leaves nothing in the history) and the model switch.
 
 **Notes:** Depends on "Put Anthropic and OpenAI behind one provider interface" and "Write WorkBot's system prompt".
 

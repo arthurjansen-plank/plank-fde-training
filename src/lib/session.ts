@@ -1,0 +1,157 @@
+import {
+  type Effort,
+  type Message,
+  type Provider,
+  type ProviderName,
+  type Usage,
+} from "@/lib/providers";
+import { SYSTEM_PROMPT } from "@/lib/system-prompt";
+
+// A conversation with WorkBot: the history, the settings for the next turn
+// and what each turn cost. It knows nothing about the terminal, so the chat
+// in cli/chat.ts and the tests drive it the same way.
+
+export type SessionOptions = {
+  providers: Record<ProviderName, Provider>;
+  provider?: ProviderName;
+  // Defaults to the provider's first model.
+  model?: string;
+  system?: string;
+  effort?: Effort;
+  temperature?: number;
+  maxTokens?: number;
+};
+
+// One answered turn: who answered and the tokens it used.
+export type Turn = { provider: ProviderName; model: string; usage: Usage };
+
+export type ModelCost = {
+  provider: ProviderName;
+  model: string;
+  turns: number;
+  inputTokens: number;
+  outputTokens: number;
+  // null when the model has no price in its provider's list.
+  dollars: number | null;
+};
+
+export type Cost = {
+  inputTokens: number;
+  outputTokens: number;
+  // The priced models only.
+  dollars: number;
+  models: ModelCost[];
+  unpriced: string[];
+};
+
+export class Session {
+  readonly providers: Record<ProviderName, Provider>;
+  system: string;
+  effort: Effort | undefined;
+  temperature: number | undefined;
+  maxTokens: number | undefined;
+  #provider: ProviderName;
+  #model: string;
+  #history: Message[] = [];
+  #turns: Turn[] = [];
+
+  constructor(options: SessionOptions) {
+    this.providers = options.providers;
+    this.system = options.system ?? SYSTEM_PROMPT;
+    this.effort = options.effort;
+    this.temperature = options.temperature;
+    this.maxTokens = options.maxTokens;
+    this.#provider = options.provider ?? "anthropic";
+    this.#model = options.model ?? this.providers[this.#provider].models[0].id;
+  }
+
+  get provider(): ProviderName {
+    return this.#provider;
+  }
+
+  get model(): string {
+    return this.#model;
+  }
+
+  get history(): readonly Message[] {
+    return this.#history;
+  }
+
+  get turns(): readonly Turn[] {
+    return this.#turns;
+  }
+
+  // Moves the conversation to another provider or model; the history stays.
+  // A model missing from the provider's list is allowed (a new model, say),
+  // but /cost can't price it.
+  setModel(provider: ProviderName, model?: string): void {
+    this.#provider = provider;
+    this.#model = model ?? this.providers[provider].models[0].id;
+  }
+
+  // Sends one message and streams the reply to onText. The history keeps the
+  // question and the answer only when the reply completes: a failed turn
+  // leaves nothing behind, so the next message starts from a clean state.
+  async send(text: string, onText: (text: string) => void): Promise<string> {
+    const provider = this.providers[this.#provider];
+    const question: Message = { role: "user", content: text };
+    let answer = "";
+    const usage = await provider.stream(
+      {
+        model: this.#model,
+        system: this.system,
+        messages: [...this.#history, question],
+        maxTokens: this.maxTokens,
+        effort: this.effort,
+        temperature: this.temperature,
+      },
+      (piece) => {
+        answer += piece;
+        onText(piece);
+      },
+    );
+    this.#history.push(question, { role: "assistant", content: answer });
+    this.#turns.push({ provider: this.#provider, model: this.#model, usage });
+    return answer;
+  }
+
+  // Tokens and dollars so far, each turn priced by the model that answered it.
+  cost(): Cost {
+    const byModel = new Map<string, ModelCost>();
+    for (const { provider, model, usage } of this.#turns) {
+      const key = `${provider}/${model}`;
+      const entry = byModel.get(key) ?? {
+        provider,
+        model,
+        turns: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        dollars: null,
+      };
+      entry.turns += 1;
+      entry.inputTokens += usage.inputTokens;
+      entry.outputTokens += usage.outputTokens;
+      byModel.set(key, entry);
+    }
+
+    const models = [...byModel.values()].map((entry) => {
+      const price = this.providers[entry.provider].models.find(
+        (m) => m.id === entry.model,
+      );
+      const dollars = price
+        ? (entry.inputTokens * price.inputPerMillion +
+            entry.outputTokens * price.outputPerMillion) /
+          1_000_000
+        : null;
+      return { ...entry, dollars };
+    });
+
+    return {
+      inputTokens: models.reduce((sum, m) => sum + m.inputTokens, 0),
+      outputTokens: models.reduce((sum, m) => sum + m.outputTokens, 0),
+      dollars: models.reduce((sum, m) => sum + (m.dollars ?? 0), 0),
+      models,
+      unpriced: models.filter((m) => m.dollars === null).map((m) => m.model),
+    };
+  }
+}

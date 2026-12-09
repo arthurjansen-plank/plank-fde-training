@@ -1,0 +1,56 @@
+// WorkBot in the terminal: npm run chat [-- --provider openai --model ...].
+// A thin loop around Session (src/lib/session.ts); the flags and commands
+// live in src/lib/chat.ts. Keys come from .env.local.
+
+import { createInterface } from "node:readline/promises";
+
+import { HELP, parseChatFlags, runCommand } from "@/lib/chat";
+import { anthropic, openai } from "@/lib/providers";
+import { Session } from "@/lib/session";
+
+async function main() {
+  let flags;
+  try {
+    flags = parseChatFlags(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    console.error(HELP);
+    process.exit(1);
+  }
+
+  const session = new Session({
+    providers: { anthropic: anthropic(), openai: openai() },
+    ...flags,
+  });
+  const terminal = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  terminal.on("close", () => process.exit(0));
+
+  console.log(
+    `WorkBot on ${session.provider}/${session.model}. Type /help for commands.`,
+  );
+  for (;;) {
+    const line = (await terminal.question("\nyou> ")).trim();
+    if (!line) continue;
+
+    const command = runCommand(session, line);
+    if (command) {
+      console.log(command.output);
+      if (command.exit) terminal.close();
+      continue;
+    }
+
+    process.stdout.write("workbot> ");
+    try {
+      await session.send(line, (text) => process.stdout.write(text));
+      process.stdout.write("\n");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.log(`\nError: ${message}\n(This turn was not kept.)`);
+    }
+  }
+}
+
+main();
