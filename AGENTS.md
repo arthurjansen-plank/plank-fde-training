@@ -33,7 +33,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
-- `npm run chat [-- --provider --model --effort --temperature --max-tokens]` talks to WorkBot in the terminal.
+- `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
+- `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
+  or `--auth login` uses it instead of `ANTHROPIC_API_KEY`. The token stays in `~/.config/anthropic`.
 - `git worktree add ../workbot-<ticket> -b feature-<name> main`, then `npm install`
   in it, gives a ticket its own folder for a parallel session (README, "Parallel
   sessions in worktrees"). Remove it with `git worktree remove` after the merge.

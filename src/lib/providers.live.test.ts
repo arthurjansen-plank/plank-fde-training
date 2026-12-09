@@ -16,10 +16,10 @@ import { calculator } from "@/lib/tools";
 const MODEL = "claude-haiku-5-5";
 
 describe("anthropic() on the real API", () => {
-  it("needs ANTHROPIC_API_KEY in .env.local", () => {
+  it("needs ANTHROPIC_API_KEY, or ANTHROPIC_AUTH=login, in .env.local", () => {
     expect(
-      config.ai.anthropicKey,
-      "Set ANTHROPIC_API_KEY in .env.local to run the live tests.",
+      config.ai.anthropicKey || config.ai.anthropicAuth === "login",
+      "Set ANTHROPIC_API_KEY in .env.local, or sign in with ant auth login and set ANTHROPIC_AUTH=login.",
     ).toBeTruthy();
   });
 

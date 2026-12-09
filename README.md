@@ -67,6 +67,16 @@ rate limits and overloaded servers 3 times. Set `ANTHROPIC_API_KEY` (and
 `OPENAI_API_KEY`, optional) in `.env.local`. The current Claude models refuse
 a temperature, so `anthropic()` asks for an effort instead.
 
+**Sign in to Claude in the browser instead of a key.** Install Anthropic's CLI
+(`brew install anthropics/tap/ant`) and run `ant auth login` once: it opens
+platform.claude.com, you pick the organization and workspace, and it saves a
+token in `~/.config/anthropic` (never in the repo) that renews itself. Then
+set `ANTHROPIC_AUTH=login` in `.env.local`, or pass `--auth login` to
+`npm run chat`; Claude then uses the sign-in and ignores `ANTHROPIC_API_KEY`.
+It is the same Console account as a key, billed in API credits, not a
+claude.ai plan. `ant auth status` shows who is signed in; `ant auth logout`
+removes it.
+
 `src/lib/system-prompt.ts` is WorkBot's system prompt, under 200 words, in
 4 parts: who WorkBot is, where answers come from (company documents, named;
 otherwise the team to ask), what it never does (unsourced limits, one
@@ -79,7 +89,8 @@ npm run chat -- --model claude-haiku-5-5 --effort low
 ```
 
 Flags: `--provider anthropic|openai`, `--model`, `--effort low|medium|high`,
-`--temperature 0-1` (OpenAI only; Claude refuses it), `--max-tokens`.
+`--temperature 0-1` (OpenAI only; Claude refuses it), `--max-tokens`,
+`--auth key|login` (how Claude signs in; default from `ANTHROPIC_AUTH`).
 Commands: `/model <provider> [model]` switches and keeps the conversation,
 `/system` shows or replaces the prompt, `/cost` gives tokens and dollars by
 the model that answered each turn (and names any model with no price),
@@ -90,7 +101,8 @@ the flags and commands; `cli/chat.ts` is only the terminal loop.
 `npm run test:live` runs `src/**/*.live.test.ts` against the real API
 (`vitest.live.config.ts`): it asks `claude-haiku-5-5` the sky's color and
 expects "blue", usage above zero and a cost under $0.01, and checks a wrong
-key gets a 401. It reads only the model keys from `.env.local`. `npm test`
+key gets a 401. It reads only the model keys and `ANTHROPIC_AUTH` from
+`.env.local`, so `ANTHROPIC_AUTH=login` runs it on the browser sign-in. `npm test`
 and CI skip these files, so they stay offline and free.
 
 ### Tools

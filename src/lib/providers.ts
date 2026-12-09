@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 
-import { config } from "@/lib/config";
+import { type AnthropicAuth, config } from "@/lib/config";
 import { inputJsonSchema, type Tool } from "@/lib/tools";
 
 // One interface for every model provider. Each SDK has its own request and
@@ -130,6 +130,9 @@ function tooManyRounds(): Error {
 
 type ProviderOptions = {
   apiKey?: string;
+  // Anthropic only: sign in with the key (the default) or with `ant auth login`.
+  // A key passed in apiKey always wins.
+  auth?: AnthropicAuth;
   // Tests pass a fake fetch, so no request reaches the network.
   fetch?: typeof fetch;
 };
@@ -155,17 +158,39 @@ function once<T>(make: () => T): () => T {
   return () => (value ??= make());
 }
 
+// The profile `ant auth login` writes when no --profile is given.
+export const LOGIN_PROFILE = "default";
+
+// A failed sign-in (no profile, a token that can't be renewed, a 401) says
+// how to sign in again, instead of only the SDK's message.
+function signInError(error: unknown): unknown {
+  const failed =
+    error instanceof Anthropic.AnthropicError &&
+    (!(error instanceof Anthropic.APIError) || error.status === 401);
+  if (!failed) return error;
+  return new Error(
+    `The browser sign-in failed: ${error.message} Sign in with: ant auth login`,
+    { cause: error },
+  );
+}
+
 export function anthropic(options: ProviderOptions = {}): Provider {
+  const login =
+    options.apiKey === undefined &&
+    (options.auth ?? config.ai.anthropicAuth) === "login";
   const client = once(
     () =>
       new Anthropic({
-        apiKey: options.apiKey ?? config.ai.anthropicKey,
+        // The profile, as a constructor option, overrides ANTHROPIC_API_KEY.
+        ...(login
+          ? { profile: LOGIN_PROFILE }
+          : { apiKey: options.apiKey ?? config.ai.anthropicKey }),
         fetch: options.fetch,
         maxRetries: MAX_RETRIES,
       }),
   );
 
-  return {
+  const provider: Provider = {
     name: "anthropic",
     models: ANTHROPIC_MODELS,
     async stream(completion, events) {
@@ -236,6 +261,17 @@ export function anthropic(options: ProviderOptions = {}): Provider {
         );
       }
       throw tooManyRounds();
+    },
+  };
+  if (!login) return provider;
+  return {
+    ...provider,
+    async stream(completion, events) {
+      try {
+        return await provider.stream(completion, events);
+      } catch (error) {
+        throw signInError(error);
+      }
     },
   };
 }
