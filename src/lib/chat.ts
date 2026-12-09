@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 
+import { ANTHROPIC_AUTHS, type AnthropicAuth } from "@/lib/config";
 import {
   EFFORTS,
   type Effort,
@@ -14,7 +15,10 @@ import type { Cost, Session, SessionOptions } from "@/lib/session";
 
 const PROVIDERS: readonly ProviderName[] = ["anthropic", "openai"];
 
-export type ChatFlags = Omit<SessionOptions, "providers">;
+export type ChatFlags = Omit<SessionOptions, "providers"> & {
+  // How Claude signs in; unset means ANTHROPIC_AUTH from .env.local.
+  auth?: AnthropicAuth;
+};
 
 export const HELP = `Type a message to talk to WorkBot. Commands:
   /model                       show the current model and the ones you can pick
@@ -27,10 +31,15 @@ export const HELP = `Type a message to talk to WorkBot. Commands:
   /help                        this list
   /exit                        leave (Ctrl-D works too)
 Flags: --provider anthropic|openai  --model <id>  --effort low|medium|high
-       --temperature 0-1  --max-tokens <n>`;
+       --temperature 0-1  --max-tokens <n>
+       --auth key|login   login: Claude through \`ant auth login\`, no key`;
 
 function isProvider(value: string): value is ProviderName {
   return (PROVIDERS as readonly string[]).includes(value);
+}
+
+function isAuth(value: string): value is AnthropicAuth {
+  return (ANTHROPIC_AUTHS as readonly string[]).includes(value);
 }
 
 function isEffort(value: string): value is Effort {
@@ -48,6 +57,7 @@ export function parseChatFlags(args: string[]): ChatFlags {
       effort: { type: "string" },
       temperature: { type: "string" },
       "max-tokens": { type: "string" },
+      auth: { type: "string" },
     },
   });
 
@@ -78,6 +88,12 @@ export function parseChatFlags(args: string[]): ChatFlags {
       throw new Error("--max-tokens must be a whole number above 0.");
     }
     flags.maxTokens = maxTokens;
+  }
+  if (values.auth !== undefined) {
+    if (!isAuth(values.auth)) {
+      throw new Error(`--auth must be ${ANTHROPIC_AUTHS.join(" or ")}.`);
+    }
+    flags.auth = values.auth;
   }
   return flags;
 }

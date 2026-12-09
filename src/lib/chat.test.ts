@@ -37,6 +37,8 @@ describe("parseChatFlags", () => {
         "0.2",
         "--max-tokens",
         "800",
+        "--auth",
+        "login",
       ]),
     ).toEqual({
       provider: "openai",
@@ -44,6 +46,7 @@ describe("parseChatFlags", () => {
       effort: "high",
       temperature: 0.2,
       maxTokens: 800,
+      auth: "login",
     });
     expect(parseChatFlags([])).toEqual({});
   });
@@ -57,6 +60,7 @@ describe("parseChatFlags", () => {
       "--temperature",
     );
     expect(() => parseChatFlags(["--max-tokens", "0"])).toThrow("--max-tokens");
+    expect(() => parseChatFlags(["--auth", "oauth"])).toThrow("--auth");
     expect(() => parseChatFlags(["--verbose"])).toThrow();
   });
 });

@@ -116,3 +116,23 @@ describe("config.posthog", () => {
     });
   });
 });
+
+describe("config.ai.anthropicAuth", () => {
+  it("is key by default, and login when ANTHROPIC_AUTH says so", async () => {
+    expect(
+      (await loadConfig({ ANTHROPIC_AUTH: undefined })).ai.anthropicAuth,
+    ).toBe("key");
+    expect((await loadConfig({ ANTHROPIC_AUTH: "" })).ai.anthropicAuth).toBe(
+      "key",
+    );
+    expect(
+      (await loadConfig({ ANTHROPIC_AUTH: "login" })).ai.anthropicAuth,
+    ).toBe("login");
+  });
+
+  it("refuses any other value, naming the variable", async () => {
+    await expect(loadConfig({ ANTHROPIC_AUTH: "oauth" })).rejects.toThrow(
+      "ANTHROPIC_AUTH must be key or login",
+    );
+  });
+});

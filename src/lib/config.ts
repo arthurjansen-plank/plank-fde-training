@@ -33,7 +33,12 @@ export type AppConfig = {
   posthogApi: { projectId: string; personalKey: string } | null;
   // API keys for the model providers (src/lib/providers.ts); undefined when
   // not set, and the provider says so on its first call.
-  ai: { anthropicKey: string | undefined; openaiKey: string | undefined };
+  ai: {
+    anthropicKey: string | undefined;
+    // How the Anthropic client signs in: with the key, or with `ant auth login`.
+    anthropicAuth: AnthropicAuth;
+    openaiKey: string | undefined;
+  };
   // Brave Search's key for the web_search tool; without it, the tool is left out.
   braveSearchKey: string | undefined;
 };
@@ -69,6 +74,20 @@ export function toDatabase(
   if (url === MEMORY_DATABASE) return { driver: "pglite", dataDir: url };
   if (/^postgres(ql)?:\/\//.test(url)) return { driver: "postgres", url };
   throw new Error("DATABASE_URL must start with postgres:// or be memory://");
+}
+
+// "key" reads ANTHROPIC_API_KEY. "login" uses the browser sign-in that
+// `ant auth login` saved in ~/.config/anthropic, billed to the same Console
+// organization, so no key sits in .env.local. Empty means "key".
+export const ANTHROPIC_AUTHS = ["key", "login"] as const;
+export type AnthropicAuth = (typeof ANTHROPIC_AUTHS)[number];
+
+export function toAnthropicAuth(value: string | undefined): AnthropicAuth {
+  if (!value) return "key";
+  if ((ANTHROPIC_AUTHS as readonly string[]).includes(value)) {
+    return value as AnthropicAuth;
+  }
+  throw new Error("ANTHROPIC_AUTH must be key or login");
 }
 
 // Fallbacks for your machine, where Vercel sets no variables.
@@ -120,6 +139,7 @@ export const config: AppConfig = {
       : null,
   ai: {
     anthropicKey: env.anthropicApiKey || undefined,
+    anthropicAuth: toAnthropicAuth(env.anthropicAuth),
     openaiKey: env.openaiApiKey || undefined,
   },
   braveSearchKey: env.braveSearchKey || undefined,

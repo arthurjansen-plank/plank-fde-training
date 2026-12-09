@@ -1,6 +1,10 @@
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import type Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   anthropic,
@@ -220,6 +224,110 @@ function openaiEvents(
     },
   ];
 }
+
+// ------------------------------------------------- Anthropic, browser sign-in
+
+// A config folder like the one `ant auth login` writes, with a token that
+// has not expired, so the SDK sends it without trying to renew it.
+function signedIn(): string {
+  const dir = mkdtempSync(join(tmpdir(), "ant-login-"));
+  mkdirSync(join(dir, "configs"));
+  mkdirSync(join(dir, "credentials"));
+  writeFileSync(
+    join(dir, "configs", "default.json"),
+    JSON.stringify({ authentication: { type: "user_oauth" } }),
+  );
+  const credentials = join(dir, "credentials", "default.json");
+  writeFileSync(
+    credentials,
+    JSON.stringify({
+      type: "oauth_token",
+      access_token: "token-from-the-browser",
+      expires_at: 4_102_444_800, // 2100
+    }),
+  );
+  chmodSync(credentials, 0o600); // the SDK refuses a token others can read
+  return dir;
+}
+
+// A fake fetch that records the headers of every request.
+function headersFetch(...responses: Response[]) {
+  const headers: Headers[] = [];
+  const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+    headers.push(new Headers(init?.headers));
+    const next = responses.shift();
+    if (!next) throw new Error("No more fake responses");
+    return next;
+  });
+  return { fetch: fetchMock, headers };
+}
+
+function apiError(status: number, type: string, message: string): Response {
+  return new Response(
+    JSON.stringify({ type: "error", error: { type, message } }),
+    { status, headers: { "content-type": "application/json" } },
+  );
+}
+
+describe("anthropic({ auth: 'login' })", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sends the sign-in's token, never the key in ANTHROPIC_API_KEY", async () => {
+    vi.stubEnv("ANTHROPIC_CONFIG_DIR", signedIn());
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-must-not-be-sent");
+    const { fetch, headers } = headersFetch(sse(anthropicEvents(["Blue"])));
+    const { pieces } = await collect(
+      anthropic({ auth: "login", fetch }).stream,
+    );
+    expect(pieces).toEqual(["Blue"]);
+    // The SDK sends a key as a Bearer token too: the value tells them apart.
+    expect(headers[0].get("authorization")).toBe(
+      "Bearer token-from-the-browser",
+    );
+  });
+
+  it("uses a key passed in code over the sign-in", async () => {
+    vi.stubEnv("ANTHROPIC_CONFIG_DIR", signedIn());
+    const { fetch, headers } = headersFetch(sse(anthropicEvents(["ok"])));
+    await collect(
+      anthropic({ auth: "login", apiKey: "test-key", fetch }).stream,
+    );
+    expect(headers[0].get("authorization")).toBe("Bearer test-key");
+  });
+
+  it("says to run ant auth login when nobody has signed in", async () => {
+    vi.stubEnv(
+      "ANTHROPIC_CONFIG_DIR",
+      mkdtempSync(join(tmpdir(), "ant-none-")),
+    );
+    const { fetch } = headersFetch();
+    await expect(
+      collect(anthropic({ auth: "login", fetch }).stream),
+    ).rejects.toThrow(/browser sign-in failed: .*Sign in with: ant auth login/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("says to sign in again on a 401, and passes other API errors through", async () => {
+    vi.stubEnv("ANTHROPIC_CONFIG_DIR", signedIn());
+    const expired = headersFetch(
+      apiError(401, "authentication_error", "invalid token"),
+    );
+    await expect(
+      collect(anthropic({ auth: "login", fetch: expired.fetch }).stream),
+    ).rejects.toThrow("Sign in with: ant auth login");
+
+    const broke = headersFetch(
+      apiError(400, "invalid_request_error", "credit balance too low"),
+    );
+    const error = await collect(
+      anthropic({ auth: "login", fetch: broke.fetch }).stream,
+    ).catch((e: unknown) => e);
+    expect(String(error)).toContain("credit balance too low");
+    expect(String(error)).not.toContain("ant auth login");
+  });
+});
 
 describe("openai()", () => {
   it("streams the text deltas in order and takes the usage from the completed response", async () => {

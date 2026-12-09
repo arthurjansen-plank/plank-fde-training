@@ -38,6 +38,8 @@ export const env = {
   posthogPersonalKey: process.env.POSTHOG_PERSONAL_KEY,
   // Optional: model provider API keys (src/lib/providers.ts). Server-only.
   anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+  // Optional: "login" signs in to Anthropic with `ant auth login` instead of a key.
+  anthropicAuth: process.env.ANTHROPIC_AUTH,
   openaiApiKey: process.env.OPENAI_API_KEY,
   // Optional: Brave Search, for the web_search tool (src/lib/web.ts). Server-only.
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
