@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getConversations,
   getServerConversations,
+  chatLink,
   remove,
+  summaryOf,
   saveConversations,
   STORAGE_KEY,
   subscribe,
@@ -121,5 +123,20 @@ describe("titleOf", () => {
     expect(long.length).toBeLessThanOrEqual(TITLE_LENGTH);
     expect(long.endsWith("…")).toBe(true);
     expect(titleOf([])).toBe("New chat");
+  });
+});
+
+describe("summaryOf and chatLink", () => {
+  it("says the day and the message count, and links to /chat", () => {
+    const one = upsert(
+      [],
+      "c 1",
+      [ask("m1", "Hi")],
+      Date.UTC(2026, 11, 10, 12),
+    )[0];
+    expect(summaryOf(one)).toBe("Dec 10 · 1 message");
+    const two = { ...one, messages: [...one.messages, reply("m2", "Hello")] };
+    expect(summaryOf(two)).toBe("Dec 10 · 2 messages");
+    expect(chatLink("c 1")).toBe("/chat?c=c%201");
   });
 });
