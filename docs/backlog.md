@@ -93,14 +93,14 @@ matches.
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
-### Day 9: generative UI (3 of 4 done)
+### Day 9: generative UI (4 of 4 done)
 
 | ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Done   | M    | none                                                                    | [#82](https://github.com/arthurjansen-plank/plank-fde-training/pull/82) |
 | [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Done   | M    | none                                                                    | [#83](https://github.com/arthurjansen-plank/plank-fde-training/pull/83) |
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
-| [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |                                                                         |
+| [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -960,20 +960,21 @@ The browser draws the page as each JSON patch arrives, with one React component 
 
 ## WB-45: Edit generated pages and file requests from forms
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 9
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-45/edit-generated-pages-and-file-requests-from-forms
+- **PRs:** [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85)
 - **Figma:** none (design in `docs/design/edit-generated-pages-and-file-requests-from-forms.html`)
 
 A follow-up description sends the page on screen back to the model, so it edits that page instead of starting over, and a generated form's button files a real request.
 
 ### Acceptance criteria
 
-- [ ] Each follow-up in the generator calls `send(prompt, { previousSpec })` with the current spec, and the page on screen changes rather than being rebuilt from scratch.
-- [ ] The `submit_request` action checks the form values with the request schema, posts to `/api/requests` and writes the outcome (ok or error) to state for the page to show.
-- [ ] The form example files a request that then appears on `/requests`.
+- [x] Each follow-up in the generator calls `send(prompt, { previousSpec })` with the current spec, and the page on screen changes rather than being rebuilt from scratch.
+- [x] The `submit_request` action checks the form values with the request schema, posts to `/api/requests` and writes the outcome (ok or error) to state for the page to show.
+- [x] The form example files a request that then appears on `/requests`.
 
 **Notes:** Depends on "Render generated pages as they stream on /dashboards".
