@@ -46,10 +46,11 @@ export type AppConfig = {
   chat: {
     provider: ChatProvider;
     model: string | undefined;
-    // What one reply may cost: the reply's tokens, and how much of the
-    // conversation goes to the model.
+    // What one reply may cost: the reply's tokens, and how many tokens of
+    // the conversation go to the model (src/lib/context.ts fits the history
+    // to it and summarizes what it drops).
     maxOutputTokens: number;
-    maxMessages: number;
+    contextTokens: number;
     // How big a request may be: the whole body, and the newest question.
     maxBodyBytes: number;
     maxQuestionChars: number;
@@ -182,7 +183,7 @@ export const config: AppConfig = {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,
     maxOutputTokens: 2_000,
-    maxMessages: 20,
+    contextTokens: 6_000,
     maxBodyBytes: 200_000,
     maxQuestionChars: 4_000,
     rateLimit: { requests: 10, windowMs: 60_000 },

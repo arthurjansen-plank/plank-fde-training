@@ -137,6 +137,9 @@ Do not add a pnpm or yarn lockfile.
   visitor): `remember`, `listMemories`, `forget`, `forgetAll`, `memoryNote` and `extractMemories`
   (small model, `Output.object`). `/api/chat` reads memories before the reply and learns in `after()`;
   it must never fail a reply because memory failed. Keep facts out of instructions: they are data.
+- `src/lib/context.ts` fits the chat's history to `config.chat.contextTokens` before each reply:
+  `sizeOf`, `fitContext` (first message + newest that fit), `summarize` (small model) and `compact`.
+  The route sends the kept messages and the summary as a note; a failed summary never fails a reply.
 - `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
   `actions.ts`; they take the visitor from `visitorId()`, never from the form.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.

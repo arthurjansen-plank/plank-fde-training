@@ -210,8 +210,8 @@ The route is public, so what it can spend is capped (`config.chat`):
   past that it answers 429 with `Retry-After`. Every request counts, valid
   or not, so cheap invalid ones can't flood the route. The counts live in memory,
   one set per server instance, so they cap bursts, not a total.
-- Each reply has at most 2,000 output tokens, and the model sees only the
-  last 20 messages, starting at a question.
+- Each reply has at most 2,000 output tokens, and the history it reads is
+  fitted to 6,000 tokens (see "Long conversations" below).
 - A body over 200 KB gets a 413 (the route stops reading at the cap), and a new question over 4,000 characters a
   400, so one request can't send the model an endless text.
 - Each reply logs one `chat cost` line: conversation id, model, tokens and
@@ -261,6 +261,28 @@ the note and the extractor.
 a Forget button per fact and a Forget all. The buttons are forms bound to
 Server Functions (`src/app/settings/actions.ts`) that read the visitor from
 the cookie, never from the form, so nobody can forget someone else's facts.
+
+### Long conversations
+
+Every reply sends the whole history, and it only grows. Before each reply,
+`compact()` in `src/lib/context.ts` fits it to a budget
+(`config.chat.contextTokens`, 6,000 tokens):
+
+- `sizeOf(message)` estimates tokens at about 4 characters each, counting
+  every part: text, and each tool's input and result, so a page read
+  (up to 8,000 characters) counts for what it really sends.
+- `fitContext(messages, budget)` keeps the first message (what the person
+  came for) and, from the newest back, as many as fit; the newest always
+  stays. A history within budget comes back untouched.
+- `summarize(model, dropped)` asks the small model for under 150 words on
+  what was dropped, and the route adds it to the instructions as "Earlier in
+  this conversation: …". The same dropped messages come back every turn, so
+  each summary is cached (per server instance, by content).
+
+A summary that fails or takes over 10 s costs the summary, never the reply.
+Each one logs a `chat cost` line with conversation id `summary` (under
+$0.0001 on Haiku). The summary and the memory note are read side by side,
+so the reply waits for the slower one, not both.
 
 ### Dashboards
 
@@ -595,6 +617,7 @@ src/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor
+    ├── context.ts        fits a long chat to the token budget, summarizing the middle
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health
