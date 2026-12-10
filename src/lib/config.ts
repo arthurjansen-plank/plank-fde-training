@@ -43,7 +43,16 @@ export type AppConfig = {
   braveSearchKey: string | undefined;
   // The web chat (/api/chat): which provider answers, and an optional model id
   // that replaces the provider's default.
-  chat: { provider: ChatProvider; model: string | undefined };
+  chat: {
+    provider: ChatProvider;
+    model: string | undefined;
+    // What one reply may cost: the reply's tokens, and how much of the
+    // conversation goes to the model.
+    maxOutputTokens: number;
+    maxMessages: number;
+    // Requests per visitor in a window, before /api/chat answers 429.
+    rateLimit: { requests: number; windowMs: number };
+  };
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -161,5 +170,8 @@ export const config: AppConfig = {
   chat: {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,
+    maxOutputTokens: 2_000,
+    maxMessages: 20,
+    rateLimit: { requests: 10, windowMs: 60_000 },
   },
 };

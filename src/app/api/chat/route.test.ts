@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mockModel, readUIStream } from "@/test/mock-model";
 
 import { POST } from "./route";
-import { ErrorResponse } from "./types";
+import { ErrorResponse, RateLimitResponse } from "./types";
 
 // The route builds its model with the Anthropic adapter; here the adapter
 // returns a scripted model, so no request leaves the test.
@@ -68,5 +68,27 @@ describe("POST /api/chat", () => {
   it("answers 400 to broken JSON and to no messages", async () => {
     expect((await POST(post("{not json"))).status).toBe(400);
     expect((await POST(post({ id: "chat-1", messages: [] }))).status).toBe(400);
+  });
+});
+
+describe("POST /api/chat rate limit", () => {
+  it("answers 429 with Retry-After once a visitor asks too often", async () => {
+    model.current = mockModel({ text: "Hi." });
+    const ask = () => {
+      const request = post({ id: "chat-limit", messages: [message] });
+      request.cookies.set("visitor", "visitor-over-the-limit");
+      return POST(request);
+    };
+    for (let i = 0; i < 10; i++) {
+      const res = await ask();
+      expect(res.status).toBe(200);
+      await res.text();
+    }
+    const res = await ask();
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(RateLimitResponse.parse(await res.json()).error).toBe(
+      "Too many requests",
+    );
   });
 });

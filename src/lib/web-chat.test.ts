@@ -9,8 +9,12 @@ import { calculator, tool } from "./tools";
 import {
   chatModelId,
   chatTools,
+  costOf,
   MAX_STEPS,
+  publicTools,
+  type ReplyCost,
   streamChat,
+  trimMessages,
   validateChatMessages,
 } from "./web-chat";
 import { z } from "zod";
@@ -217,5 +221,74 @@ describe("chatModel() sign-in", () => {
       );
       expect(headers.has("x-api-key")).toBe(false);
     }
+  });
+});
+
+describe("what a public reply may cost", () => {
+  const say = (id: string, role: "user" | "assistant"): UIMessage => ({
+    id,
+    role,
+    parts: [{ type: "text", text: id }],
+  });
+
+  it("keeps save_note off the public tools", () => {
+    const names = publicTools().map((t) => t.name);
+    expect(names).not.toContain("save_note");
+    expect(names).toContain("calculator");
+    expect(Object.keys(chatTools())).not.toContain("save_note");
+  });
+
+  it("sends the model only the last messages, starting at a question", () => {
+    const long = [
+      say("q1", "user"),
+      say("a1", "assistant"),
+      say("q2", "user"),
+      say("a2", "assistant"),
+      say("q3", "user"),
+    ];
+    expect(trimMessages(long, 4).map((m) => m.id)).toEqual(["q2", "a2", "q3"]);
+    expect(trimMessages(long, 10)).toEqual(long);
+  });
+
+  it("prices a reply from the model list", () => {
+    expect(
+      costOf("claude-haiku-5-5", {
+        inputTokens: 1_000_000,
+        outputTokens: 2_000_000,
+      }),
+    ).toBeCloseTo(1.1);
+    expect(
+      costOf("not-a-model", { inputTokens: 1, outputTokens: 1 }),
+    ).toBeUndefined();
+  });
+
+  it("caps the reply's tokens, trims the history and reports the cost", async () => {
+    const model = mockModel({ text: "Hi." });
+    const costs: ReplyCost[] = [];
+    const messages = Array.from({ length: 30 }, (_, i) =>
+      say(`m${i}`, i % 2 === 0 ? "user" : "assistant"),
+    );
+    await readUIStream(
+      await streamChat({
+        messages,
+        conversationId: "c1",
+        model,
+        limits: { maxOutputTokens: 123, maxMessages: 7 },
+        onCost: (cost) => costs.push(cost),
+      }),
+    );
+    const call = model.doStreamCalls[0];
+    expect(call.maxOutputTokens).toBe(123);
+    // The last 7 start at a reply, so the model gets the 6 from the question on.
+    expect(call.prompt.filter((m) => m.role !== "system")).toHaveLength(6);
+    expect(costs).toEqual([
+      {
+        conversationId: "c1",
+        model: model.modelId,
+        inputTokens: 10,
+        outputTokens: 5,
+        dollars: undefined,
+      },
+    ]);
   });
 });
