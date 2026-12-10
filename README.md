@@ -189,6 +189,9 @@ a New chat, or delete one. A new chat's id comes from `crypto.randomUUID()`
 after `io()`, inside `<Suspense>`, so the prerendered `/chat` holds only a
 placeholder, never an id shared by every visitor.
 
+`/chat/history` (History in the header) lists every saved conversation with
+its date and message count; a click opens it at `/chat?c=<id>`.
+
 ### Web chat API
 
 `POST /api/chat` streams WorkBot's reply on Vercel's
@@ -438,6 +441,7 @@ It stops for me only where it matters:
 | `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands |
 | `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
 | `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call        |
+| `/chat/history`       | Page | History: every saved conversation, newest first; open one in `/chat` or delete it |
 | `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls        |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
 | `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation      |

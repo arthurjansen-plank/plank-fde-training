@@ -2,13 +2,16 @@
 
 import type { UIMessage } from "ai";
 import { io } from "next/cache";
+import { useSearchParams } from "next/navigation";
 import { use, useCallback, useState, useSyncExternalStore } from "react";
 
 import { Chat } from "@/components/chat";
 import { Button } from "@/components/ui/button";
 import {
   getConversations,
+  followOpened,
   getServerConversations,
+  OPEN_PARAM,
   remove,
   saveConversations,
   subscribe,
@@ -23,7 +26,20 @@ export function Conversations() {
   // io() holds this back while the page prerenders; in the browser and at
   // request time it resolves at once.
   use(io());
-  const [activeId, setActiveId] = useState(() => crypto.randomUUID());
+  // /chat?c=<id>, from the History page, opens that conversation.
+  const opened = useSearchParams().get(OPEN_PARAM);
+  const [state, setState] = useState(() => ({
+    seen: opened,
+    activeId: opened ?? crypto.randomUUID(),
+  }));
+  // Back or forward to another ?c= while /chat stays mounted: follow it.
+  const next = followOpened(state, opened);
+  if (next !== state) setState(next);
+  const activeId = next.activeId;
+  const setActiveId = useCallback(
+    (id: string) => setState((s) => ({ ...s, activeId: id })),
+    [],
+  );
   const conversations = useSyncExternalStore(
     subscribe,
     getConversations,
