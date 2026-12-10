@@ -102,34 +102,6 @@ export function upsert(
   ];
 }
 
-// The line under a title in the history: the day it last changed and how
-// many messages it holds, e.g. "Dec 10 · 4 messages".
-export function summaryOf(conversation: Conversation): string {
-  const day = new Date(conversation.updatedAt).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-  const count = conversation.messages.length;
-  return `${day} · ${count} ${count === 1 ? "message" : "messages"}`;
-}
-
-// The /chat link that opens a saved conversation.
-export const OPEN_PARAM = "c";
-export function chatLink(id: string): string {
-  return `/chat?${OPEN_PARAM}=${encodeURIComponent(id)}`;
-}
-
-// Which conversation is open, given the ?c= the URL had last time (`seen`)
-// and has now (`opened`). A new ?c= opens its conversation; otherwise the
-// open one stays, so picking one in the sidebar isn't undone.
-export function followOpened(
-  state: { seen: string | null; activeId: string },
-  opened: string | null,
-): { seen: string | null; activeId: string } {
-  if (opened === state.seen) return state;
-  return { seen: opened, activeId: opened ?? state.activeId };
-}
-
 export function remove(list: Conversation[], id: string): Conversation[] {
   return list.filter((c) => c.id !== id);
 }
