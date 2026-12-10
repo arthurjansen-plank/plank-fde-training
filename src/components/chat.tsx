@@ -87,7 +87,11 @@ export function Chat({
           size="xs"
           variant="outline"
           className="mx-auto -mt-9 mb-2 rounded-full shadow-sm"
-          onClick={() => setFollowing(true)}
+          onClick={() => {
+            const box = list.current;
+            if (box) box.scrollTop = box.scrollHeight;
+            setFollowing(true);
+          }}
         >
           ↓ Jump to latest
         </Button>
