@@ -82,7 +82,7 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (6 of 6 done)
+### Day 8: the web chat (6 of 7 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
@@ -92,6 +92,7 @@ matches.
 | [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Done   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   | [#76](https://github.com/arthurjansen-plank/plank-fde-training/pull/76) |
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
+| [WB-41](#wb-41-add-a-history-tab-for-past-chat-conversations)      | Add a History tab for past chat conversations      | Todo   | S    | none                                                         |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -883,3 +884,23 @@ The chat runs on the preview and in production, with the keys it needs and enoug
 - [x] Anonymous visitors can't write to the database through tools: `save_note` is left out of the public route's tools (or requires a signed-in user), and a test checks it.
 
 **Notes:** In-memory limits reset per serverless instance; a shared store (Postgres or Vercel KV) is the durable fix. Depends on "Stream the web chat from /api/chat on the AI SDK". Blocks WB-39.
+
+## WB-41: Add a History tab for past chat conversations
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 8
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-41/add-a-history-tab-for-past-chat-conversations
+- **Figma:** none
+
+The web chat keeps past conversations only in a sidebar on /chat, which narrow screens hide. A History tab in the header lists them all on their own page, so a past conversation is easy to find and reopen.
+
+### Acceptance criteria
+
+- [ ] The header links to `/chat/history`, which lists every saved conversation newest first, with its title, day and message count, and a delete button.
+- [ ] Clicking one opens it in `/chat` (`/chat?c=<id>`).
+- [ ] With none saved, the page says so and links to `/chat`; tests cover the list and the empty state.
+
+**Notes:** Conversations stay in localStorage (WB-37); the page is prerendered empty and fills in the browser.
