@@ -93,14 +93,14 @@ matches.
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
-### Day 9: generative UI (0 of 4 done)
+### Day 9: generative UI (1 of 4 done)
 
-| ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs |
-| ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | --- |
-| [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Todo   | M    | none                                                                    |     |
-| [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Todo   | M    | none                                                                    |     |
-| [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Todo   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) |     |
-| [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |     |
+| ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs                                                                     |
+| ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Done   | M    | none                                                                    | [#82](https://github.com/arthurjansen-plank/plank-fde-training/pull/82) |
+| [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Todo   | M    | none                                                                    |                                                                         |
+| [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Todo   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) |                                                                         |
+| [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -895,21 +895,22 @@ The chat runs on the preview and in production, with the keys it needs and enoug
 
 ## WB-42: Define the json-render component catalog
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 9
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-42/define-the-json-render-component-catalog
+- **PRs:** [#82](https://github.com/arthurjansen-plank/plank-fde-training/pull/82)
 - **Figma:** none
 
 Add a fixed catalog of components for generated pages, each with a Zod schema for its props, so the model can build pages only from parts we approved, never arbitrary HTML or JavaScript.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/catalog.ts` defines 22 components with `defineCatalog`: Page, Stack, Grid, Card, Heading, Text, Metric, Progress, Badge, Alert, Table, BarChart, LineChart, PieChart, Timeline, Tabs, Form, Input, Textarea, Select, Checkbox, Button, and one action, `submit_request`.
-- [ ] Props are narrow: Badge and Alert take a `tone` enum, Grid takes 2 to 4 columns; each description says when to use the component.
-- [ ] A test checks at least 15 components and that `catalog.prompt()` names the main ones and `submit_request`; `npm test` passes.
+- [x] `src/lib/catalog.ts` defines 22 components with `defineCatalog`: Page, Stack, Grid, Card, Heading, Text, Metric, Progress, Badge, Alert, Table, BarChart, LineChart, PieChart, Timeline, Tabs, Form, Input, Textarea, Select, Checkbox, Button, and one action, `submit_request`.
+- [x] Props are narrow: Badge and Alert take a `tone` enum, Grid takes 2 to 4 columns; each description says when to use the component.
+- [x] A test checks at least 15 components and that `catalog.prompt()` names the main ones and `submit_request`; `npm test` passes.
 
 **Notes:** Install with `npm install @json-render/core @json-render/react` and `npx shadcn@latest add alert progress tabs` (npm, not pnpm).
 
