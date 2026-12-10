@@ -1,11 +1,14 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 
 import { config } from "@/lib/config";
+import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { visitorId } from "@/lib/visitor";
 import {
+  chatModel,
   chatRetryAfter,
   questionLength,
+  type ReplyEnd,
   streamChat,
   validateChatMessages,
 } from "@/lib/web-chat";
@@ -40,8 +43,9 @@ function tooManyRequests(retryAfter: number): Response {
 // or a question too long, 413 for a body too big, 429 when this visitor asked
 // too often.
 export async function POST(request: NextRequest): Promise<Response> {
+  const visitor = await visitorId(request);
   const retryAfter = chatRetryAfter({
-    visitor: await visitorId(request),
+    visitor,
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
   });
   if (retryAfter !== undefined) return tooManyRequests(retryAfter);
@@ -68,9 +72,43 @@ export async function POST(request: NextRequest): Promise<Response> {
     ]);
   }
 
-  return streamChat({
+  // No visitor (curl, a script): nobody to remember, so no memory at all.
+  if (!visitor) {
+    return streamChat({
+      messages: messages.data,
+      conversationId: parsed.data.id,
+      signal: request.signal,
+    });
+  }
+
+  // Once the reply is sent, a small model reads the exchange and stores
+  // what it learned. The stream's end hands over the reply; after() waits
+  // for it, so the visitor never waits for the extraction.
+  let replyEnded: (end: ReplyEnd) => void = () => {};
+  const ended = new Promise<ReplyEnd | undefined>((resolve) => {
+    replyEnded = resolve;
+    // A closed connection may never reach the stream's end: stop waiting.
+    request.signal.addEventListener("abort", () => resolve(undefined));
+  });
+  const question = messageText(
+    messages.data.findLast((m) => m.role === "user"),
+  );
+  const response = await streamChat({
     messages: messages.data,
+    notes: [await recallNote(visitor)],
+    onReplyEnd: replyEnded,
     conversationId: parsed.data.id,
     signal: request.signal,
   });
+  after(async () => {
+    const end = await ended;
+    if (!end || end.aborted) return;
+    await learnFromExchange(
+      visitor,
+      { user: question, assistant: messageText(end.reply) },
+      chatModel("small"),
+    );
+  });
+
+  return response;
 }

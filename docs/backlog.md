@@ -102,14 +102,14 @@ matches.
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
-### Day 10: memory and context (0 of 4 done)
+### Day 10: memory and context (1 of 4 done)
 
-| ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs |
-| ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | --- |
-| [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Todo   | S    | none                                                     |     |
-| [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Todo   | L    | none                                                     |     |
-| [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Todo   | M    | [HTML](design/view-and-forget-memories-on-settings.html) |     |
-| [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |     |
+| ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Done   | S    | none                                                     | [#90](https://github.com/arthurjansen-plank/plank-fde-training/pull/90) |
+| [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Todo   | L    | none                                                     |                                                                         |
+| [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Todo   | M    | [HTML](design/view-and-forget-memories-on-settings.html) |                                                                         |
+| [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -990,21 +990,22 @@ A follow-up description sends the page on screen back to the model, so it edits 
 
 ## WB-46: Know who is asking through one visitorId() helper
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 10
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-46/know-who-is-asking-through-one-visitorid-helper
+- **PRs:** [#90](https://github.com/arthurjansen-plank/plank-fde-training/pull/90)
 - **Figma:** none
 
 Memory belongs to a person, and until sign-in the person is the anonymous `visitor` cookie. One function reads it, so the rest of the app never touches the cookie jar.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/visitor.ts` exports `visitorId()`: the `visitor` cookie's value, or `undefined` when there is none (tested both ways).
-- [ ] `src/lib/analytics.tsx` reads the id through `visitorId()` instead of the cookie jar.
-- [ ] A curl to `/api/chat` without the cookie still gets an answer, and `npm test` passes.
+- [x] `src/lib/visitor.ts` exports `visitorId()`: the `visitor` cookie's value, or `undefined` when there is none (tested both ways).
+- [x] `src/lib/analytics.tsx` reads the id through `visitorId()` instead of the cookie jar.
+- [x] A curl to `/api/chat` without the cookie still gets an answer, and `npm test` passes.
 
 ## WB-47: Remember each visitor's facts across chat conversations
 

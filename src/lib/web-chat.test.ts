@@ -13,6 +13,8 @@ import {
   MAX_STEPS,
   publicTools,
   type ReplyCost,
+  type ReplyEnd,
+  smallModelId,
   streamChat,
   trimMessages,
   validateChatMessages,
@@ -50,6 +52,49 @@ describe("chatModelId", () => {
     expect(() =>
       chatModelId({ provider: "openai", model: "gpt-5.4-typo" }),
     ).toThrow("gpt-5.4-nano");
+  });
+});
+
+describe("smallModelId", () => {
+  it("is the cheapest model on each provider's list", () => {
+    expect(smallModelId("anthropic")).toBe("claude-haiku-5-5");
+    expect(smallModelId("openai")).toBe("gpt-5.4-nano");
+  });
+});
+
+describe("streamChat notes and the reply's end", () => {
+  it("adds the notes after the system prompt, skipping empty ones", async () => {
+    const model = mockModel({ text: "Short." });
+    await readUIStream(
+      await streamChat({
+        messages: question,
+        model,
+        tools: {},
+        notes: ["", "WHAT YOU REMEMBER: short answers."],
+        onCost: () => {},
+      }),
+    );
+    expect(model.doStreamCalls[0].prompt[0]).toEqual({
+      role: "system",
+      content: `${SYSTEM_PROMPT}\n\nWHAT YOU REMEMBER: short answers.`,
+    });
+  });
+
+  it("hands over the finished reply when the stream ends", async () => {
+    const ends: ReplyEnd[] = [];
+    await readUIStream(
+      await streamChat({
+        messages: question,
+        model: mockModel({ text: "All done." }),
+        tools: {},
+        onReplyEnd: (end) => ends.push(end),
+        onCost: () => {},
+      }),
+    );
+    expect(ends).toHaveLength(1);
+    expect(ends[0].aborted).toBe(false);
+    expect(ends[0].reply.role).toBe("assistant");
+    expect(JSON.stringify(ends[0].reply.parts)).toContain("All done.");
   });
 });
 

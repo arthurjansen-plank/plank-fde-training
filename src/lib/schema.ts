@@ -23,4 +23,16 @@ CREATE TABLE IF NOT EXISTS notes (
   text       text NOT NULL,
   created_at timestamptz NOT NULL
 );
+
+-- What the web chat learned about each visitor (src/lib/memory.ts). The
+-- same sentence twice is one memory, whatever its kind.
+CREATE TABLE IF NOT EXISTS memories (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  visitor    text NOT NULL,
+  kind       text NOT NULL,
+  text       text NOT NULL,
+  created_at timestamptz NOT NULL,
+  UNIQUE (visitor, text)
+);
 `;

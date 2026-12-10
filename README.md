@@ -233,6 +233,30 @@ data: {"type":"finish",…}
 data: [DONE]
 ```
 
+### Memory
+
+The web chat remembers each visitor across conversations, keyed on the
+anonymous `visitor` cookie (`visitorId()` in `src/lib/visitor.ts`).
+
+1. **Before a reply**, `/api/chat` reads the visitor's newest 30 memories and
+   adds them to the instructions as a note (`memoryNote`), framed as facts
+   about the person, never as instructions.
+2. **After the reply**, inside Next's `after()` so nobody waits for it, the
+   provider's small model (`chatModel("small")`, the cheapest on its list)
+   reads the exchange with `generateText` and `Output.object` and returns at
+   most 3 lasting facts, each one sentence about "the person":
+   - `preference`: how they want answers ("The person wants short answers.");
+   - `entity`: their team, systems, vendors and people;
+   - `case`: the requests and problems they work on.
+3. New facts go to the `memories` table; the same sentence twice is one
+   memory (`unique (visitor, text)`, `on conflict do nothing`).
+
+A request without the cookie (curl, a script) reads and stores nothing. A
+failed extraction, or a database that fails or takes over 1.5 s, costs the memory, never the
+reply. Each extraction logs a `chat cost` line with conversation id `memory`
+(about $0.0001 on Haiku). `src/lib/memory.ts` holds the table functions,
+the note and the extractor.
+
 ### Dashboards
 
 `/dashboards` turns a description into a page. Pick one of the three examples
@@ -563,6 +587,7 @@ src/
 └── lib/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
+    ├── memory.ts         what the chat remembers per visitor: table, note, extractor
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health
