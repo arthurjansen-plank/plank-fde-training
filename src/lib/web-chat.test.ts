@@ -30,7 +30,7 @@ const question: UIMessage[] = [
 describe("chatModelId", () => {
   it("uses the provider's default model, the first in its Day 6 list", () => {
     expect(chatModelId({ provider: "anthropic", model: undefined })).toBe(
-      "claude-opus-5-5",
+      "claude-haiku-5-5",
     );
     expect(chatModelId({ provider: "openai", model: undefined })).toBe(
       "gpt-5.4-mini",
