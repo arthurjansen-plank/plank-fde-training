@@ -63,14 +63,29 @@ function cut(text: string, room: number): string {
   return text.slice(0, room - CUT.length) + CUT;
 }
 
-// A message cut down to about `maxTokens`: its text and tool results are
-// clipped in order until they fit; a message that fits comes back as is.
+// A tool's input or result that fits in `room` characters of JSON: itself
+// when it does, or else its JSON cut down to a string. A string counts as
+// its JSON (quotes escaped), so it is cut until that JSON fits.
+function cutJson(value: unknown, room: number): unknown {
+  const whole = json(value);
+  if (whole.length <= room) return value;
+  let text = cut(whole, room);
+  while (text.length > 0 && json(text).length > room) {
+    text = cut(whole, text.length - (json(text).length - room));
+  }
+  return text;
+}
+
+// A message cut down to about `maxTokens`: its text and each tool's input
+// and result are clipped in order until they fit, and a part that can't be
+// cut (a file) is left out; a message that fits comes back as is.
 export function clipMessage(message: UIMessage, maxTokens: number): UIMessage {
   if (sizeOf(message) <= maxTokens) return message;
-  // A few characters spare for the separators sizeOf counts between parts.
+  // A few characters spare per part: the separators sizeOf counts, and the
+  // quotes of a result cut down to nothing.
   let room = Math.max(
     0,
-    (maxTokens - MESSAGE_OVERHEAD) * CHARS_PER_TOKEN - 2 * message.parts.length,
+    (maxTokens - MESSAGE_OVERHEAD) * CHARS_PER_TOKEN - 8 * message.parts.length,
   );
   const parts = message.parts.map((part) => {
     if (isTextUIPart(part) || part.type === "reasoning") {
@@ -79,29 +94,31 @@ export function clipMessage(message: UIMessage, maxTokens: number): UIMessage {
       return { ...part, text };
     }
     if (isToolUIPart(part)) {
-      room = Math.max(0, room - json(part.input).length);
+      const input = cutJson(part.input, room);
+      room = Math.max(0, room - json(input).length);
       if (part.state === "output-available") {
-        // The result becomes a string, which counts as its JSON (quotes
-        // escaped), so cut until that JSON fits.
-        const whole = json(part.output);
-        let output = cut(whole, room);
-        while (output.length > 0 && json(output).length > room) {
-          output = cut(whole, output.length - (json(output).length - room));
-        }
-        room -= json(output).length;
-        return { ...part, output };
+        const output = cutJson(part.output, room);
+        room = Math.max(0, room - json(output).length);
+        return { ...part, input, output };
       }
       if (part.state === "output-error") {
         const errorText = cut(part.errorText, room);
         room -= errorText.length;
-        return { ...part, errorText };
+        return { ...part, input, errorText };
       }
-      return part;
+      return { ...part, input };
     }
-    room = Math.max(0, room - json(part).length);
+    // Any other part (a file, a source) is kept whole if it fits, or left
+    // out: it can't be cut and still mean anything.
+    const size = json(part).length;
+    if (size > room) return undefined;
+    room -= size;
     return part;
   });
-  return { ...message, parts: parts as UIMessage["parts"] };
+  return {
+    ...message,
+    parts: parts.filter((part) => part !== undefined) as UIMessage["parts"],
+  };
 }
 
 // Fits a history to `budget` tokens. Keeps the first message (cut to a

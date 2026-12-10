@@ -141,6 +141,45 @@ describe("clipMessage", () => {
     expect(clipMessage(message, 100)).toBe(message);
   });
 
+  it("cuts a tool's oversized input too", () => {
+    const message: UIMessage = {
+      id: "a1",
+      role: "assistant",
+      parts: [
+        {
+          type: "tool-read_url",
+          toolCallId: "call-a1",
+          state: "output-available",
+          input: { url: `https://example.com/${"u".repeat(40_000)}` },
+          output: { text: "short" },
+        },
+      ],
+    };
+    const clipped = clipMessage(message, 300);
+    expect(sizeOf(clipped)).toBeLessThanOrEqual(300);
+    expect(String((clipped.parts[0] as { input: unknown }).input)).toContain(
+      "[cut to fit",
+    );
+  });
+
+  it("leaves out a file that does not fit, and keeps the text", () => {
+    const message: UIMessage = {
+      id: "q1",
+      role: "user",
+      parts: [
+        { type: "text", text: "Here is my screenshot." },
+        {
+          type: "file",
+          mediaType: "image/png",
+          url: `data:image/png;base64,${"A".repeat(40_000)}`,
+        },
+      ],
+    };
+    const clipped = clipMessage(message, 300);
+    expect(sizeOf(clipped)).toBeLessThanOrEqual(300);
+    expect(clipped.parts.map((p) => p.type)).toEqual(["text"]);
+  });
+
   it("cuts a tool's result, keeping its input and the text after it", () => {
     const clipped = clipMessage(pageRead("a1", 40_000), 500);
     expect(sizeOf(clipped)).toBeLessThanOrEqual(500);
