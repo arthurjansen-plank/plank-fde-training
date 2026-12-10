@@ -54,27 +54,83 @@ export function sizeOf(message: UIMessage): number {
 
 export type Fitted = { kept: UIMessage[]; dropped: UIMessage[] };
 
-// Fits a history to `budget` tokens. Keeps the first message and, from the
-// newest back, as many messages as fit; the rest, in order, is dropped. The
-// newest message always stays, even alone over the budget: it is the
-// question being answered. A history within budget comes back untouched.
+const CUT = " … [cut to fit the context budget]";
+
+// Text cut to at most `room` characters, saying where it was cut.
+function cut(text: string, room: number): string {
+  if (text.length <= room) return text;
+  if (room <= CUT.length) return text.slice(0, Math.max(0, room));
+  return text.slice(0, room - CUT.length) + CUT;
+}
+
+// A message cut down to about `maxTokens`: its text and tool results are
+// clipped in order until they fit; a message that fits comes back as is.
+export function clipMessage(message: UIMessage, maxTokens: number): UIMessage {
+  if (sizeOf(message) <= maxTokens) return message;
+  // A few characters spare for the separators sizeOf counts between parts.
+  let room = Math.max(
+    0,
+    (maxTokens - MESSAGE_OVERHEAD) * CHARS_PER_TOKEN - 2 * message.parts.length,
+  );
+  const parts = message.parts.map((part) => {
+    if (isTextUIPart(part) || part.type === "reasoning") {
+      const text = cut(part.text, room);
+      room -= text.length;
+      return { ...part, text };
+    }
+    if (isToolUIPart(part)) {
+      room = Math.max(0, room - json(part.input).length);
+      if (part.state === "output-available") {
+        // The result becomes a string, which counts as its JSON (quotes
+        // escaped), so cut until that JSON fits.
+        const whole = json(part.output);
+        let output = cut(whole, room);
+        while (output.length > 0 && json(output).length > room) {
+          output = cut(whole, output.length - (json(output).length - room));
+        }
+        room -= json(output).length;
+        return { ...part, output };
+      }
+      if (part.state === "output-error") {
+        const errorText = cut(part.errorText, room);
+        room -= errorText.length;
+        return { ...part, errorText };
+      }
+      return part;
+    }
+    room = Math.max(0, room - json(part).length);
+    return part;
+  });
+  return { ...message, parts: parts as UIMessage["parts"] };
+}
+
+// Fits a history to `budget` tokens. Keeps the first message (cut to a
+// quarter of the budget if it is longer) and the newest (cut to half), then,
+// from the newest back, as many messages as fit; the rest, in order, is
+// dropped. A history within budget comes back untouched.
 export function fitContext(messages: UIMessage[], budget: number): Fitted {
   const total = messages.reduce((sum, m) => sum + sizeOf(m), 0);
-  if (total <= budget || messages.length <= 2) {
-    return { kept: messages, dropped: [] };
+  if (total <= budget) return { kept: messages, dropped: [] };
+  if (messages.length === 1) {
+    return { kept: [clipMessage(messages[0], budget)], dropped: [] };
   }
 
-  const [first, ...rest] = messages;
-  let used = sizeOf(first);
+  const first = clipMessage(messages[0], Math.floor(budget / 4));
+  const rest = messages.slice(1, -1);
+  const newest = clipMessage(
+    messages[messages.length - 1],
+    Math.floor(budget / 2),
+  );
+  let used = sizeOf(first) + sizeOf(newest);
   let start = rest.length; // rest[start..] are kept
-  while (start > 0) {
-    const size = sizeOf(rest[start - 1]);
-    // The newest message stays whatever its size.
-    if (start < rest.length && used + size > budget) break;
-    used += size;
+  while (start > 0 && used + sizeOf(rest[start - 1]) <= budget) {
+    used += sizeOf(rest[start - 1]);
     start -= 1;
   }
-  return { kept: [first, ...rest.slice(start)], dropped: rest.slice(0, start) };
+  return {
+    kept: [first, ...rest.slice(start), newest],
+    dropped: rest.slice(0, start),
+  };
 }
 
 // The dropped messages as a plain transcript for the summarizer: who said
@@ -132,12 +188,19 @@ export type Compacted = { messages: UIMessage[]; summary?: string };
 export const SUMMARY_TIMEOUT_MS = 10_000;
 
 // The same dropped messages come back on every later turn, so their summary
-// is kept (in this server instance) instead of asked for again.
+// is kept (in this server instance) instead of asked for again: one per
+// model and dropped part.
 const SUMMARY_CACHE_SIZE = 200;
 const summaries = new Map<string, string>();
 
-function cacheKey(dropped: UIMessage[]): string {
-  return createHash("sha256").update(json(dropped)).digest("hex");
+function cacheKey(model: LanguageModel, dropped: UIMessage[]): string {
+  const modelId =
+    typeof model === "string" ? model : `${model.provider}:${model.modelId}`;
+  return createHash("sha256")
+    .update(modelId)
+    .update("\0")
+    .update(json(dropped))
+    .digest("hex");
 }
 
 // Fits the history to the budget and summarizes only what it dropped. A
@@ -152,7 +215,7 @@ export async function compact(
   const { kept, dropped } = fitContext(messages, budget);
   if (dropped.length === 0) return { messages: kept };
 
-  const key = cacheKey(dropped);
+  const key = cacheKey(model, dropped);
   const cached = summaries.get(key);
   if (cached !== undefined) return { messages: kept, summary: cached };
 
@@ -162,6 +225,9 @@ export async function compact(
       ...(options.signal ? [options.signal] : []),
     ]);
     const summary = await summarize(model, dropped, { ...options, signal });
+    // A reply that was stopped or ran out of time gets no summary, and the
+    // cache keeps none: a later turn asks again.
+    if (signal.aborted) return { messages: kept };
     if (summaries.size >= SUMMARY_CACHE_SIZE) {
       summaries.delete(summaries.keys().next().value as string);
     }

@@ -272,12 +272,14 @@ Every reply sends the whole history, and it only grows. Before each reply,
   every part: text, and each tool's input and result, so a page read
   (up to 8,000 characters) counts for what it really sends.
 - `fitContext(messages, budget)` keeps the first message (what the person
-  came for) and, from the newest back, as many as fit; the newest always
-  stays. A history within budget comes back untouched.
+  came for) and the newest, then as many before it as fit. An oversized
+  first or newest message is cut (to a quarter and a half of the budget),
+  so the whole always fits. A history within budget comes back untouched.
 - `summarize(model, dropped)` asks the small model for under 150 words on
   what was dropped, and the route adds it to the instructions as "Earlier in
   this conversation: …". The same dropped messages come back every turn, so
-  each summary is cached (per server instance, by content).
+  each summary is cached (per server instance, by model and content); a
+  stopped reply caches none.
 
 A summary that fails or takes over 10 s costs the summary, never the reply.
 Each one logs a `chat cost` line with conversation id `summary` (under

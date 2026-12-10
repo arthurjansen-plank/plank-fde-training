@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   CHARS_PER_TOKEN,
+  clipMessage,
   compact,
   fitContext,
   sizeOf,
@@ -110,13 +111,47 @@ describe("fitContext", () => {
     expect(ids(fitted.kept)).toEqual(["q1", "q2", "a2", "q3"]);
   });
 
-  it("keeps the newest message even when it alone is over budget", () => {
-    const fitted = fitContext(
-      [say("q1", "user"), say("a1", "assistant"), say("q2", "user", 900)],
-      100,
+  it("cuts an oversized newest and first message so the whole fits", () => {
+    const history = [
+      say("q1", "user", 5_000),
+      say("a1", "assistant"),
+      say("q2", "user", 900),
+    ];
+    const fitted = fitContext(history, 400);
+    expect(ids(fitted.kept)).toEqual(["q1", "a1", "q2"]);
+    const [first, , newest] = fitted.kept;
+    expect(sizeOf(first)).toBeLessThanOrEqual(100);
+    expect(sizeOf(newest)).toBeLessThanOrEqual(200);
+    expect(JSON.stringify(newest.parts)).toContain("[cut to fit");
+    expect(JSON.stringify(newest.parts)).toContain("q2 xx");
+    const used = fitted.kept.reduce((sum, m) => sum + sizeOf(m), 0);
+    expect(used).toBeLessThanOrEqual(400);
+  });
+
+  it("cuts a single message over budget", () => {
+    const fitted = fitContext([say("q1", "user", 2_000)], 300);
+    expect(sizeOf(fitted.kept[0])).toBeLessThanOrEqual(300);
+    expect(fitted.dropped).toEqual([]);
+  });
+});
+
+describe("clipMessage", () => {
+  it("leaves a message that fits as it is", () => {
+    const message = say("q1", "user", 10);
+    expect(clipMessage(message, 100)).toBe(message);
+  });
+
+  it("cuts a tool's result, keeping its input and the text after it", () => {
+    const clipped = clipMessage(pageRead("a1", 40_000), 500);
+    expect(sizeOf(clipped)).toBeLessThanOrEqual(500);
+    const [tool] = clipped.parts;
+    expect(tool).toMatchObject({
+      type: "tool-read_url",
+      input: { url: "https://example.com/policy" },
+    });
+    expect(String((tool as { output: unknown }).output)).toContain(
+      "[cut to fit",
     );
-    expect(ids(fitted.kept)).toEqual(["q1", "q2"]);
-    expect(ids(fitted.dropped)).toEqual(["a1"]);
   });
 });
 
@@ -182,6 +217,48 @@ describe("compact", () => {
     const again = await compact(model, history, 40, quiet);
     expect(again.summary).toBe("Summary once.");
     expect(model.doGenerateCalls).toHaveLength(1);
+  });
+
+  it("keeps one summary per model", async () => {
+    const history = [
+      say("per-model-q1", "user"),
+      say("per-model-a1", "assistant", 300),
+      say("per-model-q2", "user"),
+    ];
+    const first = mockTextModel("From the first model.");
+    const second = new MockLanguageModelV4({
+      modelId: "another-model",
+      doGenerate: mockTextModel("From the second model.").doGenerate,
+    });
+    await compact(first, history, 40, quiet);
+    expect((await compact(second, history, 40, quiet)).summary).toBe(
+      "From the second model.",
+    );
+  });
+
+  it("keeps no summary for a reply that was stopped", async () => {
+    const stop = new AbortController();
+    const history = [
+      say("stopped-q1", "user"),
+      say("stopped-a1", "assistant", 300),
+      say("stopped-q2", "user"),
+    ];
+    // A summarizer that finishes even though the reply was stopped.
+    const late = new MockLanguageModelV4({
+      doGenerate: async () => {
+        stop.abort();
+        return mockTextModel("Too late.").doGenerate({ prompt: [] });
+      },
+    });
+    const stopped = await compact(late, history, 40, {
+      ...quiet,
+      signal: stop.signal,
+    });
+    expect(stopped.summary).toBeUndefined();
+    const next = mockTextModel("Asked again.");
+    expect((await compact(next, history, 40, quiet)).summary).toBe(
+      "Asked again.",
+    );
   });
 
   it("goes on without a summary when the model fails", async () => {
