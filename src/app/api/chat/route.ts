@@ -23,6 +23,10 @@ function badRequest(issues: ErrorResponse["issues"]): Response {
   return Response.json(body, { status: 400 });
 }
 
+// A reply with a tool loop (up to 8 model calls) can outlast Vercel's
+// default function time, so the route may run for a minute.
+export const maxDuration = 60;
+
 function tooManyRequests(retryAfter: number): Response {
   const body: RateLimitResponse = { error: "Too many requests", retryAfter };
   return Response.json(body, {

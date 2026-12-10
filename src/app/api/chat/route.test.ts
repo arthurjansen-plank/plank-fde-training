@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { mockModel, readUIStream } from "@/test/mock-model";
 
-import { POST } from "./route";
+import { maxDuration, POST } from "./route";
 import { ErrorResponse, RateLimitResponse } from "./types";
 
 // The route builds its model with the Anthropic adapter; here the adapter
@@ -134,5 +134,11 @@ describe("POST /api/chat size limits", () => {
     expect(ErrorResponse.parse(await res.json()).issues[0].path).toEqual([
       "messages",
     ]);
+  });
+});
+
+describe("route config", () => {
+  it("gives a tool loop up to 60 seconds on Vercel", () => {
+    expect(maxDuration).toBe(60);
   });
 });
