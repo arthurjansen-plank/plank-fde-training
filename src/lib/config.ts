@@ -56,6 +56,14 @@ export type AppConfig = {
     // Requests per visitor in a window, before /api/chat answers 429.
     rateLimit: { requests: number; windowMs: number };
   };
+  // Generated pages (/api/generate): the page's JSON can be long, so a reply
+  // may use more tokens than a chat answer; the body carries the page on
+  // screen when the request edits it.
+  generate: {
+    maxOutputTokens: number;
+    maxBodyBytes: number;
+    maxPromptChars: number;
+  };
 };
 
 // Where requests are stored (src/lib/db.ts):
@@ -178,5 +186,10 @@ export const config: AppConfig = {
     maxBodyBytes: 200_000,
     maxQuestionChars: 4_000,
     rateLimit: { requests: 10, windowMs: 60_000 },
+  },
+  generate: {
+    maxOutputTokens: 8_000,
+    maxBodyBytes: 200_000,
+    maxPromptChars: 2_000,
   },
 };
