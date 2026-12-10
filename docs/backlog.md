@@ -82,12 +82,12 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (1 of 6 done)
+### Day 8: the web chat (2 of 6 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Done   | L    | none                                                         | [#73](https://github.com/arthurjansen-plank/plank-fde-training/pull/73) |
-| [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Todo   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) |                                                                         |
+| [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Done   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) | [#74](https://github.com/arthurjansen-plank/plank-fde-training/pull/74) |
 | [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |                                                                         |
 | [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |                                                                         |
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |                                                                         |
@@ -776,22 +776,23 @@ A route handler streams WorkBot's replies through Vercel's AI SDK, on Anthropic 
 
 ## WB-36: Build the chat window with Markdown and tool calls
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 8
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-36/build-the-chat-window-with-markdown-and-tool-calls
+- **PRs:** [#74](https://github.com/arthurjansen-plank/plank-fde-training/pull/74)
 - **Figma:** none (design in `docs/design/chat-window-with-markdown-and-tool-calls.html`)
 
 A `/chat` page shows the stream as a conversation: Markdown with highlighted code, and each tool call as a panel that follows its state.
 
 ### Acceptance criteria
 
-- [ ] `Message` shows a user bubble. For the assistant, text parts render as Markdown (react-markdown + rehype-highlight, a `CodeBlock` with a copy button), and each tool part as a collapsible `ToolCall` labeled by its state. The input shows while the tool runs; the output or the error shows once it is done.
-- [ ] `Chat` on `useChat` follows the stream while the reader is at the bottom and stops when they scroll up. It shows a pulsing dot while the request is pending and a Stop button while the reply streams.
-- [ ] The textarea grows with its content; Enter sends and Shift+Enter adds a new line.
-- [ ] An arithmetic question shows the calculator running, then its result, then a Markdown answer.
+- [x] `Message` shows a user bubble. For the assistant, text parts render as Markdown (react-markdown + rehype-highlight, a `CodeBlock` with a copy button), and each tool part as a collapsible `ToolCall` labeled by its state. The input shows while the tool runs; the output or the error shows once it is done.
+- [x] `Chat` on `useChat` follows the stream while the reader is at the bottom and stops when they scroll up. It shows a pulsing dot while the request is pending and a Stop button while the reply streams.
+- [x] The textarea grows with its content; Enter sends and Shift+Enter adds a new line.
+- [x] An arithmetic question shows the calculator running, then its result, then a Markdown answer.
 
 **Notes:** Depends on "Stream the web chat from /api/chat on the AI SDK".
 

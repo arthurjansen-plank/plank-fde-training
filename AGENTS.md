@@ -115,6 +115,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/components/chat.tsx` is the web chat (`useChat`, one `id` per conversation), built from
   `message.tsx`, `tool-call.tsx` and `markdown.tsx` (with `code-block.tsx`). Its rules (tool
   labels, Enter to send, following the stream) live in `src/lib/chat-ui.ts`.
+- `src/lib/conversations.ts` keeps the web chat's conversations in `localStorage`
+  (`subscribe`, `getConversations`, `saveConversations`, `upsert`); `conversations.tsx` reads
+  it with `useSyncExternalStore`. Call `io()` before `crypto.randomUUID()` in a component.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic

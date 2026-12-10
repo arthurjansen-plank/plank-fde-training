@@ -1,7 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 
 import { Message } from "@/components/message";
@@ -14,18 +14,30 @@ import { isNearBottom, shouldSend } from "@/lib/chat-ui";
 const transport = new DefaultChatTransport({ api: "/api/chat" });
 
 // The web chat: the conversation, streaming as WorkBot writes, and a box to
-// write in. It follows the stream while the reader is at the bottom.
+// write in. It follows the stream while the reader is at the bottom. A saved
+// conversation comes in as initialMessages; onMessages hears each change
+// (not every streamed word: once a message is added, and when a reply ends).
 export function Chat({
   id,
+  initialMessages,
+  onMessages,
   className = "",
 }: {
   id: string;
+  initialMessages?: UIMessage[];
+  onMessages?: (messages: UIMessage[]) => void;
   className?: string;
 }) {
   const { messages, sendMessage, status, stop, error, regenerate } = useChat({
     id,
+    messages: initialMessages,
     transport,
   });
+
+  useEffect(() => {
+    if (messages.length > 0 && status !== "streaming") onMessages?.(messages);
+  }, [messages, status, onMessages]);
+
   const [input, setInput] = useState("");
   const [following, setFollowing] = useState(true);
   const list = useRef<HTMLDivElement>(null);
