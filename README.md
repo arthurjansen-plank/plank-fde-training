@@ -211,6 +211,8 @@ The route is public, so what it can spend is capped (`config.chat`):
   one set per server instance, so they cap bursts, not a total.
 - Each reply has at most 2,000 output tokens, and the model sees only the
   last 20 messages, starting at a question.
+- A body over 200 KB gets a 413, and a new question over 4,000 characters a
+  400, so one request can't send the model an endless text.
 - Each reply logs one `chat cost` line: conversation id, model, tokens and
   dollars (from the prices in `src/lib/providers.ts`), never the text.
 - `save_note` writes to the database, so the web chat leaves it out

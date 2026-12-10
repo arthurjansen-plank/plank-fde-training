@@ -92,3 +92,29 @@ describe("POST /api/chat rate limit", () => {
     );
   });
 });
+
+describe("POST /api/chat size limits", () => {
+  it("answers 413 for a body over 200 KB", async () => {
+    const huge = {
+      ...message,
+      parts: [{ type: "text", text: "x".repeat(210_000) }],
+    };
+    const res = await POST(post({ id: "chat-size", messages: [huge] }));
+    expect(res.status).toBe(413);
+    expect(ErrorResponse.parse(await res.json()).error).toBe(
+      "Request too large",
+    );
+  });
+
+  it("answers 400 for a question over 4,000 characters", async () => {
+    const long = {
+      ...message,
+      parts: [{ type: "text", text: "x".repeat(4_001) }],
+    };
+    const res = await POST(post({ id: "chat-size", messages: [long] }));
+    expect(res.status).toBe(400);
+    expect(ErrorResponse.parse(await res.json()).issues[0].path).toEqual([
+      "messages",
+    ]);
+  });
+});

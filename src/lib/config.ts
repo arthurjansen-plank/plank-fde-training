@@ -50,6 +50,9 @@ export type AppConfig = {
     // conversation goes to the model.
     maxOutputTokens: number;
     maxMessages: number;
+    // How big a request may be: the whole body, and the newest question.
+    maxBodyBytes: number;
+    maxQuestionChars: number;
     // Requests per visitor in a window, before /api/chat answers 429.
     rateLimit: { requests: number; windowMs: number };
   };
@@ -172,6 +175,8 @@ export const config: AppConfig = {
     model: env.chatModel || undefined,
     maxOutputTokens: 2_000,
     maxMessages: 20,
+    maxBodyBytes: 200_000,
+    maxQuestionChars: 4_000,
     rateLimit: { requests: 10, windowMs: 60_000 },
   },
 };

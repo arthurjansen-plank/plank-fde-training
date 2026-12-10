@@ -4,6 +4,7 @@ import {
   convertToModelMessages,
   createUIMessageStreamResponse,
   isStepCount,
+  isTextUIPart,
   type LanguageModel,
   safeValidateUIMessages,
   streamText,
@@ -109,6 +110,15 @@ export function trimMessages(messages: UIMessage[], max: number): UIMessage[] {
   const recent = messages.slice(-max);
   const firstQuestion = recent.findIndex((m) => m.role === "user");
   return firstQuestion === -1 ? recent : recent.slice(firstQuestion);
+}
+
+// How long the newest question is, in characters: the text the visitor just
+// typed, which the route caps.
+export function questionLength(messages: UIMessage[]): number {
+  const last = messages.findLast((m) => m.role === "user");
+  return (last?.parts ?? [])
+    .filter(isTextUIPart)
+    .reduce((total, part) => total + part.text.length, 0);
 }
 
 // What a reply cost in dollars, from the model's price per million tokens.
