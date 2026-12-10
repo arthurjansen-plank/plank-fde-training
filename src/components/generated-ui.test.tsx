@@ -1,13 +1,17 @@
 import { createStateStore, type Spec } from "@json-render/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { POST } from "@/app/api/requests/route";
 import {
   changedLeaves,
   GeneratedUI,
   registry,
+  registryHandlers,
 } from "@/components/generated-ui";
-import { catalog } from "@/lib/catalog";
+import { catalog, SUBMIT_RESULT_PATH } from "@/lib/catalog";
+import { clearRequests, listRequests } from "@/lib/requests";
 
 // A dashboard as the model streams it: numbers inline and through $state.
 const dashboard: Spec = {
@@ -180,5 +184,48 @@ describe("changedLeaves", () => {
 
     expect(store.get("/form/title")).toBe("Laptop for a new hire");
     expect(store.get("/form/priority")).toBe("high");
+  });
+});
+
+describe("the submit_request action", () => {
+  beforeEach(async () => {
+    await clearRequests();
+    vi.stubGlobal("fetch", async (input: string, init: RequestInit) =>
+      POST(
+        new NextRequest(new Request(new URL(input, "http://localhost"), init)),
+      ),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("files the request and writes the outcome to the result path", async () => {
+    const store = createStateStore({
+      form: { title: "Laptop for a new hire" },
+    });
+    const handlers = registryHandlers(
+      () => (updater) => {
+        const next = updater(store.getSnapshot());
+        store.update(
+          Object.fromEntries(
+            Object.entries(next).map(([key, value]) => [`/${key}`, value]),
+          ),
+        );
+      },
+      () => store.getSnapshot(),
+    );
+
+    await handlers.submit_request({
+      title: "Laptop for a new hire",
+      details: null,
+      team: "support",
+      priority: "high",
+    });
+
+    expect(store.get(SUBMIT_RESULT_PATH)).toMatchObject({ ok: true });
+    expect(store.get("/form/title")).toBe("Laptop for a new hire");
+    const [filed] = await listRequests();
+    expect(filed.title).toBe("Laptop for a new hire");
   });
 });

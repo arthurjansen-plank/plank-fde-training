@@ -38,6 +38,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { catalog } from "@/lib/catalog";
+import { submitRequest } from "@/lib/submit-request";
 
 // Draws a generated page (a json-render spec) with one React component per
 // catalog entry, built from the shadcn primitives. Charts are small SVG and
@@ -556,17 +557,15 @@ export const { registry, handlers: registryHandlers } = defineRegistry(
       ),
     },
     actions: {
-      // Filing the request comes with WB-45; until then the form says so.
-      submit_request: async (_params, setState) => {
+      // Files the form's values through /api/requests and writes the outcome,
+      // { ok, message }, to /form/result for the page's Alert.
+      submit_request: async (params, setState) => {
+        const result = await submitRequest(params);
         setState((prev) => ({
           ...prev,
           form: {
             ...(prev.form as Record<string, unknown> | undefined),
-            result: {
-              ok: false,
-              message:
-                "Filing requests from a generated page is not ready yet.",
-            },
+            result,
           },
         }));
       },
