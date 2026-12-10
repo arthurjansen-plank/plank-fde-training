@@ -129,6 +129,8 @@ Do not add a pnpm or yarn lockfile.
 - `src/components/generated-ui.tsx` renders a generated page: `registry` has one component per
   catalog entry (a test checks), reading every prop defensively because state may stream in late;
   `GeneratedUI` owns the state store. `generator.tsx` is the `/dashboards` page's form (`useUIStream`).
+- `src/lib/submit-request.ts` is the `submit_request` action: `NewRequest` check, then
+  `POST /api/requests`; it never throws, every failure is a message for `/form/result`.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
