@@ -7,7 +7,8 @@ import { PRIORITIES, TEAMS } from "@/lib/request-model";
 // The components a generated page may use (json-render). The model reads each
 // description and props schema through catalog.prompt(), and the renderer draws
 // only these types, so a page can never hold arbitrary HTML or JavaScript.
-// Props are nullable rather than optional: the model writes null for "unset".
+// Optional props are nullish: the prompt shows them as optional (`hint?`), so
+// the model may leave them out or write null.
 
 const tone = z.enum(["neutral", "info", "success", "warning", "danger"]);
 const point = z.object({ label: z.string(), value: z.number() });
@@ -19,7 +20,7 @@ export const catalog = defineCatalog(schema, {
     Page: {
       props: z.object({
         title: z.string(),
-        description: z.string().nullable(),
+        description: z.string().nullish(),
       }),
       slots: ["default"],
       description:
@@ -27,8 +28,8 @@ export const catalog = defineCatalog(schema, {
     },
     Stack: {
       props: z.object({
-        direction: z.enum(["vertical", "horizontal"]).nullable(),
-        gap: z.enum(["sm", "md", "lg"]).nullable(),
+        direction: z.enum(["vertical", "horizontal"]).nullish(),
+        gap: z.enum(["sm", "md", "lg"]).nullish(),
       }),
       slots: ["default"],
       description:
@@ -42,8 +43,8 @@ export const catalog = defineCatalog(schema, {
     },
     Card: {
       props: z.object({
-        title: z.string().nullable(),
-        description: z.string().nullable(),
+        title: z.string().nullish(),
+        description: z.string().nullish(),
       }),
       slots: ["default"],
       description:
@@ -54,7 +55,7 @@ export const catalog = defineCatalog(schema, {
     Heading: {
       props: z.object({
         text: z.string(),
-        level: z.enum(["2", "3"]).nullable(),
+        level: z.enum(["2", "3"]).nullish(),
       }),
       description:
         "A section heading inside a page (level 2 by default, 3 for a subsection). The page title belongs to Page, not here.",
@@ -62,7 +63,7 @@ export const catalog = defineCatalog(schema, {
     Text: {
       props: z.object({
         text: z.string(),
-        muted: z.boolean().nullable(),
+        muted: z.boolean().nullish(),
       }),
       description:
         "A short paragraph of plain text. Use muted for a hint or a caption. Never put numbers here that a Metric or chart should show.",
@@ -73,8 +74,8 @@ export const catalog = defineCatalog(schema, {
       props: z.object({
         label: z.string(),
         value: z.union([z.number(), z.string()]),
-        hint: z.string().nullable(),
-        tone: tone.nullable(),
+        hint: z.string().nullish(),
+        tone: tone.nullish(),
       }),
       description:
         "One key number with its label, such as 'Open requests: 12'. Use for KPIs, usually several in a Grid.",
@@ -96,7 +97,7 @@ export const catalog = defineCatalog(schema, {
     Alert: {
       props: z.object({
         title: z.string(),
-        text: z.string().nullable(),
+        text: z.string().nullish(),
         tone,
       }),
       description:
@@ -112,7 +113,7 @@ export const catalog = defineCatalog(schema, {
         rows: z.array(
           z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
         ),
-        caption: z.string().nullable(),
+        caption: z.string().nullish(),
       }),
       description:
         "Rows of records with chosen columns, such as the latest requests. Each row maps a column key to its value.",
@@ -139,8 +140,8 @@ export const catalog = defineCatalog(schema, {
             z.object({
               date: z.string(),
               title: z.string(),
-              text: z.string().nullable(),
-              tone: tone.nullable(),
+              text: z.string().nullish(),
+              tone: tone.nullish(),
             }),
           )
           .min(1),
@@ -151,7 +152,7 @@ export const catalog = defineCatalog(schema, {
     Tabs: {
       props: z.object({
         tabs: z.array(z.object({ id: z.string(), label: z.string() })).min(2),
-        active: z.string().nullable(),
+        active: z.string().nullish(),
       }),
       slots: ["default"],
       description:
@@ -160,7 +161,7 @@ export const catalog = defineCatalog(schema, {
 
     // Form
     Form: {
-      props: z.object({ title: z.string().nullable() }),
+      props: z.object({ title: z.string().nullish() }),
       slots: ["default"],
       description:
         "Groups form fields and the Button that submits them. Bind every field's value to state under /form.",
@@ -168,8 +169,8 @@ export const catalog = defineCatalog(schema, {
     Input: {
       props: z.object({
         label: z.string(),
-        value: z.string().nullable(),
-        placeholder: z.string().nullable(),
+        value: z.string().nullish(),
+        placeholder: z.string().nullish(),
       }),
       description:
         "A one-line text field. Bind value with $bindState, such as /form/title.",
@@ -177,8 +178,8 @@ export const catalog = defineCatalog(schema, {
     Textarea: {
       props: z.object({
         label: z.string(),
-        value: z.string().nullable(),
-        placeholder: z.string().nullable(),
+        value: z.string().nullish(),
+        placeholder: z.string().nullish(),
       }),
       description:
         "A multi-line text field for longer text, such as a request's details. Bind value with $bindState.",
@@ -186,7 +187,7 @@ export const catalog = defineCatalog(schema, {
     Select: {
       props: z.object({
         label: z.string(),
-        value: z.string().nullable(),
+        value: z.string().nullish(),
         options: z.array(option).min(1),
       }),
       description:
@@ -195,7 +196,7 @@ export const catalog = defineCatalog(schema, {
     Checkbox: {
       props: z.object({
         label: z.string(),
-        checked: z.boolean().nullable(),
+        checked: z.boolean().nullish(),
       }),
       description:
         "A yes or no choice. Bind checked with $bindState; use visible on other fields to show them only when it is checked.",
@@ -203,7 +204,7 @@ export const catalog = defineCatalog(schema, {
     Button: {
       props: z.object({
         label: z.string(),
-        variant: z.enum(["primary", "secondary"]).nullable(),
+        variant: z.enum(["primary", "secondary"]).nullish(),
       }),
       events: ["press"],
       description:
@@ -214,9 +215,9 @@ export const catalog = defineCatalog(schema, {
     submit_request: {
       params: z.object({
         title: z.string(),
-        details: z.string().nullable(),
+        details: z.string().nullish(),
         team: z.enum(TEAMS),
-        priority: z.enum(PRIORITIES).nullable(),
+        priority: z.enum(PRIORITIES).nullish(),
       }),
       description:
         "Files a work request. Each param reads its field from state, such as title: { $state: '/form/title' }. After the request is sent, the app writes { ok, message } to /form/result: show it with an Alert whose title and text read /form/result/message, visible when /form/result is set.",

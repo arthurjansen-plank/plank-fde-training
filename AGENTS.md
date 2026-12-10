@@ -123,6 +123,10 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/catalog.ts` is the json-render catalog: the only components (Zod props) and actions a
   generated page may use. `catalog.prompt()` is the model's instructions; keep props narrow
   and each description saying when to use the component.
+- `src/lib/generate.ts` builds generated pages (`/api/generate`): `catalog.prompt()` with
+  `GENERATE_RULES`, the data from `requestSummary()` and the page on screen, streamed as JSON
+  patches in plain text. Pages show only that data: keep the "never invent figures" rule.
+- `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic

@@ -8,6 +8,8 @@ import {
   createRequest,
   getRequest,
   listRequests,
+  requestSummary,
+  SUMMARY_LATEST,
   updateRequest,
 } from "@/lib/requests";
 
@@ -223,6 +225,41 @@ describe("requests", () => {
       await expect(
         updateRequest(request.id, { status: "lost" } as never),
       ).rejects.toThrow(ZodError);
+    });
+  });
+
+  describe("requestSummary", () => {
+    it("is all zeros with no requests", async () => {
+      expect(await requestSummary()).toEqual({
+        total: 0,
+        byStatus: { open: 0, in_progress: 0, done: 0 },
+        byTeam: { operations: 0, finance: 0, support: 0 },
+        byPriority: { low: 0, medium: 0, high: 0 },
+        latest: [],
+      });
+    });
+
+    it("counts requests by status, team and priority", async () => {
+      await createRequest({ ...valid, team: "operations", priority: "high" });
+      await createRequest({ ...valid, team: "operations", priority: "low" });
+      const done = await createRequest({ ...valid, team: "finance" });
+      await updateRequest(done.id, { status: "done" });
+
+      const summary = await requestSummary();
+      expect(summary.total).toBe(3);
+      expect(summary.byStatus).toEqual({ open: 2, in_progress: 0, done: 1 });
+      expect(summary.byTeam).toEqual({ operations: 2, finance: 1, support: 0 });
+      expect(summary.byPriority).toEqual({ low: 1, medium: 0, high: 2 });
+    });
+
+    it(`lists the ${SUMMARY_LATEST} latest requests, newest first`, async () => {
+      for (let i = 1; i <= SUMMARY_LATEST + 2; i++) {
+        await createRequest({ ...valid, title: `Request number ${i}` });
+      }
+      const { total, latest } = await requestSummary();
+      expect(total).toBe(SUMMARY_LATEST + 2);
+      expect(latest).toHaveLength(SUMMARY_LATEST);
+      expect(latest[0].title).toBe(`Request number ${SUMMARY_LATEST + 2}`);
     });
   });
 });

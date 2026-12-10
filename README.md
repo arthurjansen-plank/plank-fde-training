@@ -233,6 +233,27 @@ data: {"type":"finish",…}
 data: [DONE]
 ```
 
+### Generated pages API
+
+`POST /api/generate` builds a page from a description with
+[json-render](https://json-render.dev). The body is `{ prompt, currentSpec? }`;
+`currentSpec` is the page on screen (`{ root, elements, state }`), sent to edit
+it instead of starting over. `src/lib/generate.ts` puts three things in one
+model call: the catalog's prompt (`src/lib/catalog.ts`) with WorkBot's rules
+(use the numbers as they are, never invent figures), the live numbers from
+`requestSummary()` as JSON, and, for an edit, the current page. It answers a
+plain text stream of JSON patches, one per line, the first setting `/root`:
+
+```bash
+curl -N -X POST http://localhost:3000/api/generate \
+  -H 'content-type: application/json' \
+  -d '{"prompt":"Open requests by team, and the latest requests"}'
+```
+
+It shares the web chat's per-visitor limit (429), caps the body at 200 KB
+(413), the description at 2,000 characters and the reply at 8,000 output
+tokens (`config.generate`), and logs each page's cost.
+
 ### Analytics
 
 WorkBot measures the intake funnel in [PostHog](https://posthog.com):
@@ -431,25 +452,26 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route                 | Type | What it is                                                                        |
-| --------------------- | ---- | --------------------------------------------------------------------------------- |
-| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                  |
-| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)            |
-| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands |
-| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
-| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call        |
-| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls        |
-| `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
-| `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation      |
-| `/requests`           | Page | Requests: every work request in a table, newest first                             |
-| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors           |
-| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown  |
-| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority    |
-| `/policies`           | Page | Policies: every company policy, from `content/policies/`                          |
-| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404   |
-| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here) |
-| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                |
-| `/icon.svg`           | File | The app icon, shown in the browser tab                                            |
+| Route                 | Type | What it is                                                                                    |
+| --------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                              |
+| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                        |
+| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands             |
+| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                     |
+| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                    |
+| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                    |
+| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches) |
+| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                  |
+| `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation                  |
+| `/requests`           | Page | Requests: every work request in a table, newest first                                         |
+| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                       |
+| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown              |
+| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                |
+| `/policies`           | Page | Policies: every company policy, from `content/policies/`                                      |
+| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404               |
+| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here)             |
+| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                            |
+| `/icon.svg`           | File | The app icon, shown in the browser tab                                                        |
 
 Check that the app and its database are up, from a browser at
 [`/health`](http://localhost:3000/health), or from a terminal:

@@ -93,12 +93,12 @@ matches.
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
-### Day 9: generative UI (1 of 4 done)
+### Day 9: generative UI (2 of 4 done)
 
 | ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Done   | M    | none                                                                    | [#82](https://github.com/arthurjansen-plank/plank-fde-training/pull/82) |
-| [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Todo   | M    | none                                                                    |                                                                         |
+| [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Done   | M    | none                                                                    | [#83](https://github.com/arthurjansen-plank/plank-fde-training/pull/83) |
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Todo   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) |                                                                         |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |                                                                         |
 
@@ -916,22 +916,23 @@ Add a fixed catalog of components for generated pages, each with a Zod schema fo
 
 ## WB-43: Stream a generated page from /api/generate
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 9
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-43/stream-a-generated-page-from-apigenerate
+- **PRs:** [#83](https://github.com/arthurjansen-plank/plank-fde-training/pull/83)
 - **Figma:** none
 
 A route sends the user's request, the live request numbers and the catalog's instructions to the model in one call, and streams its JSON patches straight back to the browser.
 
 ### Acceptance criteria
 
-- [ ] `requestSummary()` in `src/lib/requests.ts` runs one grouped query and returns `{ total, byStatus, byTeam, byPriority, latest }` (the 10 latest).
-- [ ] `POST /api/generate` checks `{ prompt, currentSpec? }` with Zod (400 with the issues), and the instructions hold `catalog.prompt()`, the summary as JSON ("use these numbers as they are, never invent figures") and the current spec on an edit.
-- [ ] A unit test with a mock model emitting 2 patches checks the stream and the instructions; a live test on `claude-haiku-5-5` (`npm run test:live`) finds the root, a chart or table, and the title of a request it created.
-- [ ] `curl -N` against `/api/generate` prints JSON patches, and the first one sets `/root`.
+- [x] `requestSummary()` in `src/lib/requests.ts` runs one grouped query and returns `{ total, byStatus, byTeam, byPriority, latest }` (the 10 latest).
+- [x] `POST /api/generate` checks `{ prompt, currentSpec? }` with Zod (400 with the issues), and the instructions hold `catalog.prompt()`, the summary as JSON ("use these numbers as they are, never invent figures") and the current spec on an edit.
+- [x] A unit test with a mock model emitting 2 patches checks the stream and the instructions; a live test on `claude-haiku-5-5` (`npm run test:live`) finds the root, a chart or table, and the title of a request it created.
+- [x] `curl -N` against `/api/generate` prints JSON patches, and the first one sets `/root`.
 
 **Notes:** Depends on "Define the json-render component catalog". The route is public: reuse the web chat's limits.
 
