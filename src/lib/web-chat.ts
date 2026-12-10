@@ -125,6 +125,23 @@ export async function validateChatMessages(
   return safeValidateUIMessages({ messages, tools });
 }
 
+// The history without its past reasoning. Claude's thinking blocks are
+// signed against the system prompt they were made under, and ours changes
+// between turns (what WorkBot remembers, the summary of earlier messages),
+// so the API would refuse an old block with a 400. Every request drops all
+// of them, the same way each time; reasoning inside one reply's tool loop
+// is made and sent back within that request, so it stays.
+export function withoutPastReasoning(messages: UIMessage[]): UIMessage[] {
+  return messages.map((message) =>
+    message.parts.some((part) => part.type === "reasoning")
+      ? {
+          ...message,
+          parts: message.parts.filter((part) => part.type !== "reasoning"),
+        }
+      : message,
+  );
+}
+
 // How long the newest question is, in characters: the text the visitor just
 // typed, which the route caps.
 export function questionLength(messages: UIMessage[]): number {
@@ -195,7 +212,10 @@ export async function streamChat(options: {
     instructions: [SYSTEM_PROMPT, ...(options.notes ?? [])]
       .filter(Boolean)
       .join("\n\n"),
-    messages: await convertToModelMessages(options.messages, { tools }),
+    messages: await convertToModelMessages(
+      withoutPastReasoning(options.messages),
+      { tools },
+    ),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: limits.maxOutputTokens,

@@ -254,7 +254,10 @@ anonymous `visitor` cookie (`visitorId()` in `src/lib/visitor.ts`).
 A request without the cookie (curl, a script) reads and stores nothing. A
 failed extraction, or a database that fails or takes over 1.5 s, costs the memory, never the
 reply. Each extraction logs a `chat cost` line with conversation id `memory`
-(about $0.0001 on Haiku). `src/lib/memory.ts` holds the table functions,
+(about $0.0001 on Haiku). Because the note changes the instructions between
+turns, the chat drops past reasoning from the history (`withoutPastReasoning`):
+Claude signs each thinking block against the system prompt, and an old block
+under a new prompt gets a 400. `src/lib/memory.ts` holds the table functions,
 the note and the extractor.
 
 `/settings` shows the visitor what WorkBot remembers, one card per kind, with
