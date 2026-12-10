@@ -73,6 +73,23 @@ describe("POST /api/generate", () => {
     );
   });
 
+  it("treats the empty page useUIStream sends as a new page", async () => {
+    const scripted = mockModel({ text: PATCHES[0] });
+    model.current = scripted;
+    const res = await POST(
+      post({
+        prompt: "A dashboard",
+        context: {},
+        currentSpec: { root: "", elements: {} },
+      }),
+    );
+    expect(res.status).toBe(200);
+    await res.text();
+    expect(JSON.stringify(scripted.doStreamCalls[0].prompt)).not.toContain(
+      "CURRENT UI STATE",
+    );
+  });
+
   it("answers 400 to an empty prompt", async () => {
     const res = await POST(post({ prompt: "   " }));
     expect(res.status).toBe(400);

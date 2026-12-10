@@ -49,7 +49,9 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   return streamPage({
     prompt: parsed.data.prompt,
-    currentSpec: parsed.data.currentSpec,
+    currentSpec: parsed.data.currentSpec?.root
+      ? parsed.data.currentSpec
+      : undefined,
     summary: await requestSummary(),
     signal: request.signal,
   });
