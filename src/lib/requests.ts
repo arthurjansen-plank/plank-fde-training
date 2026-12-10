@@ -4,8 +4,14 @@ import { z } from "zod";
 import { query, type Row } from "@/lib/db";
 import {
   NewRequest,
+  PRIORITIES,
+  type Priority,
   RequestChanges,
   type RequestFilters,
+  STATUSES,
+  type Status,
+  TEAMS,
+  type Team,
   WorkRequest,
 } from "@/lib/request-model";
 
@@ -103,6 +109,60 @@ export async function updateRequest(
     ],
   );
   return rows[0] && toRequest(rows[0]);
+}
+
+// The numbers a generated page shows: how many requests there are, split by
+// status, team and priority (every value listed, 0 when it has none), and the
+// latest ones. The counts come from one grouped query (GROUPING SETS), the
+// latest from a second; both read at request time.
+export type RequestSummary = {
+  total: number;
+  byStatus: Record<Status, number>;
+  byTeam: Record<Team, number>;
+  byPriority: Record<Priority, number>;
+  latest: WorkRequest[];
+};
+
+export const SUMMARY_LATEST = 10;
+
+const CountRow = z.object({
+  status: z.enum(STATUSES).nullable(),
+  team: z.enum(TEAMS).nullable(),
+  priority: z.enum(PRIORITIES).nullable(),
+  count: z.coerce.number().int(),
+});
+
+const zeros = <T extends string>(keys: readonly T[]) =>
+  Object.fromEntries(keys.map((key) => [key, 0])) as Record<T, number>;
+
+export async function requestSummary(): Promise<RequestSummary> {
+  await io();
+  const [counts, latest] = await Promise.all([
+    query(
+      `SELECT status, team, priority, count(*) AS count FROM requests
+       GROUP BY GROUPING SETS ((status), (team), (priority))`,
+    ),
+    query(
+      `SELECT ${COLUMNS} FROM requests
+       ORDER BY created_at DESC, seq DESC LIMIT $1`,
+      [SUMMARY_LATEST],
+    ),
+  ]);
+  const summary: RequestSummary = {
+    total: 0,
+    byStatus: zeros(STATUSES),
+    byTeam: zeros(TEAMS),
+    byPriority: zeros(PRIORITIES),
+    latest: latest.map(toRequest),
+  };
+  for (const row of counts.map((r) => CountRow.parse(r))) {
+    if (row.status) {
+      summary.byStatus[row.status] = row.count;
+      summary.total += row.count;
+    } else if (row.team) summary.byTeam[row.team] = row.count;
+    else if (row.priority) summary.byPriority[row.priority] = row.count;
+  }
+  return summary;
 }
 
 // Deletes every request. For tests only.
