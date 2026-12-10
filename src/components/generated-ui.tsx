@@ -8,7 +8,7 @@ import {
   useBoundProp,
 } from "@json-render/react";
 import { cn } from "cn";
-import { Children, type ReactNode, useEffect, useState } from "react";
+import { Children, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -574,10 +574,35 @@ export const { registry, handlers: registryHandlers } = defineRegistry(
   },
 );
 
+// The state leaves (plain objects are walked; arrays and values are leaves)
+// whose value differs from the last copy, as JSON Pointer paths to values.
+// It records each new value in `copied`.
+export function changedLeaves(
+  state: Record<string, unknown>,
+  copied: Map<string, string>,
+): Record<string, unknown> {
+  const changes: Record<string, unknown> = {};
+  const walk = (value: unknown, path: string) => {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [key, child] of Object.entries(value)) {
+        walk(child, `${path}/${key}`);
+      }
+      return;
+    }
+    const json = JSON.stringify(value);
+    if (copied.get(path) === json) return;
+    copied.set(path, json);
+    changes[path] = structuredClone(value);
+  };
+  walk(state, "");
+  return changes;
+}
+
 // A generated page with its own state. The store is created once, from the
 // spec's state; an effect copies the spec's state into it whenever the spec
 // changes, so state that streams in after the element that reads it still
-// shows up.
+// shows up. It copies only the leaves a patch changed, so a field someone
+// already typed in keeps its value while the rest of the page streams.
 export function GeneratedUI({
   spec,
   loading = false,
@@ -587,17 +612,14 @@ export function GeneratedUI({
 }) {
   const [store] = useState(() => createStateStore(spec?.state ?? {}));
 
+  // What the effect last copied, per state leaf (as JSON), so a patch writes
+  // only the leaves it changed and keeps what someone typed in the others.
+  const copied = useRef(new Map<string, string>());
   useEffect(() => {
     const state = spec?.state;
     if (!state) return;
-    store.update(
-      Object.fromEntries(
-        Object.entries(structuredClone(state)).map(([key, value]) => [
-          `/${key}`,
-          value,
-        ]),
-      ),
-    );
+    const changes = changedLeaves(state, copied.current);
+    if (Object.keys(changes).length > 0) store.update(changes);
   }, [spec, store]);
 
   const [handlers] = useState(() =>

@@ -1,8 +1,12 @@
-import type { Spec } from "@json-render/core";
+import { createStateStore, type Spec } from "@json-render/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { GeneratedUI, registry } from "@/components/generated-ui";
+import {
+  changedLeaves,
+  GeneratedUI,
+  registry,
+} from "@/components/generated-ui";
 import { catalog } from "@/lib/catalog";
 
 // A dashboard as the model streams it: numbers inline and through $state.
@@ -139,5 +143,42 @@ describe("GeneratedUI", () => {
   it("draws nothing before the first patch", () => {
     expect(render(null)).toBe("");
     expect(render({ root: "", elements: {} })).toBe("");
+  });
+});
+
+describe("changedLeaves", () => {
+  it("returns every leaf the first time, arrays as one leaf", () => {
+    const copied = new Map<string, string>();
+    expect(
+      changedLeaves(
+        { form: { title: "", team: "support" }, rows: [1, 2] },
+        copied,
+      ),
+    ).toEqual({ "/form/title": "", "/form/team": "support", "/rows": [1, 2] });
+  });
+
+  it("returns only what a later patch changed", () => {
+    const copied = new Map<string, string>();
+    changedLeaves({ form: { title: "" }, rows: [1] }, copied);
+    expect(
+      changedLeaves(
+        { form: { title: "", team: "finance" }, rows: [1, 2] },
+        copied,
+      ),
+    ).toEqual({ "/form/team": "finance", "/rows": [1, 2] });
+  });
+
+  it("keeps a value typed while the page streams", () => {
+    const copied = new Map<string, string>();
+    const store = createStateStore({});
+    store.update(changedLeaves({ form: { title: "" } }, copied));
+
+    store.set("/form/title", "Laptop for a new hire"); // typed by hand
+    store.update(
+      changedLeaves({ form: { title: "", priority: "high" } }, copied),
+    );
+
+    expect(store.get("/form/title")).toBe("Laptop for a new hire");
+    expect(store.get("/form/priority")).toBe("high");
   });
 });
