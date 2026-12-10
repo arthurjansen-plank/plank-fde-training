@@ -138,10 +138,12 @@ type ProviderOptions = {
 };
 
 // Anthropic's prices, from its pricing page (Haiku: prompts up to 100K tokens).
+// The first model is the default (the web chat, /dashboards and the terminal):
+// Haiku, the cheapest. CHAT_MODEL or /model picks a larger one.
 export const ANTHROPIC_MODELS: readonly Model[] = [
-  { id: "claude-opus-5-5", inputPerMillion: 4, outputPerMillion: 20 },
-  { id: "claude-sonnet-5-5", inputPerMillion: 2, outputPerMillion: 10 },
   { id: "claude-haiku-5-5", inputPerMillion: 0.1, outputPerMillion: 0.5 },
+  { id: "claude-sonnet-5-5", inputPerMillion: 2, outputPerMillion: 10 },
+  { id: "claude-opus-5-5", inputPerMillion: 4, outputPerMillion: 20 },
 ];
 
 // OpenAI's standard prices, from its pricing page.

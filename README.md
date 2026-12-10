@@ -200,8 +200,8 @@ system prompt and up to 8 steps, and answers with
 are checked with `safeValidateUIMessages` against the tools, and a bad body
 gets a 400.
 
-The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list),
-or `CHAT_MODEL`. Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
+The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list:
+`claude-haiku-5-5`, the cheapest), or `CHAT_MODEL`. Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
 `ANTHROPIC_AUTH=login`, with the `ant auth login` token (on your machine).
 
 The route is public, so what it can spend is capped (`config.chat`):
