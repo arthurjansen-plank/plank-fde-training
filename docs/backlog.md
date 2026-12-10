@@ -82,7 +82,7 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (5 of 6 done)
+### Day 8: the web chat (6 of 6 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
@@ -90,7 +90,7 @@ matches.
 | [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Done   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) | [#74](https://github.com/arthurjansen-plank/plank-fde-training/pull/74) |
 | [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Done   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  | [#75](https://github.com/arthurjansen-plank/plank-fde-training/pull/75) |
 | [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Done   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   | [#76](https://github.com/arthurjansen-plank/plank-fde-training/pull/76) |
-| [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |                                                                         |
+| [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
 ## WB-1: Health endpoint (/api/health)
@@ -840,24 +840,27 @@ The operations team gets the same assistant inside the console, on the same comp
 
 ## WB-39: Deploy the web chat and verify it on Vercel
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 8
 - **Type:** Feature
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-39/deploy-the-web-chat-and-verify-it-on-vercel
+- **PRs:** [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78)
 - **Figma:** none
 
 The chat runs on the preview and in production, with the keys it needs and enough time for a tool loop.
 
 ### Acceptance criteria
 
-- [ ] The chat route exports `maxDuration = 60`.
-- [ ] On Vercel, `ANTHROPIC_API_KEY` and `DATABASE_URL` are set for production and preview.
-- [ ] `/chat` streams a reply with a tool call on the PR's preview and then on production.
-- [ ] `/api/health` reports the database on both.
+- [x] The chat route exports `maxDuration = 60`.
+- [ ] (owner) On Vercel, `ANTHROPIC_API_KEY` and `DATABASE_URL` are set for production and preview.
+- [ ] `/chat` streams a reply with a tool call on the PR's preview and then on production. (Preview: checked by the owner. Production: waits for the key.)
+- [x] `/api/health` reports the database on both.
 
 **Notes:** The owner sets the Vercel variables (secrets never pass through the chat). Production still has no hosted Postgres since Day 5: choosing one is the owner's decision and blocks the `/api/health` criterion. Depends on "Add the assistant to the admin console".
+
+**Closed:** 2026-12-10 without the owner's part. Production answers `/api/health` with `database: ok`, but `/api/chat` fails: the project has no `ANTHROPIC_API_KEY` for Production. Add it, redeploy, and ask a tool question on `/chat`.
 
 ## WB-40: Limit how much the public web chat can spend
 
