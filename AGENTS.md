@@ -112,6 +112,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
   `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
   test with `mockModel` from `src/test/mock-model.ts`, never the network.
+- `src/components/chat.tsx` is the web chat (`useChat`, one `id` per conversation), built from
+  `message.tsx`, `tool-call.tsx` and `markdown.tsx` (with `code-block.tsx`). Its rules (tool
+  labels, Enter to send, following the stream) live in `src/lib/chat-ui.ts`.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic

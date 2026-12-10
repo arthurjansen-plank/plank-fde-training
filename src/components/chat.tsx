@@ -1,0 +1,139 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useEffect, useRef, useState } from "react";
+
+import { Message } from "@/components/message";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { isNearBottom, shouldSend } from "@/lib/chat-ui";
+
+// Every chat on the page talks to the same route; the id keeps conversations
+// apart (the console's assistant uses its own).
+const transport = new DefaultChatTransport({ api: "/api/chat" });
+
+// The web chat: the conversation, streaming as WorkBot writes, and a box to
+// write in. It follows the stream while the reader is at the bottom.
+export function Chat({
+  id,
+  className = "",
+}: {
+  id: string;
+  className?: string;
+}) {
+  const { messages, sendMessage, status, stop, error, regenerate } = useChat({
+    id,
+    transport,
+  });
+  const [input, setInput] = useState("");
+  const [following, setFollowing] = useState(true);
+  const list = useRef<HTMLDivElement>(null);
+
+  const busy = status === "submitted" || status === "streaming";
+
+  // New text arrived: scroll down, unless the reader scrolled up to read.
+  useEffect(() => {
+    const box = list.current;
+    if (following && box) box.scrollTop = box.scrollHeight;
+  }, [messages, status, following]);
+
+  function send() {
+    const text = input.trim();
+    if (!text || busy) return;
+    void sendMessage({ text });
+    setInput("");
+    setFollowing(true);
+  }
+
+  return (
+    <div className={`flex min-h-0 flex-1 flex-col ${className}`}>
+      <div
+        ref={list}
+        onScroll={(event) => setFollowing(isNearBottom(event.currentTarget))}
+        className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 py-6"
+        aria-live="polite"
+      >
+        {messages.length === 0 && (
+          <p className="m-auto max-w-sm text-center text-muted-foreground">
+            Ask about a policy, a request or a calculation. WorkBot shows each
+            tool it uses.
+          </p>
+        )}
+        {messages.map((message) => (
+          <Message key={message.id} message={message} />
+        ))}
+        {status === "submitted" && (
+          <span
+            role="status"
+            aria-label="WorkBot is thinking"
+            className="size-2.5 animate-pulse rounded-full bg-zinc-400"
+          />
+        )}
+        {status === "error" && (
+          <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <span>
+              The reply failed{error?.message ? `: ${error.message}` : "."}
+            </span>
+            <Button size="xs" variant="outline" onClick={() => regenerate()}>
+              Try again
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {!following && (
+        <Button
+          size="xs"
+          variant="outline"
+          className="mx-auto -mt-9 mb-2 rounded-full shadow-sm"
+          onClick={() => setFollowing(true)}
+        >
+          ↓ Jump to latest
+        </Button>
+      )}
+
+      <form
+        className="border-t pt-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <div className="flex items-end gap-2 rounded-xl border px-3 py-2 focus-within:ring-2 focus-within:ring-ring/50">
+          <Textarea
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                shouldSend({
+                  ...event,
+                  isComposing: event.nativeEvent.isComposing,
+                })
+              ) {
+                event.preventDefault();
+                send();
+              }
+            }}
+            placeholder="Ask WorkBot anything…"
+            aria-label="Message"
+            rows={1}
+            className="max-h-48 min-h-0 resize-none border-0 px-0 shadow-none focus-visible:ring-0"
+          />
+          {busy ? (
+            <Button type="button" variant="outline" onClick={() => stop()}>
+              ■ Stop
+            </Button>
+          ) : (
+            <Button type="submit" disabled={!input.trim()}>
+              Send ↵
+            </Button>
+          )}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Enter to send · Shift+Enter for a new line
+        </p>
+      </form>
+    </div>
+  );
+}

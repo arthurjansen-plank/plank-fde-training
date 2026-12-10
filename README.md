@@ -171,6 +171,17 @@ Sources:
 Every call is recorded in the session, so `/cost` counts the chain (about
 $0.006 for this question).
 
+### Web chat
+
+`/chat` is WorkBot in the browser. `Chat` (`src/components/chat.tsx`) runs on
+the AI SDK's `useChat`: each reply streams in as Markdown, with code
+highlighted and a Copy button; each tool call shows as a panel that says what
+it is doing ("Calculating…", "Reading page…") and opens to show its input and
+output, or its error. A pulsing dot shows until the first word, and Stop ends
+a reply. The list follows the stream while you are at the bottom and stops
+when you scroll up. Enter sends; Shift+Enter adds a line. The rules (labels,
+keys, scrolling) are in `src/lib/chat-ui.ts`, tested apart from React.
+
 ### Web chat API
 
 `POST /api/chat` streams WorkBot's reply on Vercel's
@@ -404,6 +415,7 @@ It stops for me only where it matters:
 | `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)            |
 | `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands |
 | `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)         |
+| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call        |
 | `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls        |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
 | `/requests`           | Page | Requests: every work request in a table, newest first                             |
