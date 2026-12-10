@@ -16,7 +16,6 @@ import {
   type ReplyEnd,
   smallModelId,
   streamChat,
-  trimMessages,
   validateChatMessages,
 } from "./web-chat";
 import { z } from "zod";
@@ -283,18 +282,6 @@ describe("what a public reply may cost", () => {
     expect(Object.keys(chatTools())).not.toContain("save_note");
   });
 
-  it("sends the model only the last messages, starting at a question", () => {
-    const long = [
-      say("q1", "user"),
-      say("a1", "assistant"),
-      say("q2", "user"),
-      say("a2", "assistant"),
-      say("q3", "user"),
-    ];
-    expect(trimMessages(long, 4).map((m) => m.id)).toEqual(["q2", "a2", "q3"]);
-    expect(trimMessages(long, 10)).toEqual(long);
-  });
-
   it("prices a reply from the model list", () => {
     expect(
       costOf("claude-haiku-5-5", {
@@ -307,7 +294,7 @@ describe("what a public reply may cost", () => {
     ).toBeUndefined();
   });
 
-  it("caps the reply's tokens, trims the history and reports the cost", async () => {
+  it("caps the reply's tokens, sends the history it is given and reports the cost", async () => {
     const model = mockModel({ text: "Hi." });
     const costs: ReplyCost[] = [];
     const messages = Array.from({ length: 30 }, (_, i) =>
@@ -318,14 +305,14 @@ describe("what a public reply may cost", () => {
         messages,
         conversationId: "c1",
         model,
-        limits: { maxOutputTokens: 123, maxMessages: 7 },
+        limits: { maxOutputTokens: 123 },
         onCost: (cost) => costs.push(cost),
       }),
     );
     const call = model.doStreamCalls[0];
     expect(call.maxOutputTokens).toBe(123);
-    // The last 7 start at a reply, so the model gets the 6 from the question on.
-    expect(call.prompt.filter((m) => m.role !== "system")).toHaveLength(6);
+    // Fitting the history is compact()'s job, before streamChat.
+    expect(call.prompt.filter((m) => m.role !== "system")).toHaveLength(30);
     expect(costs).toEqual([
       {
         conversationId: "c1",

@@ -125,14 +125,6 @@ export async function validateChatMessages(
   return safeValidateUIMessages({ messages, tools });
 }
 
-// The last `max` messages, starting at a question: what the model sees of a
-// long conversation, so one request can't send an endless history.
-export function trimMessages(messages: UIMessage[], max: number): UIMessage[] {
-  const recent = messages.slice(-max);
-  const firstQuestion = recent.findIndex((m) => m.role === "user");
-  return firstQuestion === -1 ? recent : recent.slice(firstQuestion);
-}
-
 // How long the newest question is, in characters: the text the visitor just
 // typed, which the route caps.
 export function questionLength(messages: UIMessage[]): number {
@@ -177,10 +169,11 @@ export function logCost(cost: ReplyCost): void {
 export type ReplyEnd = { reply: UIMessage; aborted: boolean };
 
 // Streams the reply as a UI message stream, the format useChat reads. The
-// reply is capped at maxOutputTokens and sees only the last maxMessages;
-// its cost is reported when it ends. `notes` go after the system prompt
-// (what WorkBot remembers about the person); onReplyEnd gets the reply
-// once the stream is done.
+// reply is capped at maxOutputTokens; the caller fits the history to the
+// budget first (compact() in src/lib/context.ts). Its cost is reported when
+// it ends. `notes` go after the system prompt (what WorkBot remembers, the
+// summary of earlier messages); onReplyEnd gets the reply once the stream
+// is done.
 export async function streamChat(options: {
   messages: UIMessage[];
   notes?: string[];
@@ -189,7 +182,7 @@ export async function streamChat(options: {
   model?: LanguageModel;
   tools?: ToolSet;
   signal?: AbortSignal;
-  limits?: { maxOutputTokens: number; maxMessages: number };
+  limits?: { maxOutputTokens: number };
   onCost?: (cost: ReplyCost) => void;
 }): Promise<Response> {
   const tools = options.tools ?? chatTools();
@@ -202,10 +195,7 @@ export async function streamChat(options: {
     instructions: [SYSTEM_PROMPT, ...(options.notes ?? [])]
       .filter(Boolean)
       .join("\n\n"),
-    messages: await convertToModelMessages(
-      trimMessages(options.messages, limits.maxMessages),
-      { tools },
-    ),
+    messages: await convertToModelMessages(options.messages, { tools }),
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: limits.maxOutputTokens,

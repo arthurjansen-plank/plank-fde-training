@@ -71,16 +71,21 @@ export async function readUIStream(
     .map((line) => JSON.parse(line.slice("data: ".length)));
 }
 
-// A fake model for generateText: every call answers `value` as JSON text,
-// the way a model answers Output.object. Each call's prompt is kept, so a
-// test can read the instructions the model got.
-export function mockObjectModel(value: unknown) {
+// A fake model for generateText: every call answers `text`. Each call's
+// prompt is kept (doGenerateCalls), so a test can read what the model got.
+export function mockTextModel(text: string) {
   return new MockLanguageModelV4({
     doGenerate: async () => ({
-      content: [{ type: "text" as const, text: JSON.stringify(value) }],
+      content: [{ type: "text" as const, text }],
       finishReason: { unified: "stop" as const, raw: undefined },
       usage: USAGE,
       warnings: [],
     }),
   });
+}
+
+// The same, answering `value` as JSON text, the way a model answers
+// Output.object.
+export function mockObjectModel(value: unknown) {
+  return mockTextModel(JSON.stringify(value));
 }

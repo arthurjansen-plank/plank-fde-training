@@ -2,7 +2,12 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listMemories, remember } from "@/lib/memory";
-import { mockModel, mockObjectModel, readUIStream } from "@/test/mock-model";
+import {
+  mockModel,
+  mockObjectModel,
+  mockTextModel,
+  readUIStream,
+} from "@/test/mock-model";
 
 import { maxDuration, POST } from "./route";
 import { ErrorResponse, RateLimitResponse } from "./types";
@@ -226,6 +231,50 @@ describe("POST /api/chat memory", () => {
     expect(pending).toHaveLength(0);
     expect(JSON.stringify(current.doStreamCalls[0].prompt[0])).not.toContain(
       "REMEMBER",
+    );
+  });
+});
+
+describe("POST /api/chat context budget", () => {
+  it("sends the first and newest messages, and a summary of the middle", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const chat = mockModel({ text: "Your laptop request is with Operations." });
+    const summarizer = mockTextModel(
+      "The person read three long policy pages about laptops.",
+    );
+    model.current = Object.assign(chat, {
+      doGenerate: summarizer.doGenerate.bind(summarizer),
+      doGenerateCalls: summarizer.doGenerateCalls,
+    });
+    const text = (id: string, role: string, body: string) => ({
+      id,
+      role,
+      parts: [{ type: "text", text: body }],
+    });
+    const res = await POST(
+      post({
+        id: "chat-long",
+        messages: [
+          text("m1", "user", "I need a new laptop for the Finance team."),
+          text("m2", "assistant", `Policy page one. ${"a".repeat(12_000)}`),
+          text("m3", "user", "And the second page?"),
+          text("m4", "assistant", `Policy page two. ${"b".repeat(12_000)}`),
+          text("m5", "user", "What did I ask for at the start?"),
+        ],
+      }),
+    );
+    expect(res.status).toBe(200);
+    await res.text();
+
+    const prompt = chat.doStreamCalls[0].prompt;
+    const sent = JSON.stringify(prompt.filter((m) => m.role !== "system"));
+    expect(sent).toContain("I need a new laptop");
+    expect(sent).toContain("What did I ask for at the start?");
+    expect(sent).not.toContain("Policy page one.");
+    expect(JSON.stringify(prompt[0])).toContain("Earlier in this conversation");
+    expect(JSON.stringify(prompt[0])).toContain("three long policy pages");
+    expect(JSON.stringify(summarizer.doGenerateCalls[0].prompt)).toContain(
+      "Policy page one.",
     );
   });
 });

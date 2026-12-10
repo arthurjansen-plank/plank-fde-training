@@ -102,13 +102,13 @@ matches.
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
-### Day 10: memory and context (2 of 4 done)
+### Day 10: memory and context (3 of 4 done)
 
 | ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs                                                                     |
 | ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Done   | S    | none                                                     | [#90](https://github.com/arthurjansen-plank/plank-fde-training/pull/90) |
 | [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Done   | L    | none                                                     | [#91](https://github.com/arthurjansen-plank/plank-fde-training/pull/91) |
-| [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Todo   | M    | [HTML](design/view-and-forget-memories-on-settings.html) |                                                                         |
+| [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
@@ -1031,21 +1031,22 @@ After each reply, the small model reads the exchange and pulls out up to 3 lasti
 
 ## WB-48: Add a /settings page to view and forget memories
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 10
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-48/add-a-settings-page-to-view-and-forget-memories
+- **PRs:** [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92)
 - **Figma:** none (design in `docs/design/view-and-forget-memories-on-settings.html`)
 
 People should see what WorkBot keeps about them and remove it. Every change runs on the server, where the visitor is checked.
 
 ### Acceptance criteria
 
-- [ ] `/settings` lists the visitor's memories grouped by kind, with an empty state.
-- [ ] A Forget button per memory and one Forget all, as "use server" Server Functions that act only on the caller's own visitor id.
-- [ ] The header links to `/settings`; tests cover the list, the grouping and both actions; README/AGENTS list the route.
+- [x] `/settings` lists the visitor's memories grouped by kind, with an empty state.
+- [x] A Forget button per memory and one Forget all, as "use server" Server Functions that act only on the caller's own visitor id.
+- [x] The header links to `/settings`; tests cover the list, the grouping and both actions; README/AGENTS list the route.
 
 **Notes:** Depends on "Remember each visitor's facts across chat conversations".
 

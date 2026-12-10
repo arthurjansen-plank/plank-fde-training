@@ -1,6 +1,7 @@
 import { after, type NextRequest } from "next/server";
 
 import { config } from "@/lib/config";
+import { compact, summaryNote } from "@/lib/context";
 import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { visitorId } from "@/lib/visitor";
@@ -72,10 +73,23 @@ export async function POST(request: NextRequest): Promise<Response> {
     ]);
   }
 
+  // Two reads before the reply, side by side: a long history fitted to the
+  // token budget (the first message and the newest that fit word for word,
+  // the middle as a summary), and what WorkBot remembers about the visitor.
+  const [context, remembered] = await Promise.all([
+    compact(chatModel("small"), messages.data, config.chat.contextTokens, {
+      signal: request.signal,
+      conversationId: parsed.data.id,
+    }),
+    visitor ? recallNote(visitor) : "",
+  ]);
+  const earlier = summaryNote(context.summary);
+
   // No visitor (curl, a script): nobody to remember, so no memory at all.
   if (!visitor) {
     return streamChat({
-      messages: messages.data,
+      messages: context.messages,
+      notes: [earlier],
       conversationId: parsed.data.id,
       signal: request.signal,
     });
@@ -94,8 +108,8 @@ export async function POST(request: NextRequest): Promise<Response> {
     messages.data.findLast((m) => m.role === "user"),
   );
   const response = await streamChat({
-    messages: messages.data,
-    notes: [await recallNote(visitor)],
+    messages: context.messages,
+    notes: [remembered, earlier],
     onReplyEnd: replyEnded,
     conversationId: parsed.data.id,
     signal: request.signal,
