@@ -113,24 +113,24 @@ The same picture as boxes:
 ```mermaid
 flowchart LR
     subgraph Server
-        C[catalog.ts<br/>22 components + submit_request]
-        S[requestSummary&#40;&#41;]
-        GEN[generate.ts<br/>instructions + streamText]
-        API[/api/generate/]
-        REQ[/api/requests/]
+        C["catalog.ts<br/>22 components + submit_request"]
+        S["requestSummary()"]
+        GEN["generate.ts<br/>instructions + streamText"]
+        API["POST /api/generate"]
+        REQ["POST /api/requests"]
     end
     subgraph Browser
-        GN[generator.tsx<br/>useUIStream]
-        UI[generated-ui.tsx<br/>registry + state store]
-        SUB[submit-request.ts]
+        GN["generator.tsx<br/>useUIStream"]
+        UI["generated-ui.tsx<br/>registry + state store"]
+        SUB["submit-request.ts"]
     end
     C --> GEN
     S --> GEN
     GEN --> API
-    API -- JSON patches --> GN
-    GN -- spec --> UI
-    C -. same names .-> UI
-    UI -- press --> SUB
+    API -- "JSON patches" --> GN
+    GN -- "spec" --> UI
+    C -. "same names" .-> UI
+    UI -- "press" --> SUB
     SUB --> REQ
 ```
 
