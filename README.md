@@ -182,6 +182,13 @@ a reply. The list follows the stream while you are at the bottom and stops
 when you scroll up. Enter sends; Shift+Enter adds a line. The rules (labels,
 keys, scrolling) are in `src/lib/chat-ui.ts`, tested apart from React.
 
+Conversations stay in the browser's `localStorage` (`src/lib/conversations.ts`),
+read with `useSyncExternalStore`. A sidebar lists them newest first, titled by
+the first question (on a phone, a select and a ＋ button): switch to one, start
+a New chat, or delete one. A new chat's id comes from `crypto.randomUUID()`
+after `io()`, inside `<Suspense>`, so the prerendered `/chat` holds only a
+placeholder, never an id shared by every visitor.
+
 ### Web chat API
 
 `POST /api/chat` streams WorkBot's reply on Vercel's
