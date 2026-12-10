@@ -115,6 +115,15 @@ export function Conversations() {
               </option>
             ))}
           </select>
+          {active && (
+            <Button
+              variant="outline"
+              onClick={() => deleteChat(active.id)}
+              aria-label={`Delete "${active.title}"`}
+            >
+              Delete
+            </Button>
+          )}
           <Button onClick={newChat} aria-label="New chat">
             ＋
           </Button>
