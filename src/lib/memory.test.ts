@@ -11,6 +11,7 @@ import {
   type Memory,
   memoryNote,
   messageText,
+  recallNote,
   remember,
 } from "@/lib/memory";
 import type { ReplyCost } from "@/lib/web-chat";
@@ -259,5 +260,38 @@ describe("messageText", () => {
       }),
     ).toBe("First.\nSecond.");
     expect(messageText(undefined)).toBe("");
+  });
+});
+
+describe("recallNote", () => {
+  it("is the note of the visitor's stored memories", async () => {
+    const me = visitor();
+    await remember(me, {
+      kind: "preference",
+      text: "The person wants short answers.",
+    });
+    expect(await recallNote(me)).toContain(
+      "(preference) The person wants short answers.",
+    );
+  });
+
+  it("goes without the note when the database stalls", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const started = Date.now();
+    const note = await recallNote(visitor(), {
+      timeoutMs: 20,
+      list: () => new Promise(() => {}),
+    });
+    expect(note).toBe("");
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("goes without the note when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const note = await recallNote(visitor(), {
+      list: () => Promise.reject(new Error("connection refused")),
+    });
+    expect(note).toBe("");
   });
 });

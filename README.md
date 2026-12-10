@@ -252,7 +252,7 @@ anonymous `visitor` cookie (`visitorId()` in `src/lib/visitor.ts`).
    memory (`unique (visitor, text)`, `on conflict do nothing`).
 
 A request without the cookie (curl, a script) reads and stores nothing. A
-failed extraction or an unreachable database costs the memory, never the
+failed extraction, or a database that fails or takes over 1.5 s, costs the memory, never the
 reply. Each extraction logs a `chat cost` line with conversation id `memory`
 (about $0.0001 on Haiku). `src/lib/memory.ts` holds the table functions,
 the note and the extractor.

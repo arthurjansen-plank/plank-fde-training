@@ -1,13 +1,7 @@
 import { after, type NextRequest } from "next/server";
 
 import { config } from "@/lib/config";
-import {
-  learnFromExchange,
-  listMemories,
-  MAX_NOTE_MEMORIES,
-  memoryNote,
-  messageText,
-} from "@/lib/memory";
+import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { visitorId } from "@/lib/visitor";
 import {
@@ -101,7 +95,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   );
   const response = await streamChat({
     messages: messages.data,
-    notes: [await rememberedNote(visitor)],
+    notes: [await recallNote(visitor)],
     onReplyEnd: replyEnded,
     conversationId: parsed.data.id,
     signal: request.signal,
@@ -117,15 +111,4 @@ export async function POST(request: NextRequest): Promise<Response> {
   });
 
   return response;
-}
-
-// What WorkBot remembers about the visitor, for the instructions. A database
-// that doesn't answer costs the memory, never the reply.
-async function rememberedNote(visitor: string): Promise<string> {
-  try {
-    return memoryNote(await listMemories(visitor, MAX_NOTE_MEMORIES));
-  } catch (error) {
-    console.error("Memory: could not read the visitor's memories:", error);
-    return "";
-  }
 }

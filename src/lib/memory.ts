@@ -123,6 +123,43 @@ export function memoryNote(memories: Memory[]): string {
   ].join("\n");
 }
 
+// How long a reply waits for the visitor's memories before going without.
+export const RECALL_TIMEOUT_MS = 1_500;
+
+// The note for a reply about to start. Memory is a bonus: a database that
+// fails or stalls costs the note (after RECALL_TIMEOUT_MS at most), never
+// the reply. Never throws.
+export async function recallNote(
+  visitor: string,
+  options: {
+    timeoutMs?: number;
+    list?: (visitor: string, limit: number) => Promise<Memory[]>;
+  } = {},
+): Promise<string> {
+  const { timeoutMs = RECALL_TIMEOUT_MS, list = listMemories } = options;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<string>((resolve) => {
+    timer = setTimeout(() => {
+      console.error(
+        `Memory: no memories after ${timeoutMs} ms; replying without.`,
+      );
+      resolve("");
+    }, timeoutMs);
+  });
+  const note = list(visitor, MAX_NOTE_MEMORIES).then(
+    memoryNote,
+    (error: unknown) => {
+      console.error("Memory: could not read the visitor's memories:", error);
+      return "";
+    },
+  );
+  try {
+    return await Promise.race([note, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // --- extraction --------------------------------------------------------------
 
 export type Exchange = { user: string; assistant: string };
