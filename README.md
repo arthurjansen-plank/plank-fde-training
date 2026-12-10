@@ -781,6 +781,30 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 9</b> · Generative UI with json-render · PRs #82–#85</summary>
+
+| Ticket | What                                                        | PR  |
+| ------ | ----------------------------------------------------------- | --- |
+| WB-42  | The json-render catalog: 22 components and `submit_request` | #82 |
+| WB-43  | `/api/generate` streams a page on the live request numbers  | #83 |
+| WB-44  | `/dashboards` draws the page while its JSON streams         | #84 |
+| WB-45  | Follow-ups edit the page; generated forms file requests     | #85 |
+
+- **Numbers:** 4 loops, 8:21 on average (1 within 6:00). Tests 478, plus
+  a live test at $0.0018 a page.
+- **Codex raised 3 findings**: a missing result path and typed values
+  overwritten while streaming, both fixed; 1 false positive.
+- **Learned:** the live test caught optional props the mocks missed; read
+  the library's client before fixing the server contract; merge streamed
+  state, don't copy it.
+- **Open:** production needs the key and a hosted database; no Stop
+  button while a page streams.
+
+[Full notes →](docs/days/day-9.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
