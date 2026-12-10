@@ -115,4 +115,23 @@ describe("catalog", () => {
   it("tells the model where the submit outcome is written", () => {
     expect(catalog.prompt()).toContain(SUBMIT_RESULT_PATH);
   });
+
+  it("lets the model leave optional props out, as the prompt shows them", () => {
+    const page = {
+      root: "page",
+      elements: {
+        page: {
+          type: "Page",
+          props: { title: "Requests" },
+          children: ["open"],
+        },
+        open: {
+          type: "Metric",
+          props: { label: "Open", value: 4 },
+          children: [],
+        },
+      },
+    };
+    expect(catalog.validate(page).success).toBe(true);
+  });
 });
