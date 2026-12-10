@@ -106,6 +106,24 @@ describe("POST /api/chat size limits", () => {
     );
   });
 
+  it("stops reading a body with no Content-Length once it passes 200 KB", async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(new Uint8Array(64_000).fill(32));
+      },
+    });
+    const request = new NextRequest(URL, {
+      method: "POST",
+      body: endless,
+      duplex: "half",
+    });
+    const res = await POST(request);
+    expect(res.status).toBe(413);
+    expect(sent).toBeLessThan(10);
+  });
+
   it("answers 400 for a question over 4,000 characters", async () => {
     const long = {
       ...message,

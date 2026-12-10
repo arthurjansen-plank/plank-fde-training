@@ -46,15 +46,35 @@ function tooLarge(): Response {
 }
 
 // The body as JSON, or null when it is broken; undefined when it is larger
-// than maxBodyBytes, checked by its declared length and then its real one.
+// than maxBodyBytes. It reads the stream and stops past the cap, so a body
+// with no Content-Length (or a false one) is never held whole in memory.
 async function readBody(request: NextRequest): Promise<unknown> {
   const max = config.chat.maxBodyBytes;
   if (Number(request.headers.get("content-length") ?? 0) > max)
     return undefined;
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > max) return undefined;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > max) {
+        await reader.cancel();
+        return undefined;
+      }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   try {
-    return JSON.parse(text) as unknown;
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   } catch {
     return null;
   }
