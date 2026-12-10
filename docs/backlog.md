@@ -93,6 +93,15 @@ matches.
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
+### Day 9: generative UI (0 of 4 done)
+
+| ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs |
+| ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | --- |
+| [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Todo   | M    | none                                                                    |     |
+| [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Todo   | M    | none                                                                    |     |
+| [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Todo   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) |     |
+| [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -883,3 +892,85 @@ The chat runs on the preview and in production, with the keys it needs and enoug
 - [x] Anonymous visitors can't write to the database through tools: `save_note` is left out of the public route's tools (or requires a signed-in user), and a test checks it.
 
 **Notes:** In-memory limits reset per serverless instance; a shared store (Postgres or Vercel KV) is the durable fix. Depends on "Stream the web chat from /api/chat on the AI SDK". Blocks WB-39.
+
+## WB-42: Define the json-render component catalog
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 9
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-42/define-the-json-render-component-catalog
+- **Figma:** none
+
+Add a fixed catalog of components for generated pages, each with a Zod schema for its props, so the model can build pages only from parts we approved, never arbitrary HTML or JavaScript.
+
+### Acceptance criteria
+
+- [ ] `src/lib/catalog.ts` defines 22 components with `defineCatalog`: Page, Stack, Grid, Card, Heading, Text, Metric, Progress, Badge, Alert, Table, BarChart, LineChart, PieChart, Timeline, Tabs, Form, Input, Textarea, Select, Checkbox, Button, and one action, `submit_request`.
+- [ ] Props are narrow: Badge and Alert take a `tone` enum, Grid takes 2 to 4 columns; each description says when to use the component.
+- [ ] A test checks at least 15 components and that `catalog.prompt()` names the main ones and `submit_request`; `npm test` passes.
+
+**Notes:** Install with `npm install @json-render/core @json-render/react` and `npx shadcn@latest add alert progress tabs` (npm, not pnpm).
+
+## WB-43: Stream a generated page from /api/generate
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 9
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-43/stream-a-generated-page-from-apigenerate
+- **Figma:** none
+
+A route sends the user's request, the live request numbers and the catalog's instructions to the model in one call, and streams its JSON patches straight back to the browser.
+
+### Acceptance criteria
+
+- [ ] `requestSummary()` in `src/lib/requests.ts` runs one grouped query and returns `{ total, byStatus, byTeam, byPriority, latest }` (the 10 latest).
+- [ ] `POST /api/generate` checks `{ prompt, currentSpec? }` with Zod (400 with the issues), and the instructions hold `catalog.prompt()`, the summary as JSON ("use these numbers as they are, never invent figures") and the current spec on an edit.
+- [ ] A unit test with a mock model emitting 2 patches checks the stream and the instructions; a live test on `claude-haiku-5-5` (`npm run test:live`) finds the root, a chart or table, and the title of a request it created.
+- [ ] `curl -N` against `/api/generate` prints JSON patches, and the first one sets `/root`.
+
+**Notes:** Depends on "Define the json-render component catalog". The route is public: reuse the web chat's limits.
+
+## WB-44: Render generated pages as they stream on /dashboards
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 9
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-44/render-generated-pages-as-they-stream-on-dashboards
+- **Figma:** none (design in `docs/design/render-generated-pages-as-they-stream-on-dashboards.html`)
+
+The browser draws the page as each JSON patch arrives, with one React component per catalog entry, on a new `/dashboards` page with the generator.
+
+### Acceptance criteria
+
+- [ ] `src/components/generated-ui.tsx` registers one component per catalog entry with `defineRegistry`, built from the shadcn primitives; charts are small SVG/CSS, no chart library.
+- [ ] `GeneratedUI` creates its state store once and copies `spec.state` into it whenever the spec changes; tabs and form fields use `useBoundProp`.
+- [ ] `src/components/generator.tsx` on `/dashboards` has a Textarea, 3 example prompts (operations dashboard, intake form, timeline) and the generated page below.
+- [ ] The operations dashboard example shows its counts while the JSON is still streaming.
+
+**Notes:** Depends on "Stream a generated page from /api/generate". Add `/dashboards` to the README routes table.
+
+## WB-45: Edit generated pages and file requests from forms
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 9
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-45/edit-generated-pages-and-file-requests-from-forms
+- **Figma:** none (design in `docs/design/edit-generated-pages-and-file-requests-from-forms.html`)
+
+A follow-up description sends the page on screen back to the model, so it edits that page instead of starting over, and a generated form's button files a real request.
+
+### Acceptance criteria
+
+- [ ] Each follow-up in the generator calls `send(prompt, { previousSpec })` with the current spec, and the page on screen changes rather than being rebuilt from scratch.
+- [ ] The `submit_request` action checks the form values with the request schema, posts to `/api/requests` and writes the outcome (ok or error) to state for the page to show.
+- [ ] The form example files a request that then appears on `/requests`.
+
+**Notes:** Depends on "Render generated pages as they stream on /dashboards".
