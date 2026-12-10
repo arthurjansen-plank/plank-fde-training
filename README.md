@@ -233,6 +233,16 @@ data: {"type":"finish",…}
 data: [DONE]
 ```
 
+### Dashboards
+
+`/dashboards` turns a description into a page. Pick one of the three examples
+(an operations dashboard, an intake form, a timeline of requests) or write
+your own; the page draws itself while `/api/generate` streams it.
+`useUIStream` applies the JSON patches to a spec, and
+`src/components/generated-ui.tsx` renders it: one React component per catalog
+entry (shadcn primitives, charts in SVG and CSS), with the page's state in a
+store it owns, so bound fields and tabs keep their values.
+
 ### Generated pages API
 
 `POST /api/generate` builds a page from a description with
@@ -452,26 +462,27 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route                 | Type | What it is                                                                                    |
-| --------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                              |
-| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                        |
-| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands             |
-| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                     |
-| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                    |
-| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                    |
-| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches) |
-| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                  |
-| `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation                  |
-| `/requests`           | Page | Requests: every work request in a table, newest first                                         |
-| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                       |
-| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown              |
-| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                |
-| `/policies`           | Page | Policies: every company policy, from `content/policies/`                                      |
-| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404               |
-| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here)             |
-| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                            |
-| `/icon.svg`           | File | The app icon, shown in the browser tab                                                        |
+| Route                 | Type | What it is                                                                                                |
+| --------------------- | ---- | --------------------------------------------------------------------------------------------------------- |
+| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                          |
+| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                    |
+| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                         |
+| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                 |
+| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                                |
+| `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams |
+| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                |
+| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)             |
+| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                              |
+| `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation                              |
+| `/requests`           | Page | Requests: every work request in a table, newest first                                                     |
+| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                   |
+| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown                          |
+| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                            |
+| `/policies`           | Page | Policies: every company policy, from `content/policies/`                                                  |
+| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                           |
+| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here)                         |
+| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                        |
+| `/icon.svg`           | File | The app icon, shown in the browser tab                                                                    |
 
 Check that the app and its database are up, from a browser at
 [`/health`](http://localhost:3000/health), or from a terminal:

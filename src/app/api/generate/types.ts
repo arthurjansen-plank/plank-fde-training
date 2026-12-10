@@ -12,8 +12,10 @@ const Element = z.looseObject({
   children: z.array(z.string()).optional(),
 });
 
+// useUIStream sends { root: "", elements: {} } for a new page: an empty root
+// means "no page yet", and the route treats it as no currentSpec.
 export const Spec = z.object({
-  root: z.string().min(1),
+  root: z.string(),
   elements: z.record(z.string(), Element),
   state: z.record(z.string(), z.unknown()).optional(),
 });
