@@ -82,14 +82,14 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (3 of 6 done)
+### Day 8: the web chat (4 of 6 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Done   | L    | none                                                         | [#73](https://github.com/arthurjansen-plank/plank-fde-training/pull/73) |
 | [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Done   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) | [#74](https://github.com/arthurjansen-plank/plank-fde-training/pull/74) |
 | [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Done   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  | [#75](https://github.com/arthurjansen-plank/plank-fde-training/pull/75) |
-| [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |                                                                         |
+| [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Done   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   | [#76](https://github.com/arthurjansen-plank/plank-fde-training/pull/76) |
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |                                                                         |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Todo   | M    | none                                                         |                                                                         |
 
@@ -819,21 +819,22 @@ Conversations survive a reload. The page lists them so a person can switch betwe
 
 ## WB-38: Add the assistant to the admin console
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 8
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-38/add-the-assistant-to-the-admin-console
+- **PRs:** [#76](https://github.com/arthurjansen-plank/plank-fde-training/pull/76)
 - **Figma:** none (design in `docs/design/add-the-assistant-to-the-admin-console.html`)
 
 The operations team gets the same assistant inside the console, on the same component and route, with a conversation of its own.
 
 ### Acceptance criteria
 
-- [ ] `/admin/assistant` shows `Chat` in a fixed-height panel, and the console's navigation links to it.
-- [ ] The header and the landing page link to `/chat`.
-- [ ] The console's assistant answers, and its conversation is separate from the one on `/chat` (a different `useChat` id).
+- [x] `/admin/assistant` shows `Chat` in a fixed-height panel, and the console's navigation links to it.
+- [x] The header and the landing page link to `/chat`.
+- [x] The console's assistant answers, and its conversation is separate from the one on `/chat` (a different `useChat` id).
 
 **Notes:** Depends on "Build the chat window with Markdown and tool calls".
 
