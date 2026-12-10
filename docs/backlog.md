@@ -82,16 +82,16 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (0 of 6 done)
+### Day 8: the web chat (1 of 6 done)
 
-| ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs |
-| ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | --- |
-| [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Todo   | L    | none                                                         |     |
-| [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Todo   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) |     |
-| [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |     |
-| [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |     |
-| [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |     |
-| [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Todo   | M    | none                                                         |     |
+| ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Done   | L    | none                                                         | [#73](https://github.com/arthurjansen-plank/plank-fde-training/pull/73) |
+| [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Todo   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) |                                                                         |
+| [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |                                                                         |
+| [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |                                                                         |
+| [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |                                                                         |
+| [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Todo   | M    | none                                                         |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -754,22 +754,23 @@ Each provider's `stream` becomes a loop: the model asks for a tool, WorkBot runs
 
 ## WB-35: Stream the web chat from /api/chat on the AI SDK
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 8
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-35/stream-the-web-chat-from-apichat-on-the-ai-sdk
+- **PRs:** [#73](https://github.com/arthurjansen-plank/plank-fde-training/pull/73)
 - **Figma:** none
 
 A route handler streams WorkBot's replies through Vercel's AI SDK, on Anthropic or OpenAI, with the Day 7 tools. The terminal and the web then share one model list and one set of tools.
 
 ### Acceptance criteria
 
-- [ ] `POST /api/chat` validates the body (400 without an `id`, or when a message has no `parts`), checks messages with `safeValidateUIMessages`, and answers with `createUIMessageStreamResponse`. It uses the system prompt, the tools and `stopWhen: isStepCount(8)`.
-- [ ] `chatModel()` returns the configured provider's default model from the Day 6 list, or `CHAT_MODEL`. `chatTools` maps the registry into the SDK's `tool()` shape, from the same Day 7 definitions.
-- [ ] A unit test on `MockLanguageModelV4` checks the stream's shape.
-- [ ] `curl -N` against `/api/chat` with one user message prints a UI message stream. `npm run test:live` shows the small model's calculator call in the stream.
+- [x] `POST /api/chat` validates the body (400 without an `id`, or when a message has no `parts`), checks messages with `safeValidateUIMessages`, and answers with `createUIMessageStreamResponse`. It uses the system prompt, the tools and `stopWhen: isStepCount(8)`.
+- [x] `chatModel()` returns the configured provider's default model from the Day 6 list, or `CHAT_MODEL`. `chatTools` maps the registry into the SDK's `tool()` shape, from the same Day 7 definitions.
+- [x] A unit test on `MockLanguageModelV4` checks the stream's shape.
+- [x] `curl -N` against `/api/chat` with one user message prints a UI message stream. `npm run test:live` shows the small model's calculator call in the stream.
 
 **Notes:** `src/lib/chat.ts` already holds the terminal chat, so the web helpers need another file (for example `src/lib/web-chat.ts`). Use npm, not pnpm. Keys stay in `.env.local`.
 
