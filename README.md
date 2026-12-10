@@ -782,7 +782,7 @@ public site ran alone to compare the two.
 </details>
 
 <details>
-<summary><b>Day 9</b> · Generative UI with json-render · PRs #82–#85</summary>
+<summary><b>Day 9</b> · Generative UI with json-render · PRs #82–#87</summary>
 
 | Ticket | What                                                        | PR  |
 | ------ | ----------------------------------------------------------- | --- |
@@ -798,10 +798,11 @@ public site ran alone to compare the two.
 - **Learned:** the live test caught optional props the mocks missed; read
   the library's client before fixing the server contract; merge streamed
   state, don't copy it.
+- **Default model:** Claude Haiku (#87), about a fortieth of Opus per token.
 - **Open:** production needs the key and a hosted database; no Stop
   button while a page streams.
 
-[Full notes →](docs/days/day-9.md)
+[Full notes, with diagrams and how each piece works →](docs/days/day-9.md)
 
 </details>
 
