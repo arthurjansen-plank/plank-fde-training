@@ -93,13 +93,13 @@ matches.
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Done   | S    | none                                                         | [#78](https://github.com/arthurjansen-plank/plank-fde-training/pull/78) |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Done   | M    | none                                                         | [#77](https://github.com/arthurjansen-plank/plank-fde-training/pull/77) |
 
-### Day 9: generative UI (2 of 4 done)
+### Day 9: generative UI (3 of 4 done)
 
 | ID                                                                  | Title                                                | Status | Size | Figma                                                                   | PRs                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-42](#wb-42-define-the-json-render-component-catalog)            | Define the json-render component catalog             | Done   | M    | none                                                                    | [#82](https://github.com/arthurjansen-plank/plank-fde-training/pull/82) |
 | [WB-43](#wb-43-stream-a-generated-page-from-apigenerate)            | Stream a generated page from /api/generate           | Done   | M    | none                                                                    | [#83](https://github.com/arthurjansen-plank/plank-fde-training/pull/83) |
-| [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Todo   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) |                                                                         |
+| [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Todo   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
@@ -938,22 +938,23 @@ A route sends the user's request, the live request numbers and the catalog's ins
 
 ## WB-44: Render generated pages as they stream on /dashboards
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 9
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-44/render-generated-pages-as-they-stream-on-dashboards
+- **PRs:** [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84)
 - **Figma:** none (design in `docs/design/render-generated-pages-as-they-stream-on-dashboards.html`)
 
 The browser draws the page as each JSON patch arrives, with one React component per catalog entry, on a new `/dashboards` page with the generator.
 
 ### Acceptance criteria
 
-- [ ] `src/components/generated-ui.tsx` registers one component per catalog entry with `defineRegistry`, built from the shadcn primitives; charts are small SVG/CSS, no chart library.
-- [ ] `GeneratedUI` creates its state store once and copies `spec.state` into it whenever the spec changes; tabs and form fields use `useBoundProp`.
-- [ ] `src/components/generator.tsx` on `/dashboards` has a Textarea, 3 example prompts (operations dashboard, intake form, timeline) and the generated page below.
-- [ ] The operations dashboard example shows its counts while the JSON is still streaming.
+- [x] `src/components/generated-ui.tsx` registers one component per catalog entry with `defineRegistry`, built from the shadcn primitives; charts are small SVG/CSS, no chart library.
+- [x] `GeneratedUI` creates its state store once and copies `spec.state` into it whenever the spec changes; tabs and form fields use `useBoundProp`.
+- [x] `src/components/generator.tsx` on `/dashboards` has a Textarea, 3 example prompts (operations dashboard, intake form, timeline) and the generated page below.
+- [x] The operations dashboard example shows its counts while the JSON is still streaming.
 
 **Notes:** Depends on "Stream a generated page from /api/generate". Add `/dashboards` to the README routes table.
 
