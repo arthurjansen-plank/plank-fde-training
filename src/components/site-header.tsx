@@ -6,7 +6,8 @@ const NAV_LINK =
   "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
 // The bar at the top of the pages: the product name, the chat, dashboards,
-// requests, policies, admin and settings.
+// requests, policies, admin, and the visitor's settings (what WorkBot
+// remembers). The admin's own settings are in the admin nav.
 export function SiteHeader() {
   return (
     <header className="border-b">
@@ -30,7 +31,7 @@ export function SiteHeader() {
           <Link href="/admin" className={NAV_LINK}>
             Admin
           </Link>
-          <Link href="/admin/settings" className={NAV_LINK}>
+          <Link href="/settings" className={NAV_LINK}>
             Settings
           </Link>
         </nav>

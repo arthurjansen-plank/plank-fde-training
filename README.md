@@ -257,6 +257,11 @@ reply. Each extraction logs a `chat cost` line with conversation id `memory`
 (about $0.0001 on Haiku). `src/lib/memory.ts` holds the table functions,
 the note and the extractor.
 
+`/settings` shows the visitor what WorkBot remembers, one card per kind, with
+a Forget button per fact and a Forget all. The buttons are forms bound to
+Server Functions (`src/app/settings/actions.ts`) that read the visitor from
+the cookie, never from the form, so nobody can forget someone else's facts.
+
 ### Dashboards
 
 `/dashboards` turns a description into a page. Pick one of the three examples
@@ -514,7 +519,8 @@ It stops for me only where it matters:
 | `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                            |
 | `/policies`           | Page | Policies: every company policy, from `content/policies/`                                                  |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                           |
-| `/admin/settings`     | Page | Settings: this deployment and the Vercel deployments (`/settings` redirects here)                         |
+| `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                |
+| `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                    |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                        |
 | `/icon.svg`           | File | The app icon, shown in the browser tab                                                                    |
 
@@ -578,6 +584,7 @@ src/
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
 │   ├── admin/            /admin, /admin/settings
+│   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests

@@ -12,11 +12,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/policies/*": ["./content/policies/**/*.md"],
   },
-  // Settings moved into the admin console; old links keep working.
+  // /settings used to redirect to /admin/settings; it is now the visitor's
+  // own settings page (what WorkBot remembers), so no redirect is left.
   redirects() {
-    return [
-      { source: "/settings", destination: "/admin/settings", permanent: true },
-    ];
+    return [];
   },
   turbopack: {
     rules: {
