@@ -204,6 +204,21 @@ The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list),
 or `CHAT_MODEL`. Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
 `ANTHROPIC_AUTH=login`, with the `ant auth login` token (on your machine).
 
+The route is public, so what it can spend is capped (`config.chat`):
+
+- 10 requests a minute per visitor (the `visitor` cookie) and 30 per IP;
+  past that it answers 429 with `Retry-After`. Every request counts, valid
+  or not, so cheap invalid ones can't flood the route. The counts live in memory,
+  one set per server instance, so they cap bursts, not a total.
+- Each reply has at most 2,000 output tokens, and the model sees only the
+  last 20 messages, starting at a question.
+- A body over 200 KB gets a 413 (the route stops reading at the cap), and a new question over 4,000 characters a
+  400, so one request can't send the model an endless text.
+- Each reply logs one `chat cost` line: conversation id, model, tokens and
+  dollars (from the prices in `src/lib/providers.ts`), never the text.
+- `save_note` writes to the database, so the web chat leaves it out
+  (`publicTools()`); the terminal keeps it.
+
 ```bash
 curl -N http://localhost:3000/api/chat -H 'content-type: application/json' \
   -d '{"id":"c1","messages":[{"id":"m1","role":"user","parts":[{"type":"text","text":"What is 1234 * 5678?"}]}]}'

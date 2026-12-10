@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mockModel, readUIStream } from "@/test/mock-model";
 
 import { POST } from "./route";
-import { ErrorResponse } from "./types";
+import { ErrorResponse, RateLimitResponse } from "./types";
 
 // The route builds its model with the Anthropic adapter; here the adapter
 // returns a scripted model, so no request leaves the test.
@@ -68,5 +68,71 @@ describe("POST /api/chat", () => {
   it("answers 400 to broken JSON and to no messages", async () => {
     expect((await POST(post("{not json"))).status).toBe(400);
     expect((await POST(post({ id: "chat-1", messages: [] }))).status).toBe(400);
+  });
+});
+
+describe("POST /api/chat rate limit", () => {
+  it("answers 429 with Retry-After once a visitor asks too often", async () => {
+    model.current = mockModel({ text: "Hi." });
+    const ask = () => {
+      const request = post({ id: "chat-limit", messages: [message] });
+      request.cookies.set("visitor", "visitor-over-the-limit");
+      return POST(request);
+    };
+    for (let i = 0; i < 10; i++) {
+      const res = await ask();
+      expect(res.status).toBe(200);
+      await res.text();
+    }
+    const res = await ask();
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(RateLimitResponse.parse(await res.json()).error).toBe(
+      "Too many requests",
+    );
+  });
+});
+
+describe("POST /api/chat size limits", () => {
+  it("answers 413 for a body over 200 KB", async () => {
+    const huge = {
+      ...message,
+      parts: [{ type: "text", text: "x".repeat(210_000) }],
+    };
+    const res = await POST(post({ id: "chat-size", messages: [huge] }));
+    expect(res.status).toBe(413);
+    expect(ErrorResponse.parse(await res.json()).error).toBe(
+      "Request too large",
+    );
+  });
+
+  it("stops reading a body with no Content-Length once it passes 200 KB", async () => {
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(new Uint8Array(64_000).fill(32));
+      },
+    });
+    const request = new NextRequest(URL, {
+      method: "POST",
+      body: endless,
+      duplex: "half",
+    });
+    const res = await POST(request);
+    expect(res.status).toBe(413);
+    expect(sent).toBeLessThan(10);
+  });
+
+  it("answers 400 for a question over 4,000 characters", async () => {
+    const long = {
+      ...message,
+      parts: [{ type: "text", text: "x".repeat(4_001) }],
+    };
+    const res = await POST(post({ id: "chat-size", messages: [long] }));
+    expect(res.status).toBe(400);
+    expect(ErrorResponse.parse(await res.json()).issues[0].path).toEqual([
+      "messages",
+    ]);
   });
 });

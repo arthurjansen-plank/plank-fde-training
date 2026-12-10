@@ -10,6 +10,14 @@ export const PostRequest = z.object({
 });
 export type PostRequest = z.infer<typeof PostRequest>;
 
+// 429: this visitor asked too often; retry after the seconds given (also in
+// the Retry-After header).
+export const RateLimitResponse = z.object({
+  error: z.string(),
+  retryAfter: z.number().int().positive(),
+});
+export type RateLimitResponse = z.infer<typeof RateLimitResponse>;
+
 // 400: what was wrong with the input.
 export const ErrorResponse = z.object({
   error: z.string(),

@@ -111,7 +111,9 @@ Do not add a pnpm or yarn lockfile.
   Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
 - `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
   `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
-  test with `mockModel` from `src/test/mock-model.ts`, never the network.
+  test with `mockModel` from `src/test/mock-model.ts`, never the network. The route is
+  public: keep its limits (`config.chat`, `chatRetryAfter`), and add a tool that writes
+  to `PRIVATE_TOOLS` so the web chat can't call it.
 - `src/components/chat.tsx` is the web chat (`useChat`, one `id` per conversation), built from
   `message.tsx`, `tool-call.tsx` and `markdown.tsx` (with `code-block.tsx`). Its rules (tool
   labels, Enter to send, following the stream) live in `src/lib/chat-ui.ts`.
