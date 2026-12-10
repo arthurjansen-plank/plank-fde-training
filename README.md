@@ -714,6 +714,31 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 8</b> · The web chat on the AI SDK · PRs #72–#78</summary>
+
+| Ticket | What                                                      | PR  |
+| ------ | --------------------------------------------------------- | --- |
+| WB-35  | `/api/chat` streams replies on the AI SDK, with the tools | #73 |
+| WB-36  | `/chat`: Markdown, code blocks and tool calls             | #74 |
+| WB-37  | Conversations in `localStorage`                           | #75 |
+| WB-38  | `/admin/assistant` in the console                         | #76 |
+| WB-40  | Spend limits: rate, tokens, history and size              | #77 |
+| WB-39  | `maxDuration = 60` and the deploy checks                  | #78 |
+
+- **Numbers:** 6 loops, 12:58 on average without the overnight wait (1
+  within 6:00). Tests 435. Production health reports the database.
+- **Codex raised 9 findings**: public spend (became WB-40), message size,
+  a body read whole, a mobile gap; 2 false positives, 1 kept on purpose.
+- **Learned:** budget a public route before it ships; count bytes while
+  reading; keep random ids out of the prerendered page.
+- **Open:** production needs `ANTHROPIC_API_KEY` on Vercel; rate limits
+  are per instance.
+
+[Full notes →](docs/days/day-8.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
