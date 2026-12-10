@@ -79,6 +79,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const [context, remembered] = await Promise.all([
     compact(chatModel("small"), messages.data, config.chat.contextTokens, {
       signal: request.signal,
+      conversationId: parsed.data.id,
     }),
     visitor ? recallNote(visitor) : "",
   ]);

@@ -1,6 +1,7 @@
 import {
   generateText,
   isTextUIPart,
+  getToolName,
   isToolUIPart,
   type LanguageModel,
   type UIMessage,
@@ -54,6 +55,21 @@ export function sizeOf(message: UIMessage): number {
 
 export type Fitted = { kept: UIMessage[]; dropped: UIMessage[] };
 
+// A tool call as one line of text: its name, input and result (or error).
+function toolLine(
+  part: Extract<UIMessage["parts"][number], { toolCallId: string }>,
+  clip: (text: string) => string = (text) => text,
+): string {
+  const name = isToolUIPart(part) ? getToolName(part) : "tool";
+  const result =
+    "output" in part && part.output !== undefined
+      ? json(part.output)
+      : "errorText" in part
+        ? (part.errorText ?? "")
+        : "";
+  return `[${name} ${clip(json(part.input))}] → ${clip(result)}`;
+}
+
 const CUT = " … [cut to fit the context budget]";
 
 // Text cut to at most `room` characters, saying where it was cut.
@@ -63,22 +79,10 @@ function cut(text: string, room: number): string {
   return text.slice(0, room - CUT.length) + CUT;
 }
 
-// A tool's input or result that fits in `room` characters of JSON: itself
-// when it does, or else its JSON cut down to a string. A string counts as
-// its JSON (quotes escaped), so it is cut until that JSON fits.
-function cutJson(value: unknown, room: number): unknown {
-  const whole = json(value);
-  if (whole.length <= room) return value;
-  let text = cut(whole, room);
-  while (text.length > 0 && json(text).length > room) {
-    text = cut(whole, text.length - (json(text).length - room));
-  }
-  return text;
-}
-
-// A message cut down to about `maxTokens`: its text and each tool's input
-// and result are clipped in order until they fit, and a part that can't be
-// cut (a file) is left out; a message that fits comes back as is.
+// A message cut down to about `maxTokens`: its text is clipped in order
+// until it fits, a tool call too big to keep becomes a clipped line of text,
+// and a part that can't be cut (a file) is left out. A message that fits
+// comes back as is.
 export function clipMessage(message: UIMessage, maxTokens: number): UIMessage {
   if (sizeOf(message) <= maxTokens) return message;
   // A few characters spare per part: the separators sizeOf counts, and the
@@ -94,19 +98,17 @@ export function clipMessage(message: UIMessage, maxTokens: number): UIMessage {
       return { ...part, text };
     }
     if (isToolUIPart(part)) {
-      const input = cutJson(part.input, room);
-      room = Math.max(0, room - json(input).length);
-      if (part.state === "output-available") {
-        const output = cutJson(part.output, room);
-        room = Math.max(0, room - json(output).length);
-        return { ...part, input, output };
+      const size = partText(part).length;
+      if (size <= room) {
+        room -= size;
+        return part;
       }
-      if (part.state === "output-error") {
-        const errorText = cut(part.errorText, room);
-        room -= errorText.length;
-        return { ...part, input, errorText };
-      }
-      return { ...part, input };
+      // Too big to keep: the call becomes a note in the text, cut to fit. A
+      // tool call can't be cut and stay valid (its input must stay an
+      // object), and the model only needs to know what it found.
+      const text = cut(toolLine(part), room);
+      room -= text.length;
+      return { type: "text" as const, text };
     }
     // Any other part (a file, a source) is kept whole if it fits, or left
     // out: it can't be cut and still mean anything.
@@ -159,12 +161,7 @@ function transcript(messages: UIMessage[]): string {
     const who = message.role === "user" ? "Person" : "WorkBot";
     return message.parts.flatMap((part) => {
       if (isTextUIPart(part)) return [`${who}: ${clip(part.text)}`];
-      if (isToolUIPart(part)) {
-        const name = part.type.replace(/^tool-/, "");
-        return [
-          `[${name} ${clip(json(part.input))}] → ${clip(json(part.output) || part.errorText || "")}`,
-        ];
-      }
+      if (isToolUIPart(part)) return [toolLine(part, clip)];
       return [];
     });
   });
@@ -175,10 +172,17 @@ export const SUMMARY_RULES = `You summarize the earlier part of a chat between a
 
 // Asks the small model for a summary of the dropped messages, under 150
 // words. Its cost is logged like a reply's, as conversation "summary".
+export type SummaryOptions = {
+  signal?: AbortSignal;
+  // The chat's id, so its summaries' costs are logged as "summary:<id>".
+  conversationId?: string;
+  onCost?: (cost: ReplyCost) => void;
+};
+
 export async function summarize(
   model: LanguageModel,
   dropped: UIMessage[],
-  options: { signal?: AbortSignal; onCost?: (cost: ReplyCost) => void } = {},
+  options: SummaryOptions = {},
 ): Promise<string> {
   const { text, totalUsage } = await generateText({
     model,
@@ -190,7 +194,9 @@ export async function summarize(
   });
   const modelId = typeof model === "string" ? model : model.modelId;
   (options.onCost ?? logCost)({
-    conversationId: "summary",
+    conversationId: options.conversationId
+      ? `summary:${options.conversationId}`
+      : "summary",
     model: modelId,
     inputTokens: totalUsage.inputTokens ?? 0,
     outputTokens: totalUsage.outputTokens ?? 0,
@@ -227,7 +233,7 @@ export async function compact(
   model: LanguageModel,
   messages: UIMessage[],
   budget: number,
-  options: { signal?: AbortSignal; onCost?: (cost: ReplyCost) => void } = {},
+  options: SummaryOptions = {},
 ): Promise<Compacted> {
   const { kept, dropped } = fitContext(messages, budget);
   if (dropped.length === 0) return { messages: kept };

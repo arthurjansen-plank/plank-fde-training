@@ -1,4 +1,4 @@
-import type { UIMessage } from "ai";
+import { convertToModelMessages, type UIMessage } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 
@@ -141,7 +141,7 @@ describe("clipMessage", () => {
     expect(clipMessage(message, 100)).toBe(message);
   });
 
-  it("cuts a tool's oversized input too", () => {
+  it("turns an oversized tool call into a clipped line of text", () => {
     const message: UIMessage = {
       id: "a1",
       role: "assistant",
@@ -157,9 +157,23 @@ describe("clipMessage", () => {
     };
     const clipped = clipMessage(message, 300);
     expect(sizeOf(clipped)).toBeLessThanOrEqual(300);
-    expect(String((clipped.parts[0] as { input: unknown }).input)).toContain(
-      "[cut to fit",
+    expect(clipped.parts).toHaveLength(1);
+    expect(clipped.parts[0]).toMatchObject({ type: "text" });
+    const text = (clipped.parts[0] as { text: string }).text;
+    expect(text.startsWith("[read_url ")).toBe(true);
+    expect(text).toContain("[cut to fit");
+  });
+
+  it("gives the model a history it can read after clipping", async () => {
+    // The newest message is a long page read, so it is clipped, not dropped.
+    const fitted = fitContext(
+      [say("q1", "user"), say("q2", "user"), pageRead("a1", 40_000)],
+      600,
     );
+    expect(ids(fitted.kept)).toEqual(["q1", "q2", "a1"]);
+    const model = await convertToModelMessages(fitted.kept);
+    expect(model.map((m) => m.role)).toEqual(["user", "user", "assistant"]);
+    expect(JSON.stringify(model.at(-1))).toContain("[cut to fit");
   });
 
   it("leaves out a file that does not fit, and keeps the text", () => {
@@ -180,17 +194,18 @@ describe("clipMessage", () => {
     expect(clipped.parts.map((p) => p.type)).toEqual(["text"]);
   });
 
-  it("cuts a tool's result, keeping its input and the text after it", () => {
+  it("keeps a tool call that fits, and clips a long result as text", () => {
+    const small = pageRead("a0", 20);
+    expect(clipMessage(small, 10_000)).toBe(small);
     const clipped = clipMessage(pageRead("a1", 40_000), 500);
     expect(sizeOf(clipped)).toBeLessThanOrEqual(500);
-    const [tool] = clipped.parts;
-    expect(tool).toMatchObject({
-      type: "tool-read_url",
-      input: { url: "https://example.com/policy" },
-    });
-    expect(String((tool as { output: unknown }).output)).toContain(
-      "[cut to fit",
+    const [first] = clipped.parts;
+    expect(first).toMatchObject({ type: "text" });
+    expect((first as { text: string }).text).toContain(
+      '[read_url {"url":"https://example.com/policy"}] → {"text":"ppp',
     );
+    // No tool part is left half cut: each is whole or gone.
+    expect(clipped.parts.some((p) => p.type === "tool-read_url")).toBe(false);
   });
 });
 
@@ -209,6 +224,11 @@ describe("summarize", () => {
     expect(promptOf(model)).toContain("[read_url");
     expect(model.doGenerateCalls[0].maxOutputTokens).toBe(300);
     expect(costs[0]).toMatchObject({ conversationId: "summary" });
+    await summarize(model, [say("q1", "user")], {
+      conversationId: "chat-42",
+      onCost: (cost) => costs.push(cost),
+    });
+    expect(costs[1]).toMatchObject({ conversationId: "summary:chat-42" });
   });
 });
 

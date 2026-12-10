@@ -279,7 +279,8 @@ Every reply sends the whole history, and it only grows. Before each reply,
   what was dropped, and the route adds it to the instructions as "Earlier in
   this conversation: …". The same dropped messages come back every turn, so
   each summary is cached (per server instance, by model and content); a
-  stopped reply caches none.
+  stopped reply caches none. A tool call too big to keep becomes a clipped
+  line of text, never a half-cut call.
 
 A summary that fails or takes over 10 s costs the summary, never the reply.
 Each one logs a `chat cost` line with conversation id `summary` (under
