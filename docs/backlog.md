@@ -102,14 +102,14 @@ matches.
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
-### Day 10: memory and context (3 of 4 done)
+### Day 10: memory and context (4 of 4 done)
 
 | ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs                                                                     |
 | ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Done   | S    | none                                                     | [#90](https://github.com/arthurjansen-plank/plank-fde-training/pull/90) |
 | [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Done   | L    | none                                                     | [#91](https://github.com/arthurjansen-plank/plank-fde-training/pull/91) |
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
-| [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |                                                                         |
+| [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1052,21 +1052,22 @@ People should see what WorkBot keeps about them and remove it. Every change runs
 
 ## WB-49: Fit long chat histories to a token budget
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 10
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-49/fit-long-chat-histories-to-a-token-budget
+- **PRs:** [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93)
 - **Figma:** none
 
 Each reply sends the whole history, and it keeps growing. Before each reply, WorkBot keeps the first message and the most recent ones that fit the budget, and replaces the middle with a summary under 150 words from the small model.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/context.ts` with `sizeOf(message)` (about 4 characters per token, every part including tool inputs and results), `fitContext(messages, budget)`, `summarize(model, dropped)` and `compact`.
-- [ ] Tests: a history within budget comes back untouched; over budget the first and the latest messages stay; a large tool result counts; `compact` summarizes only what was dropped.
-- [ ] `/api/chat` sends the kept messages and adds "Earlier in this conversation: …" to the instructions when there is a summary; a live test summarizes 3 real messages.
-- [ ] In the browser, a conversation pushed past the budget with a few page reads still answers and refers to something said at the start.
+- [x] `src/lib/context.ts` with `sizeOf(message)` (about 4 characters per token, every part including tool inputs and results), `fitContext(messages, budget)`, `summarize(model, dropped)` and `compact`.
+- [x] Tests: a history within budget comes back untouched; over budget the first and the latest messages stay; a large tool result counts; `compact` summarizes only what was dropped.
+- [x] `/api/chat` sends the kept messages and adds "Earlier in this conversation: …" to the instructions when there is a summary; a live test summarizes 3 real messages.
+- [x] In the browser, a conversation pushed past the budget with a few page reads still answers and refers to something said at the start.
 
 **Notes:** The budget lives in `config.chat`. Deploying to Vercel still needs `ANTHROPIC_API_KEY` and a hosted Postgres, set by the owner.
