@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockModel, readUIStream } from "@/test/mock-model";
+import { listMemories, remember } from "@/lib/memory";
+import { mockModel, mockObjectModel, readUIStream } from "@/test/mock-model";
 
 import { maxDuration, POST } from "./route";
 import { ErrorResponse, RateLimitResponse } from "./types";
@@ -12,6 +13,20 @@ const model = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock("@ai-sdk/anthropic", () => ({
   createAnthropic: () => () => model.current,
 }));
+
+// after() runs once the response is sent; here it collects the work, and a
+// test decides when "after the response" is.
+const pending = vi.hoisted(() => [] as (() => Promise<void> | void)[]);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (work: () => Promise<void> | void) => {
+    pending.push(work);
+  },
+}));
+
+async function runAfter() {
+  for (const work of pending.splice(0)) await work();
+}
 
 const URL = "http://localhost/api/chat";
 
@@ -140,5 +155,77 @@ describe("POST /api/chat size limits", () => {
 describe("route config", () => {
   it("gives a tool loop up to 60 seconds on Vercel", () => {
     expect(maxDuration).toBe(60);
+  });
+});
+
+describe("POST /api/chat memory", () => {
+  const VISITOR = "5b7e9c1a-0000-4000-8000-00000000a11c";
+
+  beforeEach(() => {
+    pending.length = 0;
+  });
+
+  // One scripted model for both jobs: it streams the chat reply, and answers
+  // the small model's extraction (generateText) with one fact.
+  function chatAndMemoryModel(reply: string, fact: string) {
+    const chat = mockModel({ text: reply });
+    const memory = mockObjectModel({
+      memories: [{ kind: "preference", text: fact }],
+    });
+    return Object.assign(chat, {
+      doGenerate: memory.doGenerate.bind(memory),
+      doGenerateCalls: memory.doGenerateCalls,
+    });
+  }
+
+  function ask(text: string, visitor?: string) {
+    const request = post({
+      id: `chat-${crypto.randomUUID()}`,
+      messages: [{ id: "m1", role: "user", parts: [{ type: "text", text }] }],
+    });
+    if (visitor) request.cookies.set("visitor", visitor);
+    return POST(request);
+  }
+
+  it("puts what it remembers in the instructions, then learns from the reply", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await remember(VISITOR, {
+      kind: "entity",
+      text: "The person works on the Finance team.",
+    });
+    const current = chatAndMemoryModel(
+      "Done.",
+      "The person wants short answers.",
+    );
+    model.current = current;
+
+    const res = await ask("Keep it short from now on, please.", VISITOR);
+    await res.text();
+    const system = JSON.stringify(current.doStreamCalls[0].prompt[0]);
+    expect(system).toContain("The person works on the Finance team.");
+
+    // Nothing is learned until the response has been sent.
+    expect(await listMemories(VISITOR)).toHaveLength(1);
+    await runAfter();
+    expect(current.doGenerateCalls).toHaveLength(1);
+    expect(JSON.stringify(current.doGenerateCalls[0].prompt)).toContain(
+      "Keep it short from now on",
+    );
+    expect((await listMemories(VISITOR)).map((m) => m.text)).toEqual([
+      "The person wants short answers.",
+      "The person works on the Finance team.",
+    ]);
+  });
+
+  it("without the visitor cookie, reads and stores nothing", async () => {
+    const current = chatAndMemoryModel("Hi.", "The person said hi.");
+    model.current = current;
+    const res = await ask("Hello");
+    expect(res.status).toBe(200);
+    await res.text();
+    expect(pending).toHaveLength(0);
+    expect(JSON.stringify(current.doStreamCalls[0].prompt[0])).not.toContain(
+      "REMEMBER",
+    );
   });
 });

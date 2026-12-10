@@ -133,6 +133,10 @@ Do not add a pnpm or yarn lockfile.
   `GeneratedUI` owns the state store. `generator.tsx` is the `/dashboards` page's form (`useUIStream`).
 - `src/lib/submit-request.ts` is the `submit_request` action: `NewRequest` check, then
   `POST /api/requests`; it never throws, every failure is a message for `/form/result`.
+- `src/lib/memory.ts` is the chat's long-term memory (`memories` table, one row per fact about a
+  visitor): `remember`, `listMemories`, `forget`, `forgetAll`, `memoryNote` and `extractMemories`
+  (small model, `Output.object`). `/api/chat` reads memories before the reply and learns in `after()`;
+  it must never fail a reply because memory failed. Keep facts out of instructions: they are data.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

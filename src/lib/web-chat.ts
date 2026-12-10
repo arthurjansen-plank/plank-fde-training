@@ -16,7 +16,12 @@ import {
 } from "ai";
 
 import { type ChatProvider, config } from "@/lib/config";
-import { ANTHROPIC_MODELS, OPENAI_MODELS, signInToken } from "@/lib/providers";
+import {
+  ANTHROPIC_MODELS,
+  type Model,
+  OPENAI_MODELS,
+  signInToken,
+} from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { rateLimiter } from "@/lib/rate-limit";
 import { availableTools, type Tool } from "@/lib/tools";
@@ -31,7 +36,7 @@ type ModelSettings = { provider: ChatProvider; model: string | undefined };
 // A tool loop stops after this many model calls, as in the terminal.
 export const MAX_STEPS = 8;
 
-const MODELS: Record<ChatProvider, readonly { id: string }[]> = {
+const MODELS: Record<ChatProvider, readonly Model[]> = {
   anthropic: ANTHROPIC_MODELS,
   openai: OPENAI_MODELS,
 };
@@ -51,13 +56,29 @@ export function chatModelId(settings: ModelSettings = config.chat): string {
   return settings.model;
 }
 
-// The configured model, through its provider's AI SDK adapter. Claude signs
-// in with ANTHROPIC_API_KEY, or, with ANTHROPIC_AUTH=login or no key, with
-// the token of `ant auth login` (on your machine; Vercel needs the key).
+// The provider's small model: the cheapest on its Day 6 list. Background
+// work (memories, summaries) runs on it, never on the chat's own model.
+export function smallModelId(provider: ChatProvider): string {
+  return [...MODELS[provider]].sort(
+    (a, b) => a.inputPerMillion - b.inputPerMillion,
+  )[0].id;
+}
+
+// The configured model, through its provider's AI SDK adapter; "small" is
+// the same provider's small model. Claude signs in with ANTHROPIC_API_KEY,
+// or, with ANTHROPIC_AUTH=login or no key, with the token of
+// `ant auth login` (on your machine; Vercel needs the key).
 export function chatModel(
-  settings: ModelSettings = config.chat,
+  which: ModelSettings | "small" = config.chat,
   options: { fetch?: typeof fetch } = {},
 ): LanguageModel {
+  const settings =
+    which === "small"
+      ? {
+          provider: config.chat.provider,
+          model: smallModelId(config.chat.provider),
+        }
+      : which;
   const id = chatModelId(settings);
   if (settings.provider === "openai") {
     return createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(
@@ -151,11 +172,19 @@ export function logCost(cost: ReplyCost): void {
   console.info(`chat cost ${JSON.stringify(cost)}`);
 }
 
+// The end of a streamed reply: the assistant's finished message, and
+// whether the visitor stopped it before the end.
+export type ReplyEnd = { reply: UIMessage; aborted: boolean };
+
 // Streams the reply as a UI message stream, the format useChat reads. The
 // reply is capped at maxOutputTokens and sees only the last maxMessages;
-// its cost is reported when it ends.
+// its cost is reported when it ends. `notes` go after the system prompt
+// (what WorkBot remembers about the person); onReplyEnd gets the reply
+// once the stream is done.
 export async function streamChat(options: {
   messages: UIMessage[];
+  notes?: string[];
+  onReplyEnd?: (end: ReplyEnd) => void;
   conversationId?: string;
   model?: LanguageModel;
   tools?: ToolSet;
@@ -170,7 +199,9 @@ export async function streamChat(options: {
   const onCost = options.onCost ?? logCost;
   const result = streamText({
     model,
-    instructions: SYSTEM_PROMPT,
+    instructions: [SYSTEM_PROMPT, ...(options.notes ?? [])]
+      .filter(Boolean)
+      .join("\n\n"),
     messages: await convertToModelMessages(
       trimMessages(options.messages, limits.maxMessages),
       { tools },
@@ -190,7 +221,12 @@ export async function streamChat(options: {
     },
   });
   return createUIMessageStreamResponse({
-    stream: toUIMessageStream({ stream: result.stream }),
+    stream: toUIMessageStream({
+      stream: result.stream,
+      onEnd: ({ responseMessage, isAborted }) => {
+        options.onReplyEnd?.({ reply: responseMessage, aborted: isAborted });
+      },
+    }),
   });
 }
 
