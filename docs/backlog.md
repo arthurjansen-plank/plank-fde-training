@@ -102,6 +102,15 @@ matches.
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
+### Day 10: memory and context (0 of 4 done)
+
+| ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | --- |
+| [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Todo   | S    | none                                                     |     |
+| [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Todo   | L    | none                                                     |     |
+| [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Todo   | M    | [HTML](design/view-and-forget-memories-on-settings.html) |     |
+| [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -978,3 +987,83 @@ A follow-up description sends the page on screen back to the model, so it edits 
 - [x] The form example files a request that then appears on `/requests`.
 
 **Notes:** Depends on "Render generated pages as they stream on /dashboards".
+
+## WB-46: Know who is asking through one visitorId() helper
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 10
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-46/know-who-is-asking-through-one-visitorid-helper
+- **Figma:** none
+
+Memory belongs to a person, and until sign-in the person is the anonymous `visitor` cookie. One function reads it, so the rest of the app never touches the cookie jar.
+
+### Acceptance criteria
+
+- [ ] `src/lib/visitor.ts` exports `visitorId()`: the `visitor` cookie's value, or `undefined` when there is none (tested both ways).
+- [ ] `src/lib/analytics.tsx` reads the id through `visitorId()` instead of the cookie jar.
+- [ ] A curl to `/api/chat` without the cookie still gets an answer, and `npm test` passes.
+
+## WB-47: Remember each visitor's facts across chat conversations
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 10
+- **Type:** Feature
+- **Due:** 2026-12-10
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-47/remember-each-visitors-facts-across-chat-conversations
+- **Figma:** none
+
+After each reply, the small model reads the exchange and pulls out up to 3 lasting facts about the person (preferences, entities, cases), stored in Postgres; the next conversation's prompt carries them, so someone who asked for short answers gets them without asking again.
+
+### Acceptance criteria
+
+- [ ] A `memories` table (visitor, kind, text, created_at, unique (visitor, text)) and `src/lib/memory.ts` with `remember` (on conflict do nothing), `listMemories`, `forget`, `forgetAll` and `memoryNote`, tested on PGlite.
+- [ ] `extractMemories(model, exchange, known)` uses `generateText` + `Output.object` on `chatModel("small")`, one sentence each about "the person", tested with a mock model.
+- [ ] `/api/chat` puts `memoryNote` in the instructions before the reply and extracts and stores in `after()` from `onEnd`; a route test round-trips it with the small model mocked.
+- [ ] Live smoke tests (`npm run test:live`): extraction returns at least 1 fact, and the route stores at least 1 memory; in the browser, a second conversation's reply is short after the first asked for short answers.
+
+**Notes:** Depends on "Know who is asking through one visitorId() helper". Requests with no visitor read and store nothing.
+
+## WB-48: Add a /settings page to view and forget memories
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 10
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-48/add-a-settings-page-to-view-and-forget-memories
+- **Figma:** none (design in `docs/design/view-and-forget-memories-on-settings.html`)
+
+People should see what WorkBot keeps about them and remove it. Every change runs on the server, where the visitor is checked.
+
+### Acceptance criteria
+
+- [ ] `/settings` lists the visitor's memories grouped by kind, with an empty state.
+- [ ] A Forget button per memory and one Forget all, as "use server" Server Functions that act only on the caller's own visitor id.
+- [ ] The header links to `/settings`; tests cover the list, the grouping and both actions; README/AGENTS list the route.
+
+**Notes:** Depends on "Remember each visitor's facts across chat conversations".
+
+## WB-49: Fit long chat histories to a token budget
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 10
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-49/fit-long-chat-histories-to-a-token-budget
+- **Figma:** none
+
+Each reply sends the whole history, and it keeps growing. Before each reply, WorkBot keeps the first message and the most recent ones that fit the budget, and replaces the middle with a summary under 150 words from the small model.
+
+### Acceptance criteria
+
+- [ ] `src/lib/context.ts` with `sizeOf(message)` (about 4 characters per token, every part including tool inputs and results), `fitContext(messages, budget)`, `summarize(model, dropped)` and `compact`.
+- [ ] Tests: a history within budget comes back untouched; over budget the first and the latest messages stay; a large tool result counts; `compact` summarizes only what was dropped.
+- [ ] `/api/chat` sends the kept messages and adds "Earlier in this conversation: …" to the instructions when there is a summary; a live test summarizes 3 real messages.
+- [ ] In the browser, a conversation pushed past the budget with a few page reads still answers and refers to something said at the start.
+
+**Notes:** The budget lives in `config.chat`. Deploying to Vercel still needs `ANTHROPIC_API_KEY` and a hosted Postgres, set by the owner.
