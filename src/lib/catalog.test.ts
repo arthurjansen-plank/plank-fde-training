@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { catalog } from "@/lib/catalog";
+import { SUBMIT_RESULT_PATH, catalog } from "@/lib/catalog";
 
 describe("catalog", () => {
   it("offers at least 15 components", () => {
@@ -70,5 +70,49 @@ describe("catalog", () => {
       },
     };
     expect(catalog.validate(script).success).toBe(false);
+  });
+
+  it("accepts a form whose fields and action params are bound to state", () => {
+    const form = {
+      root: "form",
+      state: { form: { title: "", team: "support" } },
+      elements: {
+        form: {
+          type: "Form",
+          props: { title: null },
+          children: ["title", "send"],
+        },
+        title: {
+          type: "Input",
+          props: {
+            label: "Title",
+            value: { $bindState: "/form/title" },
+            placeholder: null,
+          },
+          children: [],
+        },
+        send: {
+          type: "Button",
+          props: { label: "Send", variant: null },
+          on: {
+            press: {
+              action: "submit_request",
+              params: {
+                title: { $state: "/form/title" },
+                details: null,
+                team: { $state: "/form/team" },
+                priority: null,
+              },
+            },
+          },
+          children: [],
+        },
+      },
+    };
+    expect(catalog.validate(form).success).toBe(true);
+  });
+
+  it("tells the model where the submit outcome is written", () => {
+    expect(catalog.prompt()).toContain(SUBMIT_RESULT_PATH);
   });
 });

@@ -219,9 +219,12 @@ export const catalog = defineCatalog(schema, {
         priority: z.enum(PRIORITIES).nullable(),
       }),
       description:
-        "Files a work request with the form's values (bind each param to its field's state, such as { $state: '/form/title' }) and writes the outcome to /form/result.",
+        "Files a work request. Each param reads its field from state, such as title: { $state: '/form/title' }. After the request is sent, the app writes { ok, message } to /form/result: show it with an Alert whose title and text read /form/result/message, visible when /form/result is set.",
     },
   },
 });
+
+// Where the submit_request handler writes its outcome: { ok, message }.
+export const SUBMIT_RESULT_PATH = "/form/result";
 
 export type Catalog = typeof catalog;
