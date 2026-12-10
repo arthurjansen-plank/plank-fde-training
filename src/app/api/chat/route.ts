@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 
-import { VISITOR_COOKIE } from "@/proxy";
 import { config } from "@/lib/config";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { visitorId } from "@/lib/visitor";
 import {
   chatRetryAfter,
   questionLength,
@@ -41,7 +41,7 @@ function tooManyRequests(retryAfter: number): Response {
 // too often.
 export async function POST(request: NextRequest): Promise<Response> {
   const retryAfter = chatRetryAfter({
-    visitor: request.cookies.get(VISITOR_COOKIE)?.value,
+    visitor: await visitorId(request),
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
   });
   if (retryAfter !== undefined) return tooManyRequests(retryAfter);

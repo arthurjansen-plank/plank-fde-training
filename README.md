@@ -281,7 +281,8 @@ WorkBot measures the intake funnel in [PostHog](https://posthog.com):
 request_form_viewed → request_submitted → request_viewed → request_status_changed
 ```
 
-`src/proxy.ts` gives each visitor an anonymous id in the `visitor` cookie, and
+`src/proxy.ts` gives each visitor an anonymous id in the `visitor` cookie,
+which only `visitorId()` in `src/lib/visitor.ts` reads, and
 `track()` in `src/lib/analytics.tsx` posts each step to PostHog after the page
 is sent, so analytics never slows a page down. Events name the record they are
 about (`requestId`, `team`, `status`, and `from` for the status before a
@@ -561,6 +562,7 @@ src/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
+    ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health

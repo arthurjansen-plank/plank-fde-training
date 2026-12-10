@@ -118,7 +118,7 @@ describe("POST /api/generate", () => {
 
   it("answers 429 after too many requests from one visitor", async () => {
     model.current = mockModel({ text: PATCHES[0] });
-    const visitor = { cookie: "visitor=generate-limit-test" };
+    const visitor = { cookie: "visitor=0c1d2e3f-0000-4000-8000-00000000937e" };
     let last: Response | undefined;
     for (let i = 0; i < 11; i++) {
       last = await POST(post({ prompt: "A page" }, visitor));

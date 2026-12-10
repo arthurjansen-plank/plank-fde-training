@@ -1,9 +1,9 @@
-import { cookies } from "next/headers";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 
 import { config } from "@/lib/config";
 import type { Status, Team } from "@/lib/request-model";
+import { visitorId } from "@/lib/visitor";
 
 // Product analytics: the intake funnel, sent to PostHog.
 //
@@ -25,8 +25,6 @@ export type AnalyticsEvents = {
 
 export type AnalyticsEvent = keyof AnalyticsEvents;
 
-// The anonymous id src/proxy.ts sets on every visitor.
-const VISITOR_COOKIE = "visitor";
 const SEND_TIMEOUT_MS = 3000;
 
 // Records one event. The visitor id is read now, while the request is still
@@ -39,7 +37,7 @@ export async function track<E extends AnalyticsEvent>(
   const posthog = config.posthog;
   if (!posthog) return;
 
-  const visitor = (await cookies()).get(VISITOR_COOKIE)?.value;
+  const visitor = await visitorId();
   const timestamp = new Date().toISOString();
 
   after(async () => {
