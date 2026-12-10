@@ -866,6 +866,32 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 10</b> · Memory and context · PRs #90–#93</summary>
+
+| Ticket | What                                                               | PR  |
+| ------ | ------------------------------------------------------------------ | --- |
+| WB-46  | `visitorId()`: the only reader of the anonymous visitor cookie     | #90 |
+| WB-47  | The chat remembers facts about each visitor across conversations   | #91 |
+| WB-48  | `/settings` lists the memories by kind, with Forget and Forget all | #92 |
+| WB-49  | Long chats fit a 6,000-token budget; the middle becomes a summary  | #93 |
+
+- **Numbers:** 4 loops, 7:56 on average (2 within 6:00). Tests 536, plus
+  live tests on Haiku: $0.0001 to extract facts, $0.00008 a summary.
+- **Codex raised 6 findings, all fixed**: a slow database holding the
+  reply, and 5 on the budget (oversized first, newest and tool messages, a
+  cut tool call the provider would reject, the summary cache).
+- **Learned:** memory is a bonus, so every step has a way out that keeps the
+  reply; work after the response with `after()`; take the identity from the
+  cookie, never the form; the history comes from the browser, so cut every
+  part and keep it valid.
+- **Open:** production needs the key and a hosted database; no memory decay
+  or episodic memory yet.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-10.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press

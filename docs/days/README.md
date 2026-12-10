@@ -4,17 +4,18 @@ One file per course day: what was built, the numbers, what we learned and
 what was left open. The app has no per-day folders; these notes are the
 record of how it got here. Newest day last.
 
-| Day               | Dates    | Theme                                                | PRs     |
-| ----------------- | -------- | ---------------------------------------------------- | ------- |
-| [Day 1](day-1.md) | Dec 3–4  | The starting app                                     | #1–#4   |
-| [Day 2](day-2.md) | Dec 4    | A timed PR loop, tests and Claude Code tooling       | #5–#24  |
-| [Day 3](day-3.md) | Dec 7    | Linear, MCP servers and the request flow             | #25–#37 |
-| [Day 4](day-4.md) | Dec 7–8  | Parallel sessions, worktrees and a second app        | #38–#46 |
-| [Day 5](day-5.md) | Dec 8    | Postgres, health checks, analytics and MCP servers   | #49–#56 |
-| [Day 6](day-6.md) | Dec 8–9  | Model providers, a system prompt and a terminal chat | #58–#65 |
-| [Day 7](day-7.md) | Dec 9    | Tools, a tool loop and a research chain              | #66–#69 |
-| [Day 8](day-8.md) | Dec 9–10 | The web chat on the AI SDK                           | #72–#78 |
-| [Day 9](day-9.md) | Dec 10   | Generative UI with json-render                       | #82–#87 |
+| Day                 | Dates    | Theme                                                | PRs     |
+| ------------------- | -------- | ---------------------------------------------------- | ------- |
+| [Day 1](day-1.md)   | Dec 3–4  | The starting app                                     | #1–#4   |
+| [Day 2](day-2.md)   | Dec 4    | A timed PR loop, tests and Claude Code tooling       | #5–#24  |
+| [Day 3](day-3.md)   | Dec 7    | Linear, MCP servers and the request flow             | #25–#37 |
+| [Day 4](day-4.md)   | Dec 7–8  | Parallel sessions, worktrees and a second app        | #38–#46 |
+| [Day 5](day-5.md)   | Dec 8    | Postgres, health checks, analytics and MCP servers   | #49–#56 |
+| [Day 6](day-6.md)   | Dec 8–9  | Model providers, a system prompt and a terminal chat | #58–#65 |
+| [Day 7](day-7.md)   | Dec 9    | Tools, a tool loop and a research chain              | #66–#69 |
+| [Day 8](day-8.md)   | Dec 9–10 | The web chat on the AI SDK                           | #72–#78 |
+| [Day 9](day-9.md)   | Dec 10   | Generative UI with json-render                       | #82–#87 |
+| [Day 10](day-10.md) | Dec 10   | Memory and context                                   | #90–#93 |
 
 Each file follows the same outline:
 
