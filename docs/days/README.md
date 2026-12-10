@@ -14,6 +14,7 @@ record of how it got here. Newest day last.
 | [Day 6](day-6.md) | Dec 8–9  | Model providers, a system prompt and a terminal chat | #58–#65 |
 | [Day 7](day-7.md) | Dec 9    | Tools, a tool loop and a research chain              | #66–#69 |
 | [Day 8](day-8.md) | Dec 9–10 | The web chat on the AI SDK                           | #72–#78 |
+| [Day 9](day-9.md) | Dec 10   | Generative UI with json-render                       | #82–#85 |
 
 Each file follows the same outline:
 
