@@ -10,7 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 
 // The page generator on /dashboards: a description, three examples, and the
 // page WorkBot builds below them, drawn while its JSON streams from
-// /api/generate.
+// /api/generate. Once a page is on screen, a new description edits it: the
+// page goes back with the request, so the model changes it instead of
+// starting over. An example or "New page" starts a fresh page.
 
 export const EXAMPLES = [
   {
@@ -32,20 +34,35 @@ export const EXAMPLES = [
 
 export function Generator() {
   const [prompt, setPrompt] = useState("");
-  const { spec, isStreaming, error, send } = useUIStream({
+  // A fresh page gets a fresh GeneratedUI, with its own state.
+  const [page, setPage] = useState(0);
+  const { spec, isStreaming, error, send, clear } = useUIStream({
     api: "/api/generate",
   });
+  const hasPage = Boolean(spec?.root);
 
-  const generate = (text: string) => {
+  const generate = (text: string, edit: boolean) => {
     const trimmed = text.trim();
     if (!trimmed || isStreaming) return;
-    setPrompt(trimmed);
-    void send(trimmed);
+    if (edit && spec?.root) {
+      setPrompt("");
+      void send(trimmed, { previousSpec: spec });
+    } else {
+      setPrompt(trimmed);
+      setPage((n) => n + 1);
+      void send(trimmed);
+    }
   };
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    generate(prompt);
+    generate(prompt, hasPage);
+  };
+
+  const newPage = () => {
+    clear();
+    setPrompt("");
+    setPage((n) => n + 1);
   };
 
   const elements = Object.keys(spec?.elements ?? {}).length;
@@ -55,13 +72,17 @@ export function Generator() {
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <Textarea
           aria-label="Describe a page"
-          placeholder="Describe a page, such as open requests by team and the latest requests"
+          placeholder={
+            hasPage
+              ? "Describe a change, such as add a pie chart of requests by priority"
+              : "Describe a page, such as open requests by team and the latest requests"
+          }
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
-              generate(prompt);
+              generate(prompt, hasPage);
             }
           }}
           className="min-h-20"
@@ -74,17 +95,28 @@ export function Generator() {
               variant="outline"
               size="sm"
               disabled={isStreaming}
-              onClick={() => generate(example.prompt)}
+              onClick={() => generate(example.prompt, false)}
             >
               {example.label}
             </Button>
           ))}
+          {hasPage && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="ml-auto"
+              disabled={isStreaming}
+              onClick={newPage}
+            >
+              New page
+            </Button>
+          )}
           <Button
             type="submit"
-            className="ml-auto"
+            className={hasPage ? undefined : "ml-auto"}
             disabled={isStreaming || !prompt.trim()}
           >
-            {isStreaming ? "Generating…" : "Generate"}
+            {isStreaming ? "Generating…" : hasPage ? "Update page" : "Generate"}
           </Button>
         </div>
       </form>
@@ -115,7 +147,7 @@ export function Generator() {
         </div>
       )}
 
-      <GeneratedUI spec={spec} loading={isStreaming} />
+      <GeneratedUI key={page} spec={spec} loading={isStreaming} />
     </div>
   );
 }

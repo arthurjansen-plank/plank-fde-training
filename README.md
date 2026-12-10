@@ -243,6 +243,15 @@ your own; the page draws itself while `/api/generate` streams it.
 entry (shadcn primitives, charts in SVG and CSS), with the page's state in a
 store it owns, so bound fields and tabs keep their values.
 
+Once a page is on screen, the next description edits it ("add a pie chart of
+requests by priority"): the page goes back with the request
+(`send(prompt, { previousSpec })`), so the model sends only the patches that
+change it. An example or **New page** starts over. A generated form's button
+runs the `submit_request` action (`src/lib/submit-request.ts`): it checks the
+values with the request schema, files them through `POST /api/requests`, and
+writes `{ ok, message }` to `/form/result` for the page to show; the request
+then appears on `/requests`.
+
 ### Generated pages API
 
 `POST /api/generate` builds a page from a description with
