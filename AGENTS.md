@@ -120,6 +120,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/conversations.ts` keeps the web chat's conversations in `localStorage`
   (`subscribe`, `getConversations`, `saveConversations`, `upsert`); `conversations.tsx` reads
   it with `useSyncExternalStore`. Call `io()` before `crypto.randomUUID()` in a component.
+- `src/lib/catalog.ts` is the json-render catalog: the only components (Zod props) and actions a
+  generated page may use. `catalog.prompt()` is the model's instructions; keep props narrow
+  and each description saying when to use the component.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
