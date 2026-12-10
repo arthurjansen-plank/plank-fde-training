@@ -425,6 +425,7 @@ It stops for me only where it matters:
 | `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call        |
 | `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls        |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                      |
+| `/admin/assistant`    | Page | The console's assistant: the same chat in a panel, with its own conversation      |
 | `/requests`           | Page | Requests: every work request in a table, newest first                             |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors           |
 | `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown  |

@@ -82,13 +82,13 @@ matches.
 | [WB-33](#wb-33-run-tools-in-a-loop-on-anthropic-and-openai)          | Run tools in a loop on Anthropic and OpenAI          | Done   | L    | none  | [#68](https://github.com/arthurjansen-plank/plank-fde-training/pull/68) |
 | [WB-34](#wb-34-add-a-research-chain-that-cites-company-policies)     | Add a /research chain that cites company policies    | Done   | L    | none  | [#69](https://github.com/arthurjansen-plank/plank-fde-training/pull/69) |
 
-### Day 8: the web chat (2 of 6 done)
+### Day 8: the web chat (3 of 6 done)
 
 | ID                                                                 | Title                                              | Status | Size | Figma                                                        | PRs                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------- | ------ | ---- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [WB-35](#wb-35-stream-the-web-chat-from-apichat-on-the-ai-sdk)     | Stream the web chat from /api/chat on the AI SDK   | Done   | L    | none                                                         | [#73](https://github.com/arthurjansen-plank/plank-fde-training/pull/73) |
 | [WB-36](#wb-36-build-the-chat-window-with-markdown-and-tool-calls) | Build the chat window with Markdown and tool calls | Done   | L    | [HTML](design/chat-window-with-markdown-and-tool-calls.html) | [#74](https://github.com/arthurjansen-plank/plank-fde-training/pull/74) |
-| [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Todo   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  |                                                                         |
+| [WB-37](#wb-37-keep-chat-conversations-in-localstorage)            | Keep chat conversations in localStorage            | Done   | M    | [HTML](design/keep-chat-conversations-in-localstorage.html)  | [#75](https://github.com/arthurjansen-plank/plank-fde-training/pull/75) |
 | [WB-38](#wb-38-add-the-assistant-to-the-admin-console)             | Add the assistant to the admin console             | Todo   | S    | [HTML](design/add-the-assistant-to-the-admin-console.html)   |                                                                         |
 | [WB-39](#wb-39-deploy-the-web-chat-and-verify-it-on-vercel)        | Deploy the web chat and verify it on Vercel        | Todo   | S    | none                                                         |                                                                         |
 | [WB-40](#wb-40-limit-how-much-the-public-web-chat-can-spend)       | Limit how much the public web chat can spend       | Todo   | M    | none                                                         |                                                                         |
@@ -798,21 +798,22 @@ A `/chat` page shows the stream as a conversation: Markdown with highlighted cod
 
 ## WB-37: Keep chat conversations in localStorage
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 8
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-37/keep-chat-conversations-in-localstorage
+- **PRs:** [#75](https://github.com/arthurjansen-plank/plank-fde-training/pull/75)
 - **Figma:** none (design in `docs/design/keep-chat-conversations-in-localstorage.html`)
 
 Conversations survive a reload. The page lists them so a person can switch between them or start a new one.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/conversations.ts` keeps conversations behind `subscribe`, `getConversations` and `saveConversations`, read with `useSyncExternalStore`. `upsert` takes the title from the first question and moves the conversation to the front.
-- [ ] `Conversations` shows a sidebar, or a select and a New chat button on a phone. After a reload the conversation is still listed, and New chat starts another.
-- [ ] `/chat` renders `Conversations` inside `Suspense`, with `io()` before `crypto.randomUUID()`. `npm run build` prerenders `/chat` with no conversation id in the HTML.
+- [x] `src/lib/conversations.ts` keeps conversations behind `subscribe`, `getConversations` and `saveConversations`, read with `useSyncExternalStore`. `upsert` takes the title from the first question and moves the conversation to the front.
+- [x] `Conversations` shows a sidebar, or a select and a New chat button on a phone. After a reload the conversation is still listed, and New chat starts another.
+- [x] `/chat` renders `Conversations` inside `Suspense`, with `io()` before `crypto.randomUUID()`. `npm run build` prerenders `/chat` with no conversation id in the HTML.
 
 **Notes:** Depends on "Build the chat window with Markdown and tool calls".
 
