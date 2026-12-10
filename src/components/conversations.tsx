@@ -9,6 +9,7 @@ import { Chat } from "@/components/chat";
 import { Button } from "@/components/ui/button";
 import {
   getConversations,
+  followOpened,
   getServerConversations,
   OPEN_PARAM,
   remove,
@@ -27,7 +28,18 @@ export function Conversations() {
   use(io());
   // /chat?c=<id>, from the History page, opens that conversation.
   const opened = useSearchParams().get(OPEN_PARAM);
-  const [activeId, setActiveId] = useState(() => opened ?? crypto.randomUUID());
+  const [state, setState] = useState(() => ({
+    seen: opened,
+    activeId: opened ?? crypto.randomUUID(),
+  }));
+  // Back or forward to another ?c= while /chat stays mounted: follow it.
+  const next = followOpened(state, opened);
+  if (next !== state) setState(next);
+  const activeId = next.activeId;
+  const setActiveId = useCallback(
+    (id: string) => setState((s) => ({ ...s, activeId: id })),
+    [],
+  );
   const conversations = useSyncExternalStore(
     subscribe,
     getConversations,

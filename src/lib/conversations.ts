@@ -119,6 +119,17 @@ export function chatLink(id: string): string {
   return `/chat?${OPEN_PARAM}=${encodeURIComponent(id)}`;
 }
 
+// Which conversation is open, given the ?c= the URL had last time (`seen`)
+// and has now (`opened`). A new ?c= opens its conversation; otherwise the
+// open one stays, so picking one in the sidebar isn't undone.
+export function followOpened(
+  state: { seen: string | null; activeId: string },
+  opened: string | null,
+): { seen: string | null; activeId: string } {
+  if (opened === state.seen) return state;
+  return { seen: opened, activeId: opened ?? state.activeId };
+}
+
 export function remove(list: Conversation[], id: string): Conversation[] {
   return list.filter((c) => c.id !== id);
 }
