@@ -24,9 +24,12 @@ export default function Home() {
         </div>
 
         <div className="flex flex-wrap gap-3">
+          <Link href="/chat" className={buttonVariants({ size: "lg" })}>
+            Ask WorkBot
+          </Link>
           <Link
             href="/admin/settings"
-            className={buttonVariants({ size: "lg" })}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             Open settings
           </Link>
