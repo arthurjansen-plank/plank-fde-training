@@ -76,7 +76,7 @@ describe("POST /api/chat rate limit", () => {
     model.current = mockModel({ text: "Hi." });
     const ask = () => {
       const request = post({ id: "chat-limit", messages: [message] });
-      request.cookies.set("visitor", "visitor-over-the-limit");
+      request.cookies.set("visitor", "0c1d2e3f-0000-4000-8000-00000000c4a7");
       return POST(request);
     };
     for (let i = 0; i < 10; i++) {

@@ -1,0 +1,291 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Settings: what WorkBot remembers</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .caption {
+        width: 100%;
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: -28px;
+      }
+      .frame {
+        width: 1200px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .nav {
+        display: flex;
+        gap: 24px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav .active {
+        color: #18181b;
+        font-weight: 500;
+      }
+      main {
+        padding: 32px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .eyebrow {
+        font-size: 13px;
+        color: #71717a;
+        font-weight: 500;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+      }
+      .prompt {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 14px 16px;
+        font-size: 15px;
+        min-height: 72px;
+        color: #18181b;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .chip {
+        border: 1px solid #e4e4e7;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 13px;
+        color: #3f3f46;
+        background: #fafafa;
+      }
+      .btn {
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        background: #fff;
+        color: #18181b;
+      }
+      .btn.danger {
+        background: #dc2626;
+        border-color: #dc2626;
+        color: #fff;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .card-head {
+        padding: 14px 18px;
+        border-bottom: 1px solid #e4e4e7;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .count {
+        font-size: 12px;
+        border-radius: 999px;
+        padding: 2px 8px;
+        background: #f4f4f5;
+        color: #3f3f46;
+      }
+      .item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 18px;
+        border-bottom: 1px solid #f4f4f5;
+        font-size: 14px;
+      }
+      .item:last-child {
+        border-bottom: 0;
+      }
+      .date {
+        font-size: 12px;
+        color: #a1a1aa;
+        margin-top: 2px;
+      }
+      .empty {
+        border: 1px dashed #d4d4d8;
+        border-radius: 12px;
+        padding: 40px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">/settings with memories, grouped by kind</p>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <nav class="nav">
+          <span>Requests</span><span>Chat</span><span>Dashboards</span>
+          <span class="active">Settings</span>
+        </nav>
+      </div>
+      <main>
+        <div class="head">
+          <div>
+            <p class="eyebrow">Settings</p>
+            <h1>What WorkBot remembers</h1>
+            <p class="muted">
+              Facts taken from your chats and added to new conversations. Forget
+              any of them at any time.
+            </p>
+          </div>
+          <button class="btn danger">Forget all</button>
+        </div>
+        <section class="card">
+          <div class="card-head">
+            <h2>Preferences</h2>
+            <span class="count">2</span>
+          </div>
+          <div class="item">
+            <div>
+              The person wants short answers.
+              <div class="date">Dec 10</div>
+            </div>
+            <button class="btn">Forget</button>
+          </div>
+          <div class="item">
+            <div>
+              The person prefers answers with bullet points.
+              <div class="date">Dec 10</div>
+            </div>
+            <button class="btn">Forget</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Entities</h2>
+            <span class="count">2</span>
+          </div>
+          <div class="item">
+            <div>
+              The person works on the Finance team.
+              <div class="date">Dec 10</div>
+            </div>
+            <button class="btn">Forget</button>
+          </div>
+          <div class="item">
+            <div>
+              The person's manager is Dana Ruiz.
+              <div class="date">Dec 9</div>
+            </div>
+            <button class="btn">Forget</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Cases</h2>
+            <span class="count">1</span>
+          </div>
+          <div class="item">
+            <div>
+              The person is following up a laptop refund request.
+              <div class="date">Dec 10</div>
+            </div>
+            <button class="btn">Forget</button>
+          </div>
+        </section>
+      </main>
+    </div>
+    <p class="caption">/settings with nothing remembered</p>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <nav class="nav">
+          <span>Requests</span><span>Chat</span><span>Dashboards</span>
+          <span class="active">Settings</span>
+        </nav>
+      </div>
+      <main>
+        <div>
+          <p class="eyebrow">Settings</p>
+          <h1>What WorkBot remembers</h1>
+        </div>
+        <div class="empty">
+          <h2>Nothing yet</h2>
+          <p class="muted">
+            Tell the chat your team or how you like answers, and it shows up
+            here.
+          </p>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

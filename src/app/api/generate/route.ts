@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { VISITOR_COOKIE } from "@/proxy";
 import { config } from "@/lib/config";
 import { streamPage } from "@/lib/generate";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { visitorId } from "@/lib/visitor";
 import { requestSummary } from "@/lib/requests";
 import { chatRetryAfter } from "@/lib/web-chat";
 
@@ -37,7 +37,7 @@ function tooManyRequests(retryAfter: number): Response {
 // big, 429 when this visitor asked too often (the web chat's limit).
 export async function POST(request: NextRequest): Promise<Response> {
   const retryAfter = chatRetryAfter({
-    visitor: request.cookies.get(VISITOR_COOKIE)?.value,
+    visitor: await visitorId(request),
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
   });
   if (retryAfter !== undefined) return tooManyRequests(retryAfter);

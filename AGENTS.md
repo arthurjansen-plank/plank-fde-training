@@ -100,6 +100,8 @@ Do not add a pnpm or yarn lockfile.
   Tables live in `src/lib/schema.ts`, as statements safe to run again (IF NOT EXISTS).
 - `src/proxy.ts` runs before each page (Next.js 16's name for middleware); it sets the
   anonymous `visitor` cookie. Keep it self-contained: it imports nothing from `src/`.
+- `src/lib/visitor.ts` is the only place that reads that cookie: `visitorId(request?)` gives the visitor's
+  id, or `undefined` (no cookie, or not a UUID). Memories and analytics key on it.
 - `src/lib/analytics.tsx` is the only place that talks to PostHog: `track(event, props)` in
   actions and pages, `<Track event="..." />` for page views. Add new events to its
   `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
