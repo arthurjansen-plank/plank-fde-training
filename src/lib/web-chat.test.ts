@@ -15,6 +15,7 @@ import {
   type ReplyCost,
   type ReplyEnd,
   smallModelId,
+  withoutPastReasoning,
   streamChat,
   validateChatMessages,
 } from "./web-chat";
@@ -94,6 +95,47 @@ describe("streamChat notes and the reply's end", () => {
     expect(ends[0].aborted).toBe(false);
     expect(ends[0].reply.role).toBe("assistant");
     expect(JSON.stringify(ends[0].reply.parts)).toContain("All done.");
+  });
+});
+
+describe("withoutPastReasoning", () => {
+  const signed = {
+    type: "reasoning" as const,
+    text: "",
+    state: "done" as const,
+    providerMetadata: { anthropic: { signature: "sig-from-turn-1" } },
+  };
+  const history: UIMessage[] = [
+    question[0],
+    {
+      id: "a1",
+      role: "assistant",
+      parts: [{ type: "step-start" }, signed, { type: "text", text: "Hi." }],
+    },
+    { id: "q2", role: "user", parts: [{ type: "text", text: "And then?" }] },
+  ];
+
+  it("drops every past reasoning part and keeps the rest", () => {
+    const cleaned = withoutPastReasoning(history);
+    expect(cleaned[1].parts.map((p) => p.type)).toEqual(["step-start", "text"]);
+    expect(cleaned[0]).toBe(history[0]);
+    expect(cleaned[2]).toBe(history[2]);
+  });
+
+  it("never sends an old thinking block to the model", async () => {
+    const model = mockModel({ text: "Sure." });
+    await readUIStream(
+      await streamChat({
+        messages: history,
+        model,
+        tools: {},
+        onCost: () => {},
+      }),
+    );
+    const sent = JSON.stringify(model.doStreamCalls[0].prompt);
+    expect(sent).not.toContain("sig-from-turn-1");
+    expect(sent).not.toContain('"type":"reasoning"');
+    expect(sent).toContain("Hi.");
   });
 });
 
