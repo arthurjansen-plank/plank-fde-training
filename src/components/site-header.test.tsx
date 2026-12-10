@@ -34,7 +34,7 @@ describe("SiteHeader", () => {
     expect(markup).toContain('href="/admin"');
   });
 
-  it("links to the settings page", () => {
-    expect(markup).toContain('href="/admin/settings"');
+  it("links to the visitor's settings page", () => {
+    expect(markup).toContain('href="/settings"');
   });
 });

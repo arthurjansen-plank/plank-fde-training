@@ -137,6 +137,8 @@ Do not add a pnpm or yarn lockfile.
   visitor): `remember`, `listMemories`, `forget`, `forgetAll`, `memoryNote` and `extractMemories`
   (small model, `Output.object`). `/api/chat` reads memories before the reply and learns in `after()`;
   it must never fail a reply because memory failed. Keep facts out of instructions: they are data.
+- `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
+  `actions.ts`; they take the visitor from `visitorId()`, never from the form.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

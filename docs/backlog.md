@@ -102,12 +102,12 @@ matches.
 | [WB-44](#wb-44-render-generated-pages-as-they-stream-on-dashboards) | Render generated pages as they stream on /dashboards | Done   | L    | [HTML](design/render-generated-pages-as-they-stream-on-dashboards.html) | [#84](https://github.com/arthurjansen-plank/plank-fde-training/pull/84) |
 | [WB-45](#wb-45-edit-generated-pages-and-file-requests-from-forms)   | Edit generated pages and file requests from forms    | Done   | M    | [HTML](design/edit-generated-pages-and-file-requests-from-forms.html)   | [#85](https://github.com/arthurjansen-plank/plank-fde-training/pull/85) |
 
-### Day 10: memory and context (1 of 4 done)
+### Day 10: memory and context (2 of 4 done)
 
 | ID                                                                     | Title                                                   | Status | Size | Figma                                                    | PRs                                                                     |
 | ---------------------------------------------------------------------- | ------------------------------------------------------- | ------ | ---- | -------------------------------------------------------- | ----------------------------------------------------------------------- |
 | [WB-46](#wb-46-know-who-is-asking-through-one-visitorid-helper)        | Know who is asking through one visitorId() helper       | Done   | S    | none                                                     | [#90](https://github.com/arthurjansen-plank/plank-fde-training/pull/90) |
-| [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Todo   | L    | none                                                     |                                                                         |
+| [WB-47](#wb-47-remember-each-visitors-facts-across-chat-conversations) | Remember each visitor's facts across chat conversations | Done   | L    | none                                                     | [#91](https://github.com/arthurjansen-plank/plank-fde-training/pull/91) |
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Todo   | M    | [HTML](design/view-and-forget-memories-on-settings.html) |                                                                         |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Todo   | M    | none                                                     |                                                                         |
 
@@ -1009,22 +1009,23 @@ Memory belongs to a person, and until sign-in the person is the anonymous `visit
 
 ## WB-47: Remember each visitor's facts across chat conversations
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 10
 - **Type:** Feature
 - **Due:** 2026-12-10
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-47/remember-each-visitors-facts-across-chat-conversations
+- **PRs:** [#91](https://github.com/arthurjansen-plank/plank-fde-training/pull/91)
 - **Figma:** none
 
 After each reply, the small model reads the exchange and pulls out up to 3 lasting facts about the person (preferences, entities, cases), stored in Postgres; the next conversation's prompt carries them, so someone who asked for short answers gets them without asking again.
 
 ### Acceptance criteria
 
-- [ ] A `memories` table (visitor, kind, text, created_at, unique (visitor, text)) and `src/lib/memory.ts` with `remember` (on conflict do nothing), `listMemories`, `forget`, `forgetAll` and `memoryNote`, tested on PGlite.
-- [ ] `extractMemories(model, exchange, known)` uses `generateText` + `Output.object` on `chatModel("small")`, one sentence each about "the person", tested with a mock model.
-- [ ] `/api/chat` puts `memoryNote` in the instructions before the reply and extracts and stores in `after()` from `onEnd`; a route test round-trips it with the small model mocked.
-- [ ] Live smoke tests (`npm run test:live`): extraction returns at least 1 fact, and the route stores at least 1 memory; in the browser, a second conversation's reply is short after the first asked for short answers.
+- [x] A `memories` table (visitor, kind, text, created_at, unique (visitor, text)) and `src/lib/memory.ts` with `remember` (on conflict do nothing), `listMemories`, `forget`, `forgetAll` and `memoryNote`, tested on PGlite.
+- [x] `extractMemories(model, exchange, known)` uses `generateText` + `Output.object` on `chatModel("small")`, one sentence each about "the person", tested with a mock model.
+- [x] `/api/chat` puts `memoryNote` in the instructions before the reply and extracts and stores in `after()` from `onEnd`; a route test round-trips it with the small model mocked.
+- [x] Live smoke tests (`npm run test:live`): extraction returns at least 1 fact, and the route stores at least 1 memory; in the browser, a second conversation's reply is short after the first asked for short answers.
 
 **Notes:** Depends on "Know who is asking through one visitorId() helper". Requests with no visitor read and store nothing.
 
