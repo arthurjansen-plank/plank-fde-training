@@ -120,7 +120,6 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/conversations.ts` keeps the web chat's conversations in `localStorage`
   (`subscribe`, `getConversations`, `saveConversations`, `upsert`); `conversations.tsx` reads
   it with `useSyncExternalStore`. Call `io()` before `crypto.randomUUID()` in a component.
-  `/chat/history` (`history.tsx`) lists them; `chatLink(id)` opens one at `/chat?c=<id>`.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic

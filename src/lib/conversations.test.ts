@@ -4,10 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getConversations,
   getServerConversations,
-  chatLink,
-  followOpened,
   remove,
-  summaryOf,
   saveConversations,
   STORAGE_KEY,
   subscribe,
@@ -124,33 +121,5 @@ describe("titleOf", () => {
     expect(long.length).toBeLessThanOrEqual(TITLE_LENGTH);
     expect(long.endsWith("…")).toBe(true);
     expect(titleOf([])).toBe("New chat");
-  });
-});
-
-describe("summaryOf and chatLink", () => {
-  it("says the day and the message count, and links to /chat", () => {
-    const one = upsert(
-      [],
-      "c 1",
-      [ask("m1", "Hi")],
-      Date.UTC(2026, 11, 10, 12),
-    )[0];
-    expect(summaryOf(one)).toBe("Dec 10 · 1 message");
-    const two = { ...one, messages: [...one.messages, reply("m2", "Hello")] };
-    expect(summaryOf(two)).toBe("Dec 10 · 2 messages");
-    expect(chatLink("c 1")).toBe("/chat?c=c%201");
-  });
-});
-
-describe("followOpened", () => {
-  it("opens a new ?c=, and otherwise keeps the open conversation", () => {
-    const start = { seen: "a", activeId: "a" };
-    // The sidebar picked b; the URL still says a: b stays open.
-    const picked = { ...start, activeId: "b" };
-    expect(followOpened(picked, "a")).toBe(picked);
-    // Back or forward to ?c=c opens c.
-    expect(followOpened(picked, "c")).toEqual({ seen: "c", activeId: "c" });
-    // The param went away: keep what is open.
-    expect(followOpened(picked, null)).toEqual({ seen: null, activeId: "b" });
   });
 });
