@@ -9,7 +9,6 @@ import { cn } from "cn";
 
 export const ADMIN_LINKS = [
   { href: "/admin", label: "Overview" },
-  { href: "/admin/assistant", label: "Assistant" },
   { href: "/admin/settings", label: "Settings" },
 ] as const;
 

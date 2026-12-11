@@ -23,10 +23,10 @@ describe("isActive", () => {
 });
 
 describe("AdminNav", () => {
-  it("links to the overview, the assistant and settings", () => {
+  it("links to the overview and settings", () => {
     const markup = renderToStaticMarkup(<AdminNav />);
     expect(markup).toContain('href="/admin"');
-    expect(markup).toContain('href="/admin/assistant"');
+    expect(markup).not.toContain("/admin/assistant");
     expect(markup).toContain('href="/admin/settings"');
   });
 
