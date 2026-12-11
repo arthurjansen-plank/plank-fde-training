@@ -153,6 +153,11 @@ export const OPENAI_MODELS: readonly Model[] = [
   { id: "gpt-5.4-nano", inputPerMillion: 0.2, outputPerMillion: 1.25 },
 ];
 
+// A model's price, from the lists above; undefined for a model not listed.
+export function priceOf(modelId: string): Model | undefined {
+  return [...ANTHROPIC_MODELS, ...OPENAI_MODELS].find((m) => m.id === modelId);
+}
+
 // Creates a value once, on first use. The SDK clients are made on the first
 // stream(), so a provider without its key still lists its models.
 function once<T>(make: () => T): () => T {

@@ -12,6 +12,7 @@ import {
   anthropic,
   DEFAULT_MAX_TOKENS,
   openai,
+  priceOf,
   type Completion,
   type StreamEvents,
   type ToolCall,
@@ -386,5 +387,19 @@ describe("openai()", () => {
     for (const model of models) {
       expect(model.outputPerMillion).toBeGreaterThan(model.inputPerMillion);
     }
+  });
+});
+
+describe("priceOf", () => {
+  it("finds a model's price on either provider's list", () => {
+    expect(priceOf("claude-haiku-5-5")).toMatchObject({
+      inputPerMillion: 0.1,
+      outputPerMillion: 0.5,
+    });
+    expect(priceOf("gpt-5.4-nano")?.id).toBe("gpt-5.4-nano");
+  });
+
+  it("is undefined for a model not listed", () => {
+    expect(priceOf("not-a-model")).toBeUndefined();
   });
 });
