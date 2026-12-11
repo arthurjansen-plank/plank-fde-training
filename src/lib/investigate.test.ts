@@ -142,7 +142,7 @@ describe("investigationTools", () => {
   it("tells the model the order of work and forbids guesses", () => {
     expect(INVESTIGATE_SYSTEM).toMatch(/Fieldstone Supply/);
     expect(INVESTIGATE_SYSTEM).toMatch(/knowledge base first/);
-    expect(INVESTIGATE_SYSTEM).toMatch(/one sentence/);
+    expect(INVESTIGATE_SYSTEM).toMatch(/one plain sentence/);
     expect(INVESTIGATE_SYSTEM).toMatch(/Never guess/);
   });
 });

@@ -15,7 +15,7 @@ import {
   type UIMessage,
 } from "ai";
 
-import { type ChatProvider, config } from "@/lib/config";
+import { type AnthropicAuth, type ChatProvider, config } from "@/lib/config";
 import {
   ANTHROPIC_MODELS,
   type Model,
@@ -71,7 +71,8 @@ export function smallModelId(provider: ChatProvider): string {
 // `ant auth login` (on your machine; Vercel needs the key).
 export function chatModel(
   which: ModelSettings | "small" = config.chat,
-  options: { fetch?: typeof fetch } = {},
+  // auth: how Claude signs in, when not ANTHROPIC_AUTH (the terminal's --auth).
+  options: { fetch?: typeof fetch; auth?: AnthropicAuth } = {},
 ): LanguageModel {
   const settings =
     which === "small"
@@ -87,7 +88,7 @@ export function chatModel(
     );
   }
   const key = config.ai.anthropicKey;
-  const login = config.ai.anthropicAuth === "login" || !key;
+  const login = (options.auth ?? config.ai.anthropicAuth) === "login" || !key;
   return createAnthropic({
     ...(login ? { authToken: signInToken() } : { apiKey: key }),
     fetch: options.fetch,

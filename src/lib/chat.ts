@@ -1,5 +1,7 @@
 import { parseArgs } from "node:util";
 
+import type { LanguageModel } from "ai";
+
 import { ANTHROPIC_AUTHS, type AnthropicAuth } from "@/lib/config";
 import {
   EFFORTS,
@@ -7,6 +9,8 @@ import {
   type ProviderName,
   type ToolCall,
 } from "@/lib/providers";
+import type { AgentLimits } from "@/lib/agent";
+import { investigate } from "@/lib/investigate";
 import { research, type ResearchOptions } from "@/lib/research";
 import type { Cost, Session, SessionOptions } from "@/lib/session";
 
@@ -28,6 +32,7 @@ export const HELP = `Type a message to talk to WorkBot. Commands:
   /system <text>               replace the system prompt
   /cost                        tokens and dollars so far, by model
   /research <question>         answer from company policies (and the web), with citations
+  /investigate <question>      an agent investigates: thoughts and tool calls live, then a report
   /help                        this list
   /exit                        leave (Ctrl-D works too)
 Flags: --provider anthropic|openai  --model <id>  --effort low|medium|high
@@ -149,6 +154,8 @@ export type CommandResult = {
   exit?: boolean;
   // /research's question: the caller runs runResearch with it.
   research?: string;
+  // /investigate's question: the caller runs runInvestigation with it.
+  investigate?: string;
 };
 
 // Runs a slash command. Returns null when the line is a message, not a command.
@@ -170,6 +177,9 @@ export function runCommand(
     case "/research":
       if (!rest) return { output: "Use /research <question>." };
       return { output: "", research: rest };
+    case "/investigate":
+      if (!rest) return { output: "Use /investigate <question>." };
+      return { output: "", investigate: rest };
     case "/system":
       if (!rest) return { output: session.system };
       session.system = rest;
@@ -213,4 +223,52 @@ export async function runResearch(
   );
   write("\n");
   return answer;
+}
+
+// Runs /investigate: the agent's thoughts and tool calls as they happen
+// (dimmed), then the report and how the run ended. The run's tokens are
+// recorded on the session, so /cost counts them.
+export async function runInvestigation(
+  session: Session,
+  question: string,
+  write: (text: string) => void,
+  options: {
+    model: LanguageModel;
+    modelId: string;
+    limits?: Partial<AgentLimits>;
+    braveSearchKey?: string;
+  },
+  color = true,
+): Promise<string> {
+  const dim = (line: string) =>
+    color ? `${DIM}${line}${RESET}\n` : `${line}\n`;
+  const { report, run } = await investigate({
+    question,
+    model: options.model,
+    limits: options.limits,
+    braveSearchKey: options.braveSearchKey,
+    on: {
+      thought: (text) => write(dim(`… ${oneLine(text, 200)}`)),
+      tool: (call) =>
+        write(
+          formatToolCall(
+            {
+              name: call.name,
+              input: call.input,
+              result: call.result,
+              isError: call.failed,
+            },
+            color,
+          ).replace(/^\n/, ""),
+        ),
+    },
+  });
+  session.record(options.modelId, run.usage);
+  write(`\n${report}\n`);
+  write(
+    dim(
+      `(${run.stopped} · ${run.steps} step${run.steps === 1 ? "" : "s"} · ${dollars(run.usage.dollars)})`,
+    ),
+  );
+  return report;
 }

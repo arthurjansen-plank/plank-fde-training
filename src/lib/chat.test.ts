@@ -5,9 +5,11 @@ import {
   formatToolCall,
   parseChatFlags,
   runCommand,
+  runInvestigation,
 } from "@/lib/chat";
 import { Session } from "@/lib/session";
 import { fakeProvider } from "@/test/fake-provider";
+import { mockAgentModel } from "@/test/mock-model";
 
 function session() {
   return new Session({
@@ -140,5 +142,60 @@ describe("formatToolCall", () => {
     );
     expect(line).toMatch(/^\n✗ read_url \{\} → x+…\n$/);
     expect(line.length).toBeLessThan(150);
+  });
+});
+
+describe("/investigate", () => {
+  it("takes a question, or says how to use it", () => {
+    expect(runCommand(session(), "/investigate")?.output).toBe(
+      "Use /investigate <question>.",
+    );
+    expect(runCommand(session(), "/investigate Who approves refunds?")).toEqual(
+      {
+        output: "",
+        investigate: "Who approves refunds?",
+      },
+    );
+    expect(runCommand(session(), "/help")?.output).toContain("/investigate");
+  });
+
+  it("shows thoughts and tool calls as they happen, then the report, and records the tokens", async () => {
+    const chat = session();
+    const model = mockAgentModel(
+      {
+        say: "I'll search the knowledge base.",
+        calls: [{ tool: "search_knowledge_base", input: { query: "refund" } }],
+      },
+      {
+        calls: [
+          {
+            tool: "write_report",
+            input: { report: "Up to US$200 (refunds)." },
+          },
+        ],
+      },
+    );
+    let out = "";
+    const report = await runInvestigation(
+      chat,
+      "Who approves refunds?",
+      (text) => (out += text),
+      { model, modelId: "claude-haiku-5-5" },
+      false,
+    );
+    expect(report).toBe("Up to US$200 (refunds).");
+    const lines = out.split("\n");
+    expect(lines[0]).toBe("… I'll search the knowledge base.");
+    expect(lines[1]).toMatch(
+      /^⚙ search_knowledge_base \{"query":"refund"\} → refunds: Refunds/,
+    );
+    expect(out).toContain("⚙ write_report");
+    expect(out).toContain("\nUp to US$200 (refunds).\n");
+    expect(out).toMatch(/\(answered · 2 steps · \$0\.\d+\)/);
+    // /cost counts the run.
+    expect(chat.turns.at(-1)).toMatchObject({
+      model: "claude-haiku-5-5",
+      usage: { inputTokens: 20, outputTokens: 10 },
+    });
   });
 });
