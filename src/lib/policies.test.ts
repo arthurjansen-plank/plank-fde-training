@@ -6,6 +6,8 @@ import {
   getPolicy,
   isPolicyFile,
   listPolicies,
+  searchPolicies,
+  searchWords,
   parsePolicy,
 } from "@/lib/policies";
 
@@ -102,5 +104,40 @@ describe("content/policies", () => {
 
   it("returns null for a slug that tries to leave the folder", async () => {
     expect(await getPolicy("../../package")).toBeNull();
+  });
+});
+
+describe("searchPolicies", () => {
+  it("keeps a question's meaningful words, singular", () => {
+    expect(
+      searchWords("Can a support agent approve a $250 refund alone?"),
+    ).toEqual(["support", "agent", "approve", "250", "refund", "alone"]);
+    expect(searchWords("Who approves refunds?")).toEqual(["approve", "refund"]);
+  });
+
+  it("puts the refunds policy first for a refund question, with its lines", async () => {
+    const matches = await searchPolicies(
+      "Can a support agent approve a $250 refund alone?",
+    );
+    expect(matches[0].slug).toBe("refunds");
+    expect(matches[0].lines.join("\n")).toContain("US$200");
+    // Best first.
+    const scores = matches.map((m) => m.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  });
+
+  it("counts a word in the title 3 times and each matching line once", async () => {
+    const [travel] = await searchPolicies("travel");
+    expect(travel.slug).toBe("travel");
+    const body = (await getPolicy("travel"))!.body;
+    const lines = body
+      .split("\n")
+      .filter((l) => l.toLowerCase().includes("travel"));
+    expect(travel.score).toBe(3 + lines.length);
+  });
+
+  it("finds nothing for a question with no policy words", async () => {
+    expect(await searchPolicies("the and of")).toEqual([]);
+    expect(await searchPolicies("quantum chromodynamics")).toEqual([]);
   });
 });
