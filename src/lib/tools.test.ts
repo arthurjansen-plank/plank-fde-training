@@ -6,8 +6,10 @@ import {
   availableTools,
   calculator,
   inputJsonSchema,
+  readUrlTool,
   saveNoteTool,
   tool,
+  webSearchTool,
 } from "@/lib/tools";
 
 describe("the tool registry", () => {
@@ -91,5 +93,46 @@ describe("save_note", () => {
     const [note] = await listNotes();
     expect(note.text).toBe("Remember the lease.");
     expect(answer).toBe(`Saved note ${note.id}.`);
+  });
+});
+
+describe("the web tools and a caller's signal", () => {
+  // A fetch that records the signal it got and waits until it aborts.
+  function hangingFetch(seen: AbortSignal[]): typeof fetch {
+    return (_url, init) =>
+      new Promise((_, reject) => {
+        const signal = init?.signal;
+        if (signal) {
+          seen.push(signal);
+          signal.addEventListener("abort", () => reject(new Error("aborted")));
+        }
+      });
+  }
+
+  it("aborts read_url's fetch when the caller's signal aborts", async () => {
+    const seen: AbortSignal[] = [];
+    const read = readUrlTool({
+      fetch: hangingFetch(seen),
+      lookup: async () => ["93.184.216.34"],
+    });
+    const caller = new AbortController();
+    const running = read.run(
+      { url: "https://example.com/" },
+      { signal: caller.signal },
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    caller.abort();
+    await expect(running).rejects.toThrow();
+    expect(seen[0]?.aborted).toBe(true);
+  });
+
+  it("aborts web_search's fetch when the caller's signal aborts", async () => {
+    const seen: AbortSignal[] = [];
+    const search = webSearchTool("key", { fetch: hangingFetch(seen) });
+    const caller = new AbortController();
+    const running = search.run({ query: "refunds" }, { signal: caller.signal });
+    caller.abort();
+    await expect(running).rejects.toThrow();
+    expect(seen[0]?.aborted).toBe(true);
   });
 });

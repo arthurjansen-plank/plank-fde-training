@@ -94,18 +94,31 @@ export function mockObjectModel(value: unknown) {
 export type AgentStep = {
   say?: string;
   calls?: { tool: string; input: unknown }[];
+  // A slow model: wait this long before answering.
+  waitMs?: number;
 };
 
 // A fake model for an agent loop (generateText, one call per step): each
 // call answers with the next step of the script, the last one repeating.
-// Each call's prompt is kept (doGenerateCalls) for the test to read.
+// Each call's prompt is kept (doGenerateCalls) for the test to read. Its id
+// is a listed model's (Haiku), so the agent's dollar limit has a price.
 export function mockAgentModel(...steps: AgentStep[]) {
   let call = 0;
   return new MockLanguageModelV4({
-    doGenerate: async () => {
+    modelId: "claude-haiku-5-5",
+    doGenerate: async ({ abortSignal }) => {
       const step = steps[Math.min(call, steps.length - 1)];
       const index = call;
       call += 1;
+      if (step.waitMs) {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, step.waitMs);
+          abortSignal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(abortSignal.reason);
+          });
+        });
+      }
       const calls = step.calls ?? [];
       return {
         content: [

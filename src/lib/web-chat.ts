@@ -20,6 +20,7 @@ import {
   ANTHROPIC_MODELS,
   type Model,
   OPENAI_MODELS,
+  priceOf,
   signInToken,
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
@@ -157,9 +158,7 @@ export function costOf(
   modelId: string,
   usage: Pick<LanguageModelUsage, "inputTokens" | "outputTokens">,
 ): number | undefined {
-  const model = [...ANTHROPIC_MODELS, ...OPENAI_MODELS].find(
-    (m) => m.id === modelId,
-  );
+  const model = priceOf(modelId);
   if (!model) return undefined;
   return (
     ((usage.inputTokens ?? 0) * model.inputPerMillion +

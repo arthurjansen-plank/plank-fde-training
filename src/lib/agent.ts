@@ -7,6 +7,7 @@ import {
   type ToolSet,
 } from "ai";
 
+import { priceOf } from "@/lib/providers";
 import type { Tool } from "@/lib/tools";
 
 // An agent, written from scratch: a loop that asks the model what to do,
@@ -27,15 +28,23 @@ import type { Tool } from "@/lib/tools";
 // stops after one call and returns the calls; this loop runs them itself.
 
 // Why a run ended: the model answered (in text, or through the done tool),
-// or a limit ran out.
-export type Stopped = "answered" | "steps";
+// or a limit ran out. Each limit ends the run with what it has so far.
+export type Stopped = "answered" | "steps" | "dollars" | "time";
 
 export type AgentLimits = {
   // The most model calls in a run.
   steps: number;
+  // The most the run may spend, from the model's price per token.
+  dollars: number;
+  // The most the run may take, in seconds, model calls and tools included.
+  seconds: number;
 };
 
-export const DEFAULT_LIMITS: AgentLimits = { steps: 15 };
+export const DEFAULT_LIMITS: AgentLimits = {
+  steps: 15,
+  dollars: 0.25,
+  seconds: 180,
+};
 
 // One tool call, once it has run.
 export type AgentToolCall = {
@@ -54,7 +63,11 @@ export type AgentEvents = {
   tool?(call: AgentToolCall): void;
 };
 
-export type AgentUsage = { inputTokens: number; outputTokens: number };
+export type AgentUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  dollars: number;
+};
 
 export type AgentRun = {
   stopped: Stopped;
@@ -91,6 +104,7 @@ async function runTool(
   tools: Map<string, Tool>,
   name: string,
   input: unknown,
+  signal: AbortSignal,
 ): Promise<{ result: string; failed: boolean }> {
   const tool = tools.get(name);
   if (!tool) {
@@ -107,11 +121,26 @@ async function runTool(
     };
   }
   try {
-    return { result: await tool.run(parsed.data), failed: false };
+    return { result: await tool.run(parsed.data, { signal }), failed: false };
   } catch (error) {
     return { result: errorMessage(error), failed: true };
   }
 }
+
+// What a call cost, from a price per million tokens.
+function dollarsFor(
+  price: { inputPerMillion: number; outputPerMillion: number },
+  usage: { inputTokens?: number; outputTokens?: number },
+): number {
+  return (
+    ((usage.inputTokens ?? 0) * price.inputPerMillion +
+      (usage.outputTokens ?? 0) * price.outputPerMillion) /
+    1_000_000
+  );
+}
+
+// Thrown inside the loop when the time limit runs out.
+class OutOfTime extends Error {}
 
 export async function runAgent(options: {
   model: LanguageModel;
@@ -131,11 +160,32 @@ export async function runAgent(options: {
   if (!tools.has(options.done)) {
     throw new Error(`The done tool "${options.done}" is not in the tools.`);
   }
+  // Without a price the dollar limit could not hold, so refuse to start.
+  const modelId =
+    typeof options.model === "string" ? options.model : options.model.modelId;
+  const price = priceOf(modelId);
+  if (!price) {
+    throw new Error(
+      `No price for the model "${modelId}": add it to the lists in src/lib/providers.ts.`,
+    );
+  }
+
+  // One deadline for the whole run: each model call gets it as its abort
+  // signal, and each tool call is raced against it.
+  const deadline = AbortSignal.timeout(limits.seconds * 1000);
+  const outOfTime = new Promise<never>((_, reject) => {
+    const fail = () => reject(new OutOfTime());
+    if (deadline.aborted) fail();
+    else deadline.addEventListener("abort", fail, { once: true });
+  });
+  outOfTime.catch(() => {}); // only ever read through a race
+
   const declared = declare(options.tools);
   const messages: ModelMessage[] = [{ role: "user", content: options.task }];
   const calls: AgentToolCall[] = [];
-  const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
-  const run = (stopped: Stopped, steps: number, answer = ""): AgentRun => ({
+  const usage: AgentUsage = { inputTokens: 0, outputTokens: 0, dollars: 0 };
+  let steps = 0;
+  const run = (stopped: Stopped, answer = ""): AgentRun => ({
     stopped,
     answer,
     steps,
@@ -144,65 +194,89 @@ export async function runAgent(options: {
     messages,
   });
 
-  for (let step = 1; step <= limits.steps; step += 1) {
-    const response = await generateText({
-      model: options.model,
-      instructions: options.system,
-      messages,
-      tools: declared,
-      maxOutputTokens: options.maxOutputTokens,
-    });
-    usage.inputTokens += response.usage.inputTokens ?? 0;
-    usage.outputTokens += response.usage.outputTokens ?? 0;
-    messages.push(...response.response.messages);
+  try {
+    while (steps < limits.steps) {
+      if (usage.dollars >= limits.dollars) return run("dollars");
+      steps += 1;
+      const response = await Promise.race([
+        generateText({
+          model: options.model,
+          instructions: options.system,
+          messages,
+          tools: declared,
+          maxOutputTokens: options.maxOutputTokens,
+          abortSignal: deadline,
+        }),
+        outOfTime,
+      ]);
+      usage.inputTokens += response.usage.inputTokens ?? 0;
+      usage.outputTokens += response.usage.outputTokens ?? 0;
+      usage.dollars += dollarsFor(price, response.usage);
+      messages.push(...response.response.messages);
 
-    const text = response.text.trim();
-    if (response.toolCalls.length === 0) return run("answered", step, text);
-    if (text) options.on?.thought?.(text);
+      const text = response.text.trim();
+      if (response.toolCalls.length === 0) return run("answered", text);
+      if (text) options.on?.thought?.(text);
 
-    // Act: every call of this step, in order, then one tool message with
-    // all the results, as the model expects them.
-    const results: ToolResultPart[] = [];
-    let answer: string | undefined;
-    for (const call of response.toolCalls) {
-      // Once the done tool has run, the task is over: the calls after it in
-      // the same response never run (they could have side effects), but each
-      // still gets a result, so the history stays one the model accepts.
-      if (answer !== undefined) {
+      // Act: every call of this step, in order, then one tool message with
+      // all the results, as the model expects them.
+      // Over budget after this call: start no new work, except the done
+      // tool, so a report the model has already written is not thrown away.
+      const overBudget = usage.dollars >= limits.dollars;
+      const results: ToolResultPart[] = [];
+      let answer: string | undefined;
+      for (const call of response.toolCalls) {
+        // Once the done tool has run, the task is over: the calls after it
+        // in the same response never run (they could have side effects), but
+        // each still gets a result, so the history stays one the model accepts.
+        const skip =
+          answer !== undefined
+            ? "Not run: the task had ended."
+            : overBudget && call.toolName !== options.done
+              ? "Not run: the run reached its dollar limit."
+              : undefined;
+        if (skip) {
+          results.push({
+            type: "tool-result",
+            toolCallId: call.toolCallId,
+            toolName: call.toolName,
+            output: { type: "error-text", value: skip },
+          });
+          continue;
+        }
+        // The tool gets the deadline, so a cancellable one (a fetch) stops
+        // for real; the race also ends the wait on one that can't.
+        const { result, failed } = await Promise.race([
+          runTool(tools, call.toolName, call.input, deadline),
+          outOfTime,
+        ]);
+        const done: AgentToolCall = {
+          id: call.toolCallId,
+          name: call.toolName,
+          input: call.input,
+          result,
+          failed,
+        };
+        calls.push(done);
+        options.on?.tool?.(done);
         results.push({
           type: "tool-result",
           toolCallId: call.toolCallId,
           toolName: call.toolName,
-          output: { type: "error-text", value: "Not run: the task had ended." },
+          output: failed
+            ? { type: "error-text", value: result }
+            : { type: "text", value: result },
         });
-        continue;
+        if (call.toolName === options.done && !failed) answer = result;
       }
-      const { result, failed } = await runTool(
-        tools,
-        call.toolName,
-        call.input,
-      );
-      const done: AgentToolCall = {
-        id: call.toolCallId,
-        name: call.toolName,
-        input: call.input,
-        result,
-        failed,
-      };
-      calls.push(done);
-      options.on?.tool?.(done);
-      results.push({
-        type: "tool-result",
-        toolCallId: call.toolCallId,
-        toolName: call.toolName,
-        output: failed
-          ? { type: "error-text", value: result }
-          : { type: "text", value: result },
-      });
-      if (call.toolName === options.done && !failed) answer = result;
+      messages.push({ role: "tool", content: results });
+      if (answer !== undefined) return run("answered", answer);
+      if (overBudget) return run("dollars");
     }
-    messages.push({ role: "tool", content: results });
-    if (answer !== undefined) return run("answered", step, answer);
+    return run("steps");
+  } catch (error) {
+    // The deadline cut a model call or a tool short: stop with what we have.
+    if (error instanceof OutOfTime || deadline.aborted) return run("time");
+    throw error;
   }
-  return run("steps", limits.steps);
 }
