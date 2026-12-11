@@ -923,6 +923,31 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 11</b> · The investigation agent · PRs #96–#99</summary>
+
+| Ticket | What                                                                     | PR  |
+| ------ | ------------------------------------------------------------------------ | --- |
+| WB-50  | `runAgent`: a ReAct loop without a framework; tool failures go back      | #96 |
+| WB-51  | Each run stops at a step, dollar (`priceOf`) and time limit              | #97 |
+| WB-52  | The investigation agent: policies first, findings with sources, a report | #98 |
+| WB-53  | `/investigate` in the terminal, with a live test on Haiku                | #99 |
+
+- **Numbers:** 4 loops, 6:58 on average (1 within 6:00). Tests 569. An
+  investigation on Haiku: 4 steps, about $0.0012.
+- **Codex raised 3 findings, all fixed**, all about work after the agent
+  stopped: tools after the done tool, tools after the budget ran out, and a
+  slow tool still running after the time limit.
+- **Learned:** an agent is a loop you can read; a tool failure is
+  information; a limit must stop the work, not only the wait; save findings
+  as you go; only a real model tests the prompt (Haiku skipped the thoughts
+  until the prompt said exactly what to write).
+- **Open:** terminal only; keyword search; no memory between runs.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-11.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
