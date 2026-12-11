@@ -10,11 +10,13 @@ import {
   HELP,
   parseChatFlags,
   runCommand,
+  runInvestigation,
   runResearch,
 } from "@/lib/chat";
 import { config } from "@/lib/config";
 import { anthropic, LOGIN_PROFILE, openai } from "@/lib/providers";
 import { Session } from "@/lib/session";
+import { chatModel } from "@/lib/web-chat";
 
 async function main() {
   let flags;
@@ -58,6 +60,26 @@ async function main() {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.log(`\nResearch failed: ${message}`);
+      }
+      continue;
+    }
+    if (command?.investigate) {
+      try {
+        // The agent runs on the AI SDK, with the session's provider and model.
+        const settings = { provider: session.provider, model: session.model };
+        await runInvestigation(
+          session,
+          command.investigate,
+          (text) => process.stdout.write(text),
+          {
+            model: chatModel(settings, { auth }),
+            modelId: session.model,
+            braveSearchKey: config.braveSearchKey,
+          },
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.log(`\nInvestigation failed: ${message}`);
       }
       continue;
     }

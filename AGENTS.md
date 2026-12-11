@@ -156,6 +156,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/investigate.ts` is the investigation agent on `runAgent`: knowledge base first
   (`searchPolicies` in `policies.ts`), the web tools only with `BRAVE_SEARCH_KEY`, `save_finding` and
   `write_report` (the done tool). A run cut short returns `partialReport` with the findings so far.
+  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records its tokens.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
   lives in its own module with its own test. A description says when to call the tool.
 - `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its

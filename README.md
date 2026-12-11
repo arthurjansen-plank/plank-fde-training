@@ -171,6 +171,32 @@ Sources:
 Every call is recorded in the session, so `/cost` counts the chain (about
 $0.006 for this question).
 
+### Investigation agent
+
+`/investigate <question>` in `npm run chat` runs an agent instead of a fixed
+chain: a loop (`src/lib/agent.ts`, no framework) asks the model what to do,
+runs the tools it picks, hands back the results and asks again, until it calls
+`write_report`. The agent (`src/lib/investigate.ts`) searches the policies first
+(`searchPolicies`), reads the ones that match, saves each fact with its source,
+and uses the web only with `BRAVE_SEARCH_KEY`. Each run stops at 15 steps,
+$0.25 or 180 seconds; a run cut short prints the findings it saved.
+
+```text
+you> /investigate Can a support agent approve a $250 refund alone?
+… I'll search the policies for refund approval limits.
+⚙ search_knowledge_base {"query":"refund approval limit support agent"} → refunds: Refunds (score 15) …
+… I'll read the full refunds policy to confirm the limits and any conditions.
+⚙ read_policy {"slug":"refunds"} → # Refunds (refunds) …
+⚙ save_finding {"text":"Support agents can refund up to US$200 per order …","source":"refunds"} → Saved finding 1.
+⚙ write_report {"report":"**Answer: No.** …"} → …
+**Answer: No.** A support agent cannot approve a $250 refund alone. The agent's
+limit is US$200 per order, so a $250 refund needs a support team lead.
+(answered · 4 steps · $0.001262)
+```
+
+`/cost` counts the run. `npm run test:live` runs the same question on
+`claude-haiku-5-5` (10 steps, $0.10, 150 s) and expects the $200 limit.
+
 ### Web chat
 
 `/chat` is WorkBot in the browser. `Chat` (`src/components/chat.tsx`) runs on
