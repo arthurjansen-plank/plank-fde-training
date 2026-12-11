@@ -111,14 +111,14 @@ matches.
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
-### Day 11: the investigation agent (3 of 4 done)
+### Day 11: the investigation agent (4 of 4 done)
 
 | ID                                                                    | Title                                                  | Status | Size | Figma | PRs                                                                     |
 | --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ----------------------------------------------------------------------- |
 | [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Done   | M    | none  | [#96](https://github.com/arthurjansen-plank/plank-fde-training/pull/96) |
 | [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Done   | M    | none  | [#97](https://github.com/arthurjansen-plank/plank-fde-training/pull/97) |
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
-| [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |                                                                         |
+| [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1146,20 +1146,21 @@ WorkBot's first agent investigates a ticket's question for Fieldstone Supply's o
 
 ## WB-53: Run investigations from the terminal with /investigate
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 11
 - **Type:** Feature
 - **Due:** 2026-12-12
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-53/run-investigations-from-the-terminal-with-investigate
+- **PRs:** [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99)
 - **Figma:** none
 
 A scripted model proves the wiring; only a real model shows whether the prompt and tools work together. The terminal chat shows each thought and tool call as it happens.
 
 ### Acceptance criteria
 
-- [ ] `/investigate <question>` in `npm run chat` prints thoughts and tool calls as they happen, then the report; `/cost` counts the run's tokens.
-- [ ] A live test on `claude-haiku-5-5` (`npm run test:live`, limits 10 steps, $0.10, 150 s) asks "Can a support agent approve a $250 refund alone?" and gets a report citing the $200 per-order limit from the refunds policy.
-- [ ] `/investigate Can a support agent approve a $250 refund alone?` searches, reads the refunds policy, saves findings and writes a report with sources.
+- [x] `/investigate <question>` in `npm run chat` prints thoughts and tool calls as they happen, then the report; `/cost` counts the run's tokens.
+- [x] A live test on `claude-haiku-5-5` (`npm run test:live`, limits 10 steps, $0.10, 150 s) asks "Can a support agent approve a $250 refund alone?" and gets a report citing the $200 per-order limit from the refunds policy.
+- [x] `/investigate Can a support agent approve a $250 refund alone?` searches, reads the refunds policy, saves findings and writes a report with sources.
 
 **Notes:** Depends on "Add an investigation agent over the knowledge base". Needs `ANTHROPIC_API_KEY` or `ant auth login`; keys stay in `.env.local`.
