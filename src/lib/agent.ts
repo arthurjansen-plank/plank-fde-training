@@ -1,0 +1,208 @@
+import {
+  generateText,
+  type LanguageModel,
+  type ModelMessage,
+  tool as aiTool,
+  type ToolResultPart,
+  type ToolSet,
+} from "ai";
+
+import type { Tool } from "@/lib/tools";
+
+// An agent, written from scratch: a loop that asks the model what to do,
+// runs the tools it picks, hands back the results and asks again (ReAct:
+// the model says what it is about to do, acts, reads what happened, and
+// goes on). The Day 7 tool loop runs inside one chat turn; this one runs a
+// whole task on its own, until the model answers in text or calls the tool
+// that ends the task (`done`), and within explicit limits.
+//
+//   while (not done && steps < max) {
+//     response = model(messages)            // what next?
+//     if (no tool calls) done               // it answered
+//     results = run(tool calls)              // act
+//     messages.push(response, results)       // observe
+//   }
+//
+// The tools are declared to the model without `execute`, so generateText
+// stops after one call and returns the calls; this loop runs them itself.
+
+// Why a run ended: the model answered (in text, or through the done tool),
+// or a limit ran out.
+export type Stopped = "answered" | "steps";
+
+export type AgentLimits = {
+  // The most model calls in a run.
+  steps: number;
+};
+
+export const DEFAULT_LIMITS: AgentLimits = { steps: 15 };
+
+// One tool call, once it has run.
+export type AgentToolCall = {
+  id: string;
+  name: string;
+  input: unknown;
+  // The result as the model reads it: the tool's text, or the error.
+  result: string;
+  failed: boolean;
+};
+
+export type AgentEvents = {
+  // The model's words between tool calls: what it is about to do and why.
+  thought?(text: string): void;
+  // Each tool call, once it has run.
+  tool?(call: AgentToolCall): void;
+};
+
+export type AgentUsage = { inputTokens: number; outputTokens: number };
+
+export type AgentRun = {
+  stopped: Stopped;
+  // The answer: the done tool's result, or the model's final text. Empty
+  // when a limit ended the run first.
+  answer: string;
+  // How many model calls the run made.
+  steps: number;
+  usage: AgentUsage;
+  // Every tool call, in order.
+  calls: AgentToolCall[];
+  // The whole conversation, for logs and debugging.
+  messages: ModelMessage[];
+};
+
+// The tools as the model sees them: name, description and input schema,
+// with no execute, so the loop decides how each one runs.
+function declare(tools: Tool[]): ToolSet {
+  return Object.fromEntries(
+    tools.map((t) => [
+      t.name,
+      aiTool({ description: t.description, inputSchema: t.input }),
+    ]),
+  );
+}
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+// Runs one call: checks the input against the tool's schema, then runs it.
+// A failure never escapes: it becomes an error the model reads and can act
+// on (try another input, another tool, or say it can't).
+async function runTool(
+  tools: Map<string, Tool>,
+  name: string,
+  input: unknown,
+): Promise<{ result: string; failed: boolean }> {
+  const tool = tools.get(name);
+  if (!tool) {
+    return {
+      result: `There is no tool called "${name}". Use one of: ${[...tools.keys()].join(", ")}.`,
+      failed: true,
+    };
+  }
+  const parsed = tool.input.safeParse(input);
+  if (!parsed.success) {
+    return {
+      result: `Invalid input for ${name}: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}`,
+      failed: true,
+    };
+  }
+  try {
+    return { result: await tool.run(parsed.data), failed: false };
+  } catch (error) {
+    return { result: errorMessage(error), failed: true };
+  }
+}
+
+export async function runAgent(options: {
+  model: LanguageModel;
+  // The agent's role, its constraints and when it stops.
+  system: string;
+  // What to do, as the first user message.
+  task: string;
+  tools: Tool[];
+  // The name of the tool that ends the task: its result is the answer.
+  done: string;
+  limits?: Partial<AgentLimits>;
+  on?: AgentEvents;
+  maxOutputTokens?: number;
+}): Promise<AgentRun> {
+  const limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const tools = new Map(options.tools.map((t) => [t.name, t]));
+  if (!tools.has(options.done)) {
+    throw new Error(`The done tool "${options.done}" is not in the tools.`);
+  }
+  const declared = declare(options.tools);
+  const messages: ModelMessage[] = [{ role: "user", content: options.task }];
+  const calls: AgentToolCall[] = [];
+  const usage: AgentUsage = { inputTokens: 0, outputTokens: 0 };
+  const run = (stopped: Stopped, steps: number, answer = ""): AgentRun => ({
+    stopped,
+    answer,
+    steps,
+    usage,
+    calls,
+    messages,
+  });
+
+  for (let step = 1; step <= limits.steps; step += 1) {
+    const response = await generateText({
+      model: options.model,
+      instructions: options.system,
+      messages,
+      tools: declared,
+      maxOutputTokens: options.maxOutputTokens,
+    });
+    usage.inputTokens += response.usage.inputTokens ?? 0;
+    usage.outputTokens += response.usage.outputTokens ?? 0;
+    messages.push(...response.response.messages);
+
+    const text = response.text.trim();
+    if (response.toolCalls.length === 0) return run("answered", step, text);
+    if (text) options.on?.thought?.(text);
+
+    // Act: every call of this step, in order, then one tool message with
+    // all the results, as the model expects them.
+    const results: ToolResultPart[] = [];
+    let answer: string | undefined;
+    for (const call of response.toolCalls) {
+      // Once the done tool has run, the task is over: the calls after it in
+      // the same response never run (they could have side effects), but each
+      // still gets a result, so the history stays one the model accepts.
+      if (answer !== undefined) {
+        results.push({
+          type: "tool-result",
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          output: { type: "error-text", value: "Not run: the task had ended." },
+        });
+        continue;
+      }
+      const { result, failed } = await runTool(
+        tools,
+        call.toolName,
+        call.input,
+      );
+      const done: AgentToolCall = {
+        id: call.toolCallId,
+        name: call.toolName,
+        input: call.input,
+        result,
+        failed,
+      };
+      calls.push(done);
+      options.on?.tool?.(done);
+      results.push({
+        type: "tool-result",
+        toolCallId: call.toolCallId,
+        toolName: call.toolName,
+        output: failed
+          ? { type: "error-text", value: result }
+          : { type: "text", value: result },
+      });
+      if (call.toolName === options.done && !failed) answer = result;
+    }
+    messages.push({ role: "tool", content: results });
+    if (answer !== undefined) return run("answered", step, answer);
+  }
+  return run("steps", limits.steps);
+}

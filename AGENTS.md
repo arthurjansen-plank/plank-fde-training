@@ -148,6 +148,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.
+- `src/lib/agent.ts` is the agent loop, written without a framework: `runAgent` declares the tools
+  without `execute`, runs each call itself (a failure goes back as an error result), and ends on a
+  text answer, the `done` tool or a limit. Test agents with `mockAgentModel` from `src/test/mock-model.ts`.
 - `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
   lives in its own module with its own test. A description says when to call the tool.
 - `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its
