@@ -165,6 +165,18 @@ export async function runAgent(options: {
     const results: ToolResultPart[] = [];
     let answer: string | undefined;
     for (const call of response.toolCalls) {
+      // Once the done tool has run, the task is over: the calls after it in
+      // the same response never run (they could have side effects), but each
+      // still gets a result, so the history stays one the model accepts.
+      if (answer !== undefined) {
+        results.push({
+          type: "tool-result",
+          toolCallId: call.toolCallId,
+          toolName: call.toolName,
+          output: { type: "error-text", value: "Not run: the task had ended." },
+        });
+        continue;
+      }
       const { result, failed } = await runTool(
         tools,
         call.toolName,

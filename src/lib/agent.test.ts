@@ -143,6 +143,35 @@ describe("runAgent", () => {
     expect(JSON.stringify(toolMessages[0])).toContain("call-0-1");
   });
 
+  it("runs nothing after the done tool in the same response", async () => {
+    let ran = 0;
+    const counted = tool({
+      name: "counted",
+      description: "Counts its runs.",
+      input: z.object({}),
+      run: () => `run ${++ran}`,
+    });
+    const model = mockAgentModel({
+      calls: [
+        { tool: "finish", input: { answer: "early" } },
+        { tool: "counted", input: {} },
+      ],
+    });
+    const run = await runAgent({
+      model,
+      system: "s",
+      task: "t",
+      tools: [...tools, counted],
+      done: "finish",
+    });
+    expect(run).toMatchObject({ stopped: "answered", answer: "Answer: early" });
+    expect(ran).toBe(0);
+    expect(run.calls.map((c) => c.name)).toEqual(["finish"]);
+    // The skipped call still has a result in the history.
+    const last = run.messages.at(-1);
+    expect(JSON.stringify(last)).toContain("Not run: the task had ended.");
+  });
+
   it("ends when the model answers in text, with no tool call", async () => {
     const model = mockAgentModel({ say: "It means a person who acts." });
     const run = await runAgent({
