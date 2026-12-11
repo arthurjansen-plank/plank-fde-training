@@ -111,14 +111,14 @@ matches.
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
-### Day 11: the investigation agent (0 of 4 done)
+### Day 11: the investigation agent (1 of 4 done)
 
-| ID                                                                    | Title                                                  | Status | Size | Figma | PRs |
-| --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | --- |
-| [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Todo   | M    | none  |     |
-| [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Todo   | M    | none  |     |
-| [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Todo   | M    | none  |     |
-| [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |     |
+| ID                                                                    | Title                                                  | Status | Size | Figma | PRs                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ----------------------------------------------------------------------- |
+| [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Done   | M    | none  | [#96](https://github.com/arthurjansen-plank/plank-fde-training/pull/96) |
+| [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Todo   | M    | none  |                                                                         |
+| [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Todo   | M    | none  |                                                                         |
+| [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1083,22 +1083,23 @@ Each reply sends the whole history, and it keeps growing. Before each reply, Wor
 
 ## WB-50: Build a ReAct agent loop in src/lib/agent.ts
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 11
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-50/build-a-react-agent-loop-in-srclibagentts
+- **PRs:** [#96](https://github.com/arthurjansen-plank/plank-fde-training/pull/96)
 - **Figma:** none
 
 An agent is a loop: ask the model what to do, run the tools it picks, hand back the results, ask again, until it answers or calls the tool that ends the task. Built without a framework, it is what every WorkBot agent will run on.
 
 ### Acceptance criteria
 
-- [ ] `runAgent({ model, system, task, tools, done, limits, on })` in `src/lib/agent.ts` uses `generateText` with tools declared without `execute`, runs each call itself and appends one tool message with the results; at most `limits.steps` model calls (15 by default).
-- [ ] It returns when the model answers in text or the `done` tool runs, and reports `stopped`.
-- [ ] Events: `on.thought(text)` for the model's words between calls and `on.tool(call)` with input, result and whether it failed.
-- [ ] Tests with a scripted model: a round trip through a tool then the `done` tool (the tool message holds the previous call's result), and a failing tool that reaches the model as an error while the loop goes on.
+- [x] `runAgent({ model, system, task, tools, done, limits, on })` in `src/lib/agent.ts` uses `generateText` with tools declared without `execute`, runs each call itself and appends one tool message with the results; at most `limits.steps` model calls (15 by default).
+- [x] It returns when the model answers in text or the `done` tool runs, and reports `stopped`.
+- [x] Events: `on.thought(text)` for the model's words between calls and `on.tool(call)` with input, result and whether it failed.
+- [x] Tests with a scripted model: a round trip through a tool then the `done` tool (the tool message holds the previous call's result), and a failing tool that reaches the model as an error while the loop goes on.
 
 ## WB-51: Stop agent runs at a step, dollar and time limit
 
