@@ -111,13 +111,13 @@ matches.
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
-### Day 11: the investigation agent (2 of 4 done)
+### Day 11: the investigation agent (3 of 4 done)
 
 | ID                                                                    | Title                                                  | Status | Size | Figma | PRs                                                                     |
 | --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ----------------------------------------------------------------------- |
 | [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Done   | M    | none  | [#96](https://github.com/arthurjansen-plank/plank-fde-training/pull/96) |
 | [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Done   | M    | none  | [#97](https://github.com/arthurjansen-plank/plank-fde-training/pull/97) |
-| [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Todo   | M    | none  |                                                                         |
+| [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |                                                                         |
 
 ## WB-1: Health endpoint (/api/health)
@@ -1124,22 +1124,23 @@ A loop that picks its own next step can run long after it should, or spend more 
 
 ## WB-52: Add an investigation agent over the knowledge base
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 11
 - **Type:** Feature
 - **Due:** 2026-12-12
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-52/add-an-investigation-agent-over-the-knowledge-base
+- **PRs:** [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98)
 - **Figma:** none
 
 WorkBot's first agent investigates a ticket's question for Fieldstone Supply's operations and support teams: it searches the 8 policies first, the web only for what they don't cover, saves each fact with its source and ends with one report.
 
 ### Acceptance criteria
 
-- [ ] `searchPolicies(question)` in `src/lib/policies.ts` returns the matching policies with their matching lines; each matching line counts once and each question word in the title 3 times, highest first.
-- [ ] `src/lib/investigate.ts` has `search_knowledge_base`, `read_policy`, `save_finding` and `write_report` (the `done` tool), plus `web_search` and `read_url` only when `BRAVE_SEARCH_KEY` is set; the system prompt names the order, asks for one sentence before each tool call and forbids guesses.
-- [ ] A run cut off early returns "The investigation stopped (<reason>) before a report was written" and the findings saved so far.
-- [ ] Tests with a scripted model cover the full path and a cut-off run.
+- [x] `searchPolicies(question)` in `src/lib/policies.ts` returns the matching policies with their matching lines; each matching line counts once and each question word in the title 3 times, highest first.
+- [x] `src/lib/investigate.ts` has `search_knowledge_base`, `read_policy`, `save_finding` and `write_report` (the `done` tool), plus `web_search` and `read_url` only when `BRAVE_SEARCH_KEY` is set; the system prompt names the order, asks for one sentence before each tool call and forbids guesses.
+- [x] A run cut off early returns "The investigation stopped (<reason>) before a report was written" and the findings saved so far.
+- [x] Tests with a scripted model cover the full path and a cut-off run.
 
 **Notes:** Depends on "Stop agent runs at a step, dollar and time limit". `web_search` and `read_url` are the Day 7 registry tools, reused as they are: every fetch goes through `src/lib/web.ts` (`readPage`) and keeps its guards (public http(s) only, every redirect checked, 512 KB at most); no new fetch code.
 
