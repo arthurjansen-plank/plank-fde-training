@@ -624,6 +624,7 @@ src/
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor
     ├── context.ts        fits a long chat to the token budget, summarizing the middle
+    ├── agent.ts          the agent loop: model, tools, results, again, within limits
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health

@@ -89,3 +89,42 @@ export function mockTextModel(text: string) {
 export function mockObjectModel(value: unknown) {
   return mockTextModel(JSON.stringify(value));
 }
+
+// One scripted step of an agent: what the model says, and the tools it calls.
+export type AgentStep = {
+  say?: string;
+  calls?: { tool: string; input: unknown }[];
+};
+
+// A fake model for an agent loop (generateText, one call per step): each
+// call answers with the next step of the script, the last one repeating.
+// Each call's prompt is kept (doGenerateCalls) for the test to read.
+export function mockAgentModel(...steps: AgentStep[]) {
+  let call = 0;
+  return new MockLanguageModelV4({
+    doGenerate: async () => {
+      const step = steps[Math.min(call, steps.length - 1)];
+      const index = call;
+      call += 1;
+      const calls = step.calls ?? [];
+      return {
+        content: [
+          ...(step.say ? [{ type: "text" as const, text: step.say }] : []),
+          ...calls.map((c, i) => ({
+            type: "tool-call" as const,
+            toolCallId: `call-${index}-${i}`,
+            toolName: c.tool,
+            input: JSON.stringify(c.input),
+          })),
+        ],
+        finishReason: {
+          unified:
+            calls.length > 0 ? ("tool-calls" as const) : ("stop" as const),
+          raw: undefined,
+        },
+        usage: USAGE,
+        warnings: [],
+      };
+    },
+  });
+}
