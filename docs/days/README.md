@@ -16,6 +16,7 @@ record of how it got here. Newest day last.
 | [Day 8](day-8.md)   | Dec 9–10 | The web chat on the AI SDK                           | #72–#78 |
 | [Day 9](day-9.md)   | Dec 10   | Generative UI with json-render                       | #82–#87 |
 | [Day 10](day-10.md) | Dec 10   | Memory and context                                   | #90–#93 |
+| [Day 11](day-11.md) | Dec 11   | The investigation agent                              | #96–#99 |
 
 Each file follows the same outline:
 
