@@ -111,12 +111,12 @@ matches.
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
-### Day 11: the investigation agent (1 of 4 done)
+### Day 11: the investigation agent (2 of 4 done)
 
 | ID                                                                    | Title                                                  | Status | Size | Figma | PRs                                                                     |
 | --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ----------------------------------------------------------------------- |
 | [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Done   | M    | none  | [#96](https://github.com/arthurjansen-plank/plank-fde-training/pull/96) |
-| [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Todo   | M    | none  |                                                                         |
+| [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Done   | M    | none  | [#97](https://github.com/arthurjansen-plank/plank-fde-training/pull/97) |
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Todo   | M    | none  |                                                                         |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |                                                                         |
 
@@ -1103,21 +1103,22 @@ An agent is a loop: ask the model what to do, run the tools it picks, hand back 
 
 ## WB-51: Stop agent runs at a step, dollar and time limit
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 11
 - **Type:** Feature
 - **Due:** 2026-12-11
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-51/stop-agent-runs-at-a-step-dollar-and-time-limit
+- **PRs:** [#97](https://github.com/arthurjansen-plank/plank-fde-training/pull/97)
 - **Figma:** none
 
 A loop that picks its own next step can run long after it should, or spend more than the task is worth. Every run gets 3 limits, and each one ends the run with what it has so far.
 
 ### Acceptance criteria
 
-- [ ] `priceOf(modelId)` reads the price from the Day 6 model list; the loop adds each call's cost and stops (`dollars`) once the total reaches the limit.
-- [ ] A deadline set at the start goes to each model call as an `abortSignal`, and each tool call is raced against it, so neither outlives the limit (`time`).
-- [ ] Tests cover the 4 ways a run ends: `answered`, `steps`, `dollars` and `time`, with time tested twice (a slow model call and a slow tool).
+- [x] `priceOf(modelId)` reads the price from the Day 6 model list; the loop adds each call's cost and stops (`dollars`) once the total reaches the limit.
+- [x] A deadline set at the start goes to each model call as an `abortSignal`, and each tool call is raced against it, so neither outlives the limit (`time`).
+- [x] Tests cover the 4 ways a run ends: `answered`, `steps`, `dollars` and `time`, with time tested twice (a slow model call and a slow tool).
 
 **Notes:** Depends on "Build a ReAct agent loop in src/lib/agent.ts".
 
