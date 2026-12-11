@@ -111,6 +111,15 @@ matches.
 | [WB-48](#wb-48-add-a-settings-page-to-view-and-forget-memories)        | Add a /settings page to view and forget memories        | Done   | M    | [HTML](design/view-and-forget-memories-on-settings.html) | [#92](https://github.com/arthurjansen-plank/plank-fde-training/pull/92) |
 | [WB-49](#wb-49-fit-long-chat-histories-to-a-token-budget)              | Fit long chat histories to a token budget               | Done   | M    | none                                                     | [#93](https://github.com/arthurjansen-plank/plank-fde-training/pull/93) |
 
+### Day 11: the investigation agent (0 of 4 done)
+
+| ID                                                                    | Title                                                  | Status | Size | Figma | PRs |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | --- |
+| [WB-50](#wb-50-build-a-react-agent-loop-in-srclibagentts)             | Build a ReAct agent loop in src/lib/agent.ts           | Todo   | M    | none  |     |
+| [WB-51](#wb-51-stop-agent-runs-at-a-step-dollar-and-time-limit)       | Stop agent runs at a step, dollar and time limit       | Todo   | M    | none  |     |
+| [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Todo   | M    | none  |     |
+| [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Todo   | S    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1071,3 +1080,83 @@ Each reply sends the whole history, and it keeps growing. Before each reply, Wor
 - [x] In the browser, a conversation pushed past the budget with a few page reads still answers and refers to something said at the start.
 
 **Notes:** The budget lives in `config.chat`. Deploying to Vercel still needs `ANTHROPIC_API_KEY` and a hosted Postgres, set by the owner.
+
+## WB-50: Build a ReAct agent loop in src/lib/agent.ts
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 11
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-50/build-a-react-agent-loop-in-srclibagentts
+- **Figma:** none
+
+An agent is a loop: ask the model what to do, run the tools it picks, hand back the results, ask again, until it answers or calls the tool that ends the task. Built without a framework, it is what every WorkBot agent will run on.
+
+### Acceptance criteria
+
+- [ ] `runAgent({ model, system, task, tools, done, limits, on })` in `src/lib/agent.ts` uses `generateText` with tools declared without `execute`, runs each call itself and appends one tool message with the results; at most `limits.steps` model calls (15 by default).
+- [ ] It returns when the model answers in text or the `done` tool runs, and reports `stopped`.
+- [ ] Events: `on.thought(text)` for the model's words between calls and `on.tool(call)` with input, result and whether it failed.
+- [ ] Tests with a scripted model: a round trip through a tool then the `done` tool (the tool message holds the previous call's result), and a failing tool that reaches the model as an error while the loop goes on.
+
+## WB-51: Stop agent runs at a step, dollar and time limit
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 11
+- **Type:** Feature
+- **Due:** 2026-12-11
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-51/stop-agent-runs-at-a-step-dollar-and-time-limit
+- **Figma:** none
+
+A loop that picks its own next step can run long after it should, or spend more than the task is worth. Every run gets 3 limits, and each one ends the run with what it has so far.
+
+### Acceptance criteria
+
+- [ ] `priceOf(modelId)` reads the price from the Day 6 model list; the loop adds each call's cost and stops (`dollars`) once the total reaches the limit.
+- [ ] A deadline set at the start goes to each model call as an `abortSignal`, and each tool call is raced against it, so neither outlives the limit (`time`).
+- [ ] Tests cover the 4 ways a run ends: `answered`, `steps`, `dollars` and `time`, with time tested twice (a slow model call and a slow tool).
+
+**Notes:** Depends on "Build a ReAct agent loop in src/lib/agent.ts".
+
+## WB-52: Add an investigation agent over the knowledge base
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 11
+- **Type:** Feature
+- **Due:** 2026-12-12
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-52/add-an-investigation-agent-over-the-knowledge-base
+- **Figma:** none
+
+WorkBot's first agent investigates a ticket's question for Fieldstone Supply's operations and support teams: it searches the 8 policies first, the web only for what they don't cover, saves each fact with its source and ends with one report.
+
+### Acceptance criteria
+
+- [ ] `searchPolicies(question)` in `src/lib/policies.ts` returns the matching policies with their matching lines; each matching line counts once and each question word in the title 3 times, highest first.
+- [ ] `src/lib/investigate.ts` has `search_knowledge_base`, `read_policy`, `save_finding` and `write_report` (the `done` tool), plus `web_search` and `read_url` only when `BRAVE_SEARCH_KEY` is set; the system prompt names the order, asks for one sentence before each tool call and forbids guesses.
+- [ ] A run cut off early returns "The investigation stopped (<reason>) before a report was written" and the findings saved so far.
+- [ ] Tests with a scripted model cover the full path and a cut-off run.
+
+**Notes:** Depends on "Stop agent runs at a step, dollar and time limit". `web_search` and `read_url` are the Day 7 registry tools, reused as they are: every fetch goes through `src/lib/web.ts` (`readPage`) and keeps its guards (public http(s) only, every redirect checked, 512 KB at most); no new fetch code.
+
+## WB-53: Run investigations from the terminal with /investigate
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 11
+- **Type:** Feature
+- **Due:** 2026-12-12
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-53/run-investigations-from-the-terminal-with-investigate
+- **Figma:** none
+
+A scripted model proves the wiring; only a real model shows whether the prompt and tools work together. The terminal chat shows each thought and tool call as it happens.
+
+### Acceptance criteria
+
+- [ ] `/investigate <question>` in `npm run chat` prints thoughts and tool calls as they happen, then the report; `/cost` counts the run's tokens.
+- [ ] A live test on `claude-haiku-5-5` (`npm run test:live`, limits 10 steps, $0.10, 150 s) asks "Can a support agent approve a $250 refund alone?" and gets a report citing the $200 per-order limit from the refunds policy.
+- [ ] `/investigate Can a support agent approve a $250 refund alone?` searches, reads the refunds policy, saves findings and writes a report with sources.
+
+**Notes:** Depends on "Add an investigation agent over the knowledge base". Needs `ANTHROPIC_API_KEY` or `ant auth login`; keys stay in `.env.local`.
