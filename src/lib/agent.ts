@@ -104,6 +104,7 @@ async function runTool(
   tools: Map<string, Tool>,
   name: string,
   input: unknown,
+  signal: AbortSignal,
 ): Promise<{ result: string; failed: boolean }> {
   const tool = tools.get(name);
   if (!tool) {
@@ -120,7 +121,7 @@ async function runTool(
     };
   }
   try {
-    return { result: await tool.run(parsed.data), failed: false };
+    return { result: await tool.run(parsed.data, { signal }), failed: false };
   } catch (error) {
     return { result: errorMessage(error), failed: true };
   }
@@ -219,26 +220,34 @@ export async function runAgent(options: {
 
       // Act: every call of this step, in order, then one tool message with
       // all the results, as the model expects them.
+      // Over budget after this call: start no new work, except the done
+      // tool, so a report the model has already written is not thrown away.
+      const overBudget = usage.dollars >= limits.dollars;
       const results: ToolResultPart[] = [];
       let answer: string | undefined;
       for (const call of response.toolCalls) {
         // Once the done tool has run, the task is over: the calls after it
         // in the same response never run (they could have side effects), but
         // each still gets a result, so the history stays one the model accepts.
-        if (answer !== undefined) {
+        const skip =
+          answer !== undefined
+            ? "Not run: the task had ended."
+            : overBudget && call.toolName !== options.done
+              ? "Not run: the run reached its dollar limit."
+              : undefined;
+        if (skip) {
           results.push({
             type: "tool-result",
             toolCallId: call.toolCallId,
             toolName: call.toolName,
-            output: {
-              type: "error-text",
-              value: "Not run: the task had ended.",
-            },
+            output: { type: "error-text", value: skip },
           });
           continue;
         }
+        // The tool gets the deadline, so a cancellable one (a fetch) stops
+        // for real; the race also ends the wait on one that can't.
         const { result, failed } = await Promise.race([
-          runTool(tools, call.toolName, call.input),
+          runTool(tools, call.toolName, call.input, deadline),
           outOfTime,
         ]);
         const done: AgentToolCall = {
@@ -262,6 +271,7 @@ export async function runAgent(options: {
       }
       messages.push({ role: "tool", content: results });
       if (answer !== undefined) return run("answered", answer);
+      if (overBudget) return run("dollars");
     }
     return run("steps");
   } catch (error) {

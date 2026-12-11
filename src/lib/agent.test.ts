@@ -240,8 +240,41 @@ describe("runAgent limits", () => {
     });
     expect(run).toMatchObject({ stopped: "dollars", answer: "", steps: 3 });
     expect(run.usage.dollars).toBeGreaterThanOrEqual(ONE_CALL * 2.5);
-    // The calls it made are kept.
-    expect(run.calls).toHaveLength(3);
+    // The calls of the first 2 steps are kept; the third step's call came
+    // back over budget, so it never ran.
+    expect(run.calls).toHaveLength(2);
+    expect(JSON.stringify(run.messages.at(-1))).toContain(
+      "Not run: the run reached its dollar limit.",
+    );
+  });
+
+  it("still runs the done tool from the call that went over budget", async () => {
+    let ran = 0;
+    const counted = tool({
+      name: "counted",
+      description: "Counts its runs.",
+      input: z.object({}),
+      run: () => `run ${++ran}`,
+    });
+    const model = mockAgentModel({
+      calls: [
+        { tool: "counted", input: {} },
+        { tool: "finish", input: { answer: "the report" } },
+      ],
+    });
+    const run = await runAgent({
+      model,
+      system: "s",
+      task: "t",
+      tools: [...tools, counted],
+      done: "finish",
+      limits: { dollars: ONE_CALL / 2 },
+    });
+    expect(run).toMatchObject({
+      stopped: "answered",
+      answer: "Answer: the report",
+    });
+    expect(ran).toBe(0);
   });
 
   it("cuts a slow model call short at the time limit", async () => {
@@ -282,6 +315,36 @@ describe("runAgent limits", () => {
     expect(run).toMatchObject({ stopped: "time", steps: 2 });
     expect(run.calls.map((c) => c.name)).toEqual(["lookup"]);
     expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("hands the deadline to the tool, so it can stop its own work", async () => {
+    let signal: AbortSignal | undefined;
+    const cancellable = tool({
+      name: "cancellable",
+      description: "Waits until aborted.",
+      input: z.object({}),
+      run: (_input, options) => {
+        signal = options?.signal;
+        return new Promise<string>((_, reject) =>
+          options?.signal?.addEventListener("abort", () =>
+            reject(new Error("aborted")),
+          ),
+        );
+      },
+    });
+    const model = mockAgentModel({
+      calls: [{ tool: "cancellable", input: {} }],
+    });
+    const run = await runAgent({
+      model,
+      system: "s",
+      task: "t",
+      tools: [...tools, cancellable],
+      done: "finish",
+      limits: { seconds: 0.1 },
+    });
+    expect(run.stopped).toBe("time");
+    expect(signal?.aborted).toBe(true);
   });
 
   it("refuses a model with no price, since the dollar limit could not hold", async () => {

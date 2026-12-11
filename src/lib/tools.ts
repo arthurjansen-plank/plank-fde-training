@@ -17,20 +17,24 @@ export type Tool<Input = unknown> = {
   description: string;
   input: z.ZodType<Input>;
   // The result, as text for the model. Throw to report a failure: the loop
-  // sends the message back as an error result.
-  run(input: Input): Promise<string>;
+  // sends the message back as an error result. `signal`, when given, aborts
+  // when the caller stops waiting (an agent's time limit): pass it on to any
+  // fetch, so the work stops too.
+  run(input: Input, options?: ToolRunOptions): Promise<string>;
 };
+
+export type ToolRunOptions = { signal?: AbortSignal };
 
 // Types run()'s input from the schema.
 export function tool<Input>(definition: {
   name: string;
   description: string;
   input: z.ZodType<Input>;
-  run(input: Input): Promise<string> | string;
+  run(input: Input, options?: ToolRunOptions): Promise<string> | string;
 }): Tool<Input> {
   return {
     ...definition,
-    run: async (input) => definition.run(input),
+    run: async (input, options) => definition.run(input, options),
   };
 }
 
@@ -90,8 +94,8 @@ export function readUrlTool(options: WebOptions = {}) {
     input: z.object({
       url: z.string().min(1).describe("The full URL, starting with https://."),
     }),
-    async run({ url }) {
-      const page = await readPage(url, options);
+    async run({ url }, run) {
+      const page = await readPage(url, { ...options, signal: run?.signal });
       const header = page.title ? `${page.title}\n${page.url}` : page.url;
       const note = page.truncated ? "\n[Cut at 8,000 characters.]" : "";
       return `${header}\n\n${page.text || "(The page has no text.)"}${note}`;
@@ -111,8 +115,12 @@ export function webSearchTool(key: string, options: WebOptions = {}) {
         .max(200)
         .describe("A specific search query, a few words."),
     }),
-    async run({ query }) {
-      const results = await searchWeb(query, { key, fetch: options.fetch });
+    async run({ query }, run) {
+      const results = await searchWeb(query, {
+        key,
+        fetch: options.fetch,
+        signal: run?.signal,
+      });
       if (results.length === 0) {
         return `No results for "${query}". Try fewer or more general words.`;
       }

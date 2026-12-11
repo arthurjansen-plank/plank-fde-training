@@ -197,7 +197,18 @@ export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
     });
 }
 
-export type WebOptions = { fetch?: typeof fetch; lookup?: Lookup };
+export type WebOptions = {
+  fetch?: typeof fetch;
+  lookup?: Lookup;
+  // Aborts the request early (an agent's time limit), on top of the timeout.
+  signal?: AbortSignal;
+};
+
+// The request's own timeout, and the caller's signal when there is one.
+function timeoutAnd(signal?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  return signal ? AbortSignal.any([timeout, signal]) : timeout;
+}
 
 const READABLE = /^(text\/(html|plain)|application\/(xhtml\+xml|json))\b/i;
 
@@ -213,7 +224,7 @@ export async function readPage(
   for (let hop = 0; ; hop += 1) {
     const response = await fetchPage(url, {
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: timeoutAnd(options.signal),
       headers: { "user-agent": "WorkBot/1.0 (+read_url tool)" },
     });
 
@@ -354,7 +365,12 @@ export type SearchResult = { title: string; url: string; snippet: string };
 // Asks Brave Search; returns up to `count` results.
 export async function searchWeb(
   queryText: string,
-  options: { key: string; count?: number; fetch?: typeof fetch },
+  options: {
+    key: string;
+    count?: number;
+    fetch?: typeof fetch;
+    signal?: AbortSignal;
+  },
 ): Promise<SearchResult[]> {
   const url = new URL(BRAVE_SEARCH_URL);
   url.searchParams.set("q", queryText);
@@ -364,7 +380,7 @@ export async function searchWeb(
       accept: "application/json",
       "x-subscription-token": options.key,
     },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: timeoutAnd(options.signal),
   });
   if (!response.ok) {
     throw new WebError(
