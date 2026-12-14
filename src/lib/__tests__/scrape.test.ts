@@ -151,6 +151,8 @@ describe("scrape", () => {
     expect(result.pages).toHaveLength(1);
     expect(prompts[0]).toContain("Acme Freight");
     expect(prompts[0]).not.toContain("<h2>");
+    // The <title> is in <head>, which the text drops: it is sent on its own.
+    expect(prompts[0]).toContain("Title: Suppliers");
   });
 
   it("follows the next link up to `pages` pages, in order", async () => {
@@ -193,6 +195,42 @@ describe("scrape", () => {
       "Brightline Packaging",
     ]);
     expect(two.pages).toHaveLength(2);
+
+    const one = await scrape(
+      BASE,
+      Supplier,
+      modelByPage({
+        [BASE]: [supplier("A"), supplier("B"), supplier("C")],
+      }).model,
+      { fetch: site(pages), lookup, limit: 2 },
+    );
+    expect(one.items).toHaveLength(2);
+    expect(one.pages.map((p) => p.items)).toEqual([2]);
+  });
+
+  it("reports the cost as unknown for a model with no listed price", async () => {
+    const { model } = modelByPage(answers);
+    Object.defineProperty(model, "modelId", { value: "unlisted-model" });
+    const result = await scrape(BASE, Supplier, model, {
+      fetch: site(pages),
+      lookup,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.dollars).toBeUndefined();
+  });
+
+  it("waits delayMs between pages, not before the first", async () => {
+    const waits: number[] = [];
+    await scrape(BASE, Supplier, modelByPage(answers).model, {
+      fetch: site(pages),
+      lookup,
+      pages: 3,
+      delayMs: 30_000,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    expect(waits).toEqual([30_000, 30_000]);
   });
 
   it("doesn't loop on a page that calls itself next", async () => {
@@ -203,6 +241,41 @@ describe("scrape", () => {
       pages: 5,
     });
     expect(result.pages).toHaveLength(1);
+  });
+
+  it.each([
+    [{ pages: 0 }],
+    [{ pages: 1.5 }],
+    [{ limit: 0 }],
+    [{ limit: -3 }],
+    [{ limit: Number.NaN }],
+  ])("refuses %o instead of returning nothing", async (bad) => {
+    await expect(
+      scrape(BASE, Supplier, modelByPage(answers).model, {
+        fetch: site(pages),
+        lookup,
+        ...bad,
+      }),
+    ).rejects.toThrow(RangeError);
+  });
+
+  it("stops when a next link redirects to a page already read", async () => {
+    const send: typeof fetch = async (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === `${BASE}?page=2`) {
+        return new Response(null, { status: 302, headers: { location: BASE } });
+      }
+      return site(pages)(input);
+    };
+    const { model, prompts } = modelByPage(answers);
+    const result = await scrape(BASE, Supplier, model, {
+      fetch: send,
+      lookup,
+      pages: 5,
+    });
+    expect(result.pages).toHaveLength(1);
+    expect(result.items).toHaveLength(1);
+    expect(prompts).toHaveLength(1);
   });
 
   it("throws a WebError on a 404", async () => {

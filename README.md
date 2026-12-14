@@ -292,7 +292,20 @@ $ npm run scrape https://www.papermart.com/pages/contact
 1 record from 1 page, $0.0006
 ```
 
-Check a site's `robots.txt` before scraping it.
+Check a site's `robots.txt` before scraping it, and honor its
+`Crawl-delay` with `--delay <seconds>` (Hacker News asks for 30).
+
+Tried on 3 kinds of page, on Haiku:
+
+| Page                               | Kind                                                     | Result                                                                    |
+| ---------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| PaperMart, contact page            | One supplier                                             | 1 record: hours and contact as written; services, prices `null` ($0.0006) |
+| Wikipedia, largest container lines | A listing                                                | 30 records, one per company; hours, services, prices, contact `null`      |
+| Printful, home page                | Drawn with JavaScript (1.5 KB of text in 407 KB of HTML) | 1 record: name, one service, address; hours and prices `null` ($0.0004)   |
+| Hacker News, 2 pages (live test)   | A listing with a next link                               | 60 stories, 30 a page, after the 30-second wait ($0.0016)                 |
+
+The scraper reads the HTML the server sends; it runs no JavaScript, so what
+a script draws later is not there to read, and comes back `null`.
 
 ### A browser kept in bounds
 

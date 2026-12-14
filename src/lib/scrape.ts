@@ -2,7 +2,7 @@ import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
 import { costOf } from "@/lib/web-chat";
-import { fetchPage, htmlToText, type WebOptions } from "@/lib/web";
+import { fetchPage, htmlToText, titleOf, type WebOptions } from "@/lib/web";
 
 // A scraper that reads by meaning, not by position. A selector says where a
 // value sits in the HTML, so it breaks when the layout changes; a schema says
@@ -103,6 +103,7 @@ export function nextLink(html: string, base: string): string | null {
 
 export type ScrapedPage = {
   url: string;
+  // The records this page added to the result.
   items: number;
   truncated: boolean;
   inputTokens: number;
@@ -112,7 +113,8 @@ export type ScrapedPage = {
 export type ScrapeResult<T> = {
   items: T[];
   pages: ScrapedPage[];
-  dollars: number;
+  // undefined when the model has no listed price: unknown, not free.
+  dollars: number | undefined;
 };
 
 export type ScrapeOptions = WebOptions & {
@@ -120,8 +122,15 @@ export type ScrapeOptions = WebOptions & {
   pages?: number;
   // Records to return at most.
   limit?: number;
+  // Wait this long before each page after the first: a site's robots.txt
+  // may ask for it (Crawl-delay; Hacker News asks for 30 seconds).
+  delayMs?: number;
   onPage?: (page: ScrapedPage) => void;
+  sleep?: (ms: number) => Promise<void>;
 };
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // The records on a page that fit `Item`, and on the pages after it. Each
 // page's records come back from the model through Output.object and are
@@ -132,46 +141,67 @@ export async function scrape<T>(
   model: LanguageModel,
   options: ScrapeOptions = {},
 ): Promise<ScrapeResult<T>> {
-  const maxPages = Math.max(1, options.pages ?? 1);
+  const maxPages = options.pages ?? 1;
   const limit = options.limit ?? Infinity;
+  // A bad number would end the loop before the first page, and look like a
+  // page with no records.
+  if (!Number.isInteger(maxPages) || maxPages < 1) {
+    throw new RangeError(
+      `pages must be a whole number from 1, not ${maxPages}.`,
+    );
+  }
+  if (limit !== Infinity && (!Number.isInteger(limit) || limit < 1)) {
+    throw new RangeError(`limit must be a whole number from 1, not ${limit}.`);
+  }
   const modelId = typeof model === "string" ? model : model.modelId;
   const schema = z.object({ items: z.array(Item) });
   const items: T[] = [];
   const pages: ScrapedPage[] = [];
   const seen = new Set<string>();
-  let dollars = 0;
+  let dollars: number | undefined = 0;
   let next: string | null = url;
 
   while (next && pages.length < maxPages && items.length < limit) {
+    if (pages.length > 0 && options.delayMs) {
+      await (options.sleep ?? wait)(options.delayMs);
+    }
     const page = await fetchPage(next, {
       ...options,
       userAgent: "WorkBot/1.0 (+scraper)",
     });
     seen.add(next);
+    // A next link that redirects back to a page already read ends the run:
+    // reading it again would repeat its records and its cost.
+    if (seen.has(page.url) && page.url !== next) break;
     seen.add(page.url);
     const html = /html/i.test(page.type);
     const fullText = html ? htmlToText(page.body) : page.body.trim();
     const truncated = fullText.length > MAX_PAGE_CHARS;
+    // htmlToText drops <head>, but its title often names the business.
+    const title = html ? titleOf(page.body) : "";
 
     const { output, totalUsage } = await generateText({
       model,
       instructions: SCRAPE_RULES,
-      prompt: `Page: ${page.url}\n\n<page>\n${fullText.slice(0, MAX_PAGE_CHARS)}\n</page>`,
+      prompt: `Page: ${page.url}\n${title ? `Title: ${title}\n` : ""}\n<page>\n${fullText.slice(0, MAX_PAGE_CHARS)}\n</page>`,
       output: Output.object({ schema }),
       maxOutputTokens: 8_000,
       abortSignal: options.signal,
     });
-    const found = schema.parse(output).items;
-    items.push(...found.slice(0, limit - items.length));
+    // The page's records, up to what `limit` still allows.
+    const kept = schema.parse(output).items.slice(0, limit - items.length);
+    items.push(...kept);
 
     const done: ScrapedPage = {
       url: page.url,
-      items: found.length,
+      items: kept.length,
       truncated,
       inputTokens: totalUsage.inputTokens ?? 0,
       outputTokens: totalUsage.outputTokens ?? 0,
     };
-    dollars += costOf(modelId, totalUsage) ?? 0;
+    const cost = costOf(modelId, totalUsage);
+    dollars =
+      cost === undefined || dollars === undefined ? undefined : dollars + cost;
     pages.push(done);
     options.onPage?.(done);
 
