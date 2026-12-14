@@ -201,6 +201,12 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/scrape.ts` is the scraper: `scrape(url, Item, model, { pages, limit })` sends each page's
   text to the model with a Zod schema (`Output.object`) and follows `nextLink` (`rel="next"`, or a
   link reading next, more, older, › or »). `Supplier` keeps each value in the page's words, or null.
+- `src/lib/browser-agent.ts` is the browser an agent drives: the 9-method `Browser` interface and
+  `chromeBrowser(start)`, Playwright (`playwright-core`) on the installed Chrome, headless at 1024×768.
+  Keep `bounds(start)` on every request (the start site and public addresses only), and keep sending each
+  http(s) request from the route through `web.ts` (`guardedFetch`; the start site on its pinned addresses):
+  Chrome would resolve a name again (DNS rebinding), and `route()` doesn't see the redirects it follows.
+  `route()` doesn't see WebSockets either: `routeWebSocket` closes every one.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code

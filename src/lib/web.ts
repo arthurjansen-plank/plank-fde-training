@@ -155,10 +155,11 @@ export function guardedLookup(resolve: Lookup = dnsLookup): LookupFunction {
 
 const NULL_BODY = new Set([101, 204, 205, 304]);
 
-// fetch() for readPage, on node:http(s) with guardedLookup, so the address
-// checked is the address connected to. No redirects (readPage follows them)
-// and no compression (identity), so the byte cap counts what arrives.
-export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
+// fetch() on node:http(s), connecting through `lookup`: the address a name
+// resolves to is judged when the socket connects, not before. No redirects
+// (the caller follows them) and no compression (identity), so a byte cap
+// counts what arrives. A body is sent as is (the browser's form posts).
+export function httpFetch(lookup: LookupFunction): typeof fetch {
   return (input, init = {}) =>
     new Promise<Response>((done, fail) => {
       const url = new URL(input instanceof Request ? input.url : input);
@@ -167,9 +168,9 @@ export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
       const outgoing = send(
         url,
         {
-          method: "GET",
+          method: init.method ?? "GET",
           headers: { ...headers, "accept-encoding": "identity" },
-          lookup: guardedLookup(resolve),
+          lookup,
           signal: init.signal ?? undefined,
         },
         (incoming) => {
@@ -193,8 +194,17 @@ export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
             : new WebError(`${url.host}: ${error.message}`),
         ),
       );
+      if (typeof init.body === "string" || init.body instanceof Uint8Array) {
+        outgoing.write(init.body);
+      }
       outgoing.end();
     });
+}
+
+// fetch() for readPage: httpFetch with guardedLookup, so the address checked
+// is the address connected to, and only a public one.
+export function guardedFetch(resolve: Lookup = dnsLookup): typeof fetch {
+  return httpFetch(guardedLookup(resolve));
 }
 
 export type WebOptions = {

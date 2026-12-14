@@ -294,6 +294,27 @@ $ npm run scrape https://www.papermart.com/pages/contact
 
 Check a site's `robots.txt` before scraping it.
 
+### A browser kept in bounds
+
+`chromeBrowser(start)` (`src/lib/browser-agent.ts`) opens the Chrome
+installed on this machine through Playwright (`playwright-core`, no browser
+download): headless, 1024 × 768, service workers blocked, dialogs dismissed,
+downloads refused, one tab. An agent drives it through 9 methods: `goto`,
+`screenshot`, `click`, `type`, `press`, `scroll`, `wait`, `url`, `close`.
+
+A web page is untrusted input: it can link, redirect or script its way to
+`http://127.0.0.1`, the router or the cloud metadata service. So every request
+goes through `bounds(start)`: the start site (for a file, that one file), any
+public address (`checkUrl`, as `read_url` uses), and `about:`, `data:` and
+`blob:`. Everything else is aborted. Chrome never connects on its own: each
+http(s) request is sent from the route through `web.ts`'s `guardedFetch`,
+which judges the address it connects to (a name can't turn private after the
+check), and the start site goes to the addresses it had at launch. A
+redirect's target is checked before Chrome follows it. The live test
+(`browser-agent.live.test.ts`) runs a server on 127.0.0.1 and proves no
+request reaches it: not from an `<img>`, a `fetch()`, a WebSocket (all are
+closed), a `goto`, a redirect or a name that turns into 127.0.0.1.
+
 ### Web chat
 
 `/chat` is WorkBot in the browser. `Chat` (`src/components/chat.tsx`) runs on
