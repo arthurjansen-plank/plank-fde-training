@@ -21,7 +21,8 @@
     "knowledge:index": "tsx --env-file-if-exists=.env.local cli/knowledge-index.ts",
     "compare:retrieval": "tsx --env-file-if-exists=.env.local cli/compare-retrieval.ts",
     "test": "vitest run",
-    "test:live": "vitest run --config vitest.live.config.ts"
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "scrape": "tsx --env-file-if-exists=.env.local cli/scrape.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",

@@ -212,20 +212,30 @@ function timeoutAnd(signal?: AbortSignal): AbortSignal {
 
 const READABLE = /^(text\/(html|plain)|application\/(xhtml\+xml|json))\b/i;
 
-// Fetches a public page and returns its text: at most MAX_BYTES read and
-// MAX_CHARS returned. Redirects are followed by hand, so every hop is checked.
-export async function readPage(
+export type FetchedPage = {
+  // The address the page was finally read from, after any redirects.
+  url: string;
+  type: string;
+  body: string;
+};
+
+// Fetches a public page: at most MAX_BYTES read, redirects followed by hand
+// so every hop is checked, and only text, HTML or JSON accepted. readPage
+// and the scraper both read through it.
+export async function fetchPage(
   raw: string,
-  options: WebOptions = {},
-): Promise<{ url: string; title: string; text: string; truncated: boolean }> {
-  const fetchPage = options.fetch ?? guardedFetch(options.lookup);
+  options: WebOptions & { userAgent?: string } = {},
+): Promise<FetchedPage> {
+  const send = options.fetch ?? guardedFetch(options.lookup);
   let url = await checkUrl(raw, options.lookup);
 
   for (let hop = 0; ; hop += 1) {
-    const response = await fetchPage(url, {
+    const response = await send(url, {
       redirect: "manual",
       signal: timeoutAnd(options.signal),
-      headers: { "user-agent": "WorkBot/1.0 (+read_url tool)" },
+      headers: {
+        "user-agent": options.userAgent ?? "WorkBot/1.0 (+read_url tool)",
+      },
     });
 
     if (response.status >= 300 && response.status < 400) {
@@ -256,18 +266,29 @@ export async function readPage(
         `${url} is ${type.split(";")[0]}, not a page of text, so it can't be read.`,
       );
     }
-
-    const body = await readCapped(response, MAX_BYTES);
-    const isHtml = /html/i.test(type);
-    const extracted = isHtml ? htmlToText(body) : body.trim();
-    const truncated = extracted.length > MAX_CHARS;
     return {
       url: url.toString(),
-      title: isHtml ? titleOf(body) : "",
-      text: truncated ? extracted.slice(0, MAX_CHARS) : extracted,
-      truncated,
+      type,
+      body: await readCapped(response, MAX_BYTES),
     };
   }
+}
+
+// A public page as text: at most MAX_CHARS returned.
+export async function readPage(
+  raw: string,
+  options: WebOptions = {},
+): Promise<{ url: string; title: string; text: string; truncated: boolean }> {
+  const { url, type, body } = await fetchPage(raw, options);
+  const isHtml = /html/i.test(type);
+  const extracted = isHtml ? htmlToText(body) : body.trim();
+  const truncated = extracted.length > MAX_CHARS;
+  return {
+    url,
+    title: isHtml ? titleOf(body) : "",
+    text: truncated ? extracted.slice(0, MAX_CHARS) : extracted,
+    truncated,
+  };
 }
 
 // Reads the body up to maxBytes, then stops downloading.
@@ -338,7 +359,7 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-function titleOf(html: string): string {
+export function titleOf(html: string): string {
   const match = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html);
   return match ? decodeEntities(match[1]).replace(/\s+/g, " ").trim() : "";
 }
