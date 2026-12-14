@@ -668,6 +668,7 @@ src/
     ├── agent.ts          the agent loop: model, tools, results, again, within limits
     ├── investigate.ts    the investigation agent: policies first, findings, one report
     ├── knowledge-tools.ts the knowledge base tools agents share: search, read a policy
+    ├── explainer.ts      the reply pipeline on the Claude Agent SDK: 3 agents, hooks, trace
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health

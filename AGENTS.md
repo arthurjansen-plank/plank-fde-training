@@ -159,6 +159,11 @@ Do not add a pnpm or yarn lockfile.
   text answer, the `done` tool or a limit: steps, dollars (`priceOf` in `providers.ts`; an unpriced
   model is refused) or seconds (one deadline aborts model calls and races tools). Test agents with
   `mockAgentModel` from `src/test/mock-model.ts`.
+- `src/lib/explainer.ts` is the customer-reply pipeline on the Claude Agent SDK
+  (`@anthropic-ai/claude-agent-sdk`): an orchestrator prompt and 3 subagents (`researcher` on Haiku
+  with the knowledge tools over the in-process MCP server `knowledge`; `writer` and `editor` on
+  Sonnet, no tools). Hooks on the `Agent` tool: `foreground`, `guardrail` (unsourced facts, a
+  `REVISE` without numbered edits) and `recorder` (the trace). Test hooks by calling them directly.
 - `src/lib/knowledge-tools.ts` holds the knowledge base tools every agent shares: `searchKnowledgeBase`
   and `readPolicy`. A tool's `input` is always a `z.object` (the Agent SDK reads its `.shape`).
 - `src/lib/investigate.ts` is the investigation agent on `runAgent`: knowledge base first
