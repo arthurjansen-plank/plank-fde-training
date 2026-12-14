@@ -2,9 +2,9 @@ import { readdirSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { isDocumentFile } from "@/lib/knowledge";
 import {
   getPolicy,
-  isPolicyFile,
   listPolicies,
   searchPolicies,
   searchWords,
@@ -37,7 +37,7 @@ describe("parsePolicy", () => {
 
   it("fails when the front matter is missing", () => {
     expect(() => parsePolicy("expenses", "## No front matter")).toThrow(
-      "content/policies/expenses.md: front matter between --- lines is missing",
+      "content/knowledge/policies/expenses.md: front matter between --- lines is missing",
     );
   });
 
@@ -65,24 +65,18 @@ describe("parsePolicy", () => {
 
   it("rejects file names that are not lowercase-hyphen slugs", () => {
     expect(() => parsePolicy("Remote_Work", valid)).toThrow(
-      "the file name must be lowercase words joined by hyphens",
+      "named with lowercase words joined by hyphens",
     );
   });
 });
 
-describe("isPolicyFile", () => {
-  it("takes Markdown files but not CLAUDE.md", () => {
-    expect(isPolicyFile("travel.md")).toBe(true);
-    expect(isPolicyFile("CLAUDE.md")).toBe(false);
-    expect(isPolicyFile("notes.txt")).toBe(false);
-  });
-});
-
-// These read the real files in content/policies/, so a policy with bad
-// front matter fails here, not only in the build.
-describe("content/policies", () => {
+// These read the real files in content/knowledge/policies/, so a policy
+// with bad front matter fails here, not only in the build.
+describe("content/knowledge/policies", () => {
   it("reads every policy file, at least the first 8, sorted by title", async () => {
-    const files = readdirSync("content/policies").filter(isPolicyFile);
+    const files = readdirSync("content/knowledge/policies").filter(
+      isDocumentFile,
+    );
     const policies = await listPolicies();
     expect(files.length).toBeGreaterThanOrEqual(8);
     expect(policies).toHaveLength(files.length);

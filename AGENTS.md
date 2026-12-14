@@ -75,8 +75,10 @@ Do not add a pnpm or yarn lockfile.
   Next.js skips folders that start with `_`, so a test is never a route.
 - `src/test/` holds test helpers (a seeded `random`, the app's route map) and
   tests that span the app, such as docs and links matching the real routes.
-- `content/policies/` holds company policies, one `<slug>.md` each with front matter
-  (`title`, `summary`, `owner`, `updated`); only `src/lib/policies.ts` reads them.
+- `content/knowledge/<section>/<slug>.md` is the knowledge base: 52 documents in 5 sections
+  (`policies`, `manuals`, `it`, `faq`, `people`), front matter `title`, `summary`, `owner`,
+  `updated`. Only `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
+  `src/lib/policies.ts` is its view of `policies` for the `/policies` pages.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
@@ -99,7 +101,7 @@ Do not add a pnpm or yarn lockfile.
   built, numbers, lessons. Add to it when a day ends; README links each day.
 - Some folders have their own `CLAUDE.md` with rules for that folder only; read it
   before working there: `src/app/api/CLAUDE.md` (API routes) and
-  `content/policies/CLAUDE.md` (company policies).
+  `content/knowledge/CLAUDE.md` (the knowledge base: sections, front matter, headings).
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/db.ts` is the only file that talks to the database; call `query(text, params)`.
   Tables live in `src/lib/schema.ts`, as statements safe to run again (IF NOT EXISTS).

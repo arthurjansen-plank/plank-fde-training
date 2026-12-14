@@ -15,7 +15,7 @@ updated: 2026-06-01
 
 Harassment, discrimination and retaliation of any kind, from anyone, toward anyone.
 
-## Gifts
+## Gifts from customers and suppliers
 
 You may accept gifts worth up to **US$100** from customers or suppliers. Tell your
 manager about anything more, and never accept cash.

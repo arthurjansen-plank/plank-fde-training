@@ -5,7 +5,7 @@ owner: People
 updated: 2026-08-30
 ---
 
-## Vacation
+## Vacation days per year
 
 You get **25 days** of paid vacation a year, plus public holidays where you live.
 Up to 5 unused days carry over to the next year.
@@ -16,12 +16,12 @@ Up to 5 unused days carry over to the next year.
 2. Add them to the team calendar.
 3. Ask at least **2 weeks** ahead for trips longer than 3 days.
 
-## Sick leave
+## Sick leave and doctor's notes
 
 If you are sick, tell your manager before your day starts and rest. You do not need
 a doctor's note for up to 3 days in a row.
 
-## Parental leave
+## Parental leave by caregiver
 
 Primary caregivers get **16 weeks** of paid leave; other parents get **6 weeks**.
 Talk to People to plan it.

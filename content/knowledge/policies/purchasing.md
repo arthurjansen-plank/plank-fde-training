@@ -10,7 +10,7 @@ updated: 2026-10-05
 Check whether the company already has a tool that does the job. Ask in your team
 first.
 
-## Approval limits
+## Purchase approval limits
 
 - Up to **US$1,000** a year: your manager.
 - From **US$1,000 to US$10,000** a year: your manager and Finance.
@@ -22,7 +22,7 @@ File a request for the **Finance** team with the supplier, the cost and the reas
 Software that touches customer data also needs a review under the
 [security policy](/policies/security).
 
-## Paying
+## Paying suppliers
 
 Finance pays suppliers by invoice. Do not use a personal card for subscriptions:
 they are hard to cancel when you leave.

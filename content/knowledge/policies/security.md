@@ -5,18 +5,18 @@ owner: Security
 updated: 2026-11-18
 ---
 
-## Accounts
+## Passwords and accounts
 
 - Use the company password manager and a unique password for each account.
 - Turn on two-factor authentication everywhere it is offered.
 - Never share your password, even with IT.
 
-## Customer data
+## Where customer data may live
 
 Keep customer data in approved systems only. Do not copy it to personal devices,
 personal email or AI tools that the company has not approved.
 
-## Devices
+## Locking and updating devices
 
 Lock your screen when you step away. Install software only from approved sources.
 

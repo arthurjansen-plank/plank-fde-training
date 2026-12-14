@@ -1,73 +1,118 @@
+import { readdirSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { getPolicy, listPolicies, type Policy } from "@/lib/policies";
+import {
+  getDocument,
+  isDocumentFile,
+  type KnowledgeDocument,
+  listDocuments,
+  SECTIONS,
+} from "@/lib/knowledge";
+import { listPolicies } from "@/lib/policies";
 import { TEAM_LABELS } from "@/lib/request-model";
 import { appRoutes, routeFor } from "@/test/app-routes";
 
-// The rules in content/policies/CLAUDE.md, checked on every real policy, so
-// a new policy that breaks one fails here instead of on the live site.
+// The rules in content/knowledge/CLAUDE.md, checked on every real document,
+// so a new document that breaks one fails here instead of in a search.
 
-async function allPolicies(): Promise<Policy[]> {
-  const list = await listPolicies();
-  return Promise.all(list.map(async ({ slug }) => (await getPolicy(slug))!));
+async function allDocuments(): Promise<KnowledgeDocument[]> {
+  const list = await listDocuments();
+  return Promise.all(list.map(async ({ path }) => (await getDocument(path))!));
 }
 
 // Markdown links: [text](target).
 const links = (body: string) =>
   [...body.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)].map((m) => m[1]);
 
-describe("every policy in content/policies/", () => {
-  it("links only to pages that exist (no dead links between policies)", async () => {
+// A document's ## headings.
+const headings = (body: string) =>
+  [...body.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
+
+describe("the knowledge base in content/knowledge/", () => {
+  it("holds 52 documents in 5 sections, the 9 policies among them", async () => {
+    const docs = await listDocuments();
+    expect(docs).toHaveLength(52);
+    expect([...new Set(docs.map((d) => d.section))]).toEqual([...SECTIONS]);
+    for (const section of SECTIONS) {
+      const files = readdirSync(`content/knowledge/${section}`);
+      expect(
+        files.filter(isDocumentFile).length,
+        `${section} has at least 5 documents`,
+      ).toBeGreaterThanOrEqual(5);
+    }
+    expect(await listPolicies()).toHaveLength(9);
+  });
+
+  it("keeps only section folders and CLAUDE.md at the root", () => {
+    expect(readdirSync("content/knowledge").sort()).toEqual(
+      ["CLAUDE.md", ...SECTIONS].sort(),
+    );
+  });
+
+  it("starts its sections at ##, at least 2 of them, each unique in the document", async () => {
+    for (const doc of await allDocuments()) {
+      expect(doc.body, doc.path).not.toMatch(/^# /m);
+      const hs = headings(doc.body);
+      expect(hs.length, doc.path).toBeGreaterThanOrEqual(2);
+      expect(new Set(hs).size, `${doc.path} repeats a heading`).toBe(hs.length);
+    }
+  });
+
+  it("writes headings that stand on their own: no bare 'Overview' or 'Other'", async () => {
+    // A search returns a heading on its own, so it must say what is under it.
+    const vague =
+      /^(overview|introduction|intro|other|misc|miscellaneous|notes|details|more|general|faq|summary)$/i;
+    for (const doc of await allDocuments()) {
+      for (const h of headings(doc.body)) {
+        expect(h, `${doc.path}: "${h}"`).not.toMatch(vague);
+        expect(h.split(/\s+/).length, `${doc.path}: "${h}"`).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("links only to pages that exist, and to policies that exist", async () => {
     const routes = appRoutes();
     const slugs = new Set((await listPolicies()).map((p) => p.slug));
-    for (const policy of await allPolicies()) {
-      for (const target of links(policy.body)) {
+    for (const doc of await allDocuments()) {
+      for (const target of links(doc.body)) {
         if (!target.startsWith("/")) continue;
         expect(
           routeFor(target, routes),
-          `${policy.slug} → ${target}`,
+          `${doc.path} → ${target}`,
         ).toBeDefined();
         const slug = target.match(/^\/policies\/([^/?#]+)/)?.[1];
-        if (slug) expect(slugs, `${policy.slug} → ${target}`).toContain(slug);
+        if (slug) expect(slugs, `${doc.path} → ${target}`).toContain(slug);
       }
     }
   });
 
   it("sends people only to teams that exist on the intake form", async () => {
     const teams = new Set(Object.values(TEAM_LABELS));
-    for (const policy of await allPolicies()) {
-      for (const m of policy.body.matchAll(/\*\*([A-Z][\w ]*)\*\* team/g)) {
-        expect(teams, `${policy.slug} names the ${m[1]} team`).toContain(m[1]);
+    for (const doc of await allDocuments()) {
+      for (const m of doc.body.matchAll(/\*\*([A-Z][\w ]*)\*\* team/g)) {
+        expect(teams, `${doc.path} names the ${m[1]} team`).toContain(m[1]);
       }
-    }
-  });
-
-  it("starts its sections at ##: the page title is the only #", async () => {
-    for (const policy of await allPolicies()) {
-      expect(policy.body, policy.slug).not.toMatch(/^# /m);
-      expect(policy.body, policy.slug).toMatch(/^## /m);
     }
   });
 
   it("was not last updated in the future", async () => {
     // The schema already rejects impossible days such as 2026-02-30.
     const today = new Date().toISOString().slice(0, 10);
-    for (const policy of await allPolicies()) {
-      expect(policy.updated <= today, `${policy.slug}: ${policy.updated}`).toBe(
-        true,
-      );
+    for (const doc of await allDocuments()) {
+      expect(doc.updated <= today, `${doc.path}: ${doc.updated}`).toBe(true);
     }
   });
 
   it("has a title and a one-sentence summary unique to it", async () => {
-    const policies = await listPolicies();
-    const titles = policies.map((p) => p.title.toLowerCase());
+    const docs = await listDocuments();
+    const titles = docs.map((d) => d.title.toLowerCase());
     expect(new Set(titles).size).toBe(titles.length);
-    for (const { slug, summary } of policies) {
-      expect(summary.length, slug).toBeLessThanOrEqual(160);
-      expect(summary, slug).toMatch(/[.!?]$/);
+    for (const { path, summary } of docs) {
+      expect(summary.length, path).toBeLessThanOrEqual(160);
+      expect(summary, path).toMatch(/[.!?]$/);
       // One sentence: no full stop followed by a new sentence inside it.
-      expect(summary, slug).not.toMatch(/[.!?]\s+[A-Z]/);
+      expect(summary, path).not.toMatch(/[.!?]\s+[A-Z]/);
     }
   });
 });
