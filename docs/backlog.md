@@ -129,14 +129,14 @@ matches.
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
-### Day 13: agentic retrieval (3 of 4 done)
+### Day 13: agentic retrieval (4 of 4 done)
 
 | ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)                                                                            |
 | [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Done   | M    | none  | [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109), [#110](https://github.com/arthurjansen-plank/plank-fde-training/pull/110) |
 | [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Done   | M    | none  | [#111](https://github.com/arthurjansen-plank/plank-fde-training/pull/111), [#112](https://github.com/arthurjansen-plank/plank-fde-training/pull/112) |
-| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                                                                                                      |
+| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Done   | M    | none  | [#113](https://github.com/arthurjansen-plank/plank-fde-training/pull/113), [#114](https://github.com/arthurjansen-plank/plank-fde-training/pull/114) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1332,7 +1332,7 @@ Four tools (`find`, `ls`, `cat` and `grep`) let a model explore the knowledge ba
 
 ## WB-61: Compare top-5 retrieval with the agent on 10 questions
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 13
 - **Type:** Feature
@@ -1344,8 +1344,8 @@ The same 10 questions are answered two ways: once from the 5 best chunks in a si
 
 ### Acceptance criteria
 
-- [ ] `npm run compare:retrieval` (`cli/compare-retrieval.ts`) prints 10 answer pairs, each with its token count.
-- [ ] Each of the 20 answers is graded correct or not: an answer is correct when it states the figure or rule and cites the section that holds it. The list is kept in the Day 13 journal.
-- [ ] The list names every question that one approach got wrong, and the total tokens of each approach.
+- [x] `npm run compare:retrieval` (`cli/compare-retrieval.ts`) prints 10 answer pairs, each with its token count.
+- [x] Each of the 20 answers is graded correct or not: an answer is correct when it states the figure or rule and cites the section that holds it. The list is kept in the Day 13 journal.
+- [x] The list names every question that one approach got wrong, and the total tokens of each approach.
 
 **Notes:** Depends on "Give agents and the chat filesystem tools by section". It calls real models: about $0.50, on Haiku where possible.

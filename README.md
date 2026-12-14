@@ -1070,6 +1070,33 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 13</b> · Agentic retrieval · PRs #108–#114</summary>
+
+| Ticket | What                                                                            | PR         |
+| ------ | ------------------------------------------------------------------------------- | ---------- |
+| WB-58  | A 52-document knowledge base in 5 sections; headings that stand alone           | #108       |
+| WB-59  | Index by words (`tsvector`) and meaning (Voyage + pgvector); retries on a 429   | #109, #110 |
+| WB-60  | `find`, `ls`, `cat`, `grep` by section; customers see `faq` and `policies` only | #111, #112 |
+| WB-61  | `npm run compare:retrieval`: top-5 against the agent on 10 graded questions     | #113, #114 |
+
+- **Result:** both ways got all 10 questions right; top-5 used 9,706 tokens
+  ($0.0021), the agent 173,983 ($0.0218), about 18× for the same grade.
+- **Numbers:** 5 timed loops, 12:50 on average. Tests 659. 206 chunks,
+  indexed with Voyage in 3.2 s.
+- **Codex raised 4 findings, all fixed:** a model's regex could stall the
+  server (now RE2, linear time); the grading counted a document's path or a
+  made-up anchor as a citation.
+- **Learned:** write documents for the chunker; agentic retrieval buys reach,
+  not accuracy, on a tidy corpus; put access in the tools; a rate limit is
+  shared.
+- **Open:** the refunds policy contradicts itself; harder questions would show
+  where the agent earns its tokens.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-13.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
