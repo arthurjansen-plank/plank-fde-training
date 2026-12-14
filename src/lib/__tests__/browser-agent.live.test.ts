@@ -182,6 +182,40 @@ describe("chromeBrowser() keeps the real browser in bounds", () => {
     expect(closedAfter).toBeLessThan(17_000);
   }, 40_000);
 
+  it("follows a form post's 302 with a GET, as a browser does", async () => {
+    const seen: string[] = [];
+    let body = "";
+    const portal = createServer((req, res) => {
+      seen.push(`${req.method} ${req.url}`);
+      if (req.url === "/" && req.method === "GET") {
+        res.setHeader("content-type", "text/html");
+        res.end(
+          '<form method="post" action="/lookup"><input name="invoice" value="INV-4411"><button>Look up</button></form><script>document.forms[0].submit()</script>',
+        );
+      } else if (req.url === "/lookup") {
+        req.on("data", (chunk: Buffer) => (body += chunk.toString()));
+        req.on("end", () => {
+          res.writeHead(302, { location: "/result" });
+          res.end();
+        });
+      } else {
+        res.setHeader("content-type", "text/html");
+        res.end("<p>Paid</p>");
+      }
+    });
+    const portalUrl = await listen(portal);
+    const browser = await chromeBrowser(`${portalUrl}/`);
+    await browser.wait(1_000);
+    const landed = browser.url();
+    await browser.close();
+    portal.closeAllConnections();
+    portal.close();
+    console.info(`requests: ${seen.join(", ")}`);
+    expect(body).toBe("invoice=INV-4411");
+    expect(seen).toEqual(["GET /", "POST /lookup", "GET /result"]);
+    expect(landed).toBe(`${portalUrl}/result`);
+  });
+
   it("blocks a redirect from the start site to another local address", async () => {
     const blocked: string[] = [];
     // Opening the start page follows its redirect, which must be refused.
