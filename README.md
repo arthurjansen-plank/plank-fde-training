@@ -1000,6 +1000,30 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 12</b> · The first workflows · PRs #102–#106</summary>
+
+| Ticket | What                                                                         | PR   |
+| ------ | ---------------------------------------------------------------------------- | ---- |
+| WB-54  | The knowledge base tools in their own module; a tool's input is a `z.object` | #102 |
+| WB-55  | `POST /api/intake`: a small model triages a message into a request           | #104 |
+| WB-56  | A reply pipeline on the Claude Agent SDK: 3 subagents, hooks, guardrails     | #105 |
+| WB-57  | `npm run explain`: the traced pipeline in the terminal, with a live test     | #106 |
+
+- **Also:** `/admin/assistant` removed (#101); every test moved to a
+  `__tests__/` folder beside its code (#103).
+- **Numbers:** 4 loops, 7:10 on average. Tests 602. A triage costs $0.0003; a
+  reply $0.065 with Sonnet writing and editing.
+- **Codex raised 5 findings:** 3 fixed (a title limit, an unsourced paragraph,
+  a loose APPROVED check), 2 false positives.
+- **Learned:** no agent where the steps are fixed; the schema's descriptions
+  are the rules; guardrails belong in code; a safety rule can hide the answer.
+- **Open:** the pipeline and intake have no UI yet.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-12.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
