@@ -14,6 +14,7 @@ import {
   parseDocument,
   parsePath,
   queryWords,
+  unsafePattern,
 } from "@/lib/knowledge";
 
 const valid = `---
@@ -294,5 +295,43 @@ describe("grep", () => {
     await expect(grep("US$(200")).rejects.toThrow(
       /not a valid regular expression/,
     );
+  });
+});
+
+describe("unsafePattern", () => {
+  it("allows plain text, classes, anchors and single repeats", () => {
+    for (const ok of [
+      "restocking fee",
+      String.raw`US\$200\b`,
+      String.raw`\b30 days`,
+      "[0-9]+ days",
+      "^## (How|Why)",
+      "(?:refund|return)s? policy",
+      "(?<n>vpn) client",
+      "[(+*)]+",
+      "a{2,3}b",
+    ]) {
+      expect(unsafePattern(ok), ok).toBeUndefined();
+    }
+  });
+
+  it("refuses what can backtrack for a very long time", () => {
+    for (const bad of [
+      "(a+)+$",
+      "(a*)*b",
+      "(a|aa)*c",
+      "(?:x+)+y",
+      "((ab)+)+",
+      "(a+){2,}",
+      String.raw`(\w+\s?)+$`,
+      String.raw`(a)\1`,
+      "(?=a)b",
+    ]) {
+      expect(unsafePattern(bad), bad).toBeDefined();
+    }
+  });
+
+  it("makes grep refuse an unsafe pattern instead of running it", async () => {
+    await expect(grep("(a+)+$")).rejects.toThrow(/could take too long to run/);
   });
 });

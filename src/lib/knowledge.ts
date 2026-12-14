@@ -445,10 +445,73 @@ export type GrepMatch = {
 
 export const GREP_LIMIT = 50;
 const MAX_PATTERN = 200;
+// Lines longer than this are searched in their first part only.
+const MAX_LINE = 1_000;
+
+// Why a pattern could make the regex engine backtrack for a very long time
+// (ReDoS), or undefined when it can't. The pattern comes from a model, in the
+// public web chat too, and JavaScript's engine has no time limit, so grep
+// refuses what can blow up: a quantified group that holds a quantifier or an
+// alternative ("(a+)+", "(a|aa)*"), backreferences and lookarounds. Plain
+// text, character classes, anchors and single quantifiers stay allowed.
+export function unsafePattern(pattern: string): string | undefined {
+  if (/\\[1-9]|\\k</.test(pattern)) return "backreferences are not allowed";
+  if (/\(\?<?[=!]/.test(pattern)) return "lookarounds are not allowed";
+  // For each open group: does it hold a quantifier or a "|"?
+  const groups: boolean[] = [];
+  let lastGroupRisky = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === "\\") {
+      i++;
+      lastGroupRisky = false;
+      continue;
+    }
+    if (c === "[") {
+      // Skip the class: quantifiers inside it are plain characters.
+      i++;
+      if (pattern[i] === "^") i++;
+      if (pattern[i] === "]") i++;
+      while (i < pattern.length && pattern[i] !== "]") {
+        if (pattern[i] === "\\") i++;
+        i++;
+      }
+      lastGroupRisky = false;
+      continue;
+    }
+    if (c === "(") {
+      // "(?:" and "(?<name>" open a group too; their "?" isn't a repeat.
+      if (pattern[i + 1] === "?") {
+        const end = pattern.slice(i).search(/[:>]/);
+        if (end > 0) i += end;
+      }
+      groups.push(false);
+      lastGroupRisky = false;
+      continue;
+    }
+    if (c === ")") {
+      const risky = groups.pop() ?? false;
+      // The group's risk passes to the group around it.
+      if (risky && groups.length > 0) groups[groups.length - 1] = true;
+      lastGroupRisky = risky;
+      continue;
+    }
+    const quantifier = c === "*" || c === "+" || c === "?" || c === "{";
+    if (quantifier && lastGroupRisky) {
+      return "a repeated group can't hold another repeat or a |";
+    }
+    if ((quantifier || c === "|") && groups.length > 0) {
+      groups[groups.length - 1] = true;
+    }
+    lastGroupRisky = false;
+  }
+  return undefined;
+}
 
 // Lines of the raw text that match a regular expression (case ignored), in
 // one document or in every document of the given sections. A path outside
-// those sections matches nothing. Throws on a pattern that isn't valid.
+// those sections matches nothing. Throws on a pattern that isn't valid or
+// could backtrack for too long (unsafePattern).
 export async function grep(
   pattern: string,
   docPath?: string,
@@ -463,6 +526,12 @@ export async function grep(
     regex = new RegExp(pattern, "i");
   } catch {
     throw new Error(`"${pattern}" is not a valid regular expression.`);
+  }
+  const unsafe = unsafePattern(pattern);
+  if (unsafe) {
+    throw new Error(
+      `"${pattern}" could take too long to run: ${unsafe}. Search for plain words or a simpler pattern.`,
+    );
   }
 
   let paths: string[];
@@ -482,7 +551,7 @@ export async function grep(
     for (const [i, text] of lines.entries()) {
       const h = /^## (.+)$/.exec(text);
       if (h) heading = h[1].trim();
-      if (regex.test(text)) {
+      if (regex.test(text.slice(0, MAX_LINE))) {
         matches.push({ path: p, heading, line: i + 1, text: text.trim() });
         if (matches.length >= limit) return matches;
       }
