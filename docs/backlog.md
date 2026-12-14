@@ -120,14 +120,14 @@ matches.
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
-### Day 12: the first workflows (3 of 4 done)
+### Day 12: the first workflows (4 of 4 done)
 
 | ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                       |
 | ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Done   | S    | none  | [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102) |
 | [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Done   | M    | none  | [#104](https://github.com/arthurjansen-plank/plank-fde-training/pull/104) |
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
-| [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |                                                                           |
+| [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1237,21 +1237,22 @@ A reply to a customer has to be checked before it goes out. Four agents do it: a
 
 ## WB-57: Run the reply pipeline with npm run explain
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 12
 - **Type:** Feature
 - **Due:** 2026-12-15
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-57/run-the-reply-pipeline-with-npm-run-explain
+- **PRs:** [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106)
 - **Figma:** none
 
 One function and one command turn a customer's question into an approved reply, with a trace of every handoff. A scripted run tests the wiring; a live run tests the agents.
 
 ### Acceptance criteria
 
-- [ ] `explain(question, on, run, model?)` returns `{ approved, reply, trace, cost, turns }`; `run` is the SDK's `query` by default and a scripted generator in tests; `model` overrides each agent's model.
-- [ ] `npm run explain "<question>"` prints the trace as it happens, then the reply.
-- [ ] 3 end-to-end tests with a scripted run (approved, not approved, an error), and a live test on Haiku (`npm run test:live`): the researcher runs first, the writer before the last editor, and the reply contains 200.
-- [ ] `npm run explain "Why was my refund only $200 when I paid $250?"` traces the researcher, the writer and the editor, and prints an approved reply with the $200 limit.
+- [x] `explain(question, on, run, model?)` returns `{ approved, reply, trace, cost, turns }`; `run` is the SDK's `query` by default and a scripted generator in tests; `model` overrides each agent's model.
+- [x] `npm run explain "<question>"` prints the trace as it happens, then the reply.
+- [x] 3 end-to-end tests with a scripted run (approved, not approved, an error), and a live test on Haiku (`npm run test:live`): the researcher runs first, the writer before the last editor, and the reply contains 200.
+- [x] `npm run explain "Why was my refund only $200 when I paid $250?"` traces the researcher, the writer and the editor, and prints an approved reply with the $200 limit.
 
 **Notes:** Depends on "Build a reply pipeline on the Claude Agent SDK".
