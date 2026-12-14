@@ -35,6 +35,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
+- `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
+  investigation agent, with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`

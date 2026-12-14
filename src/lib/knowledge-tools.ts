@@ -73,8 +73,8 @@ export type KnowledgeToolOptions = {
   // The sections these tools may see; every section by default.
   sections?: readonly Section[];
   // The embedder find uses; Voyage AI when VOYAGE_API_KEY is set, read when
-  // find runs.
-  embedder?: Embedder;
+  // find runs. null: search by words only.
+  embedder?: Embedder | null;
 };
 
 // find, ls, cat and grep over the given sections.
@@ -106,7 +106,9 @@ export function knowledgeTools(options: KnowledgeToolOptions = {}): Tool[] {
     async run({ query, limit }) {
       const { mode, hits } = await find(
         query,
-        options.embedder ?? defaultEmbedder(),
+        options.embedder === null
+          ? undefined
+          : (options.embedder ?? defaultEmbedder()),
         sections,
         limit,
       );

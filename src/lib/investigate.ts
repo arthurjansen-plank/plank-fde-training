@@ -38,8 +38,9 @@ export const DONE_TOOL = "write_report";
 export function investigationTools(options: {
   findings: Finding[];
   braveSearchKey?: string;
-  // The embedder find uses; Voyage AI with its key by default.
-  embedder?: Embedder;
+  // The embedder find uses; Voyage AI with its key by default, null for
+  // words only.
+  embedder?: Embedder | null;
 }): Tool[] {
   const { findings } = options;
 
@@ -113,6 +114,7 @@ export async function investigate(options: {
   limits?: Partial<AgentLimits>;
   on?: AgentEvents;
   braveSearchKey?: string;
+  embedder?: Embedder | null;
 }): Promise<Investigation> {
   const findings: Finding[] = [];
   const run = await runAgent({
@@ -122,6 +124,7 @@ export async function investigate(options: {
     tools: investigationTools({
       findings,
       braveSearchKey: options.braveSearchKey,
+      embedder: options.embedder,
     }),
     done: DONE_TOOL,
     limits: options.limits,
