@@ -16,14 +16,16 @@ import { costOf, logCost, type ReplyCost } from "@/lib/web-chat";
 
 export const MIN_MESSAGE_CHARS = 10;
 export const MAX_MESSAGE_CHARS = 10_000;
-// A request's details hold at most 2,000 characters (NewRequest).
+// A request's title and details limits (NewRequest): the triage is held to
+// them, and toNewRequest cuts anything longer.
+const MAX_TITLE_CHARS = 120;
 const MAX_BODY_CHARS = 2_000;
 
 export const Triage = z.object({
   title: z
     .string()
     .describe(
-      "A short title that names the issue itself, as a person would scan it in a queue: what is wrong or needed, and on what (\"Label printer in warehouse B jams on every print\"). Under 80 characters. No greeting, no names, no ticket words like 'Request:' or 'Issue:'.",
+      `A short title that names the issue itself, as a person would scan it in a queue: what is wrong or needed, and on what ("Label printer in warehouse B jams on every print"). At most ${MAX_TITLE_CHARS} characters, ideally under 80. No greeting, no names, no ticket words like 'Request:' or 'Issue:'.`,
     ),
   body: z
     .string()
@@ -79,7 +81,7 @@ export function toNewRequest(result: Triage) {
   const cut = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
   return NewRequest.parse({
-    title: cut(result.title.trim(), 120),
+    title: cut(result.title.trim(), MAX_TITLE_CHARS),
     details: cut(result.body.trim(), MAX_BODY_CHARS),
     team: result.team,
     priority: result.priority,

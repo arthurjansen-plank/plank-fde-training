@@ -50,6 +50,8 @@ describe("triage", () => {
       /high: work or a customer is blocked/,
     );
     expect(shape.body.description).toMatch(/sender's own words/);
+    // The title's limit is the one toNewRequest enforces.
+    expect(shape.title.description).toMatch(/At most 120 characters/);
   });
 
   it("refuses a triage outside the schema", async () => {
@@ -86,6 +88,9 @@ describe("intake", () => {
     expect(request.title).toHaveLength(120);
     expect(request.title.endsWith("…")).toBe(true);
     expect(request.details).toHaveLength(2_000);
+    // A title within the limit is kept as it is.
+    const fits = "z".repeat(120);
+    expect(toNewRequest({ ...TRIAGED, title: fits }).title).toBe(fits);
   });
 
   it("refuses a title too short for a request, and files nothing", async () => {
