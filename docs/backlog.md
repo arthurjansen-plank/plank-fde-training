@@ -120,14 +120,14 @@ matches.
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
-### Day 12: the first workflows (0 of 4 done)
+### Day 12: the first workflows (1 of 4 done)
 
-| ID                                                                 | Title                                               | Status | Size | Figma | PRs |
-| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | --- |
-| [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Todo   | S    | none  |     |
-| [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Todo   | M    | none  |     |
-| [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Todo   | L    | none  |     |
-| [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |     |
+| ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------- |
+| [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Done   | S    | none  | [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102) |
+| [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Todo   | M    | none  |                                                                           |
+| [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Todo   | L    | none  |                                                                           |
+| [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1176,21 +1176,22 @@ A scripted model proves the wiring; only a real model shows whether the prompt a
 
 ## WB-54: Share the knowledge base tools in their own module
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 12
 - **Type:** Improvement
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-54/share-the-knowledge-base-tools-in-their-own-module
+- **PRs:** [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102)
 - **Figma:** none
 
 The investigation agent and the new reply pipeline need the same knowledge base tools, so they move to their own module before a second agent uses them. The `Tool` input becomes a Zod object, because the Claude Agent SDK builds its tools from the schema's `.shape`.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/knowledge-tools.ts` exports `searchKnowledgeBase` and `readPolicy`, built with `tool()`; `src/lib/investigate.ts` imports them, and its tool list is 2 definitions shorter.
-- [ ] `Tool`'s `input` is a `z.ZodObject`, and every existing tool still typechecks.
-- [ ] `npm test` passes with no existing test changed.
+- [x] `src/lib/knowledge-tools.ts` exports `searchKnowledgeBase` and `readPolicy`, built with `tool()`; `src/lib/investigate.ts` imports them, and its tool list is 2 definitions shorter.
+- [x] `Tool`'s `input` is a `z.ZodObject`, and every existing tool still typechecks.
+- [x] `npm test` passes with no existing test changed.
 
 ## WB-55: Triage messages into requests with POST /api/intake
 
