@@ -41,6 +41,9 @@ export type AppConfig = {
   };
   // Brave Search's key for the web_search tool; without it, the tool is left out.
   braveSearchKey: string | undefined;
+  // Voyage AI's key for the knowledge base's embeddings; without it, find
+  // searches by words only.
+  voyageApiKey: string | undefined;
   // The web chat (/api/chat): which provider answers, and an optional model id
   // that replaces the provider's default.
   chat: {
@@ -179,6 +182,7 @@ export const config: AppConfig = {
     openaiKey: env.openaiApiKey || undefined,
   },
   braveSearchKey: env.braveSearchKey || undefined,
+  voyageApiKey: env.voyageApiKey || undefined,
   chat: {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,

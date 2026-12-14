@@ -34,6 +34,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
+- `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -79,6 +80,14 @@ Do not add a pnpm or yarn lockfile.
   (`policies`, `manuals`, `it`, `faq`, `people`), front matter `title`, `summary`, `owner`,
   `updated`. Only `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
   `src/lib/policies.ts` is its view of `policies` for the `/policies` pages.
+- `src/lib/knowledge.ts` also searches them: `chunksOf` (one chunk per `##` section, id
+  `<path>#<anchor>`), `indexKnowledge(embedder?)` into the `chunks` table (a `tsvector`, and a
+  pgvector `vector(1024)` with an embedder), `find(question, embedder, sections?)` (cosine when the
+  index has that embedder's vectors, else any-word `tsquery`; builds the index on an empty table) and
+  `grep(pattern, path?, sections?)` over the raw text. Pass `sections` wherever a reader is limited.
+- `src/lib/embeddings.ts` is the embedder: Voyage AI's `voyage-3.5` over HTTP, only with
+  `VOYAGE_API_KEY` (`embedder()`). Postgres needs the pgvector extension (`brew install pgvector`);
+  PGlite loads it from `@electric-sql/pglite-pgvector`.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
 - `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.

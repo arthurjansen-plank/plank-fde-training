@@ -34,10 +34,14 @@ async function connect(database: Database): Promise<Connection> {
   }
 
   const { PGlite } = await import("@electric-sql/pglite");
+  // pgvector, for the knowledge base's embeddings (the chunks table).
+  const { vector } = await import("@electric-sql/pglite-pgvector");
   if (database.dataDir !== "memory://") {
     await mkdir(database.dataDir, { recursive: true });
   }
-  const pglite = await PGlite.create(database.dataDir);
+  const pglite = await PGlite.create(database.dataDir, {
+    extensions: { vector },
+  });
   await pglite.exec(SCHEMA);
   return {
     query: async (text, params) => (await pglite.query<Row>(text, params)).rows,
