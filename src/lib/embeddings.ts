@@ -23,10 +23,53 @@ export type Embedder = {
 
 export const VOYAGE_MODEL = "voyage-3.5";
 const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
-// Texts per request: Voyage takes up to 1,000; smaller batches keep each
-// request well under its token limit.
+// Texts per request: Voyage takes up to 1,000 texts and 320,000 tokens. A
+// batch also stops at about 6,000 tokens, so it fits the 10,000 tokens a
+// minute of an account without a payment method.
 export const VOYAGE_BATCH = 128;
+export const VOYAGE_BATCH_TOKENS = 6_000;
 const TIMEOUT_MS = 30_000;
+
+// A rough token count: about 3 characters a token, on the high side, so a
+// batch never goes over the limit it is sized for.
+export const estimateTokens = (text: string) => Math.ceil(text.length / 3);
+
+// Splits texts into batches of at most VOYAGE_BATCH texts and about
+// VOYAGE_BATCH_TOKENS tokens, in order. A longer text goes alone.
+export function batchesOf(texts: string[]): string[][] {
+  const batches: string[][] = [];
+  let current: string[] = [];
+  let tokens = 0;
+  for (const text of texts) {
+    const size = estimateTokens(text);
+    if (
+      current.length > 0 &&
+      (current.length >= VOYAGE_BATCH || tokens + size > VOYAGE_BATCH_TOKENS)
+    ) {
+      batches.push(current);
+      current = [];
+      tokens = 0;
+    }
+    current.push(text);
+    tokens += size;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+}
+
+// When Voyage answers 429 (too many requests or tokens this minute), wait
+// and ask again: Retry-After's seconds when it sends them, otherwise 20
+// seconds more on each try. Indexing tries up to 6 times; a search's
+// question only once more, since someone is waiting for the answer.
+export const RETRIES = { document: 6, query: 1 } as const;
+export const RETRY_BASE_MS = 20_000;
+
+export function retryDelay(response: Response, attempt: number): number {
+  const seconds = Number(response.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0
+    ? seconds * 1000
+    : RETRY_BASE_MS * attempt;
+}
 
 const VoyageResponse = z.object({
   data: z.array(
@@ -37,26 +80,42 @@ const VoyageResponse = z.object({
   ),
 });
 
-// Voyage AI's embedder, over its HTTP API. fetchFn is replaced in tests.
-export function voyage(
-  apiKey: string,
-  fetchFn: typeof fetch = fetch,
-): Embedder {
+export type VoyageOptions = {
+  // Replaced in tests.
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+// Voyage AI's embedder, over its HTTP API.
+export function voyage(apiKey: string, options: VoyageOptions = {}): Embedder {
+  const fetchFn = options.fetch ?? fetch;
+  const sleep = options.sleep ?? wait;
+
+  async function request(texts: string[], kind: EmbedKind): Promise<Response> {
+    for (let attempt = 1; ; attempt++) {
+      const response = await fetchFn(VOYAGE_URL, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          input: texts,
+          model: VOYAGE_MODEL,
+          input_type: kind,
+          output_dimension: EMBEDDING_DIMENSIONS,
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (response.status !== 429 || attempt > RETRIES[kind]) return response;
+      await sleep(retryDelay(response, attempt));
+    }
+  }
+
   async function batch(texts: string[], kind: EmbedKind): Promise<number[][]> {
-    const response = await fetchFn(VOYAGE_URL, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        input: texts,
-        model: VOYAGE_MODEL,
-        input_type: kind,
-        output_dimension: EMBEDDING_DIMENSIONS,
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const response = await request(texts, kind);
     if (!response.ok) {
       // The status only: the body may echo the request.
       throw new Error(`Voyage AI answered ${response.status}`);
@@ -74,8 +133,8 @@ export function voyage(
     model: VOYAGE_MODEL,
     async embed(texts, kind) {
       const vectors: number[][] = [];
-      for (let i = 0; i < texts.length; i += VOYAGE_BATCH) {
-        vectors.push(...(await batch(texts.slice(i, i + VOYAGE_BATCH), kind)));
+      for (const texts_ of batchesOf(texts)) {
+        vectors.push(...(await batch(texts_, kind)));
       }
       return vectors;
     },

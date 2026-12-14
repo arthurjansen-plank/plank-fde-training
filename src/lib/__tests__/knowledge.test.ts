@@ -254,6 +254,17 @@ describe("find by meaning", () => {
     expect(faq.hits.every((h) => h.section === "faq")).toBe(true);
   });
 
+  it("searches by words when the embedder fails on the question", async () => {
+    const embedder = fakeEmbedder();
+    embedder.embed.mockRejectedValueOnce(new Error("Voyage AI answered 429"));
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { mode, hits } = await find("Who can approve a refund?", embedder);
+    expect(mode).toBe("words");
+    expect(hits[0].path).toBe("policies/refunds");
+    expect(quiet).toHaveBeenCalledOnce();
+    quiet.mockRestore();
+  });
+
   it("uses words when the embedder is a different model from the index", async () => {
     const { mode } = await find("vpn", fakeEmbedder("other-model"));
     expect(mode).toBe("words");
