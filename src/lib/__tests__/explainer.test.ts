@@ -189,9 +189,17 @@ describe("the guardrail checks", () => {
   it("finds fact lines without a [source], in any list style", () => {
     expect(
       unsourcedFacts(
-        "Facts:\n- One. [refunds]\n* Two.\n1. Three [travel]\n2) Four\nSome closing words.",
+        "Facts:\n- One. [refunds]\n* Two.\n1. Three [travel]\n2) Four\n## Limits\n",
       ),
     ).toEqual(["* Two.", "2) Four"]);
+  });
+
+  it("counts a fact written as a plain sentence, not only list items", () => {
+    expect(
+      unsourcedFacts(
+        "Support agents refund up to US$200 per order.\nTeam leads approve more. [refunds]",
+      ),
+    ).toEqual(["Support agents refund up to US$200 per order."]);
   });
 
   it("accepts APPROVED alone, or REVISE with numbered edits", () => {

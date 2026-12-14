@@ -189,12 +189,15 @@ export const foreground: HookCallback = async (input) => {
   };
 };
 
-// A researcher's fact lines that don't end with a [source].
+// A researcher's lines that state something without a [source] at the end.
+// Every non-empty line counts as a fact, in a list or not, except a heading
+// (a line ending in ":" or starting with "#"): a fact can't slip through by
+// being written as a paragraph.
 export function unsourcedFacts(text: string): string[] {
   return text
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => /^([-*•]|\d+[.)])\s+/.test(line))
+    .filter((line) => line && !line.endsWith(":") && !line.startsWith("#"))
     .filter((line) => !/\[[^\]\s][^\]]*\]\s*\.?$/.test(line));
 }
 
