@@ -19,6 +19,7 @@ record of how it got here. Newest day last.
 | [Day 11](day-11.md) | Dec 11   | The investigation agent                              | #96–#99   |
 | [Day 12](day-12.md) | Dec 14   | The first workflows                                  | #102–#106 |
 | [Day 13](day-13.md) | Dec 14   | Agentic retrieval                                    | #108–#114 |
+| [Day 14](day-14.md) | Dec 14   | Web scraping and browser agents                      | #116–#120 |
 
 Each file follows the same outline:
 

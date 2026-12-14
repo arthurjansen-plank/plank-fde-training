@@ -1194,6 +1194,30 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 14</b> · Web scraping and browser agents · PRs #116–#120</summary>
+
+| Ticket | What                                                                           | PR         |
+| ------ | ------------------------------------------------------------------------------ | ---------- |
+| WB-62  | `npm run scrape`: records by Zod schema, following the page's next link        | #116       |
+| WB-64  | The scraper on real pages; a live test reads 60 Hacker News stories            | #117, #120 |
+| WB-63  | A headless Chrome kept in bounds: no request reaches this machine or the LAN   | #118       |
+| WB-65  | `npm run browse`: a screenshot loop that reads an invoice from a legacy portal | #119       |
+
+- **Result:** the portal's INV-4411 read word for word in 5 steps ($0.0018);
+  a contact page, a listing and a JavaScript shop scraped with one schema.
+- **Numbers:** tests 721. Loops 4:07 to 25:53 to the last review.
+- **Codex raised 17 findings:** 7 fixed (DNS rebinding, credentials in an
+  address, a stalled body, 4 in the scraper), 10 declined with a test or a
+  reason.
+- **Learned:** a schema outlives a selector; a browser is an attack surface,
+  so send every request yourself; prove a finding before fixing it.
+- **Open:** a hosted browser for production; neither tool is in the chat yet.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-14.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press

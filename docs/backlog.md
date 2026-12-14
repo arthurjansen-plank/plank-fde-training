@@ -138,14 +138,14 @@ matches.
 | [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Done   | M    | none  | [#111](https://github.com/arthurjansen-plank/plank-fde-training/pull/111), [#112](https://github.com/arthurjansen-plank/plank-fde-training/pull/112) |
 | [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Done   | M    | none  | [#113](https://github.com/arthurjansen-plank/plank-fde-training/pull/113), [#114](https://github.com/arthurjansen-plank/plank-fde-training/pull/114) |
 
-### Day 14: web scraping and browser agents (0 of 4 done)
+### Day 14: web scraping and browser agents (4 of 4 done)
 
-| ID                                                                       | Title                                                    | Status | Size | Figma | PRs |
-| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------ | ---- | ----- | --- |
-| [WB-62](#wb-62-scrape-structured-records-from-web-pages-with-a-schema)   | Scrape structured records from web pages with a schema   | Todo   | M    | none  |     |
-| [WB-63](#wb-63-drive-a-headless-chrome-that-stays-in-bounds)             | Drive a headless Chrome that stays in bounds             | Todo   | M    | none  |     |
-| [WB-64](#wb-64-try-the-scraper-on-real-pages)                            | Try the scraper on real pages                            | Todo   | S    | none  |     |
-| [WB-65](#wb-65-run-a-browser-agent-from-screenshots-with-npm-run-browse) | Run a browser agent from screenshots with npm run browse | Todo   | L    | none  |     |
+| ID                                                                       | Title                                                    | Status | Size | Figma | PRs                                                                                                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------ | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [WB-62](#wb-62-scrape-structured-records-from-web-pages-with-a-schema)   | Scrape structured records from web pages with a schema   | Done   | M    | none  | [#116](https://github.com/arthurjansen-plank/plank-fde-training/pull/116)                                                                            |
+| [WB-63](#wb-63-drive-a-headless-chrome-that-stays-in-bounds)             | Drive a headless Chrome that stays in bounds             | Done   | M    | none  | [#118](https://github.com/arthurjansen-plank/plank-fde-training/pull/118)                                                                            |
+| [WB-64](#wb-64-try-the-scraper-on-real-pages)                            | Try the scraper on real pages                            | Done   | S    | none  | [#117](https://github.com/arthurjansen-plank/plank-fde-training/pull/117), [#120](https://github.com/arthurjansen-plank/plank-fde-training/pull/120) |
+| [WB-65](#wb-65-run-a-browser-agent-from-screenshots-with-npm-run-browse) | Run a browser agent from screenshots with npm run browse | Done   | L    | none  | [#119](https://github.com/arthurjansen-plank/plank-fde-training/pull/119)                                                                            |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1361,7 +1361,7 @@ The same 10 questions are answered two ways: once from the 5 best chunks in a si
 
 ## WB-62: Scrape structured records from web pages with a schema
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 14
 - **Type:** Feature
@@ -1373,13 +1373,13 @@ A scraper that reduces a page to text and asks the model for every record that f
 
 ### Acceptance criteria
 
-- [ ] `fetchPage(url)` in `src/lib/web.ts` keeps `readPage`'s guards (public addresses only, each redirect checked, byte cap) and returns the HTML and the final address.
-- [ ] `nextLink(html, base)` and `scrape(url, Item, model, { pages, limit })` in `src/lib/scrape.ts`, with tests: `rel="next"` and the next / more / older / › / » texts, a run over 2 pages against a stubbed fetch and a scripted model, and a 404 as an error.
-- [ ] `npm run scrape <url> [--pages n]` prints supplier records (name, hours, services, prices, contact) as the page writes them, with `null` for what a page doesn't state.
+- [x] `fetchPage(url)` in `src/lib/web.ts` keeps `readPage`'s guards (public addresses only, each redirect checked, byte cap) and returns the HTML and the final address.
+- [x] `nextLink(html, base)` and `scrape(url, Item, model, { pages, limit })` in `src/lib/scrape.ts`, with tests: `rel="next"` and the next / more / older / › / » texts, a run over 2 pages against a stubbed fetch and a scripted model, and a 404 as an error.
+- [x] `npm run scrape <url> [--pages n]` prints supplier records (name, hours, services, prices, contact) as the page writes them, with `null` for what a page doesn't state.
 
 ## WB-63: Drive a headless Chrome that stays in bounds
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 14
 - **Type:** Feature
@@ -1391,15 +1391,15 @@ The browser the agent will drive: a 9-method interface over Playwright on the Ch
 
 ### Acceptance criteria
 
-- [ ] `src/lib/browser-agent.ts` has a `Browser` interface with 9 methods (goto, screenshot, click, type, press, scroll, wait, url, close) and `chromeBrowser(start)`: headless, 1024×768, service workers blocked, dialogs dismissed.
-- [ ] `bounds(start)` allows only the start site and public addresses; tests cover a portal address, a private address and a local file.
-- [ ] A live test sends the real browser to `127.0.0.1` and shows the request blocked.
+- [x] `src/lib/browser-agent.ts` has a `Browser` interface with 9 methods (goto, screenshot, click, type, press, scroll, wait, url, close) and `chromeBrowser(start)`: headless, 1024×768, service workers blocked, dialogs dismissed.
+- [x] `bounds(start)` allows only the start site and public addresses; tests cover a portal address, a private address and a local file.
+- [x] A live test sends the real browser to `127.0.0.1` and shows the request blocked.
 
 **Notes:** Adds `playwright` (driving the installed Chrome, no browser download). Browserbase is out of scope.
 
 ## WB-64: Try the scraper on real pages
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 14
 - **Type:** Feature
@@ -1411,14 +1411,14 @@ Unit tests prove the logic; real pages prove the scraper. A live test follows Ha
 
 ### Acceptance criteria
 
-- [ ] A live test scrapes the first 2 pages of Hacker News on the small model and finds more than 30 stories.
-- [ ] `npm run scrape` was run on a single supplier, a listing and a page drawn with JavaScript; on the JavaScript page, the fields its HTML never states come back `null`. The results are kept in the Day 14 journal.
+- [x] A live test scrapes the first 2 pages of Hacker News on the small model and finds more than 30 stories.
+- [x] `npm run scrape` was run on a single supplier, a listing and a page drawn with JavaScript; on the JavaScript page, the fields its HTML never states come back `null`. The results are kept in the Day 14 journal.
 
 **Notes:** Depends on "Scrape structured records from web pages with a schema". Check each site's robots.txt before scraping it.
 
 ## WB-65: Run a browser agent from screenshots with npm run browse
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 14
 - **Type:** Feature
@@ -1430,9 +1430,9 @@ The agent sees a screenshot, picks one action, runs it, and repeats until it's d
 
 ### Acceptance criteria
 
-- [ ] An `Action` schema (a discriminated union): click (x, y), type, press (Enter, Escape, Tab), scroll, wait, goto, done with the result, give_up with the reason, each with a `why`.
-- [ ] `browse(goal, start, model, browser, { maxSteps, on })` sends the task, address, past actions and screenshot each step, and ends on done, give_up or "Stopped after N steps"; tests with a fake browser and a scripted model cover all 3.
-- [ ] `npm run browse --start <url> "<task>"` prints each action and its reason.
-- [ ] On the fixture `src/lib/fixtures/legacy-portal.html`, a live test on the small model reports INV-4411 as "Paid on 2026-09-10 by ACH, reference FS-88213" word for word.
+- [x] An `Action` schema (a discriminated union): click (x, y), type, press (Enter, Escape, Tab), scroll, wait, goto, done with the result, give_up with the reason, each with a `why`.
+- [x] `browse(goal, start, model, browser, { maxSteps, on })` sends the task, address, past actions and screenshot each step, and ends on done, give_up or "Stopped after N steps"; tests with a fake browser and a scripted model cover all 3.
+- [x] `npm run browse --start <url> "<task>"` prints each action and its reason.
+- [x] On the fixture `src/lib/fixtures/legacy-portal.html`, a live test on the small model reports INV-4411 as "Paid on 2026-09-10 by ACH, reference FS-88213" word for word.
 
 **Notes:** Depends on "Drive a headless Chrome that stays in bounds".
