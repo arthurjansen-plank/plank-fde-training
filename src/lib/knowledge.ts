@@ -358,10 +358,25 @@ export function queryWords(question: string): string[] {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
+// The question's vector, or undefined when the embedder fails (a limit, a
+// network error): the search then runs by words instead of failing.
+async function embedQuestion(
+  embedder: Embedder,
+  question: string,
+): Promise<number[] | undefined> {
+  try {
+    const [vector] = await embedder.embed([question], "query");
+    return vector;
+  } catch (error) {
+    console.error("Embedding the question failed; searching by words:", error);
+    return undefined;
+  }
+}
+
 // The chunks closest to a question, best first, from the given sections
 // only. By meaning when an embedder is given and the index was built with
 // the same model; by words otherwise, including over an index built without
-// embeddings.
+// embeddings and when the embedder fails.
 export async function find(
   question: string,
   embedder: Embedder | undefined,
@@ -376,8 +391,9 @@ export async function find(
       "SELECT EXISTS (SELECT 1 FROM chunks WHERE embedding_model = $1) AS ok",
       [embedder.model],
     );
-    if (row?.ok === true) {
-      const [vector] = await embedder.embed([question], "query");
+    const vector =
+      row?.ok === true ? await embedQuestion(embedder, question) : undefined;
+    if (vector) {
       const rows = await query(
         `SELECT id, path, section, title, heading, text,
                 1 - (embedding <=> $1::vector) AS score

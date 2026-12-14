@@ -674,8 +674,11 @@ that finds it empty):
 
 ```text
 $ npm run knowledge:index
-Indexed 52 documents into 206 chunks, words only (no VOYAGE_API_KEY), in 0.1s.
+Indexed 52 documents into 206 chunks, with voyage-3.5 embeddings, in 3.2s.
 ```
+
+By meaning, "my parcel got smashed in transit" finds the damaged-shipment
+sections, which share none of its words; by words it finds lost parcels.
 
 - **`find`** ranks chunks by meaning (cosine distance between Voyage AI
   `voyage-3.5` embeddings, stored with pgvector) when `VOYAGE_API_KEY` built
@@ -685,7 +688,10 @@ Indexed 52 documents into 206 chunks, words only (no VOYAGE_API_KEY), in 0.1s.
   or figure.
 
 Postgres needs the pgvector extension: `brew install pgvector` locally;
-PGlite loads it on its own.
+PGlite loads it on its own. A Voyage account without a payment method gets 3
+requests and 10,000 tokens a minute: the embedder sends batches of about 6,000
+tokens and, on a 429, waits and asks again (a search's question once, then
+searches by words).
 
 ## 🧱 Tech stack
 
