@@ -16,7 +16,8 @@ import { visitorId } from "@/lib/visitor";
 
 export type AnalyticsEvents = {
   request_form_viewed: Record<string, never>;
-  request_submitted: { requestId: string; team: Team };
+  // channel: where it came from: the form, or a message triaged by /api/intake.
+  request_submitted: { requestId: string; team: Team; channel: "form" | "api" };
   request_viewed: { requestId: string };
   // from: the status before the change, so reopened requests can be counted.
   request_status_changed: { requestId: string; from: Status; status: Status };

@@ -39,6 +39,7 @@ export async function fileRequest(
   await track("request_submitted", {
     requestId: request.id,
     team: request.team,
+    channel: "form",
   });
   // redirect throws, so nothing after it runs.
   redirect("/requests");
