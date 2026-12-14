@@ -103,6 +103,7 @@ export function nextLink(html: string, base: string): string | null {
 
 export type ScrapedPage = {
   url: string;
+  // The records this page added to the result.
   items: number;
   truncated: boolean;
   inputTokens: number;
@@ -187,12 +188,13 @@ export async function scrape<T>(
       maxOutputTokens: 8_000,
       abortSignal: options.signal,
     });
-    const found = schema.parse(output).items;
-    items.push(...found.slice(0, limit - items.length));
+    // The page's records, up to what `limit` still allows.
+    const kept = schema.parse(output).items.slice(0, limit - items.length);
+    items.push(...kept);
 
     const done: ScrapedPage = {
       url: page.url,
-      items: found.length,
+      items: kept.length,
       truncated,
       inputTokens: totalUsage.inputTokens ?? 0,
       outputTokens: totalUsage.outputTokens ?? 0,

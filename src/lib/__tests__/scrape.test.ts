@@ -195,6 +195,17 @@ describe("scrape", () => {
       "Brightline Packaging",
     ]);
     expect(two.pages).toHaveLength(2);
+
+    const one = await scrape(
+      BASE,
+      Supplier,
+      modelByPage({
+        [BASE]: [supplier("A"), supplier("B"), supplier("C")],
+      }).model,
+      { fetch: site(pages), lookup, limit: 2 },
+    );
+    expect(one.items).toHaveLength(2);
+    expect(one.pages.map((p) => p.items)).toEqual([2]);
   });
 
   it("reports the cost as unknown for a model with no listed price", async () => {
