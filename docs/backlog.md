@@ -129,6 +129,15 @@ matches.
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
+### Day 13: agentic retrieval (0 of 4 done)
+
+| ID                                                                     | Title                                                  | Status | Size | Figma | PRs |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | --- |
+| [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Todo   | L    | none  |     |
+| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Todo   | M    | none  |     |
+| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |     |
+| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1256,3 +1265,84 @@ One function and one command turn a customer's question into an approved reply, 
 - [x] `npm run explain "Why was my refund only $200 when I paid $250?"` traces the researcher, the writer and the editor, and prints an approved reply with the $200 limit.
 
 **Notes:** Depends on "Build a reply pipeline on the Claude Agent SDK".
+
+## WB-58: Write a 52-document knowledge base in 5 sections
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 13
+- **Type:** Feature
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-58/write-a-52-document-knowledge-base-in-5-sections
+- **Figma:** none
+
+The 8 policies grow into a knowledge base of 52 documents (policies, manuals, IT, FAQ and people), so retrieval has a corpus worth exploring. The Day 4 policy pages keep working on top of it.
+
+### Acceptance criteria
+
+- [ ] `content/knowledge/<section>/<slug>.md` holds 52 documents in 5 sections: `policies`, `manuals`, `it`, `faq` and `people`. The 8 Day 4 policies live in `policies`.
+- [ ] Every document has front matter (`title`, `owner`, `updated`) and `##` headings that make sense read alone. A test checks both.
+- [ ] `content/knowledge/CLAUDE.md` names the sections, the front matter and the heading rule.
+- [ ] `src/lib/policies.ts` reads the `policies` section, and the policy pages still list and render the 8 policies.
+
+## WB-59: Index the knowledge base for word and vector search
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 13
+- **Type:** Feature
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-59/index-the-knowledge-base-for-word-and-vector-search
+- **Figma:** none
+
+Each document is split into one chunk per `##` section, labeled with its title and section. Every chunk gets a Postgres word index, plus a Voyage embedding when a key is set, so `find` can search by words or by meaning.
+
+### Acceptance criteria
+
+- [ ] `src/lib/knowledge.ts` exports `listDocuments`, `getDocument(path)`, `chunksOf(document)`, `indexKnowledge(embedder?)`, `find(query, embedder, sections?)` and `grep(pattern, path?)`. The `chunks` table has a `tsvector` and a `vector(1024)` column.
+- [ ] `find` runs a cosine search when the chunks have embeddings and a word search ranked by matches when they don't. Both respect the section filter, and the index builds on the first `find` over an empty table.
+- [ ] `npm run knowledge:index` reports 52 documents and the chunk count.
+- [ ] `npm test` covers chunking, both search modes, the section filter, and a `find` with an embedder over an index built without embeddings.
+
+**Notes:** `VOYAGE_API_KEY` is optional and stays in `.env.local`. Without it the search uses words only. Risk: the local Postgres (and the hosted one later) needs the pgvector extension.
+
+## WB-60: Give agents and the chat filesystem tools by section
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 13
+- **Type:** Feature
+- **Due:** 2026-12-15
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-60/give-agents-and-the-chat-filesystem-tools-by-section
+- **Figma:** none
+
+Four tools (`find`, `ls`, `cat` and `grep`) let a model explore the knowledge base from broad to specific. Each tool set is limited to the sections its reader may see, so the public web chat reaches only `faq` and `policies`.
+
+### Acceptance criteria
+
+- [ ] `tool()` moves to `src/lib/tool.ts` and `run` parses its input, so schema defaults apply. `knowledgeTools(sections?)` returns `find` (top 10 with paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
+- [ ] Two tool sets exist. `employeeTools` (every section, plus notes and web search) serves the terminal and the agents. `customerTools` (`faq` and `policies` only, no notes, no web search) serves the web chat. A path outside the allowed sections comes back as not found, and a test checks it.
+- [ ] The investigation agent and the explainer's researcher use the knowledge tools, with prompts that say `find`, then `cat`.
+- [ ] In the web chat, a refund question shows `find` and then `cat`, and the answer quotes the policy's limit. `ls /` lists only `faq` and `policies` there, and all 5 sections in `npm run chat`.
+
+**Notes:** Depends on "Index the knowledge base for word and vector search".
+
+## WB-61: Compare top-5 retrieval with the agent on 10 questions
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 13
+- **Type:** Feature
+- **Due:** 2026-12-15
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-61/compare-top-5-retrieval-with-the-agent-on-10-questions
+- **Figma:** none
+
+The same 10 questions are answered two ways: once from the 5 best chunks in a single call, and once by the investigation agent exploring with the tools. The output shows what agentic retrieval gains in accuracy and what it costs in tokens.
+
+### Acceptance criteria
+
+- [ ] `npm run compare:retrieval` (`cli/compare-retrieval.ts`) prints 10 answer pairs, each with its token count.
+- [ ] Each of the 20 answers is graded correct or not: an answer is correct when it states the figure or rule and cites the section that holds it. The list is kept in the Day 13 journal.
+- [ ] The list names every question that one approach got wrong, and the total tokens of each approach.
+
+**Notes:** Depends on "Give agents and the chat filesystem tools by section". It calls real models: about $0.50, on Haiku where possible.

@@ -117,7 +117,7 @@ describe("paths named in docs and config comments", () => {
   const files = [
     ".env.example",
     "src/app/api/CLAUDE.md",
-    "content/policies/CLAUDE.md",
+    "content/knowledge/CLAUDE.md",
   ];
 
   it("point at routes that exist, not at old addresses kept by a redirect", () => {

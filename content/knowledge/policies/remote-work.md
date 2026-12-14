@@ -10,12 +10,12 @@ updated: 2026-09-20
 Everyone can work from home up to **3 days a week**. Fully remote roles are agreed
 in your contract.
 
-## Core hours
+## Core hours for remote work
 
 Be online and reachable from **10:00 to 16:00** in your team's time zone. Outside
 those hours, plan your own day.
 
-## Your workspace
+## Your workspace at home
 
 - Use a private, quiet space for calls with customers.
 - Lock your screen when you step away, as the [security policy](/policies/security)

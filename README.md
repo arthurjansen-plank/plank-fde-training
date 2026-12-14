@@ -621,7 +621,7 @@ It stops for me only where it matters:
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                   |
 | `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown                          |
 | `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                            |
-| `/policies`           | Page | Policies: every company policy, from `content/policies/`                                                  |
+| `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                        |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                           |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                    |
@@ -660,10 +660,13 @@ project) in `.env.local` to turn it on; without them the page says what to set.
 New pages go in `src/app/<route>/page.tsx` and API endpoints in
 `src/app/api/<name>/route.ts`. Add each main route to this table.
 
-Company policies are Markdown files in `content/policies/`, one per policy, named
-`<slug>.md`. Each starts with front matter: `title`, `summary`, `owner` and
-`updated` (a date such as `2026-01-31`). `src/lib/policies.ts` reads and checks
-them, so a missing field fails `npm test` and the build.
+The knowledge base is 52 Markdown documents in `content/knowledge/`, in 5
+sections: `policies` (also the `/policies` pages), `manuals`, `it`, `faq` and
+`people`. Each starts with front matter: `title`, `summary`, `owner` and
+`updated` (a date such as `2026-01-31`), and splits into `##` sections whose
+headings make sense on their own, since search returns one section at a time.
+`src/lib/knowledge.ts` reads and checks them, so a missing field fails
+`npm test` and the build. `content/knowledge/CLAUDE.md` has the rules.
 
 ## 🧱 Tech stack
 
@@ -681,7 +684,7 @@ them, so a missing field fails `npm test` and the build.
 
 ```text
 content/
-└── policies/             company policies, one Markdown file each
+└── knowledge/            the knowledge base: 52 documents in 5 section folders
 site/                     the public site: a second Next.js app (npm workspace)
 src/
 ├── app/                  routes: each folder is a URL
