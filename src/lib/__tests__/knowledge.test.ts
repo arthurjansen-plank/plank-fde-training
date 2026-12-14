@@ -296,3 +296,42 @@ describe("grep", () => {
     );
   });
 });
+
+describe("grep's regex engine", () => {
+  it("takes the patterns a model writes", async () => {
+    for (const pattern of [
+      String.raw`US\$200\b`,
+      "[0-9]+ days",
+      "^## (How|Why)",
+      "(?:refund|return)s? policy",
+    ]) {
+      await expect(grep(pattern), pattern).resolves.toBeInstanceOf(Array);
+    }
+    expect((await grep("(?:restocking|restock) fee")).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("runs patterns that hang JavaScript's RegExp in linear time", async () => {
+    // Each would backtrack for hours on a long line of a's with RegExp.
+    const started = Date.now();
+    for (const pattern of [
+      "(a+)+$",
+      "(a|aa)*c",
+      "a*a*a*a*a*a*a*a*a*a*b",
+      String.raw`(\w+\s?)+$`,
+    ]) {
+      await grep(pattern);
+    }
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+
+  it("refuses backreferences and lookarounds as invalid", async () => {
+    await expect(grep(String.raw`(a)\1`)).rejects.toThrow(
+      /not a valid regular expression/,
+    );
+    await expect(grep("(?=a)b")).rejects.toThrow(
+      /not a valid regular expression/,
+    );
+  });
+});

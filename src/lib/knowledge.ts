@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { RE2JS } from "re2js";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
@@ -445,6 +446,8 @@ export type GrepMatch = {
 
 export const GREP_LIMIT = 50;
 const MAX_PATTERN = 200;
+// Lines longer than this are searched in their first part only.
+const MAX_LINE = 1_000;
 
 // Lines of the raw text that match a regular expression (case ignored), in
 // one document or in every document of the given sections. A path outside
@@ -458,9 +461,13 @@ export async function grep(
   if (pattern.length > MAX_PATTERN) {
     throw new Error(`The pattern is longer than ${MAX_PATTERN} characters.`);
   }
-  let regex: RegExp;
+  // RE2 (re2js), not JavaScript's RegExp: the pattern comes from a model,
+  // in the public web chat too, and RegExp can backtrack for hours on a
+  // pattern like "(a+)+$" or "a*a*a*a*b". RE2 runs in time linear in the
+  // text, whatever the pattern; it has no backreferences or lookarounds.
+  let regex: RE2JS;
   try {
-    regex = new RegExp(pattern, "i");
+    regex = RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE);
   } catch {
     throw new Error(`"${pattern}" is not a valid regular expression.`);
   }
@@ -482,7 +489,7 @@ export async function grep(
     for (const [i, text] of lines.entries()) {
       const h = /^## (.+)$/.exec(text);
       if (h) heading = h[1].trim();
-      if (regex.test(text)) {
+      if (regex.test(text.slice(0, MAX_LINE))) {
         matches.push({ path: p, heading, line: i + 1, text: text.trim() });
         if (matches.length >= limit) return matches;
       }
