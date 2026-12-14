@@ -171,6 +171,21 @@ Sources:
 Every call is recorded in the session, so `/cost` counts the chain (about
 $0.006 for this question).
 
+### Intake: a message becomes a request
+
+`POST /api/intake` takes `{ message }` (10 to 10,000 characters), such as an
+email, and files it as a request. It is a plain function with 2 fixed steps
+(`src/lib/intake.ts`), not an agent: the small model fills a `Triage` schema
+(`title`, `body`, `team`, `priority`) whose field descriptions hold the rules
+(which team owns what, what makes a priority high), then `NewRequest` checks
+it and `createRequest` files it. The `request_submitted` event says
+`channel: "api"` (the form sends `"form"`).
+
+```bash
+curl -X POST localhost:3000/api/intake -H 'content-type: application/json' \
+  -d '{"message":"Good morning, my laptop screen goes black every few minutes and I cannot finish the reports due Friday. Best, Sam"}'
+```
+
 ### Investigation agent
 
 `/investigate <question>` in `npm run chat` runs an agent instead of a fixed
@@ -565,6 +580,7 @@ It stops for me only where it matters:
 | `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams |
 | `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                |
 | `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)             |
+| `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502   |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                              |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                     |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                   |

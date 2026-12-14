@@ -128,6 +128,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/catalog.ts` is the json-render catalog: the only components (Zod props) and actions a
   generated page may use. `catalog.prompt()` is the model's instructions; keep props narrow
   and each description saying when to use the component.
+- `src/lib/intake.ts` turns a message into a request (`POST /api/intake`): `triage` (small model,
+  `Output.object` on the `Triage` schema, whose field descriptions hold the business rules), then
+  `NewRequest` and `createRequest`. A workflow with fixed steps is a function, not an agent.
 - `src/lib/generate.ts` builds generated pages (`/api/generate`): `catalog.prompt()` with
   `GENERATE_RULES`, the data from `requestSummary()` and the page on screen, streamed as JSON
   patches in plain text. Pages show only that data: keep the "never invent figures" rule.

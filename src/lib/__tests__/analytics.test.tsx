@@ -89,7 +89,11 @@ describe("track", () => {
   });
 
   it("posts the event to PostHog's capture endpoint, as the visitor, anonymously", async () => {
-    await track("request_submitted", { requestId: "r1", team: "finance" });
+    await track("request_submitted", {
+      requestId: "r1",
+      team: "finance",
+      channel: "form",
+    });
     await runAfter();
     const [{ url, body }] = sent();
     expect(url).toBe("https://ph.example.com/i/v0/e/");
