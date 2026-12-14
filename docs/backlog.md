@@ -120,12 +120,12 @@ matches.
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
-### Day 12: the first workflows (1 of 4 done)
+### Day 12: the first workflows (2 of 4 done)
 
 | ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                       |
 | ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Done   | S    | none  | [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102) |
-| [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Todo   | M    | none  |                                                                           |
+| [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Done   | M    | none  | [#104](https://github.com/arthurjansen-plank/plank-fde-training/pull/104) |
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Todo   | L    | none  |                                                                           |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |                                                                           |
 
@@ -385,10 +385,10 @@ An MCP server that lets Claude Code read WorkBot's database and never change it.
 
 ### Acceptance criteria
 
-- [ ] src/mcp/database.ts exports databaseServer(query) with tools query (one statement, up to 100 rows), schema (columns and constraints from information_schema and pg_constraint) and describe-table (columns, row count, 5 sample rows), and the resource db://tables.
-- [ ] An in-process test connects the SDK Client over InMemoryTransport, creates a request and calls each tool.
-- [ ] mcp/database.ts at the repo root opens a read-only connection to DATABASE_URL and serves on stdio, with an entry in .mcp.json.
-- [ ] In Claude Code, /mcp shows the server connected, and it answers how many requests each team has by calling the query tool.
+- [x] src/mcp/database.ts exports databaseServer(query) with tools query (one statement, up to 100 rows), schema (columns and constraints from information_schema and pg_constraint) and describe-table (columns, row count, 5 sample rows), and the resource db://tables.
+- [x] An in-process test connects the SDK Client over InMemoryTransport, creates a request and calls each tool.
+- [x] mcp/database.ts at the repo root opens a read-only connection to DATABASE_URL and serves on stdio, with an entry in .mcp.json.
+- [x] In Claude Code, /mcp shows the server connected, and it answers how many requests each team has by calling the query tool.
 
 **Notes:** Depends on "Store requests in Postgres".
 
@@ -1195,22 +1195,23 @@ The investigation agent and the new reply pipeline need the same knowledge base 
 
 ## WB-55: Triage messages into requests with POST /api/intake
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 12
 - **Type:** Feature
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-55/triage-messages-into-requests-with-post-apiintake
+- **PRs:** [#104](https://github.com/arthurjansen-plank/plank-fde-training/pull/104)
 - **Figma:** none
 
 A message sent to WorkBot has to become a request in the queue, with a title, a team and a priority. Its steps never change, so it is a plain 2-step function, not an agent: a small model triages, then WorkBot creates the request.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/intake.ts` has a `Triage` schema (`title`, `body`, `team`, `priority`) whose field descriptions carry the business rules, `triage(message, model)` (`generateText` + `Output.object` on the small model) and `intake(message, model)`, which checks the triage against the Day 3 request schema and creates the request.
-- [ ] `POST /api/intake` takes `{ message }` of 10 to 10,000 characters and answers 201 with the request (400 with the issues otherwise); its `request_submitted` event carries `channel: "api"`.
-- [ ] A unit test with a mock model, a route test, and a live test on Haiku with a printer message: `team` is `operations`, priority `high` or `normal`, the title names the printer or its labels.
-- [ ] `curl -X POST /api/intake` with an email-style message (greeting and sign-off) shows a request on `/requests`, with a title under 120 characters naming the issue, a team and a priority.
+- [x] `src/lib/intake.ts` has a `Triage` schema (`title`, `body`, `team`, `priority`) whose field descriptions carry the business rules, `triage(message, model)` (`generateText` + `Output.object` on the small model) and `intake(message, model)`, which checks the triage against the Day 3 request schema and creates the request.
+- [x] `POST /api/intake` takes `{ message }` of 10 to 10,000 characters and answers 201 with the request (400 with the issues otherwise); its `request_submitted` event carries `channel: "api"`.
+- [x] A unit test with a mock model, a route test, and a live test on Haiku with a printer message: `team` is `operations`, priority `high` or `normal`, the title names the printer or its labels.
+- [x] `curl -X POST /api/intake` with an email-style message (greeting and sign-off) shows a request on `/requests`, with a title under 120 characters naming the issue, a team and a priority.
 
 ## WB-56: Build a reply pipeline on the Claude Agent SDK
 
