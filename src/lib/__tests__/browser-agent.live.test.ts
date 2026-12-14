@@ -131,6 +131,30 @@ describe("chromeBrowser() keeps the real browser in bounds", () => {
     expect(hits).toEqual([]);
   });
 
+  it("keeps every cookie a response sets, for a portal's login", async () => {
+    let cookie = "";
+    const portal = createServer((req, res) => {
+      if (req.url === "/") {
+        res.setHeader("set-cookie", [
+          "session=abc; Path=/",
+          "theme=dark; Path=/",
+        ]);
+        res.setHeader("content-type", "text/html");
+        res.end('<img src="/next">');
+      } else {
+        cookie = req.headers.cookie ?? "";
+        res.end();
+      }
+    });
+    const portalUrl = await listen(portal);
+    const browser = await chromeBrowser(`${portalUrl}/`);
+    await browser.wait(500);
+    await browser.close();
+    portal.closeAllConnections();
+    portal.close();
+    expect(cookie).toBe("session=abc; theme=dark");
+  });
+
   it("blocks a redirect from the start site to another local address", async () => {
     const blocked: string[] = [];
     // Opening the start page follows its redirect, which must be refused.
