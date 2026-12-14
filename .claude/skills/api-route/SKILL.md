@@ -1,6 +1,6 @@
 ---
 name: api-route
-description: Create a WorkBot API endpoint in src/app/api/<name>/ with Zod schemas (types.ts), one handler per HTTP method that answers 400 on invalid input (route.ts), and Vitest tests (route.test.ts). Use when asked for /api-route <name> [methods] or for a new API endpoint.
+description: Create a WorkBot API endpoint in src/app/api/<name>/ with Zod schemas (types.ts), one handler per HTTP method that answers 400 on invalid input (route.ts), and Vitest tests (__tests__/route.test.ts). Use when asked for /api-route <name> [methods] or for a new API endpoint.
 argument-hint: <name> [methods]
 ---
 
@@ -80,9 +80,10 @@ TypeScript type, so one schema is both the check and the type.
 - Settings come from `config` in `@/lib/config`, never from `env` or `process`.
 - No `any`: the parsed `data` is already typed.
 
-## 4. route.test.ts: the tests
+## 4. **tests**/route.test.ts: the tests
 
-- Import the handlers from `./route` and the schemas from `./types`.
+- Write it in `src/app/api/<name>/__tests__/route.test.ts`. Import the handlers
+  from `../route` and the schemas from `../types`.
 - Call each handler with `new NextRequest("http://localhost/api/<name>...")`
   (`import { NextRequest } from "next/server"`); for a body, pass
   `{ method: "POST", body: JSON.stringify(...) }`.

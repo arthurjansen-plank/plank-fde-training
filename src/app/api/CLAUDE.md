@@ -12,7 +12,7 @@ To make a new one, run `/api-route <name> [methods]`: it follows them.
   response schema per body it answers (`<Name>Response`), and `ErrorResponse`.
   Each schema exports its type under the same name, with `z.infer`.
 - `route.ts`: one exported `async function <METHOD>` per HTTP method.
-- `route.test.ts`: Vitest tests that call the handlers and parse every
+- `__tests__/route.test.ts`: Vitest tests that call the handlers and parse every
   response body with its schema.
 
 `/api/health` is the one exception: it takes no input and has no `types.ts`.

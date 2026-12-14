@@ -1,6 +1,6 @@
 ---
 name: component
-description: Create a WorkBot React component in src/components/<kebab-name>.tsx, built from the shadcn/ui primitives, with a Vitest test beside it. Use when asked for /component <Name> or for a new shared component.
+description: Create a WorkBot React component in src/components/<kebab-name>.tsx, built from the shadcn/ui primitives, with a Vitest test in src/components/__tests__/. Use when asked for /component <Name> or for a new shared component.
 argument-hint: <Name>
 ---
 
@@ -14,7 +14,7 @@ Create the component `$ARGUMENTS` and its test, matching the project's pattern.
   PascalCase, ask for the name before going on.
 - `kebab-name` is the file name, e.g. `StatusCard` → `status-card`.
 - Files: `src/components/<kebab-name>.tsx` and
-  `src/components/<kebab-name>.test.tsx`.
+  `src/components/__tests__/<kebab-name>.test.tsx`.
 - If either file already exists, stop and ask. Never overwrite.
 
 ## 2. Read the pattern first
@@ -22,7 +22,7 @@ Create the component `$ARGUMENTS` and its test, matching the project's pattern.
 Match these two files in style, structure and imports:
 
 - `src/components/site-header.tsx`: the component.
-- `src/components/site-header.test.tsx`: its test.
+- `src/components/__tests__/site-header.test.tsx`: its test.
 
 If what the component should show is unclear, ask in one short question.
 

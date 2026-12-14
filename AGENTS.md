@@ -68,6 +68,9 @@ Do not add a pnpm or yarn lockfile.
 - `src/components/ui/` holds shadcn/ui components. Add them with the CLI.
 - `src/components/` holds the app's own shared components.
 - `src/lib/` holds helpers and other non-UI code.
+- Tests live in a `__tests__/` folder beside the code they test: `src/lib/memory.ts` is
+  tested by `src/lib/__tests__/memory.test.ts`. Import the code with `@/`, or `../` from there.
+  Next.js skips folders that start with `_`, so a test is never a route.
 - `src/test/` holds test helpers (a seeded `random`, the app's route map) and
   tests that span the app, such as docs and links matching the real routes.
 - `content/policies/` holds company policies, one `<slug>.md` each with front matter
