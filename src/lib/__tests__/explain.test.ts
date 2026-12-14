@@ -234,6 +234,20 @@ describe("explain", () => {
 });
 
 describe("parseVerdict", () => {
+  it("approves only APPROVED alone on the first line, followed by a reply", () => {
+    expect(parseVerdict("APPROVED")).toEqual({
+      approved: false,
+      reply: "APPROVED",
+    });
+    expect(parseVerdict("APPROVED, with small changes\n\nHi.")).toMatchObject({
+      approved: false,
+    });
+    expect(parseVerdict("APPROVED.\n\nHi.")).toEqual({
+      approved: true,
+      reply: "Hi.",
+    });
+  });
+
   it("reads APPROVED, NOT APPROVED, and treats anything else as not approved", () => {
     expect(parseVerdict("APPROVED\n\nHi.")).toEqual({
       approved: true,

@@ -347,24 +347,20 @@ export type Explanation = {
 };
 
 // The orchestrator's final answer, split into its verdict and the rest.
+// Approved only in the exact form the prompt asks for: "APPROVED" alone on
+// the first line, then a reply. Anything else (a verdict with no reply, text
+// after the word, no verdict) is not approved, so a person checks it before
+// it could reach a customer.
 export function parseVerdict(text: string): {
   approved: boolean;
   reply: string;
 } {
   const answer = text.trim();
-  if (/^NOT APPROVED\b/.test(answer)) {
-    return {
-      approved: false,
-      reply: answer.replace(/^NOT APPROVED\b[:.]?/, "").trim(),
-    };
-  }
-  if (/^APPROVED\b/.test(answer)) {
-    return {
-      approved: true,
-      reply: answer.replace(/^APPROVED\b[:.]?/, "").trim(),
-    };
-  }
-  // No verdict: nothing says the editor approved it, so a person checks it.
+  const [first = "", ...rest] = answer.split("\n");
+  const body = rest.join("\n").trim();
+  const verdict = first.trim().replace(/[:.]$/, "");
+  if (verdict === "APPROVED" && body) return { approved: true, reply: body };
+  if (verdict === "NOT APPROVED") return { approved: false, reply: body };
   return { approved: false, reply: answer };
 }
 
