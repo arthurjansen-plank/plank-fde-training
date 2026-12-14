@@ -19,11 +19,16 @@ const REPORT =
 const FULL_PATH = [
   {
     say: "I'll search the knowledge base for refund limits.",
-    calls: [{ tool: "search_knowledge_base", input: { query: QUESTION } }],
+    calls: [{ tool: "find", input: { query: QUESTION } }],
   },
   {
-    say: "The refunds policy matches; I'll read it.",
-    calls: [{ tool: "read_policy", input: { slug: "refunds" } }],
+    say: "The refunds policy's limits section matches; I'll read it.",
+    calls: [
+      {
+        tool: "cat",
+        input: { path: "policies/refunds#who-can-refund-what" },
+      },
+    ],
   },
   {
     say: "I'll save the limit.",
@@ -32,7 +37,7 @@ const FULL_PATH = [
         tool: "save_finding",
         input: {
           text: "Support agents can refund up to US$200 per order without approval.",
-          source: "refunds",
+          source: "policies/refunds#who-can-refund-what",
         },
       },
     ],
@@ -41,7 +46,7 @@ const FULL_PATH = [
 ];
 
 describe("investigate", () => {
-  it("searches, reads, saves a finding and writes the report", async () => {
+  it("finds, reads a section, saves a finding and writes the report", async () => {
     const model = mockAgentModel(...FULL_PATH);
     const tools: string[] = [];
     const result = await investigate({
@@ -52,20 +57,17 @@ describe("investigate", () => {
 
     expect(result.report).toBe(REPORT);
     expect(result.run.stopped).toBe("answered");
-    expect(tools).toEqual([
-      "search_knowledge_base",
-      "read_policy",
-      "save_finding",
-      DONE_TOOL,
-    ]);
+    expect(tools).toEqual(["find", "cat", "save_finding", DONE_TOOL]);
     expect(result.findings).toEqual([
       {
         text: "Support agents can refund up to US$200 per order without approval.",
-        source: "refunds",
+        source: "policies/refunds#who-can-refund-what",
       },
     ]);
-    // The search found the refunds policy and the read returned its body.
-    expect(result.run.calls[0].result).toMatch(/^refunds: Refunds/);
+    // find listed the refunds policy's section and cat returned its text.
+    expect(result.run.calls[0].result).toContain(
+      "policies/refunds#who-can-refund-what",
+    );
     expect(result.run.calls[1].result).toContain("**US$200** per order");
     expect(model.doGenerateCalls[0].prompt[0]).toMatchObject({
       role: "system",
@@ -84,7 +86,7 @@ describe("investigate", () => {
     expect(result.report).toBe(
       "The investigation stopped (steps) before a report was written.\n\n" +
         "Findings so far:\n" +
-        "- Support agents can refund up to US$200 per order without approval. (refunds)",
+        "- Support agents can refund up to US$200 per order without approval. (policies/refunds#who-can-refund-what)",
     );
   });
 
@@ -103,14 +105,18 @@ describe("investigationTools", () => {
 
   it("offers the web tools only with a Brave key", () => {
     expect(names()).toEqual([
-      "search_knowledge_base",
-      "read_policy",
+      "find",
+      "ls",
+      "cat",
+      "grep",
       "save_finding",
       DONE_TOOL,
     ]);
     expect(names("key")).toEqual([
-      "search_knowledge_base",
-      "read_policy",
+      "find",
+      "ls",
+      "cat",
+      "grep",
       "save_finding",
       DONE_TOOL,
       "web_search",
@@ -118,13 +124,12 @@ describe("investigationTools", () => {
     ]);
   });
 
-  it("says so when no policy matches, and names the policies for a bad slug", async () => {
-    const [search, read] = investigationTools({ findings: [] });
-    expect(await search.run({ query: "quantum chromodynamics" })).toMatch(
-      /No policy matches/,
-    );
-    await expect(read.run({ slug: "nope" })).rejects.toThrow(
-      /no policy "nope".*refunds/,
+  it("explores every section of the knowledge base", async () => {
+    const ls = investigationTools({ findings: [] }).find(
+      (t) => t.name === "ls",
+    )!;
+    expect(await ls.run({ path: "/" })).toMatch(
+      /^policies\/.*\nmanuals\/.*\nit\/.*\nfaq\/.*\npeople\//,
     );
   });
 

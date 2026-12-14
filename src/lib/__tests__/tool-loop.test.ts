@@ -11,7 +11,8 @@ import {
   runTool,
   type ToolCall,
 } from "@/lib/providers";
-import { calculator, inputJsonSchema, tool } from "@/lib/tools";
+import { inputJsonSchema, tool } from "@/lib/tool";
+import { calculator } from "@/lib/tools";
 
 // The tool loop on both providers, over recorded streams: each SDK parses a
 // fake Server-Sent Events answer, and the tests read the exact request

@@ -5,7 +5,8 @@ import { signedIn } from "@/test/ant-login";
 import { mockModel, readUIStream } from "@/test/mock-model";
 
 import { SYSTEM_PROMPT } from "../system-prompt";
-import { calculator, tool } from "../tools";
+import { tool } from "../tool";
+import { calculator } from "../tools";
 import {
   chatModelId,
   chatTools,

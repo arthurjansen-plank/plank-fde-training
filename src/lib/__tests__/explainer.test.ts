@@ -17,7 +17,7 @@ import {
   type TraceEvent,
   unsourcedFacts,
 } from "@/lib/explainer";
-import { readPolicy, searchKnowledgeBase } from "@/lib/knowledge-tools";
+import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
 
 // The hooks are plain functions: these tests call them with the input the
 // SDK would send, so no model or Claude Code process is needed.
@@ -87,7 +87,7 @@ describe("foreground", () => {
   it("leaves every other tool alone", async () => {
     expect(
       await foreground(
-        pre("mcp__knowledge__read_policy", { slug: "refunds" }),
+        pre("mcp__knowledge__cat", { path: "policies/refunds" }),
         "t1",
         signal,
       ),
@@ -176,11 +176,7 @@ describe("guardrail", () => {
       ),
     ).toEqual({});
     expect(
-      await guardrail(
-        post("mcp__knowledge__read_policy", {}, "text"),
-        "t1",
-        signal,
-      ),
+      await guardrail(post("mcp__knowledge__cat", {}, "text"), "t1", signal),
     ).toEqual({});
   });
 });
@@ -216,16 +212,12 @@ describe("recorder", () => {
     const record = recorder((e) => events.push(e), Date.now() - 1_000);
     await record(pre("Agent", call("researcher")), "t1", signal);
     await record(
-      pre(
-        "mcp__knowledge__search_knowledge_base",
-        { query: "refund" },
-        "researcher",
-      ),
+      pre("mcp__knowledge__find", { query: "refund" }, "researcher"),
       "t2",
       signal,
     );
     await record(
-      post("mcp__knowledge__search_knowledge_base", {}, "…", "researcher"),
+      post("mcp__knowledge__find", {}, "…", "researcher"),
       "t2",
       signal,
     );
@@ -239,8 +231,8 @@ describe("recorder", () => {
       events.map(({ agent, kind, target }) => [agent, kind, target]),
     ).toEqual([
       ["orchestrator", "handoff", "researcher"],
-      ["researcher", "tool", "mcp__knowledge__search_knowledge_base"],
-      ["researcher", "result", "mcp__knowledge__search_knowledge_base"],
+      ["researcher", "tool", "mcp__knowledge__find"],
+      ["researcher", "result", "mcp__knowledge__find"],
       ["orchestrator", "returned", "researcher"],
     ]);
     expect(events[0].ms).toBeGreaterThanOrEqual(1_000);
@@ -251,10 +243,9 @@ describe("the agents", () => {
   it("runs the researcher on Haiku with the knowledge tools, the writer and editor on Sonnet with none", () => {
     expect(AGENTS.researcher).toMatchObject({
       model: MODELS.researcher,
-      tools: [
-        `mcp__${KNOWLEDGE_SERVER}__search_knowledge_base`,
-        `mcp__${KNOWLEDGE_SERVER}__read_policy`,
-      ],
+      tools: ["find", "ls", "cat", "grep"].map(
+        (name) => `mcp__${KNOWLEDGE_SERVER}__${name}`,
+      ),
     });
     expect(MODELS).toMatchObject({
       researcher: "claude-haiku-5-5",
@@ -303,18 +294,33 @@ describe("the agents", () => {
 });
 
 describe("sdkToolFrom", () => {
+  // The researcher's tools: the customer sections only.
+  const [findTool, lsTool, catTool] = knowledgeTools({
+    sections: customerSections,
+  });
+
   it("serves a knowledge tool with the same name and fields, and its result", async () => {
-    const search = sdkToolFrom(searchKnowledgeBase);
-    expect(search.name).toBe("search_knowledge_base");
-    expect(Object.keys(search.inputSchema)).toEqual(["query"]);
+    const search = sdkToolFrom(findTool);
+    expect(search.name).toBe("find");
+    expect(Object.keys(search.inputSchema)).toEqual(["query", "limit"]);
+    // limit left out: run() fills in its default.
     const result = await search.handler({ query: "refund limit" } as never, {});
-    expect(JSON.stringify(result.content)).toContain("refunds: Refunds");
+    expect(JSON.stringify(result.content)).toContain("policies/refunds#");
+  });
+
+  it("keeps the researcher to the customer sections", async () => {
+    const ls = await sdkToolFrom(lsTool).handler({} as never, {});
+    expect(JSON.stringify(ls.content)).toMatch(/policies\/.*faq\//);
+    expect(JSON.stringify(ls.content)).not.toMatch(/manuals|people/);
   });
 
   it("turns a failure into an error result", async () => {
-    const read = sdkToolFrom(readPolicy);
-    const result = await read.handler({ slug: "nope" } as never, {});
+    const read = sdkToolFrom(catTool);
+    const result = await read.handler(
+      { path: "manuals/billing-tool" } as never,
+      {},
+    );
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toMatch(/no policy \\"nope\\"/);
+    expect(JSON.stringify(result.content)).toMatch(/Nothing at/);
   });
 });

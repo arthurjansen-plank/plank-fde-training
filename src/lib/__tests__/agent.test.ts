@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { type AgentToolCall, DEFAULT_LIMITS, runAgent } from "@/lib/agent";
-import { tool } from "@/lib/tools";
+import { tool } from "@/lib/tool";
 import { mockAgentModel } from "@/test/mock-model";
 
 // The loop against a scripted model: each step of the script is one model

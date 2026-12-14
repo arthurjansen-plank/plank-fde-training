@@ -8,7 +8,7 @@ import {
 } from "ai";
 
 import { priceOf } from "@/lib/providers";
-import type { Tool } from "@/lib/tools";
+import type { Tool } from "@/lib/tool";
 
 // An agent, written from scratch: a loop that asks the model what to do,
 // runs the tools it picks, hands back the results and asks again (ReAct:

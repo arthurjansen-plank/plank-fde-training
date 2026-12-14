@@ -9,7 +9,7 @@ import { explain } from "@/lib/explainer";
 const MODEL = "claude-haiku-5-5";
 
 describe("explain() on the real API", () => {
-  it(`${MODEL} researches, writes and edits a reply that cites the $200 limit`, async () => {
+  it(`${MODEL} researches, writes and edits a reply that explains the smaller refund`, async () => {
     const result = await explain(
       "Why was my refund only $200 when I paid $250?",
       {},
@@ -29,13 +29,16 @@ describe("explain() on the real API", () => {
     const lastEditor = handoffs.lastIndexOf("editor");
     expect(lastEditor).toBeGreaterThan(0);
     expect(handoffs.slice(0, lastEditor)).toContain("writer");
-    // The researcher used the knowledge base.
-    expect(
-      result.trace.some(
-        (e) => e.agent === "researcher" && e.target.endsWith("read_policy"),
-      ),
-    ).toBe(true);
-    expect(result.reply).toContain("200");
+    // The researcher searched the knowledge base, then read what it found.
+    const researcher = result.trace
+      .filter((e) => e.agent === "researcher" && e.kind === "tool")
+      .map((e) => e.target.replace(/^mcp__knowledge__/, ""));
+    expect(researcher[0]).toBe("find");
+    expect(researcher).toContain("cat");
+    // Since Day 13 the FAQ explains a refund smaller than the price (the
+    // restocking fee, shipping), besides the policy's $200 approval limit:
+    // either is a right reason.
+    expect(result.reply).toMatch(/200|restocking/i);
     expect(result.cost).toBeLessThan(0.15);
   }, 240_000);
 });

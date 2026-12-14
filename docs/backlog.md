@@ -131,12 +131,12 @@ matches.
 
 ### Day 13: agentic retrieval (2 of 4 done)
 
-| ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                       |
-| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
-| [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108) |
-| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Done   | M    | none  | [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109) |
-| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |                                                                           |
-| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                           |
+| ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                                                                                                  |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)                                                                            |
+| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Done   | M    | none  | [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109), [#110](https://github.com/arthurjansen-plank/plank-fde-training/pull/110) |
+| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |                                                                                                                                                      |
+| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                                                                                                      |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1294,7 +1294,7 @@ The 8 policies grow into a knowledge base of 52 documents (policies, manuals, IT
 - **Type:** Feature
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-59/index-the-knowledge-base-for-word-and-vector-search
-- **PRs:** [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109)
+- **PRs:** [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109), [#110](https://github.com/arthurjansen-plank/plank-fde-training/pull/110)
 - **Figma:** none
 
 Each document is split into one chunk per `##` section, labeled with its title and section. Every chunk gets a Postgres word index, plus a Voyage embedding when a key is set, so `find` can search by words or by meaning.

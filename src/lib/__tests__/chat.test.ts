@@ -164,7 +164,7 @@ describe("/investigate", () => {
     const model = mockAgentModel(
       {
         say: "I'll search the knowledge base.",
-        calls: [{ tool: "search_knowledge_base", input: { query: "refund" } }],
+        calls: [{ tool: "find", input: { query: "refund" } }],
       },
       {
         calls: [
@@ -187,7 +187,7 @@ describe("/investigate", () => {
     const lines = out.split("\n");
     expect(lines[0]).toBe("… I'll search the knowledge base.");
     expect(lines[1]).toMatch(
-      /^⚙ search_knowledge_base \{"query":"refund"\} → refunds: Refunds/,
+      /^⚙ find \{"query":"refund"(,"limit":10)?\} → \d+ hits, ranked by words:/,
     );
     expect(out).toContain("⚙ write_report");
     expect(out).toContain("\nUp to US$200 (refunds).\n");

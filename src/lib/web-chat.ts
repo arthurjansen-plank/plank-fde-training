@@ -25,7 +25,8 @@ import {
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { rateLimiter } from "@/lib/rate-limit";
-import { availableTools, type Tool } from "@/lib/tools";
+import { type Tool } from "@/lib/tool";
+import { customerTools } from "@/lib/tools";
 
 // The web chat (/api/chat) on Vercel's AI SDK. The terminal keeps its own
 // loop in src/lib/providers.ts; both use the same model lists, system prompt
@@ -95,12 +96,14 @@ export function chatModel(
   })(id);
 }
 
-// The tools a public visitor may run: every tool but save_note, which
-// writes to the database (WB-40). The terminal keeps them all.
+// The tools a public visitor may run: customerTools(), the knowledge base's
+// customer sections and nothing that writes or searches the web. As a
+// second guard, a tool that writes (save_note, WB-40) is dropped even if a
+// change ever added it there. The terminal gets employeeTools().
 export const PRIVATE_TOOLS = new Set(["save_note"]);
 
 export function publicTools(): Tool[] {
-  return availableTools().filter((t) => !PRIVATE_TOOLS.has(t.name));
+  return customerTools().filter((t) => !PRIVATE_TOOLS.has(t.name));
 }
 
 // The registry's tools in the AI SDK's shape: the same schema and run() as

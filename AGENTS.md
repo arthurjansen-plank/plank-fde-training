@@ -130,8 +130,8 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
   `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
   test with `mockModel` from `src/test/mock-model.ts`, never the network. The route is
-  public: keep its limits (`config.chat`, `chatRetryAfter`), and add a tool that writes
-  to `PRIVATE_TOOLS` so the web chat can't call it.
+  public: keep its limits (`config.chat`, `chatRetryAfter`); it gets `customerTools()`, and a tool
+  that writes also goes in `PRIVATE_TOOLS`, a second guard.
 - `src/components/chat.tsx` is the web chat (`useChat`, one `id` per conversation), built from
   `message.tsx`, `tool-call.tsx` and `markdown.tsx` (with `code-block.tsx`). Its rules (tool
   labels, Enter to send, following the stream) live in `src/lib/chat-ui.ts`.
@@ -177,14 +177,20 @@ Do not add a pnpm or yarn lockfile.
   with the knowledge tools over the in-process MCP server `knowledge`; `writer` and `editor` on
   Sonnet, no tools). Hooks on the `Agent` tool: `foreground`, `guardrail` (unsourced facts, a
   `REVISE` without numbered edits) and `recorder` (the trace). Test hooks by calling them directly.
-- `src/lib/knowledge-tools.ts` holds the knowledge base tools every agent shares: `searchKnowledgeBase`
-  and `readPolicy`. A tool's `input` is always a `z.object` (the Agent SDK reads its `.shape`).
+- `src/lib/knowledge-tools.ts` is the knowledge base as a filesystem: `knowledgeTools({ sections })`
+  returns `find` (top 10 paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
+  A path outside the sections is "not found", the same as a missing one. `customerSections` is
+  `faq` and `policies`: all the public web chat and the reply pipeline's researcher may read.
 - `src/lib/investigate.ts` is the investigation agent on `runAgent`: knowledge base first
-  (`searchPolicies` in `policies.ts`), the web tools only with `BRAVE_SEARCH_KEY`, `save_finding` and
+  (`find`, then `cat`, over every section), the web tools only with `BRAVE_SEARCH_KEY`, `save_finding` and
   `write_report` (the done tool). A run cut short returns `partialReport` with the findings so far.
   `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records its tokens.
-- `src/lib/tools.ts` registers the tools a model may call (`availableTools()`); each tool's logic
-  lives in its own module with its own test. A description says when to call the tool.
+- `src/lib/tool.ts` says what a tool is (`Tool`, `tool()`, `inputJsonSchema`): `run` parses its
+  input, so a schema's defaults apply to every caller. A tool's `input` is always a `z.object`.
+- `src/lib/tools.ts` holds the tools and the two sets: `employeeTools()` (terminal, agents: knowledge
+  tools over every section, calculator, `read_url`, `save_note`, `web_search` with a Brave key) and
+  `customerTools()` (web chat: knowledge tools over `customerSections`, calculator, `read_url`). Each
+  tool's logic lives in its own module with its own test. A description says when to call the tool.
 - `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its
   guards: public http(s) addresses only, every redirect hop checked, 512 KB read at most.
 - `.env.example` lists every environment variable, with safe example values.
