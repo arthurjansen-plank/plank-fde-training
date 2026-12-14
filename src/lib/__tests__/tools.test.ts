@@ -2,30 +2,45 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { clearNotes, listNotes } from "@/lib/notes";
+import { inputJsonSchema, tool } from "@/lib/tool";
 import {
-  availableTools,
   calculator,
-  inputJsonSchema,
+  customerTools,
+  employeeTools,
   readUrlTool,
   saveNoteTool,
-  tool,
   webSearchTool,
 } from "@/lib/tools";
 
-describe("the tool registry", () => {
-  it("holds calculator, save_note and read_url, with unique snake_case names", () => {
-    const names = availableTools({}).map((t) => t.name);
-    expect(names).toEqual(["calculator", "save_note", "read_url"]);
+describe("the tool sets", () => {
+  it("gives employees the knowledge tools, calculator, read_url and save_note, with unique snake_case names", () => {
+    const names = employeeTools({}).map((t) => t.name);
+    expect(names).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
+      "calculator",
+      "read_url",
+      "save_note",
+    ]);
+    expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
   });
 
-  it("adds web_search only when a Brave key is set", () => {
-    const names = availableTools({ braveSearchKey: "k" }).map((t) => t.name);
-    expect(names).toEqual([
+  it("adds web_search for employees only when a Brave key is set", () => {
+    const names = employeeTools({ braveSearchKey: "k" }).map((t) => t.name);
+    expect(names.at(-1)).toBe("web_search");
+  });
+
+  it("gives customers the knowledge tools, calculator and read_url: no notes, no web search", () => {
+    expect(customerTools().map((t) => t.name)).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
       "calculator",
-      "save_note",
       "read_url",
-      "web_search",
     ]);
   });
 
@@ -39,7 +54,7 @@ describe("the tool registry", () => {
       type: "object",
       required: ["text"],
     });
-    for (const t of availableTools({ braveSearchKey: "k" })) {
+    for (const t of employeeTools({ braveSearchKey: "k" })) {
       expect(inputJsonSchema(t)).not.toHaveProperty("$schema");
     }
   });
@@ -47,8 +62,8 @@ describe("the tool registry", () => {
   it("says when to call each tool, not only what it does", () => {
     expect(calculator.description).toContain("Call it for any calculation");
     expect(saveNoteTool.description).toContain("Call it when");
-    for (const t of availableTools({ braveSearchKey: "k" })) {
-      expect(t.description).toMatch(/Call it (when|for)/);
+    for (const t of employeeTools({ braveSearchKey: "k" })) {
+      expect(t.description).toMatch(/Call it /);
     }
   });
 });

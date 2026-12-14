@@ -110,15 +110,32 @@ and CI skip these files, so they stay offline and free.
 `src/lib/tools.ts` holds the tools WorkBot can offer a model. Each has a
 snake_case name, a description that says when to call it, a Zod input schema
 (sent to the API as JSON Schema with `inputJsonSchema`) and a `run` that
-returns text; `tool()` types `run`'s input from the schema.
-`availableTools()` lists them:
+returns text; `tool()` (`src/lib/tool.ts`) types `run`'s input from the
+schema and parses it, so the schema's defaults apply to every caller.
 
-| Tool         | What it does                                                                                          |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| `calculator` | Exact arithmetic: `+ - * / % ^` and parentheses (`src/lib/calculator.ts`, a recursive-descent parser) |
-| `save_note`  | Saves a note in the `notes` table (`src/lib/notes.ts`)                                                |
-| `read_url`   | Reads a public page as text (`readPage` in `src/lib/web.ts`)                                          |
-| `web_search` | Searches Brave (`searchWeb`); only when `BRAVE_SEARCH_KEY` is set                                     |
+| Tool         | What it does                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| `find`       | The 10 knowledge base sections closest to a question, with paths and scores (`find` in `knowledge.ts`) |
+| `ls`         | `/` lists the sections, a section its documents, a document its sections' paths                        |
+| `cat`        | Reads one section (`policies/refunds#who-can-refund-what`) or a whole document                         |
+| `grep`       | Lines matching a regular expression, in every document or one                                          |
+| `calculator` | Exact arithmetic: `+ - * / % ^` and parentheses (`src/lib/calculator.ts`, a recursive-descent parser)  |
+| `save_note`  | Saves a note in the `notes` table (`src/lib/notes.ts`)                                                 |
+| `read_url`   | Reads a public page as text (`readPage` in `src/lib/web.ts`)                                           |
+| `web_search` | Searches Brave (`searchWeb`); only when `BRAVE_SEARCH_KEY` is set                                      |
+
+Two sets, by who is asking. The knowledge tools are built for some sections
+(`knowledgeTools({ sections })`), and a path outside them is "not found",
+like one that doesn't exist:
+
+| Set               | Used by                    | Knowledge sections | Also                                              |
+| ----------------- | -------------------------- | ------------------ | ------------------------------------------------- |
+| `employeeTools()` | `npm run chat`, the agents | all 5              | calculator, `read_url`, `save_note`, `web_search` |
+| `customerTools()` | the web chat (`/api/chat`) | `faq`, `policies`  | calculator, `read_url`; no notes, no web search   |
+
+So `ls /` in the web chat lists `policies/` and `faq/`; in `npm run chat` it
+lists all 5. A refund question in the web chat calls `find`, then `cat` on
+`policies/refunds#who-can-refund-what`, and answers with the US$200 limit.
 
 `readPage` refuses anything but public http(s): `localhost`, `.internal`
 and `.local` names, private ranges, `100.64.0.0/10` and `169.254.0.0/16`
@@ -207,7 +224,7 @@ traces every handoff and tool call:
 
 ```text
   2.3s  orchestrator → researcher
-  5.2s  researcher   ⚙ read_policy
+  5.2s  researcher   ⚙ cat
   8.0s  orchestrator ← researcher
  12.4s  orchestrator → writer
  22.7s  orchestrator → editor
@@ -226,18 +243,18 @@ APPROVED
 `/investigate <question>` in `npm run chat` runs an agent instead of a fixed
 chain: a loop (`src/lib/agent.ts`, no framework) asks the model what to do,
 runs the tools it picks, hands back the results and asks again, until it calls
-`write_report`. The agent (`src/lib/investigate.ts`) searches the policies first
-(`searchPolicies`), reads the ones that match, saves each fact with its source,
+`write_report`. The agent (`src/lib/investigate.ts`) searches the knowledge
+base first (`find`), reads the sections that match (`cat`), saves each fact with its path,
 and uses the web only with `BRAVE_SEARCH_KEY`. Each run stops at 15 steps,
 $0.25 or 180 seconds; a run cut short prints the findings it saved.
 
 ```text
 you> /investigate Can a support agent approve a $250 refund alone?
-… I'll search the policies for refund approval limits.
-⚙ search_knowledge_base {"query":"refund approval limit support agent"} → refunds: Refunds (score 15) …
-… I'll read the full refunds policy to confirm the limits and any conditions.
-⚙ read_policy {"slug":"refunds"} → # Refunds (refunds) …
-⚙ save_finding {"text":"Support agents can refund up to US$200 per order …","source":"refunds"} → Saved finding 1.
+… I'll search the knowledge base for refund approval rules.
+⚙ find {"query":"who can approve a refund amount support agent limit","limit":10} → 10 hits, ranked by meaning: …
+⚙ cat {"path":"policies/refunds#who-can-refund-what"} → # Refunds › Who can refund what …
+⚙ cat {"path":"policies/refunds#how-to-refund"} → # Refunds › How to refund …
+⚙ save_finding {"text":"Support agents can refund up to US$200 per order …","source":"policies/refunds#who-can-refund-what"} → Saved finding 1.
 ⚙ write_report {"report":"**Answer: No.** …"} → …
 **Answer: No.** A support agent cannot approve a $250 refund alone. The agent's
 limit is US$200 per order, so a $250 refund needs a support team lead.
@@ -292,8 +309,9 @@ The route is public, so what it can spend is capped (`config.chat`):
   400, so one request can't send the model an endless text.
 - Each reply logs one `chat cost` line: conversation id, model, tokens and
   dollars (from the prices in `src/lib/providers.ts`), never the text.
-- `save_note` writes to the database, so the web chat leaves it out
-  (`publicTools()`); the terminal keeps it.
+- The web chat gets `customerTools()`: no `save_note` (it writes to the
+  database), no web search, and the knowledge base's `faq` and `policies`
+  only. The terminal gets `employeeTools()`.
 
 ```bash
 curl -N http://localhost:3000/api/chat -H 'content-type: application/json' \
@@ -730,7 +748,7 @@ src/
     ├── context.ts        fits a long chat to the token budget, summarizing the middle
     ├── agent.ts          the agent loop: model, tools, results, again, within limits
     ├── investigate.ts    the investigation agent: policies first, findings, one report
-    ├── knowledge-tools.ts the knowledge base tools agents share: search, read a policy
+    ├── knowledge-tools.ts find, ls, cat and grep over the knowledge base, by section
     ├── explainer.ts      the reply pipeline on the Claude Agent SDK: 3 agents, hooks, trace
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()

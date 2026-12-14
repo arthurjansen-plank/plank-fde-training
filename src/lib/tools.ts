@@ -2,57 +2,15 @@ import { z } from "zod";
 
 import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
 import { config } from "@/lib/config";
+import type { Embedder } from "@/lib/embeddings";
+import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
 import { NOTE_MAX_LENGTH, saveNote } from "@/lib/notes";
+import { type Tool, tool } from "@/lib/tool";
 import { readPage, searchWeb, type WebOptions } from "@/lib/web";
 
-// The tools WorkBot can offer a model. A tool is a function in our code the
-// model may ask to run: it picks one from the name and description, so the
-// description says *when* to call it, not only what it does. The input is a
-// Zod schema: providers send its JSON Schema to the API, and the tool loop
-// parses the model's input with it before run() sees it.
-
-// The input is always a Zod object: the APIs take an object schema, and the
-// Claude Agent SDK builds a tool from the object's fields (its .shape).
-export type Tool<Shape extends z.ZodRawShape = z.ZodRawShape> = {
-  // snake_case, unique: what the model calls.
-  name: string;
-  description: string;
-  input: z.ZodObject<Shape>;
-  // The result, as text for the model. Throw to report a failure: the loop
-  // sends the message back as an error result. `signal`, when given, aborts
-  // when the caller stops waiting (an agent's time limit): pass it on to any
-  // fetch, so the work stops too.
-  run(
-    input: z.infer<z.ZodObject<Shape>>,
-    options?: ToolRunOptions,
-  ): Promise<string>;
-};
-
-export type ToolRunOptions = { signal?: AbortSignal };
-
-// Types run()'s input from the schema.
-export function tool<Shape extends z.ZodRawShape>(definition: {
-  name: string;
-  description: string;
-  input: z.ZodObject<Shape>;
-  run(
-    input: z.infer<z.ZodObject<Shape>>,
-    options?: ToolRunOptions,
-  ): Promise<string> | string;
-}): Tool<Shape> {
-  return {
-    ...definition,
-    run: async (input, options) => definition.run(input, options),
-  };
-}
-
-// The JSON Schema of a tool's input, as both APIs take it.
-export function inputJsonSchema(tool: Tool): Record<string, unknown> {
-  // Drop "$schema" (the dialect URL): the APIs want the schema itself.
-  const schema: Record<string, unknown> = { ...z.toJSONSchema(tool.input) };
-  delete schema.$schema;
-  return schema;
-}
+// The tools WorkBot offers a model, and the two sets of them: one for
+// employees (the terminal and the agents), one for customers (the public
+// web chat). What a tool is lives in tool.ts.
 
 export const calculator = tool({
   name: "calculator",
@@ -139,15 +97,44 @@ export function webSearchTool(key: string, options: WebOptions = {}) {
   });
 }
 
-// Every tool WorkBot offers a model. web_search only with a Brave key.
-export function availableTools(
-  options: { braveSearchKey?: string } = {
-    braveSearchKey: config.braveSearchKey,
-  },
-): Tool[] {
-  const tools = [calculator, saveNoteTool, readUrlTool()] as Tool[];
+export type ToolSetOptions = {
+  braveSearchKey?: string;
+  // The embedder find uses; embedder() (Voyage, with its key) by default.
+  embedder?: Embedder;
+};
+
+const defaults = (): ToolSetOptions => ({
+  braveSearchKey: config.braveSearchKey,
+});
+
+// For employees, in the terminal and the agents: the knowledge tools over
+// every section, the calculator, page reading, notes, and web search with a
+// Brave key.
+export function employeeTools(options: ToolSetOptions = defaults()): Tool[] {
+  const tools = [
+    ...knowledgeTools({ embedder: options.embedder }),
+    calculator,
+    readUrlTool(),
+    saveNoteTool,
+  ] as Tool[];
   if (options.braveSearchKey) {
     tools.push(webSearchTool(options.braveSearchKey) as Tool);
   }
   return tools;
+}
+
+// For customers, in the public web chat: the knowledge tools over the
+// customer sections only (faq, policies), the calculator and page reading.
+// No notes (they write to the database) and no web search.
+export function customerTools(
+  options: Pick<ToolSetOptions, "embedder"> = {},
+): Tool[] {
+  return [
+    ...knowledgeTools({
+      sections: customerSections,
+      embedder: options.embedder,
+    }),
+    calculator,
+    readUrlTool(),
+  ] as Tool[];
 }

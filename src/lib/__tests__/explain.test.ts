@@ -279,8 +279,8 @@ describe("formatTrace", () => {
         ms: 6_900,
         agent: "researcher",
         kind: "tool",
-        target: "mcp__knowledge__search_knowledge_base",
+        target: "mcp__knowledge__find",
       }),
-    ).toBe("  6.9s  researcher   ⚙ search_knowledge_base");
+    ).toBe("  6.9s  researcher   ⚙ find");
   });
 });

@@ -7,7 +7,8 @@ import {
   type Usage,
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
-import { availableTools, type Tool } from "@/lib/tools";
+import { type Tool } from "@/lib/tool";
+import { employeeTools } from "@/lib/tools";
 
 // A conversation with WorkBot: the history, the settings for the next turn
 // and what each turn cost. It knows nothing about the terminal, so the chat
@@ -22,7 +23,7 @@ export type SessionOptions = {
   effort?: Effort;
   temperature?: number;
   maxTokens?: number;
-  // The tools offered to the model; availableTools() by default.
+  // The tools offered to the model; employeeTools() by default.
   tools?: readonly Tool[];
 };
 
@@ -66,7 +67,7 @@ export class Session {
     this.effort = options.effort;
     this.temperature = options.temperature;
     this.maxTokens = options.maxTokens;
-    this.tools = options.tools ?? availableTools();
+    this.tools = options.tools ?? employeeTools();
     this.#provider = options.provider ?? "anthropic";
     this.#model = options.model ?? this.providers[this.#provider].models[0].id;
   }

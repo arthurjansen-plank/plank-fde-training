@@ -33,12 +33,10 @@ describe("investigate() on the real API", () => {
 
     expect(run.stopped).toBe("answered");
     const names = run.calls.map((c) => c.name);
-    expect(names[0]).toBe("search_knowledge_base");
+    expect(names[0]).toBe("find");
     expect(
       run.calls.some(
-        (c) =>
-          c.name === "read_policy" &&
-          JSON.stringify(c.input).includes("refunds"),
+        (c) => c.name === "cat" && JSON.stringify(c.input).includes("refunds"),
       ),
     ).toBe(true);
     expect(names).toContain("save_finding");

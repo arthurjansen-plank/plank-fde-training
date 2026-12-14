@@ -5,8 +5,12 @@ import type { DynamicToolUIPart, ToolUIPart } from "ai";
 
 export type ToolState = (ToolUIPart | DynamicToolUIPart)["state"];
 
-// What each Day 7 tool is doing, as a person would say it.
+// What each tool is doing, as a person would say it.
 const DOING: Record<string, string> = {
+  find: "Searching the knowledge base",
+  ls: "Listing documents",
+  cat: "Reading a document",
+  grep: "Looking for an exact phrase",
   calculator: "Calculating",
   read_url: "Reading page",
   web_search: "Searching the web",

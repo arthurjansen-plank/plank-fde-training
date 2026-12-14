@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 
 import { type AnthropicAuth, config } from "@/lib/config";
-import { inputJsonSchema, type Tool } from "@/lib/tools";
+import { inputJsonSchema, type Tool } from "@/lib/tool";
 
 // One interface for every model provider. Each SDK has its own request and
 // response shapes; a Provider hides them, so the rest of WorkBot asks for a
