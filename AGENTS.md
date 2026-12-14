@@ -34,6 +34,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npm run health [-- --url <base>]` checks `/api/health` in one line; exit code 1 if not 200.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
+- `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
+  `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
   or `--auth login` uses it instead of `ANTHROPIC_API_KEY`. The token stays in `~/.config/anthropic`.
 - `git worktree add ../workbot-<ticket> -b feature-<name> main`, then `npm install`

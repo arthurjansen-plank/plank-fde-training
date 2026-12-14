@@ -17,6 +17,7 @@
     "loop": "node scripts/loop.mjs",
     "health": "node scripts/health.mjs",
     "chat": "tsx --env-file-if-exists=.env.local cli/chat.ts",
+    "explain": "tsx --env-file-if-exists=.env.local cli/explain.ts",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts"
   },

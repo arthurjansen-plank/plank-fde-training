@@ -5,6 +5,8 @@ import {
   type HookInput,
   type HookJSONOutput,
   type Options,
+  query,
+  type SDKMessage,
   tool as sdkTool,
 } from "@anthropic-ai/claude-agent-sdk";
 
@@ -312,4 +314,112 @@ export function explainerOptions(
       ],
     },
   };
+}
+
+// ── Running it ─────────────────────────────────────────────────────────────
+
+// How a run is started: the SDK's query by default, a scripted generator in
+// tests (it gets the same options, hooks included).
+export type RunPipeline = (params: {
+  prompt: string;
+  options: Options;
+}) => AsyncIterable<SDKMessage>;
+
+export type ExplainEvents = {
+  // Each step of the trace, as it happens.
+  trace?(event: TraceEvent): void;
+  // The orchestrator's own words, as they arrive (not the subagents').
+  text?(text: string): void;
+};
+
+export type Explanation = {
+  // The editor approved the reply.
+  approved: boolean;
+  // The approved reply; when not approved, the latest draft and the
+  // remaining edits, for a person to finish. Empty when the run failed.
+  reply: string;
+  trace: TraceEvent[];
+  // Dollars, as the SDK estimates them, and model round trips.
+  cost: number;
+  turns: number;
+  // Why the run failed, when it did (a limit, an error).
+  error?: string;
+};
+
+// The orchestrator's final answer, split into its verdict and the rest.
+// Approved only in the exact form the prompt asks for: "APPROVED" alone on
+// the first line, then a reply. Anything else (a verdict with no reply, text
+// after the word, no verdict) is not approved, so a person checks it before
+// it could reach a customer.
+export function parseVerdict(text: string): {
+  approved: boolean;
+  reply: string;
+} {
+  const answer = text.trim();
+  const [first = "", ...rest] = answer.split("\n");
+  const body = rest.join("\n").trim();
+  const verdict = first.trim().replace(/[:.]$/, "");
+  if (verdict === "APPROVED" && body) return { approved: true, reply: body };
+  if (verdict === "NOT APPROVED") return { approved: false, reply: body };
+  return { approved: false, reply: answer };
+}
+
+// Turns a customer's question into a reply the editor approved (or a draft a
+// person finishes), with the trace of every handoff and tool call.
+export async function explain(
+  question: string,
+  on: ExplainEvents = {},
+  run: RunPipeline = query,
+  model?: string,
+): Promise<Explanation> {
+  const trace: TraceEvent[] = [];
+  const options = explainerOptions({
+    model,
+    onEvent: (event) => {
+      trace.push(event);
+      on.trace?.(event);
+    },
+  });
+  for await (const message of run({ prompt: question, options })) {
+    if (message.type === "assistant" && message.parent_tool_use_id === null) {
+      for (const block of message.message.content) {
+        if (block.type === "text" && block.text.trim()) on.text?.(block.text);
+      }
+    }
+    if (message.type !== "result") continue;
+    const cost = message.total_cost_usd;
+    const turns = message.num_turns;
+    if (message.subtype !== "success") {
+      const detail = message.errors.join("; ");
+      return {
+        approved: false,
+        reply: "",
+        trace,
+        cost,
+        turns,
+        error: `The pipeline stopped (${message.subtype})${detail ? `: ${detail}` : ""}.`,
+      };
+    }
+    return { ...parseVerdict(message.result), trace, cost, turns };
+  }
+  throw new Error("The pipeline ended without a result.");
+}
+
+// One trace line, as the terminal shows it:
+//    5.8s  orchestrator → researcher
+//    6.9s  researcher   ⚙ search_knowledge_base
+export function formatTrace(event: TraceEvent): string {
+  const at = `${(event.ms / 1000).toFixed(1)}s`.padStart(6);
+  const who = event.agent.padEnd(12);
+  const tool = event.target.replace(/^mcp__[^_]+__/, "");
+  switch (event.kind) {
+    case "handoff":
+      return `${at}  ${who} → ${event.target}`;
+    case "returned":
+      return `${at}  ${who} ← ${event.target}`;
+    case "tool":
+      return `${at}  ${who} ⚙ ${tool}`;
+    case "result":
+      return `${at}  ${who} ✓ ${tool}`;
+  }
 }
