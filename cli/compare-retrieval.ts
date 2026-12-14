@@ -1,0 +1,99 @@
+// Compares top-5 retrieval with the investigation agent on 10 questions:
+//   npm run compare:retrieval              (Voyage embeddings when the key is set)
+//   npm run compare:retrieval -- --words   (word search for both)
+//   npm run compare:retrieval -- --only 3  (one question, numbered from 1)
+// Prints each pair with its grade and tokens, then the totals. Calls Haiku
+// about 60 times: about $0.05. Thin wrapper around src/lib/compare-retrieval.ts.
+
+import { parseArgs } from "node:util";
+
+import {
+  type Answer,
+  compareRetrieval,
+  QUESTIONS,
+  TOP_K,
+  totals,
+} from "@/lib/compare-retrieval";
+import { embedder, paced } from "@/lib/embeddings";
+import { chatModel } from "@/lib/web-chat";
+
+const MODEL = "claude-haiku-5-5";
+// Voyage without a payment method takes 3 requests a minute.
+const VOYAGE_INTERVAL_MS = 21_000;
+
+const DIM = "\x1b[2m";
+const RESET = "\x1b[0m";
+
+const mark = (a: Answer) => (a.grade.correct ? "✓" : "✗");
+const tokens = (a: Answer) =>
+  `${a.tokens.input + a.tokens.output} tokens (${a.tokens.input} in, ${a.tokens.output} out), $${a.tokens.dollars.toFixed(4)}`;
+const why = (a: Answer) =>
+  a.grade.correct
+    ? ""
+    : ` · ${[
+        ...a.grade.stated.flatMap((ok, i) =>
+          ok ? [] : [`fact ${i + 1} missing`],
+        ),
+        ...(a.grade.cites ? [] : ["no source cited"]),
+      ].join(", ")}`;
+
+async function main() {
+  const { values } = parseArgs({
+    args: process.argv.slice(2),
+    options: { words: { type: "boolean" }, only: { type: "string" } },
+  });
+  const voyage = values.words ? undefined : embedder();
+  const questions = values.only
+    ? [QUESTIONS[Number(values.only) - 1]].filter(Boolean)
+    : QUESTIONS;
+  console.log(
+    `${questions.length} questions on ${MODEL}, search by ${voyage ? "meaning (voyage-3.5)" : "words"}.\n`,
+  );
+
+  const pairs = await compareRetrieval({
+    questions,
+    model: chatModel({ provider: "anthropic", model: MODEL }),
+    embedder: voyage && paced(voyage, VOYAGE_INTERVAL_MS),
+    onPair: ({ question, topK, agent }, i) => {
+      const n = values.only ? Number(values.only) : i + 1;
+      console.log(`━━ Q${n}. ${question.question}`);
+      console.log(`${DIM}   tests: ${question.why}${RESET}\n`);
+      console.log(`  TOP-${TOP_K} ${mark(topK)} ${tokens(topK)}${why(topK)}`);
+      console.log(`${DIM}   chunks: ${topK.trail.join(", ")}${RESET}`);
+      console.log(topK.answer.replace(/^/gm, "   "));
+      console.log(
+        `\n  AGENT ${mark(agent)} ${tokens(agent)}, ${agent.steps} steps${why(agent)}`,
+      );
+      console.log(
+        `${DIM}${agent.trail.map((t) => `   ${t.slice(0, 140)}`).join("\n")}${RESET}`,
+      );
+      console.log(agent.answer.replace(/^/gm, "   "));
+      console.log("");
+    },
+  });
+
+  const top = totals(pairs.map((p) => p.topK));
+  const agent = totals(pairs.map((p) => p.agent));
+  console.log("━━ Totals");
+  for (const [name, t] of [
+    [`top-${TOP_K}`, top],
+    ["agent", agent],
+  ] as const) {
+    console.log(
+      `  ${name.padEnd(6)} ${t.correct}/${pairs.length} correct · ${t.tokens.input + t.tokens.output} tokens · $${t.tokens.dollars.toFixed(4)}`,
+    );
+  }
+  const wrong = (pick: (p: (typeof pairs)[number]) => Answer) =>
+    pairs
+      .map((p, i) => (pick(p).grade.correct ? null : `Q${i + 1}`))
+      .filter(Boolean)
+      .join(", ") || "none";
+  console.log(`  top-${TOP_K} wrong: ${wrong((p) => p.topK)}`);
+  console.log(`  agent wrong: ${wrong((p) => p.agent)}`);
+  process.exit(0);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

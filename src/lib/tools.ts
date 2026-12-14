@@ -99,8 +99,9 @@ export function webSearchTool(key: string, options: WebOptions = {}) {
 
 export type ToolSetOptions = {
   braveSearchKey?: string;
-  // The embedder find uses; embedder() (Voyage, with its key) by default.
-  embedder?: Embedder;
+  // The embedder find uses; embedder() (Voyage, with its key) by default,
+  // null for words only.
+  embedder?: Embedder | null;
 };
 
 const defaults = (): ToolSetOptions => ({

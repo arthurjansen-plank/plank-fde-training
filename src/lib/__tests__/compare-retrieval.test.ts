@@ -1,0 +1,160 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+import {
+  answerAgent,
+  answerTopK,
+  compareRetrieval,
+  grade,
+  QUESTIONS,
+  type Question,
+  TOP_K,
+  TOP_K_SYSTEM,
+  topKPrompt,
+  totals,
+} from "@/lib/compare-retrieval";
+import { paced } from "@/lib/embeddings";
+import { find, indexKnowledge } from "@/lib/knowledge";
+import { mockAgentModel, mockTextModel } from "@/test/mock-model";
+
+// Both retrieval ways on scripted models, over the real documents indexed by
+// words in the in-memory Postgres: nothing leaves the test.
+
+const REFUND: Question = QUESTIONS[0];
+
+beforeAll(async () => {
+  await indexKnowledge();
+});
+
+describe("the questions", () => {
+  it("are 10, each with facts, sources that exist and a reason", async () => {
+    expect(QUESTIONS).toHaveLength(10);
+    const { listDocuments } = await import("@/lib/knowledge");
+    const paths = new Set((await listDocuments()).map((d) => d.path));
+    for (const q of QUESTIONS) {
+      expect(q.facts.length, q.question).toBeGreaterThan(0);
+      expect(q.why, q.question).not.toBe("");
+      for (const source of q.sources) expect(paths, source).toContain(source);
+    }
+  });
+});
+
+describe("grade", () => {
+  it("is correct only with every fact stated and a source cited", () => {
+    const ok = "Up to US$200 per order [policies/refunds#who-can-refund-what].";
+    expect(grade(ok, REFUND)).toEqual({
+      correct: true,
+      stated: [true],
+      cites: true,
+    });
+    expect(grade("Up to US$200 per order.", REFUND)).toMatchObject({
+      correct: false,
+      cites: false,
+    });
+    expect(
+      grade("It depends [policies/refunds#how-to-refund].", REFUND),
+    ).toMatchObject({ correct: false, stated: [false], cites: true });
+  });
+});
+
+describe("answerTopK", () => {
+  it("pastes the 5 closest chunks into one call and grades the answer", async () => {
+    const model = mockTextModel(
+      "Up to US$200 per order [policies/refunds#who-can-refund-what].",
+    );
+    const answer = await answerTopK(REFUND, model, undefined);
+    expect(answer.trail).toHaveLength(TOP_K);
+    expect(answer.trail[0]).toBe("policies/refunds#who-can-refund-what");
+    expect(answer.steps).toBe(1);
+    expect(answer.grade.correct).toBe(true);
+    expect(answer.tokens.input).toBeGreaterThan(0);
+
+    const [call] = model.doGenerateCalls;
+    expect(call.prompt[0]).toMatchObject({
+      role: "system",
+      content: TOP_K_SYSTEM,
+    });
+    const prompt = JSON.stringify(call.prompt[1]);
+    for (const id of answer.trail) expect(prompt).toContain(`path=\\"${id}\\"`);
+  });
+
+  it("puts each chunk under its path, then the question", async () => {
+    const { hits } = await find(REFUND.question, undefined, undefined, 2);
+    const prompt = topKPrompt("Q?", hits);
+    expect(prompt).toMatch(/^<section path="policies\/refunds#/);
+    expect(prompt.match(/<section /g)).toHaveLength(2);
+    expect(prompt.endsWith("\n\nQuestion: Q?")).toBe(true);
+  });
+});
+
+describe("answerAgent", () => {
+  it("runs the investigation agent and grades its report", async () => {
+    const model = mockAgentModel(
+      { calls: [{ tool: "find", input: { query: "refund limit" } }] },
+      {
+        calls: [
+          {
+            tool: "cat",
+            input: { path: "policies/refunds#who-can-refund-what" },
+          },
+        ],
+      },
+      {
+        calls: [
+          {
+            tool: "write_report",
+            input: {
+              report:
+                "Up to US$200 per order (policies/refunds#who-can-refund-what).",
+            },
+          },
+        ],
+      },
+    );
+    const answer = await answerAgent(REFUND, model, null);
+    expect(answer.grade.correct).toBe(true);
+    expect(answer.steps).toBe(3);
+    expect(answer.trail.map((t) => t.split(" ")[0])).toEqual([
+      "find",
+      "cat",
+      "write_report",
+    ]);
+    expect(answer.tokens.dollars).toBeGreaterThan(0);
+  });
+});
+
+describe("compareRetrieval and totals", () => {
+  it("answers each question both ways and adds up the grades and tokens", async () => {
+    const onPair = vi.fn();
+    const pairs = await compareRetrieval({
+      questions: [REFUND],
+      model: mockAgentModel({
+        say: "Up to US$200 per order [policies/refunds#who-can-refund-what].",
+      }),
+      embedder: undefined,
+      onPair,
+    });
+    expect(pairs).toHaveLength(1);
+    expect(onPair).toHaveBeenCalledWith(pairs[0], 0);
+    const t = totals([pairs[0].topK, pairs[0].agent]);
+    expect(t.correct).toBe(2);
+    expect(t.tokens.input).toBe(
+      pairs[0].topK.tokens.input + pairs[0].agent.tokens.input,
+    );
+  });
+});
+
+describe("paced", () => {
+  it("spaces an embedder's requests by the interval", async () => {
+    vi.useFakeTimers();
+    const embed = vi.fn(async (texts: string[]) => texts.map(() => [1]));
+    const slow = paced({ model: "m", embed }, 1_000);
+    const first = slow.embed(["a"], "query");
+    const second = slow.embed(["b"], "query");
+    await first;
+    expect(embed).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await second;
+    expect(embed).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});

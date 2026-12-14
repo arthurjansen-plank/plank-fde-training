@@ -145,3 +145,19 @@ export function voyage(apiKey: string, options: VoyageOptions = {}): Embedder {
 export function embedder(): Embedder | undefined {
   return config.voyageApiKey ? voyage(config.voyageApiKey) : undefined;
 }
+
+// The same embedder, waiting so its requests are at least `intervalMs`
+// apart: a long batch job (the retrieval comparison) stays under an
+// account's requests a minute instead of hitting 429s.
+export function paced(embedder: Embedder, intervalMs: number): Embedder {
+  let next = 0;
+  return {
+    model: embedder.model,
+    async embed(texts, kind) {
+      const wait = next - Date.now();
+      next = Math.max(Date.now(), next) + intervalMs;
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      return embedder.embed(texts, kind);
+    },
+  };
+}
