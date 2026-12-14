@@ -39,6 +39,8 @@ Do not add a pnpm or yarn lockfile.
   investigation agent, with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
 - `npm run scrape <url> [-- --pages <n> --limit <n> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
+- `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
+  screenshots (`browse()` in `src/lib/browse.ts`; Haiku, about $0.002 for the portal fixture). Keep the `--`.
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -207,6 +209,11 @@ Do not add a pnpm or yarn lockfile.
   http(s) request from the route through `web.ts` (`guardedFetch`; the start site on its pinned addresses):
   Chrome would resolve a name again (DNS rebinding), and `route()` doesn't see the redirects it follows.
   `route()` doesn't see WebSockets either: `routeWebSocket` closes every one.
+- `src/lib/browse.ts` is the screenshot loop: `browse(goal, start, model, browser, { maxSteps, on })` sends the
+  task, address, actions so far and a PNG, gets one `Action` (a discriminated union, each with a `why`) through
+  `Output.object`, and runs it. It ends on `done`, `give_up` or "Stopped after N steps"; a failed action goes
+  back to the model as an error. Test it with a fake `Browser`; `src/lib/fixtures/legacy-portal.html` is the
+  live test's portal.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code

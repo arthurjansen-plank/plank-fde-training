@@ -315,6 +315,37 @@ redirect's target is checked before Chrome follows it. The live test
 request reaches it: not from an `<img>`, a `fetch()`, a WebSocket (all are
 closed), a `goto`, a redirect or a name that turns into 127.0.0.1.
 
+### Browser agent
+
+`npm run browse -- --start <url> "<task>"` works a site the way a person
+would: it looks at a screenshot, picks one action, and the bounded browser
+above runs it, until the task is done (`src/lib/browse.ts`). It is how a model
+reaches a system with no API, such as a vendor's old invoice portal, and the
+same loop computer use runs on a whole desktop.
+
+Each step sends the task, the address, the actions so far and a 1024 × 768
+PNG; the model answers one `Action` through `Output.object`: `click` (x, y),
+`type`, `press` (Enter, Escape, Tab), `scroll`, `wait`, `goto`, `done` with the
+result, or `give_up` with the reason, each with a `why`. A failed action (a
+page outside the bounds, one that won't load) goes back to the model as an
+error. A run stops after 15 steps (`--max-steps`). `--show` opens a visible
+window.
+
+```text
+$ npm run browse -- --start file://$PWD/src/lib/fixtures/legacy-portal.html \
+    "Find the payment status of invoice INV-4411 and report it word for word."
+ 1. click 279,136     The invoice number field is empty and visible; I need to click it before typing INV-4411.
+ 2. type "INV-4411"   The invoice number field is focused and empty; I need to enter INV-4411 …
+ 3. click 427,136     Invoice field now holds INV-4411; clicking Look up should display the payment status.
+ 4. wait 2000ms       The page shows 'Searching...' after clicking Look up; waiting for the result.
+ 5. done              The result table shows INV-4411 with payment status 'Paid on 2026-09-10 …'.
+
+Done: Paid on 2026-09-10 by ACH, reference FS-88213
+5 steps · 16051 in / 321 out · $0.0018
+```
+
+Keep the `--` after `browse`: without it, npm takes `--start` for itself.
+
 ### Web chat
 
 `/chat` is WorkBot in the browser. `Chat` (`src/components/chat.tsx`) runs on
@@ -514,6 +545,7 @@ tests need no server. The table is created on the first connection, from
 | `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment              |
 | `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                          |
 | `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")              |
+| `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                |
 
 Stop the dev server with **Ctrl + C**.
 
