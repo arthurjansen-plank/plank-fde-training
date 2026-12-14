@@ -16,7 +16,7 @@ import {
   type Completion,
   type StreamEvents,
   type ToolCall,
-} from "./providers";
+} from "../providers";
 
 // Each SDK runs for real over a fake fetch that answers with a Server-Sent
 // Events stream written from the SDK's own event types, so the tests see the

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { listPolicies } from "@/lib/policies";
 
-import { SAFETY, SOURCES, STYLE, SYSTEM_PROMPT, WHO } from "./system-prompt";
+import { SAFETY, SOURCES, STYLE, SYSTEM_PROMPT, WHO } from "../system-prompt";
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Status, WorkRequest } from "@/lib/request-model";
 
-import { countByStatus, Overview } from "./overview";
+import { countByStatus, Overview } from "../overview";
 
 function request(n: number, status: Status = "open"): WorkRequest {
   return {

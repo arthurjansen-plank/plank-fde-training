@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { clearRequests, listRequests } from "@/lib/requests";
 
-import { fileRequest } from "./actions";
+import { fileRequest } from "../actions";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();

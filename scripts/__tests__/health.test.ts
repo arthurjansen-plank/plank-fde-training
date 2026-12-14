@@ -9,7 +9,7 @@ import {
   DEFAULT_URL,
   formatResult,
   parseArgs,
-} from "./health.mjs";
+} from "../health.mjs";
 
 describe("parseArgs", () => {
   it("defaults to the local dev server", () => {

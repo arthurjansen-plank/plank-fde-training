@@ -9,7 +9,7 @@ vi.mock("@/lib/analytics", () => ({
 
 import { clearRequests, createRequest, getRequest } from "@/lib/requests";
 
-import { editRequest } from "./actions";
+import { editRequest } from "../actions";
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();

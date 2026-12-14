@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearRequests, createRequest } from "@/lib/requests";
 import { mockModel } from "@/test/mock-model";
 
-import { maxDuration, POST } from "./route";
-import { ErrorResponse, RateLimitResponse } from "./types";
+import { maxDuration, POST } from "../route";
+import { ErrorResponse, RateLimitResponse } from "../types";
 
 // The route builds its model with the Anthropic adapter; here the adapter
 // returns a scripted model, so no request leaves the test. Requests live in

@@ -11,7 +11,7 @@ import {
   TITLE_LENGTH,
   titleOf,
   upsert,
-} from "./conversations";
+} from "../conversations";
 
 // A localStorage in memory, as the browser has.
 function memoryStorage(): Storage {

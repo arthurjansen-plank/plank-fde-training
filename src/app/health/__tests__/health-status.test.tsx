@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Health } from "@/lib/health";
 
-import { HealthStatus } from "./health-status";
+import { HealthStatus } from "../health-status";
 
 const BASE = "https://workbot.example.com";
 const CHECKED_AT = "2026-12-08T14:32:20.000Z";

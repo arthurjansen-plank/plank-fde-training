@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { signedIn } from "@/test/ant-login";
 import { mockModel, readUIStream } from "@/test/mock-model";
 
-import { SYSTEM_PROMPT } from "./system-prompt";
-import { calculator, tool } from "./tools";
+import { SYSTEM_PROMPT } from "../system-prompt";
+import { calculator, tool } from "../tools";
 import {
   chatModelId,
   chatTools,
@@ -18,7 +18,7 @@ import {
   withoutPastReasoning,
   streamChat,
   validateChatMessages,
-} from "./web-chat";
+} from "../web-chat";
 import { z } from "zod";
 
 const question: UIMessage[] = [
@@ -263,7 +263,8 @@ describe("chatModel() sign-in", () => {
   async function sentHeaders(vars: Record<string, string>): Promise<Headers> {
     for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
     vi.resetModules();
-    const { chatModel: model, streamChat: stream } = await import("./web-chat");
+    const { chatModel: model, streamChat: stream } =
+      await import("../web-chat");
     const headers: Headers[] = [];
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       headers.push(new Headers(init?.headers));

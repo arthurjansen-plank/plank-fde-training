@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listMemories, remember } from "@/lib/memory";
 
-import { forgetAllMemories, forgetMemory } from "./actions";
+import { forgetAllMemories, forgetMemory } from "../actions";
 
 // The caller is whoever the visitor cookie says; refresh() only works inside
 // a real Server Function, so both are replaced. The memories are real rows

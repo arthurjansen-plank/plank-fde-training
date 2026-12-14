@@ -9,7 +9,7 @@ import {
 } from "@/lib/request-model";
 import { random } from "@/test/random";
 
-import { RequestFilters, requestsHref } from "./request-filters";
+import { RequestFilters, requestsHref } from "../request-filters";
 
 // The filters live in the address, so the address and the filters must
 // convert into each other without loss, and no address may break the page.

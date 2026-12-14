@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { WorkRequest } from "@/lib/request-model";
 
-import { RequestsTable } from "./requests-table";
+import { RequestsTable } from "../requests-table";
 
 const request = (overrides: Partial<WorkRequest>): WorkRequest => ({
   id: "00000000-0000-4000-8000-000000000001",

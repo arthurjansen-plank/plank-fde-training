@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { readUIStream } from "@/test/mock-model";
 
-import { calculator } from "./tools";
-import { chatModel, chatTools, streamChat } from "./web-chat";
+import { calculator } from "../tools";
+import { chatModel, chatTools, streamChat } from "../web-chat";
 
 // The web chat on the real API: run with npm run test:live, never npm test.
 // It signs in like the route: the key, or `ant auth login` without one.

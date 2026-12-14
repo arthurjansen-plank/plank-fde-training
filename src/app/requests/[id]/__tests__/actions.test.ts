@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearRequests, createRequest, getRequest } from "@/lib/requests";
 
-import { changeStatus } from "./actions";
+import { changeStatus } from "../actions";
 
 // refresh() only works inside a real Server Action, so the tests replace it.
 vi.mock("next/cache", async (importOriginal) => ({

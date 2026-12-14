@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NewRequest } from "@/lib/request-model";
 import { clearRequests, listRequests } from "@/lib/requests";
 
-import { fileRequest } from "./actions";
-import NewRequestPage from "./page";
+import { fileRequest } from "../actions";
+import NewRequestPage from "../page";
 
 // The form and the schema are written separately, in two files. If someone
 // adds a field to one and not the other, the form either sends something the

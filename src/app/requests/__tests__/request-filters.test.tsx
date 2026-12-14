@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { RequestFilters, requestsHref } from "./request-filters";
+import { RequestFilters, requestsHref } from "../request-filters";
 
 describe("requestsHref", () => {
   it("is /requests with no filters", () => {

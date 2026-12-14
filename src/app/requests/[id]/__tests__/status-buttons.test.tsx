@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { WorkRequest } from "@/lib/request-model";
 
-import { StatusButtons } from "./status-buttons";
+import { StatusButtons } from "../status-buttons";
 
-vi.mock("./actions", () => ({ changeStatus: vi.fn() }));
+vi.mock("../actions", () => ({ changeStatus: vi.fn() }));
 
 const request: WorkRequest = {
   id: "00000000-0000-4000-8000-000000000001",

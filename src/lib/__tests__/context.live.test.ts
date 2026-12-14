@@ -1,8 +1,8 @@
 import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
-import { SUMMARY_WORDS, summarize } from "./context";
-import { chatModel, type ReplyCost } from "./web-chat";
+import { SUMMARY_WORDS, summarize } from "../context";
+import { chatModel, type ReplyCost } from "../web-chat";
 
 // The summarizer on the real API: run with npm run test:live, never npm test.
 

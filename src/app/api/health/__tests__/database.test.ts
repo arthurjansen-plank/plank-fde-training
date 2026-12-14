@@ -9,7 +9,7 @@ async function loadGET(databaseUrl: string) {
   vi.stubEnv("DATABASE_URL", databaseUrl);
   vi.resetModules();
   globalThis.workbotDb = undefined;
-  return (await import("./route")).GET;
+  return (await import("../route")).GET;
 }
 
 afterEach(() => {

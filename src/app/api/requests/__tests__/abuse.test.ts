@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { clearRequests } from "@/lib/requests";
 
-import { GET, POST } from "./route";
-import { ErrorResponse, RequestResponse, RequestsResponse } from "./types";
+import { GET, POST } from "../route";
+import { ErrorResponse, RequestResponse, RequestsResponse } from "../types";
 
 // What a hostile or sloppy client could send /api/requests, and what must
 // still be true afterwards: valid answers, no crash, nothing smuggled in.

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Memory } from "@/lib/memory";
 
-import { MemoryList } from "./memory-list";
+import { MemoryList } from "../memory-list";
 
 const memory = (kind: Memory["kind"], text: string, day = 10): Memory => ({
   id: crypto.randomUUID(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rateLimiter } from "./rate-limit";
+import { rateLimiter } from "../rate-limit";
 
 describe("rateLimiter", () => {
   it("allows the limit within the window, then says when to retry", () => {

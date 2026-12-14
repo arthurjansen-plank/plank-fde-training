@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { RequestForm } from "./request-form";
+import { RequestForm } from "../request-form";
 
 describe("RequestForm", () => {
   const markup = renderToStaticMarkup(

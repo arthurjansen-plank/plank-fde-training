@@ -7,9 +7,9 @@ import {
   generateInstructions,
   generatePrompt,
   streamPage,
-} from "./generate";
-import type { RequestSummary } from "./requests";
-import type { ReplyCost } from "./web-chat";
+} from "../generate";
+import type { RequestSummary } from "../requests";
+import type { ReplyCost } from "../web-chat";
 
 const summary: RequestSummary = {
   total: 3,

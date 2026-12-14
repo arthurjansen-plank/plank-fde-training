@@ -8,7 +8,7 @@ vi.mock("next/cache", async (importOriginal) => ({
 
 import { clearRequests, createRequest } from "@/lib/requests";
 
-import EditRequestPage from "./page";
+import EditRequestPage from "../page";
 
 async function render(id: string) {
   const stream = await renderToReadableStream(

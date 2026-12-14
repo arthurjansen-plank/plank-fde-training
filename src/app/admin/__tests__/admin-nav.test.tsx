@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => path.current,
 }));
 
-import { AdminNav, isActive } from "./admin-nav";
+import { AdminNav, isActive } from "../admin-nav";
 
 describe("isActive", () => {
   it("marks /admin only on the overview itself", () => {

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { query } from "@/lib/db";
 import { createRequest, listRequests } from "@/lib/requests";
 
-import { asSubquery, databaseServer, ROW_LIMIT } from "./database";
+import { asSubquery, databaseServer, ROW_LIMIT } from "../database";
 
 // The server and an SDK Client talk over a linked pair of in-memory
 // transports: the same MCP messages Claude Code sends, without a process.

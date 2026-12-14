@@ -1,10 +1,10 @@
 import { compileSpecStream, type Spec } from "@json-render/core";
 import { describe, expect, it } from "vitest";
 
-import { catalog } from "./catalog";
-import { streamPage } from "./generate";
-import { createRequest, requestSummary } from "./requests";
-import { chatModel, type ReplyCost } from "./web-chat";
+import { catalog } from "../catalog";
+import { streamPage } from "../generate";
+import { createRequest, requestSummary } from "../requests";
+import { chatModel, type ReplyCost } from "../web-chat";
 
 // A generated page on the real API: run with npm run test:live, never npm
 // test. The requests live in the in-memory Postgres of the live suite.

@@ -7,7 +7,7 @@ import {
   posthogApi,
   posthogServer,
   withoutPosthogProperties,
-} from "./posthog";
+} from "../posthog";
 
 // The server runs over the real API client (posthogApi) with a fake fetch,
 // so the tests see the exact URLs and headers that would go to PostHog. An

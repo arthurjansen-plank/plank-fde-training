@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/requests/route";
 import { clearRequests, listRequests } from "@/lib/requests";
 
-import { submitRequest } from "./submit-request";
+import { submitRequest } from "../submit-request";
 
 // The browser's fetch, routed to the real POST /api/requests handler and the
 // in-memory Postgres, so a filed request can be read back.

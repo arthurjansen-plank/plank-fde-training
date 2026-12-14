@@ -29,7 +29,7 @@ vi.mock("@/lib/db", () => ({
   }),
 }));
 
-import { GET } from "./route";
+import { GET } from "../route";
 
 describe("/api/health", () => {
   beforeEach(() => {

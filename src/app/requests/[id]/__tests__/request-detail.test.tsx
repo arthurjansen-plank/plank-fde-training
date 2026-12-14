@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { WorkRequest } from "@/lib/request-model";
 
-import { RequestDetail } from "./request-detail";
+import { RequestDetail } from "../request-detail";
 
 const request: WorkRequest = {
   id: "00000000-0000-4000-8000-000000000001",

@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { extractMemories, listMemories } from "./memory";
-import { chatModel, type ReplyCost } from "./web-chat";
+import { extractMemories, listMemories } from "../memory";
+import { chatModel, type ReplyCost } from "../web-chat";
 
 // Memory on the real API, as smoke tests: run with npm run test:live, never
 // npm test. The memories live in the in-memory Postgres of the live suite.

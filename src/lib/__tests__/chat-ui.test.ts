@@ -6,7 +6,7 @@ import {
   isRunning,
   shouldSend,
   toolLabel,
-} from "./chat-ui";
+} from "../chat-ui";
 
 describe("toolLabel", () => {
   it("says what each Day 7 tool is doing while it runs", () => {
