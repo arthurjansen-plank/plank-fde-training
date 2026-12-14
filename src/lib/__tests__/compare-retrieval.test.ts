@@ -7,6 +7,7 @@ import {
   grade,
   QUESTIONS,
   type Question,
+  sectionPaths,
   TOP_K,
   TOP_K_SYSTEM,
   topKPrompt,
@@ -20,9 +21,11 @@ import { mockAgentModel, mockTextModel } from "@/test/mock-model";
 // words in the in-memory Postgres: nothing leaves the test.
 
 const REFUND: Question = QUESTIONS[0];
+let SECTIONS: Set<string>;
 
 beforeAll(async () => {
   await indexKnowledge();
+  SECTIONS = await sectionPaths();
 });
 
 describe("the questions", () => {
@@ -41,18 +44,43 @@ describe("the questions", () => {
 describe("grade", () => {
   it("is correct only with every fact stated and a source cited", () => {
     const ok = "Up to US$200 per order [policies/refunds#who-can-refund-what].";
-    expect(grade(ok, REFUND)).toEqual({
+    expect(grade(ok, REFUND, SECTIONS)).toEqual({
       correct: true,
       stated: [true],
       cites: true,
     });
-    expect(grade("Up to US$200 per order.", REFUND)).toMatchObject({
+    expect(grade("Up to US$200 per order.", REFUND, SECTIONS)).toMatchObject({
       correct: false,
       cites: false,
     });
     expect(
-      grade("It depends [policies/refunds#how-to-refund].", REFUND),
+      grade("It depends [policies/refunds#how-to-refund].", REFUND, SECTIONS),
     ).toMatchObject({ correct: false, stated: [false], cites: true });
+  });
+
+  it("counts a section's path as a citation, not the document's alone", () => {
+    expect(
+      grade("I checked policies/refunds: up to US$200.", REFUND, SECTIONS),
+    ).toMatchObject({ correct: false, cites: false });
+    expect(
+      grade("Up to US$200 (policies/refunds-old#who).", REFUND, SECTIONS).cites,
+    ).toBe(false);
+    // A section that doesn't exist, in the right document.
+    expect(
+      grade("Up to US$200 [policies/refunds#made-up].", REFUND, SECTIONS).cites,
+    ).toBe(false);
+    // A real section, but of a document that doesn't hold the answer.
+    expect(
+      grade("Up to US$200 [it/vpn#when-the-vpn-is-required].", REFUND, SECTIONS)
+        .cites,
+    ).toBe(false);
+    expect(
+      grade(
+        "Up to US$200 (Source: policies/refunds#who-can-refund-what)",
+        REFUND,
+        SECTIONS,
+      ).correct,
+    ).toBe(true);
   });
 });
 
@@ -61,7 +89,7 @@ describe("answerTopK", () => {
     const model = mockTextModel(
       "Up to US$200 per order [policies/refunds#who-can-refund-what].",
     );
-    const answer = await answerTopK(REFUND, model, undefined);
+    const answer = await answerTopK(REFUND, model, undefined, SECTIONS);
     expect(answer.trail).toHaveLength(TOP_K);
     expect(answer.trail[0]).toBe("policies/refunds#who-can-refund-what");
     expect(answer.steps).toBe(1);
@@ -110,7 +138,7 @@ describe("answerAgent", () => {
         ],
       },
     );
-    const answer = await answerAgent(REFUND, model, null);
+    const answer = await answerAgent(REFUND, model, null, SECTIONS);
     expect(answer.grade.correct).toBe(true);
     expect(answer.steps).toBe(3);
     expect(answer.trail.map((t) => t.split(" ")[0])).toEqual([

@@ -2,7 +2,13 @@ import { generateText, type LanguageModel } from "ai";
 
 import type { Embedder } from "@/lib/embeddings";
 import { investigate } from "@/lib/investigate";
-import { find, type Hit } from "@/lib/knowledge";
+import {
+  chunksOf,
+  find,
+  getDocument,
+  type Hit,
+  listDocuments,
+} from "@/lib/knowledge";
 import { costOf } from "@/lib/web-chat";
 
 // Two ways to answer a question from the knowledge base, side by side:
@@ -111,10 +117,31 @@ export type Grade = {
   cites: boolean;
 };
 
-// The rule: every fact stated, and a source cited.
-export function grade(answer: string, q: Question): Grade {
+// Every section's path in the knowledge base, "<doc>#<anchor>": a citation
+// counts only when it names one of these.
+export async function sectionPaths(): Promise<Set<string>> {
+  const docs = await Promise.all(
+    (await listDocuments()).map(async (d) => (await getDocument(d.path))!),
+  );
+  return new Set(docs.flatMap(chunksOf).map((c) => c.id));
+}
+
+// The section paths an answer cites (anything shaped "<section>/<doc>#<anchor>").
+export const citedPaths = (answer: string) =>
+  answer.match(/[a-z]+\/[a-z0-9-]+#[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
+
+// The rule: every fact stated, and a real section of a source document
+// cited. A document's path alone ("I checked policies/refunds") or a section
+// that doesn't exist ("policies/refunds#made-up") is not a citation.
+export function grade(
+  answer: string,
+  q: Question,
+  sections: Set<string>,
+): Grade {
   const stated = q.facts.map((fact) => fact.test(answer));
-  const cites = q.sources.some((source) => answer.includes(source));
+  const cites = citedPaths(answer).some(
+    (path) => sections.has(path) && q.sources.includes(path.split("#")[0]),
+  );
   return { correct: stated.every(Boolean) && cites, stated, cites };
 }
 
@@ -156,6 +183,7 @@ export async function answerTopK(
   q: Question,
   model: LanguageModel,
   embedder: Embedder | undefined,
+  sections: Set<string>,
 ): Promise<Answer> {
   const { hits } = await find(q.question, embedder, undefined, TOP_K);
   const result = await generateText({
@@ -176,7 +204,7 @@ export async function answerTopK(
       output: usage.outputTokens,
       dollars: costOf(modelId, usage) ?? 0,
     },
-    grade: grade(result.text, q),
+    grade: grade(result.text, q, sections),
     trail: hits.map((h) => h.id),
     steps: 1,
   };
@@ -187,6 +215,7 @@ export async function answerAgent(
   q: Question,
   model: LanguageModel,
   embedder: Embedder | null,
+  sections: Set<string>,
 ): Promise<Answer> {
   const { report, run } = await investigate({
     question: q.question,
@@ -202,7 +231,7 @@ export async function answerAgent(
       output: run.usage.outputTokens,
       dollars: run.usage.dollars,
     },
-    grade: grade(report, q),
+    grade: grade(report, q, sections),
     trail: run.calls.map((c) => `${c.name} ${JSON.stringify(c.input)}`),
     steps: run.steps,
   };
@@ -218,12 +247,19 @@ export async function compareRetrieval(options: {
   onPair?: (pair: Pair, index: number) => void;
 }): Promise<Pair[]> {
   const pairs: Pair[] = [];
+  const sections = await sectionPaths();
   for (const [i, question] of (options.questions ?? QUESTIONS).entries()) {
-    const topK = await answerTopK(question, options.model, options.embedder);
+    const topK = await answerTopK(
+      question,
+      options.model,
+      options.embedder,
+      sections,
+    );
     const agent = await answerAgent(
       question,
       options.model,
       options.embedder ?? null,
+      sections,
     );
     const pair = { question, topK, agent };
     pairs.push(pair);
