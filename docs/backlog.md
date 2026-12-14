@@ -129,14 +129,14 @@ matches.
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
-### Day 13: agentic retrieval (0 of 4 done)
+### Day 13: agentic retrieval (1 of 4 done)
 
-| ID                                                                     | Title                                                  | Status | Size | Figma | PRs |
-| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | --- |
-| [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Todo   | L    | none  |     |
-| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Todo   | M    | none  |     |
-| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |     |
-| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |     |
+| ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
+| [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108) |
+| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Todo   | M    | none  |                                                                           |
+| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |                                                                           |
+| [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1268,22 +1268,23 @@ One function and one command turn a customer's question into an approved reply, 
 
 ## WB-58: Write a 52-document knowledge base in 5 sections
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 13
 - **Type:** Feature
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-58/write-a-52-document-knowledge-base-in-5-sections
+- **PRs:** [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)
 - **Figma:** none
 
 The 8 policies grow into a knowledge base of 52 documents (policies, manuals, IT, FAQ and people), so retrieval has a corpus worth exploring. The Day 4 policy pages keep working on top of it.
 
 ### Acceptance criteria
 
-- [ ] `content/knowledge/<section>/<slug>.md` holds 52 documents in 5 sections: `policies`, `manuals`, `it`, `faq` and `people`. The 8 Day 4 policies live in `policies`.
-- [ ] Every document has front matter (`title`, `owner`, `updated`) and `##` headings that make sense read alone. A test checks both.
-- [ ] `content/knowledge/CLAUDE.md` names the sections, the front matter and the heading rule.
-- [ ] `src/lib/policies.ts` reads the `policies` section, and the policy pages still list and render the 8 policies.
+- [x] `content/knowledge/<section>/<slug>.md` holds 52 documents in 5 sections: `policies`, `manuals`, `it`, `faq` and `people`. The 8 Day 4 policies live in `policies`.
+- [x] Every document has front matter (`title`, `owner`, `updated`) and `##` headings that make sense read alone. A test checks both.
+- [x] `content/knowledge/CLAUDE.md` names the sections, the front matter and the heading rule.
+- [x] `src/lib/policies.ts` reads the `policies` section, and the policy pages still list and render the 8 policies.
 
 ## WB-59: Index the knowledge base for word and vector search
 
