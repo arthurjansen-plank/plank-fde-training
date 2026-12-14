@@ -186,6 +186,41 @@ curl -X POST localhost:3000/api/intake -H 'content-type: application/json' \
   -d '{"message":"Good morning, my laptop screen goes black every few minutes and I cannot finish the reports due Friday. Best, Sam"}'
 ```
 
+### Reply pipeline: 4 agents on the Claude Agent SDK
+
+`npm run explain "<question>"` turns a customer's question into a checked
+reply (`src/lib/explainer.ts`, on `@anthropic-ai/claude-agent-sdk`). An
+orchestrator hands the work to 3 subagents through the SDK's `Agent` tool:
+
+| Agent      | Model  | Tools                           | Does                                        |
+| ---------- | ------ | ------------------------------- | ------------------------------------------- |
+| researcher | Haiku  | the knowledge base (MCP server) | Lists the facts, each with its `[source]`   |
+| writer     | Sonnet | none                            | Writes the reply from the facts only        |
+| editor     | Sonnet | none                            | `APPROVED`, or `REVISE` with numbered edits |
+
+On `REVISE` the draft goes back to the writer, at most twice; then the run
+ends `APPROVED` or `NOT APPROVED` (the draft and the remaining edits, for a
+person). Three hooks on the `Agent` tool: `foreground` keeps each subagent in
+the foreground, `guardrail` blocks a fact with no source or a `REVISE` with no
+numbered edits (the orchestrator runs that agent again), and `recorder`
+traces every handoff and tool call:
+
+```text
+  2.3s  orchestrator → researcher
+  5.2s  researcher   ⚙ read_policy
+  8.0s  orchestrator ← researcher
+ 12.4s  orchestrator → writer
+ 22.7s  orchestrator → editor
+ 33.2s  orchestrator → writer
+ 38.4s  orchestrator → editor
+
+APPROVED
+… Support agents can refund up to US$200 per order without approval …
+(6 turns · $0.0646)
+```
+
+`-- --model claude-haiku-5-5` puts every agent on one model (about $0.03).
+
 ### Investigation agent
 
 `/investigate <question>` in `npm run chat` runs an agent instead of a fixed
