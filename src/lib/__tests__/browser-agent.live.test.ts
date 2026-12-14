@@ -33,6 +33,11 @@ beforeAll(async () => {
     hits.push(req.url ?? "");
     res.end("secret");
   });
+  // A WebSocket opens with an upgrade request, not a plain one.
+  secret.on("upgrade", (req, socket) => {
+    hits.push(`upgrade ${req.url ?? ""}`);
+    socket.destroy();
+  });
   secretUrl = await listen(secret);
   // A start site on this machine (allowed: it is the start) that redirects
   // to the secret server on another port (not allowed).
@@ -61,7 +66,10 @@ describe("chromeBrowser() keeps the real browser in bounds", () => {
       file,
       `<!doctype html><title>Portal</title><h1>Portal</h1>
        <img src="${secretUrl}/img">
-       <script>fetch("${secretUrl}/fetch").catch(() => {})</script>`,
+       <script>
+         fetch("${secretUrl}/fetch").catch(() => {});
+         new WebSocket("${secretUrl.replace("http", "ws")}/socket");
+       </script>`,
     );
     const blocked: string[] = [];
     const browser = await chromeBrowser(pathToFileURL(file).toString(), {
@@ -87,10 +95,39 @@ describe("chromeBrowser() keeps the real browser in bounds", () => {
       expect.arrayContaining([
         `${secretUrl}/img`,
         `${secretUrl}/fetch`,
+        `${secretUrl.replace("http", "ws")}/socket`,
         `${secretUrl}/goto`,
         "file:///etc/passwd",
       ]),
     );
+    expect(hits).toEqual([]);
+  });
+
+  it("blocks a name that turns private between the check and the connection", async () => {
+    // DNS rebinding: public when bounds() checks it, 127.0.0.1 after.
+    let asked = 0;
+    const lookup = async (host: string) => {
+      if (host !== "rebind.example.com") throw new Error("ENOTFOUND");
+      asked += 1;
+      return asked === 1 ? ["93.184.215.14"] : ["127.0.0.1"];
+    };
+    const port = new URL(secretUrl).port;
+    const dir = mkdtempSync(join(tmpdir(), "workbot-rebind-"));
+    const file = join(dir, "portal.html");
+    writeFileSync(
+      file,
+      `<!doctype html><img src="http://rebind.example.com:${port}/rebound">`,
+    );
+    const blocked: string[] = [];
+    const browser = await chromeBrowser(pathToFileURL(file).toString(), {
+      lookup,
+      onBlocked: (url) => blocked.push(url),
+    });
+    await browser.wait(500);
+    await browser.close();
+    console.info(`blocked: ${blocked.join(", ")} (lookups: ${asked})`);
+    expect(asked).toBeGreaterThanOrEqual(2);
+    expect(blocked).toContain(`http://rebind.example.com:${port}/rebound`);
     expect(hits).toEqual([]);
   });
 

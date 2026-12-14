@@ -1,6 +1,20 @@
-import { type BrowserContext, chromium, type Page } from "playwright-core";
+import {
+  type BrowserContext,
+  chromium,
+  type Page,
+  type Route,
+} from "playwright-core";
 
-import { checkUrl, type Lookup, WebError } from "@/lib/web";
+import { lookup as dnsLookup } from "node:dns/promises";
+import { isIP, type LookupFunction } from "node:net";
+
+import {
+  checkUrl,
+  guardedFetch,
+  httpFetch,
+  type Lookup,
+  WebError,
+} from "@/lib/web";
 
 // A browser an agent can drive, kept in bounds. A page is untrusted input: it
 // can link, redirect or script its way to http://127.0.0.1, the router at
@@ -67,6 +81,68 @@ export function bounds(start: string, lookup?: Lookup) {
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+// A response the browser gets, at most: a page's largest script or image.
+export const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
+
+// Headers that describe one connection, not the request or the response.
+const HOP_BY_HOP = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+  "content-length",
+  "content-encoding",
+]);
+
+const resolveAll: Lookup = async (host) =>
+  (await dnsLookup(host, { all: true })).map((entry) => entry.address);
+
+// A lookup that answers one name with the addresses it had at launch: the
+// start site may be private (a portal on the office network), so it can't
+// go through guardedLookup, but it can't be re-pointed either.
+function pinnedLookup(host: string, addresses: string[]): LookupFunction {
+  return (hostname, options, callback) => {
+    if (hostname !== host || addresses.length === 0) {
+      callback(
+        Object.assign(new WebError(`${hostname} is not the start site.`), {
+          code: "ENOTFOUND",
+        }),
+        "",
+        4,
+      );
+      return;
+    }
+    const entries = addresses.map((address) => ({
+      address,
+      family: isIP(address),
+    }));
+    if (options.all) callback(null, entries);
+    else callback(null, entries[0].address, entries[0].family);
+  };
+}
+
+async function readBytes(response: Response, max: number): Promise<Buffer> {
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new WebError(`The response is over ${max} bytes.`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
 export type ChromeOptions = {
   // Each request bounds() refused, as it happens.
   onBlocked?: (url: string) => void;
@@ -84,6 +160,77 @@ export async function chromeBrowser(
   options: ChromeOptions = {},
 ): Promise<Browser> {
   const allowed = bounds(start, options.lookup);
+  const home = new URL(start);
+  // The start site's addresses, resolved once: its requests connect to them.
+  const homeHost = home.hostname.replace(/^\[|\]$/g, "");
+  const homeFetch = /^https?:$/.test(home.protocol)
+    ? httpFetch(
+        pinnedLookup(
+          homeHost,
+          isIP(homeHost)
+            ? [homeHost]
+            : await (options.lookup ?? resolveAll)(homeHost).catch(() => []),
+        ),
+      )
+    : undefined;
+  const publicFetch = guardedFetch(options.lookup);
+
+  // Chrome would resolve a name again when it connects, after bounds()
+  // judged it (DNS rebinding), and route() doesn't see the redirects it
+  // follows. So every http(s) request is sent from here: the start site to
+  // its pinned addresses, the rest through guardedLookup, which judges the
+  // address connected to. A redirect's target is checked before Chrome gets
+  // it; its next hop comes back through route().
+  const send = async (route: Route, url: string) => {
+    const request = route.request();
+    const target = new URL(url);
+    const fetcher =
+      homeFetch && target.origin === home.origin ? homeFetch : publicFetch;
+    try {
+      const headers = Object.fromEntries(
+        Object.entries(await request.allHeaders()).filter(
+          ([name]) => !HOP_BY_HOP.has(name) && !name.startsWith(":"),
+        ),
+      );
+      const posted = request.postDataBuffer();
+      const response = await fetcher(target, {
+        method: request.method(),
+        headers,
+        body: posted ? new Uint8Array(posted) : undefined,
+        signal: AbortSignal.timeout(15_000),
+      });
+      const location = response.headers.get("location");
+      if (response.status >= 300 && response.status < 400 && location) {
+        const next = new URL(location, url).toString();
+        if (!(await allowed(next))) {
+          await response.body?.cancel();
+          options.onBlocked?.(next);
+          return route.abort("blockedbyclient");
+        }
+      }
+      const responseHeaders: Record<string, string> = {};
+      response.headers.forEach((value, name) => {
+        if (!HOP_BY_HOP.has(name) && name !== "set-cookie") {
+          responseHeaders[name] = value;
+        }
+      });
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length > 0)
+        responseHeaders["set-cookie"] = cookies.join("\n");
+      return route.fulfill({
+        status: response.status,
+        headers: responseHeaders,
+        body: await readBytes(response, MAX_RESPONSE_BYTES),
+      });
+    } catch (error) {
+      if (error instanceof WebError && /private or local/.test(error.message)) {
+        options.onBlocked?.(url);
+        return route.abort("blockedbyclient");
+      }
+      return route.abort("failed");
+    }
+  };
+
   const browser = await chromium.launch({
     channel: "chrome",
     headless: options.headless ?? true,
@@ -103,24 +250,14 @@ export async function chromeBrowser(
         return route.abort("blockedbyclient");
       }
       if (!/^https?:/.test(url)) return route.continue();
-      // route() sees a request, not the redirects Chrome follows from it:
-      // a public page could redirect to http://localhost. So the request is
-      // sent from here without following redirects, a redirect's target is
-      // checked, and Chrome gets the response; its next hop comes back here.
-      try {
-        const response = await route.fetch({ maxRedirects: 0 });
-        const location = response.headers()["location"];
-        if (response.status() >= 300 && response.status() < 400 && location) {
-          const target = new URL(location, url).toString();
-          if (!(await allowed(target))) {
-            options.onBlocked?.(target);
-            return route.abort("blockedbyclient");
-          }
-        }
-        return route.fulfill({ response });
-      } catch {
-        return route.abort("failed");
-      }
+      return send(route, url);
+    });
+    // route() doesn't see WebSockets, and a page could open one to
+    // ws://127.0.0.1. An agent on a portal has no use for them: every one is
+    // closed before it connects.
+    await context.routeWebSocket(/.*/, (socket) => {
+      options.onBlocked?.(socket.url());
+      void socket.close({ code: 1008, reason: "Blocked by WorkBot" });
     });
     page = await context.newPage();
     // One tab: a popup is closed, and the agent stays on its page. Set after
