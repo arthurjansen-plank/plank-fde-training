@@ -51,6 +51,11 @@ describe("bounds from a portal address", () => {
     ["a websocket", "ws://127.0.0.1:9222/devtools"],
     ["chrome's own pages", "chrome://settings"],
     ["garbage", "not a url"],
+    ["a public page with a password in it", "https://user:pw@cdn.example.net/"],
+    [
+      "the start site with a password in it",
+      "https://user:pw@portal.vendor.example/invoices",
+    ],
   ])("refuses %s", async (_, url) => {
     expect(await allowed(url)).toBe(false);
   });

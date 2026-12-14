@@ -63,6 +63,9 @@ export function bounds(start: string, lookup?: Lookup) {
       return false;
     }
     if (INTERNAL.has(url.protocol)) return true;
+    // A user name or password in the address would be sent to the site:
+    // refused everywhere, the start site included (its origin hides them).
+    if (url.username || url.password) return false;
     if (url.protocol === "file:") {
       return home.protocol === "file:" && url.pathname === home.pathname;
     }
@@ -125,9 +128,18 @@ function pinnedLookup(host: string, addresses: string[]): LookupFunction {
   };
 }
 
-async function readBytes(response: Response, max: number): Promise<Buffer> {
+// The body, up to `max` bytes, before `signal` fires: a server that sends
+// its headers and then stalls can't hold the agent past the timeout.
+async function readBytes(
+  response: Response,
+  max: number,
+  signal: AbortSignal,
+): Promise<Buffer> {
   if (!response.body) return Buffer.alloc(0);
   const reader = response.body.getReader();
+  const stop = () => void reader.cancel().catch(() => {});
+  if (signal.aborted) stop();
+  signal.addEventListener("abort", stop, { once: true });
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
@@ -139,6 +151,10 @@ async function readBytes(response: Response, max: number): Promise<Buffer> {
       throw new WebError(`The response is over ${max} bytes.`);
     }
     chunks.push(value);
+  }
+  signal.removeEventListener("abort", stop);
+  if (signal.aborted) {
+    throw new WebError("The response took more than 15 seconds.");
   }
   return Buffer.concat(chunks);
 }
@@ -193,11 +209,13 @@ export async function chromeBrowser(
         ),
       );
       const posted = request.postDataBuffer();
+      // One timeout for the whole response: headers and body.
+      const timeout = AbortSignal.timeout(15_000);
       const response = await fetcher(target, {
         method: request.method(),
         headers,
         body: posted ? new Uint8Array(posted) : undefined,
-        signal: AbortSignal.timeout(15_000),
+        signal: timeout,
       });
       const location = response.headers.get("location");
       if (response.status >= 300 && response.status < 400 && location) {
@@ -220,7 +238,7 @@ export async function chromeBrowser(
       return route.fulfill({
         status: response.status,
         headers: responseHeaders,
-        body: await readBytes(response, MAX_RESPONSE_BYTES),
+        body: await readBytes(response, MAX_RESPONSE_BYTES, timeout),
       });
     } catch (error) {
       if (error instanceof WebError && /private or local/.test(error.message)) {

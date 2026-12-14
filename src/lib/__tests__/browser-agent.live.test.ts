@@ -155,6 +155,33 @@ describe("chromeBrowser() keeps the real browser in bounds", () => {
     expect(cookie).toBe("session=abc; theme=dark");
   });
 
+  it("drops a response whose body stalls, after the 15-second timeout", async () => {
+    let closedAfter = -1;
+    const began = Date.now();
+    const slow = createServer((req, res) => {
+      if (req.url === "/") {
+        res.setHeader("content-type", "text/html");
+        res.end('<img src="/stall">');
+        return;
+      }
+      // Headers now, the body never.
+      res.writeHead(200, { "content-type": "image/png" });
+      res.write("x");
+      req.socket.on("close", () => {
+        closedAfter = Date.now() - began;
+      });
+    });
+    const slowUrl = await listen(slow);
+    const browser = await chromeBrowser(`${slowUrl}/`);
+    await browser.wait(17_000);
+    await browser.close();
+    slow.closeAllConnections();
+    slow.close();
+    console.info(`stalled response dropped after ${closedAfter} ms`);
+    expect(closedAfter).toBeGreaterThan(14_000);
+    expect(closedAfter).toBeLessThan(17_000);
+  }, 40_000);
+
   it("blocks a redirect from the start site to another local address", async () => {
     const blocked: string[] = [];
     // Opening the start page follows its redirect, which must be refused.
