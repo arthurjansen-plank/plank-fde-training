@@ -221,6 +221,22 @@ describe("scrape", () => {
     expect(result.pages).toHaveLength(1);
   });
 
+  it.each([
+    [{ pages: 0 }],
+    [{ pages: 1.5 }],
+    [{ limit: 0 }],
+    [{ limit: -3 }],
+    [{ limit: Number.NaN }],
+  ])("refuses %o instead of returning nothing", async (bad) => {
+    await expect(
+      scrape(BASE, Supplier, modelByPage(answers).model, {
+        fetch: site(pages),
+        lookup,
+        ...bad,
+      }),
+    ).rejects.toThrow(RangeError);
+  });
+
   it("throws a WebError on a 404", async () => {
     await expect(
       scrape(`${BASE}?page=9`, Supplier, modelByPage(answers).model, {

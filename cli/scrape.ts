@@ -31,7 +31,9 @@ async function main() {
   const pages = Number(values.pages);
   const delaySeconds = Number(values.delay);
   const limit = values.limit === undefined ? undefined : Number(values.limit);
-  if (!url || !Number.isInteger(pages) || pages < 1 || !(delaySeconds >= 0)) {
+  const whole = (n: number | undefined) =>
+    n === undefined || (Number.isInteger(n) && n >= 1);
+  if (!url || !whole(pages) || !whole(limit) || !(delaySeconds >= 0)) {
     console.error(
       "Usage: npm run scrape <url> [-- --pages n] [--limit n] [--delay seconds] [--model id]",
     );

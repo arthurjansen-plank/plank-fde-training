@@ -139,8 +139,18 @@ export async function scrape<T>(
   model: LanguageModel,
   options: ScrapeOptions = {},
 ): Promise<ScrapeResult<T>> {
-  const maxPages = Math.max(1, options.pages ?? 1);
+  const maxPages = options.pages ?? 1;
   const limit = options.limit ?? Infinity;
+  // A bad number would end the loop before the first page, and look like a
+  // page with no records.
+  if (!Number.isInteger(maxPages) || maxPages < 1) {
+    throw new RangeError(
+      `pages must be a whole number from 1, not ${maxPages}.`,
+    );
+  }
+  if (limit !== Infinity && (!Number.isInteger(limit) || limit < 1)) {
+    throw new RangeError(`limit must be a whole number from 1, not ${limit}.`);
+  }
   const modelId = typeof model === "string" ? model : model.modelId;
   const schema = z.object({ items: z.array(Item) });
   const items: T[] = [];
