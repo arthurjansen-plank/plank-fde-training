@@ -120,13 +120,13 @@ matches.
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
-### Day 12: the first workflows (2 of 4 done)
+### Day 12: the first workflows (3 of 4 done)
 
 | ID                                                                 | Title                                               | Status | Size | Figma | PRs                                                                       |
 | ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Done   | S    | none  | [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102) |
 | [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Done   | M    | none  | [#104](https://github.com/arthurjansen-plank/plank-fde-training/pull/104) |
-| [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Todo   | L    | none  |                                                                           |
+| [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
@@ -1215,22 +1215,23 @@ A message sent to WorkBot has to become a request in the queue, with a title, a 
 
 ## WB-56: Build a reply pipeline on the Claude Agent SDK
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 12
 - **Type:** Feature
 - **Due:** 2026-12-15
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-56/build-a-reply-pipeline-on-the-claude-agent-sdk
+- **PRs:** [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105)
 - **Figma:** none
 
 A reply to a customer has to be checked before it goes out. Four agents do it: a researcher (Haiku) gathers facts with sources, a writer (Sonnet) drafts, a safety editor (Sonnet) approves or asks for numbered edits, and an orchestrator runs them in order with at most 2 revisions. Guardrails written as code reject a bad result.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/explainer.ts` serves the 2 knowledge tools over an in-process MCP server named `knowledge` (`@anthropic-ai/claude-agent-sdk`).
-- [ ] Agents: `researcher` (Haiku, knowledge tools, every fact ends with its source in brackets); `writer` and `editor` (Sonnet, no tools); the editor answers `APPROVED` alone or `REVISE` with numbered edits.
-- [ ] The orchestrator's prompt runs researcher → writer → editor, back to the writer on `REVISE` at most twice, and ends with `APPROVED` and the reply, or `NOT APPROVED` with the latest draft and remaining edits.
-- [ ] Hooks, each tested by calling it directly: `foreground` (PreToolUse on Agent) sets `run_in_background: false`; `guardrail` (PostToolUse on Agent) blocks, with a reason, an unsourced researcher fact or a `REVISE` without numbered edits; `record` traces every tool call and handoff with its agent and time.
+- [x] `src/lib/explainer.ts` serves the 2 knowledge tools over an in-process MCP server named `knowledge` (`@anthropic-ai/claude-agent-sdk`).
+- [x] Agents: `researcher` (Haiku, knowledge tools, every fact ends with its source in brackets); `writer` and `editor` (Sonnet, no tools); the editor answers `APPROVED` alone or `REVISE` with numbered edits.
+- [x] The orchestrator's prompt runs researcher → writer → editor, back to the writer on `REVISE` at most twice, and ends with `APPROVED` and the reply, or `NOT APPROVED` with the latest draft and remaining edits.
+- [x] Hooks, each tested by calling it directly: `foreground` (PreToolUse on Agent) sets `run_in_background: false`; `guardrail` (PostToolUse on Agent) blocks, with a reason, an unsourced researcher fact or a `REVISE` without numbered edits; `record` traces every tool call and handoff with its agent and time.
 
 **Notes:** Depends on "Share the knowledge base tools in their own module". npm, not pnpm. Keys stay in `.env.local`.
 
