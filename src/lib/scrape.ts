@@ -169,6 +169,9 @@ export async function scrape<T>(
       userAgent: "WorkBot/1.0 (+scraper)",
     });
     seen.add(next);
+    // A next link that redirects back to a page already read ends the run:
+    // reading it again would repeat its records and its cost.
+    if (seen.has(page.url) && page.url !== next) break;
     seen.add(page.url);
     const html = /html/i.test(page.type);
     const fullText = html ? htmlToText(page.body) : page.body.trim();

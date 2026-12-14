@@ -248,6 +248,25 @@ describe("scrape", () => {
     ).rejects.toThrow(RangeError);
   });
 
+  it("stops when a next link redirects to a page already read", async () => {
+    const send: typeof fetch = async (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === `${BASE}?page=2`) {
+        return new Response(null, { status: 302, headers: { location: BASE } });
+      }
+      return site(pages)(input);
+    };
+    const { model, prompts } = modelByPage(answers);
+    const result = await scrape(BASE, Supplier, model, {
+      fetch: send,
+      lookup,
+      pages: 5,
+    });
+    expect(result.pages).toHaveLength(1);
+    expect(result.items).toHaveLength(1);
+    expect(prompts).toHaveLength(1);
+  });
+
   it("throws a WebError on a 404", async () => {
     await expect(
       scrape(`${BASE}?page=9`, Supplier, modelByPage(answers).model, {
