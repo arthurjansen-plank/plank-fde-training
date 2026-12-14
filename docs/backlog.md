@@ -129,13 +129,13 @@ matches.
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
-### Day 13: agentic retrieval (2 of 4 done)
+### Day 13: agentic retrieval (3 of 4 done)
 
 | ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)                                                                            |
 | [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Done   | M    | none  | [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109), [#110](https://github.com/arthurjansen-plank/plank-fde-training/pull/110) |
-| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |                                                                                                                                                      |
+| [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Done   | M    | none  | [#111](https://github.com/arthurjansen-plank/plank-fde-training/pull/111), [#112](https://github.com/arthurjansen-plank/plank-fde-training/pull/112) |
 | [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                                                                                                      |
 
 ## WB-1: Health endpoint (/api/health)
@@ -1310,22 +1310,23 @@ Each document is split into one chunk per `##` section, labeled with its title a
 
 ## WB-60: Give agents and the chat filesystem tools by section
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 13
 - **Type:** Feature
 - **Due:** 2026-12-15
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-60/give-agents-and-the-chat-filesystem-tools-by-section
+- **PRs:** [#111](https://github.com/arthurjansen-plank/plank-fde-training/pull/111), [#112](https://github.com/arthurjansen-plank/plank-fde-training/pull/112)
 - **Figma:** none
 
 Four tools (`find`, `ls`, `cat` and `grep`) let a model explore the knowledge base from broad to specific. Each tool set is limited to the sections its reader may see, so the public web chat reaches only `faq` and `policies`.
 
 ### Acceptance criteria
 
-- [ ] `tool()` moves to `src/lib/tool.ts` and `run` parses its input, so schema defaults apply. `knowledgeTools(sections?)` returns `find` (top 10 with paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
-- [ ] Two tool sets exist. `employeeTools` (every section, plus notes and web search) serves the terminal and the agents. `customerTools` (`faq` and `policies` only, no notes, no web search) serves the web chat. A path outside the allowed sections comes back as not found, and a test checks it.
-- [ ] The investigation agent and the explainer's researcher use the knowledge tools, with prompts that say `find`, then `cat`.
-- [ ] In the web chat, a refund question shows `find` and then `cat`, and the answer quotes the policy's limit. `ls /` lists only `faq` and `policies` there, and all 5 sections in `npm run chat`.
+- [x] `tool()` moves to `src/lib/tool.ts` and `run` parses its input, so schema defaults apply. `knowledgeTools(sections?)` returns `find` (top 10 with paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
+- [x] Two tool sets exist. `employeeTools` (every section, plus notes and web search) serves the terminal and the agents. `customerTools` (`faq` and `policies` only, no notes, no web search) serves the web chat. A path outside the allowed sections comes back as not found, and a test checks it.
+- [x] The investigation agent and the explainer's researcher use the knowledge tools, with prompts that say `find`, then `cat`.
+- [x] In the web chat, a refund question shows `find` and then `cat`, and the answer quotes the policy's limit. `ls /` lists only `faq` and `policies` there, and all 5 sections in `npm run chat`.
 
 **Notes:** Depends on "Index the knowledge base for word and vector search".
 
