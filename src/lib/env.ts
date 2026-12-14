@@ -46,4 +46,6 @@ export const env = {
   chatModel: process.env.CHAT_MODEL,
   // Optional: Brave Search, for the web_search tool (src/lib/web.ts). Server-only.
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
+  // Optional: Voyage AI, for the knowledge base's embeddings (src/lib/embeddings.ts). Server-only.
+  voyageApiKey: process.env.VOYAGE_API_KEY,
 } as const;

@@ -35,4 +35,25 @@ CREATE TABLE IF NOT EXISTS memories (
   created_at timestamptz NOT NULL,
   UNIQUE (visitor, text)
 );
+
+-- The knowledge base, one row per ## section of a document
+-- (src/lib/knowledge.ts), rebuilt by indexKnowledge. words is the indexed
+-- form of the text for word search; embedding (pgvector) is filled only
+-- when an embedder built the index, and embedding_model says which one.
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS chunks (
+  id              text PRIMARY KEY,
+  path            text NOT NULL,
+  section         text NOT NULL,
+  title           text NOT NULL,
+  heading         text NOT NULL,
+  text            text NOT NULL,
+  words           tsvector NOT NULL,
+  embedding       vector(1024),
+  embedding_model text
+);
+
+CREATE INDEX IF NOT EXISTS chunks_words ON chunks USING gin (words);
+CREATE INDEX IF NOT EXISTS chunks_section ON chunks (section);
 `;

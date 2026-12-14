@@ -668,6 +668,25 @@ headings make sense on their own, since search returns one section at a time.
 `src/lib/knowledge.ts` reads and checks them, so a missing field fails
 `npm test` and the build. `content/knowledge/CLAUDE.md` has the rules.
 
+Search runs on the `chunks` table, one row per `##` section with its
+document's title, built by `npm run knowledge:index` (or by the first search
+that finds it empty):
+
+```text
+$ npm run knowledge:index
+Indexed 52 documents into 206 chunks, words only (no VOYAGE_API_KEY), in 0.1s.
+```
+
+- **`find`** ranks chunks by meaning (cosine distance between Voyage AI
+  `voyage-3.5` embeddings, stored with pgvector) when `VOYAGE_API_KEY` built
+  the index, and by words otherwise (a Postgres `tsquery`: any of the
+  question's words, more matches first).
+- **`grep`** runs a regular expression over the raw text, for an exact phrase
+  or figure.
+
+Postgres needs the pgvector extension: `brew install pgvector` locally;
+PGlite loads it on its own.
+
 ## 🧱 Tech stack
 
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
