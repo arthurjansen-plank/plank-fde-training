@@ -129,12 +129,12 @@ matches.
 | [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Done   | L    | none  | [#105](https://github.com/arthurjansen-plank/plank-fde-training/pull/105) |
 | [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Done   | M    | none  | [#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) |
 
-### Day 13: agentic retrieval (1 of 4 done)
+### Day 13: agentic retrieval (2 of 4 done)
 
 | ID                                                                     | Title                                                  | Status | Size | Figma | PRs                                                                       |
 | ---------------------------------------------------------------------- | ------------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-58](#wb-58-write-a-52-document-knowledge-base-in-5-sections)       | Write a 52-document knowledge base in 5 sections       | Done   | L    | none  | [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108) |
-| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Todo   | M    | none  |                                                                           |
+| [WB-59](#wb-59-index-the-knowledge-base-for-word-and-vector-search)    | Index the knowledge base for word and vector search    | Done   | M    | none  | [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109) |
 | [WB-60](#wb-60-give-agents-and-the-chat-filesystem-tools-by-section)   | Give agents and the chat filesystem tools by section   | Todo   | M    | none  |                                                                           |
 | [WB-61](#wb-61-compare-top-5-retrieval-with-the-agent-on-10-questions) | Compare top-5 retrieval with the agent on 10 questions | Todo   | M    | none  |                                                                           |
 
@@ -1288,22 +1288,23 @@ The 8 policies grow into a knowledge base of 52 documents (policies, manuals, IT
 
 ## WB-59: Index the knowledge base for word and vector search
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 13
 - **Type:** Feature
 - **Due:** 2026-12-14
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-59/index-the-knowledge-base-for-word-and-vector-search
+- **PRs:** [#109](https://github.com/arthurjansen-plank/plank-fde-training/pull/109)
 - **Figma:** none
 
 Each document is split into one chunk per `##` section, labeled with its title and section. Every chunk gets a Postgres word index, plus a Voyage embedding when a key is set, so `find` can search by words or by meaning.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/knowledge.ts` exports `listDocuments`, `getDocument(path)`, `chunksOf(document)`, `indexKnowledge(embedder?)`, `find(query, embedder, sections?)` and `grep(pattern, path?)`. The `chunks` table has a `tsvector` and a `vector(1024)` column.
-- [ ] `find` runs a cosine search when the chunks have embeddings and a word search ranked by matches when they don't. Both respect the section filter, and the index builds on the first `find` over an empty table.
-- [ ] `npm run knowledge:index` reports 52 documents and the chunk count.
-- [ ] `npm test` covers chunking, both search modes, the section filter, and a `find` with an embedder over an index built without embeddings.
+- [x] `src/lib/knowledge.ts` exports `listDocuments`, `getDocument(path)`, `chunksOf(document)`, `indexKnowledge(embedder?)`, `find(query, embedder, sections?)` and `grep(pattern, path?)`. The `chunks` table has a `tsvector` and a `vector(1024)` column.
+- [x] `find` runs a cosine search when the chunks have embeddings and a word search ranked by matches when they don't. Both respect the section filter, and the index builds on the first `find` over an empty table.
+- [x] `npm run knowledge:index` reports 52 documents and the chunk count.
+- [x] `npm test` covers chunking, both search modes, the section filter, and a `find` with an embedder over an index built without embeddings.
 
 **Notes:** `VOYAGE_API_KEY` is optional and stays in `.env.local`. Without it the search uses words only. Risk: the local Postgres (and the hosted one later) needs the pgvector extension.
 
