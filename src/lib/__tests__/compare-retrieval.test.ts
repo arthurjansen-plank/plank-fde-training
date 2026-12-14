@@ -54,6 +54,21 @@ describe("grade", () => {
       grade("It depends [policies/refunds#how-to-refund].", REFUND),
     ).toMatchObject({ correct: false, stated: [false], cites: true });
   });
+
+  it("counts a section's path as a citation, not the document's alone", () => {
+    expect(
+      grade("I checked policies/refunds: up to US$200.", REFUND),
+    ).toMatchObject({ correct: false, cites: false });
+    expect(
+      grade("Up to US$200 (policies/refunds-old#who).", REFUND).cites,
+    ).toBe(false);
+    expect(
+      grade(
+        "Up to US$200 (Source: policies/refunds#who-can-refund-what)",
+        REFUND,
+      ).correct,
+    ).toBe(true);
+  });
 });
 
 describe("answerTopK", () => {

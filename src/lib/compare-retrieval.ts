@@ -111,10 +111,16 @@ export type Grade = {
   cites: boolean;
 };
 
-// The rule: every fact stated, and a source cited.
+// A section's path, as find and cat give it: "<doc>#<anchor>".
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+export const citesSection = (answer: string, source: string) =>
+  new RegExp(`${escape(source)}#[a-z0-9]+(?:-[a-z0-9]+)*`).test(answer);
+
+// The rule: every fact stated, and a section cited (a document's path alone,
+// such as "I checked policies/refunds", is not a citation).
 export function grade(answer: string, q: Question): Grade {
   const stated = q.facts.map((fact) => fact.test(answer));
-  const cites = q.sources.some((source) => answer.includes(source));
+  const cites = q.sources.some((source) => citesSection(answer, source));
   return { correct: stated.every(Boolean) && cites, stated, cites };
 }
 
