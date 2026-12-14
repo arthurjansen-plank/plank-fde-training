@@ -56,7 +56,7 @@ async function main() {
   );
   console.log(JSON.stringify(result.items, null, 2));
   console.error(
-    `${DIM}${plural(result.items.length, "record")} from ${plural(result.pages.length, "page")}, $${result.dollars.toFixed(4)}${RESET}`,
+    `${DIM}${plural(result.items.length, "record")} from ${plural(result.pages.length, "page")}, ${result.dollars === undefined ? "cost unknown" : `$${result.dollars.toFixed(4)}`}${RESET}`,
   );
 }
 

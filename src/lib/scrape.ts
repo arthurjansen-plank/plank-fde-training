@@ -112,7 +112,8 @@ export type ScrapedPage = {
 export type ScrapeResult<T> = {
   items: T[];
   pages: ScrapedPage[];
-  dollars: number;
+  // undefined when the model has no listed price: unknown, not free.
+  dollars: number | undefined;
 };
 
 export type ScrapeOptions = WebOptions & {
@@ -156,7 +157,7 @@ export async function scrape<T>(
   const items: T[] = [];
   const pages: ScrapedPage[] = [];
   const seen = new Set<string>();
-  let dollars = 0;
+  let dollars: number | undefined = 0;
   let next: string | null = url;
 
   while (next && pages.length < maxPages && items.length < limit) {
@@ -193,7 +194,9 @@ export async function scrape<T>(
       inputTokens: totalUsage.inputTokens ?? 0,
       outputTokens: totalUsage.outputTokens ?? 0,
     };
-    dollars += costOf(modelId, totalUsage) ?? 0;
+    const cost = costOf(modelId, totalUsage);
+    dollars =
+      cost === undefined || dollars === undefined ? undefined : dollars + cost;
     pages.push(done);
     options.onPage?.(done);
 

@@ -197,6 +197,17 @@ describe("scrape", () => {
     expect(two.pages).toHaveLength(2);
   });
 
+  it("reports the cost as unknown for a model with no listed price", async () => {
+    const { model } = modelByPage(answers);
+    Object.defineProperty(model, "modelId", { value: "unlisted-model" });
+    const result = await scrape(BASE, Supplier, model, {
+      fetch: site(pages),
+      lookup,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.dollars).toBeUndefined();
+  });
+
   it("waits delayMs between pages, not before the first", async () => {
     const waits: number[] = [];
     await scrape(BASE, Supplier, modelByPage(answers).model, {

@@ -28,7 +28,7 @@ describe("scrape() on Hacker News", () => {
       { pages: 2, delayMs: 30_000 },
     );
     console.info(
-      `${result.items.length} stories from ${result.pages.map((p) => `${p.url} (${p.items})`).join(", ")}, $${result.dollars.toFixed(4)}`,
+      `${result.items.length} stories from ${result.pages.map((p) => `${p.url} (${p.items})`).join(", ")}, $${result.dollars?.toFixed(4)}`,
     );
 
     expect(result.pages).toHaveLength(2);
