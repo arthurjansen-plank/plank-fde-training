@@ -37,6 +37,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
   investigation agent, with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
+- `npm run scrape <url> [-- --pages <n> --limit <n> --model <id>]` prints the supplier records on a public
+  page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -193,8 +195,12 @@ Do not add a pnpm or yarn lockfile.
   tools over every section, calculator, `read_url`, `save_note`, `web_search` with a Brave key) and
   `customerTools()` (web chat: knowledge tools over `customerSections`, calculator, `read_url`). Each
   tool's logic lives in its own module with its own test. A description says when to call the tool.
-- `src/lib/web.ts` is the only place that fetches a URL a model chose (`readPage`). Keep its
-  guards: public http(s) addresses only, every redirect hop checked, 512 KB read at most.
+- `src/lib/web.ts` is the only place that fetches a URL a model or a user chose (`fetchPage`, and
+  `readPage` on it). Keep its guards: public http(s) addresses only, every redirect hop checked,
+  512 KB read at most.
+- `src/lib/scrape.ts` is the scraper: `scrape(url, Item, model, { pages, limit })` sends each page's
+  text to the model with a Zod schema (`Output.object`) and follows `nextLink` (`rel="next"`, or a
+  link reading next, more, older, › or »). `Supplier` keeps each value in the page's words, or null.
 - `.env.example` lists every environment variable, with safe example values.
 
 ## Rules for code

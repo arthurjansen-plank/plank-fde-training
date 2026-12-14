@@ -264,6 +264,36 @@ limit is US$200 per order, so a $250 refund needs a support team lead.
 `/cost` counts the run. `npm run test:live` runs the same question on
 `claude-haiku-5-5` (10 steps, $0.10, 150 s) and expects the $200 limit.
 
+### Scraper
+
+`npm run scrape <url>` reads a public page and prints the records on it that
+fit a schema, as JSON (`src/lib/scrape.ts`). A selector says _where_ a value
+sits in the HTML, so it breaks when the layout changes; a schema says _what_
+we want, so the model finds it wherever the page put it. The page goes
+through `fetchPage` (the `read_url` guards), becomes text, and Haiku returns
+the records through `Output.object`, checked by Zod. `-- --pages 3` follows
+the page's next link (`rel="next"`, or a link reading next, more, older, ›
+or ») up to 3 pages; `--limit` caps the records.
+
+The command's schema is `Supplier`: `name`, `hours`, `services`, `prices` and
+`contact`, each in the page's own words, or `null` when the page doesn't say.
+
+```text
+$ npm run scrape https://www.papermart.com/pages/contact
+[
+  {
+    "name": "PaperMart",
+    "hours": "Mon-Fri, 7am-4:30pm PST.",
+    "services": null,
+    "prices": null,
+    "contact": "Call Us 800.745.8800; Email info@papermart.com; Address 500 S Dupont Avenue Ontario, CA 91761 (No Walk-in Retail / Showroom)"
+  }
+]
+1 record from 1 page, $0.0006
+```
+
+Check a site's `robots.txt` before scraping it.
+
 ### Web chat
 
 `/chat` is WorkBot in the browser. `Chat` (`src/components/chat.tsx`) runs on
@@ -462,6 +492,7 @@ tests need no server. The table is created on the first connection, from
 | `npm run loop`        | Run and time the pull request loop (see below)                                   |
 | `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment              |
 | `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                          |
+| `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")              |
 
 Stop the dev server with **Ctrl + C**.
 
