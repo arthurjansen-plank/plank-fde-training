@@ -11,27 +11,35 @@ import { readPage, searchWeb, type WebOptions } from "@/lib/web";
 // Zod schema: providers send its JSON Schema to the API, and the tool loop
 // parses the model's input with it before run() sees it.
 
-export type Tool<Input = unknown> = {
+// The input is always a Zod object: the APIs take an object schema, and the
+// Claude Agent SDK builds a tool from the object's fields (its .shape).
+export type Tool<Shape extends z.ZodRawShape = z.ZodRawShape> = {
   // snake_case, unique: what the model calls.
   name: string;
   description: string;
-  input: z.ZodType<Input>;
+  input: z.ZodObject<Shape>;
   // The result, as text for the model. Throw to report a failure: the loop
   // sends the message back as an error result. `signal`, when given, aborts
   // when the caller stops waiting (an agent's time limit): pass it on to any
   // fetch, so the work stops too.
-  run(input: Input, options?: ToolRunOptions): Promise<string>;
+  run(
+    input: z.infer<z.ZodObject<Shape>>,
+    options?: ToolRunOptions,
+  ): Promise<string>;
 };
 
 export type ToolRunOptions = { signal?: AbortSignal };
 
 // Types run()'s input from the schema.
-export function tool<Input>(definition: {
+export function tool<Shape extends z.ZodRawShape>(definition: {
   name: string;
   description: string;
-  input: z.ZodType<Input>;
-  run(input: Input, options?: ToolRunOptions): Promise<string> | string;
-}): Tool<Input> {
+  input: z.ZodObject<Shape>;
+  run(
+    input: z.infer<z.ZodObject<Shape>>,
+    options?: ToolRunOptions,
+  ): Promise<string> | string;
+}): Tool<Shape> {
   return {
     ...definition,
     run: async (input, options) => definition.run(input, options),

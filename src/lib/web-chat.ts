@@ -112,7 +112,7 @@ export function chatTools(tools: Tool[] = publicTools()): ToolSet {
       aiTool({
         description: t.description,
         inputSchema: t.input,
-        execute: (input: unknown) => t.run(input),
+        execute: (input: Parameters<typeof t.run>[0]) => t.run(input),
       }),
     ]),
   );

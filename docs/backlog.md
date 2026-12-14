@@ -120,6 +120,15 @@ matches.
 | [WB-52](#wb-52-add-an-investigation-agent-over-the-knowledge-base)    | Add an investigation agent over the knowledge base     | Done   | M    | none  | [#98](https://github.com/arthurjansen-plank/plank-fde-training/pull/98) |
 | [WB-53](#wb-53-run-investigations-from-the-terminal-with-investigate) | Run investigations from the terminal with /investigate | Done   | S    | none  | [#99](https://github.com/arthurjansen-plank/plank-fde-training/pull/99) |
 
+### Day 12: the first workflows (0 of 4 done)
+
+| ID                                                                 | Title                                               | Status | Size | Figma | PRs |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------ | ---- | ----- | --- |
+| [WB-54](#wb-54-share-the-knowledge-base-tools-in-their-own-module) | Share the knowledge base tools in their own module  | Todo   | S    | none  |     |
+| [WB-55](#wb-55-triage-messages-into-requests-with-post-apiintake)  | Triage messages into requests with POST /api/intake | Todo   | M    | none  |     |
+| [WB-56](#wb-56-build-a-reply-pipeline-on-the-claude-agent-sdk)     | Build a reply pipeline on the Claude Agent SDK      | Todo   | L    | none  |     |
+| [WB-57](#wb-57-run-the-reply-pipeline-with-npm-run-explain)        | Run the reply pipeline with npm run explain         | Todo   | M    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1164,3 +1173,82 @@ A scripted model proves the wiring; only a real model shows whether the prompt a
 - [x] `/investigate Can a support agent approve a $250 refund alone?` searches, reads the refunds policy, saves findings and writes a report with sources.
 
 **Notes:** Depends on "Add an investigation agent over the knowledge base". Needs `ANTHROPIC_API_KEY` or `ant auth login`; keys stay in `.env.local`.
+
+## WB-54: Share the knowledge base tools in their own module
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 12
+- **Type:** Improvement
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-54/share-the-knowledge-base-tools-in-their-own-module
+- **Figma:** none
+
+The investigation agent and the new reply pipeline need the same knowledge base tools, so they move to their own module before a second agent uses them. The `Tool` input becomes a Zod object, because the Claude Agent SDK builds its tools from the schema's `.shape`.
+
+### Acceptance criteria
+
+- [ ] `src/lib/knowledge-tools.ts` exports `searchKnowledgeBase` and `readPolicy`, built with `tool()`; `src/lib/investigate.ts` imports them, and its tool list is 2 definitions shorter.
+- [ ] `Tool`'s `input` is a `z.ZodObject`, and every existing tool still typechecks.
+- [ ] `npm test` passes with no existing test changed.
+
+## WB-55: Triage messages into requests with POST /api/intake
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 12
+- **Type:** Feature
+- **Due:** 2026-12-14
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-55/triage-messages-into-requests-with-post-apiintake
+- **Figma:** none
+
+A message sent to WorkBot has to become a request in the queue, with a title, a team and a priority. Its steps never change, so it is a plain 2-step function, not an agent: a small model triages, then WorkBot creates the request.
+
+### Acceptance criteria
+
+- [ ] `src/lib/intake.ts` has a `Triage` schema (`title`, `body`, `team`, `priority`) whose field descriptions carry the business rules, `triage(message, model)` (`generateText` + `Output.object` on the small model) and `intake(message, model)`, which checks the triage against the Day 3 request schema and creates the request.
+- [ ] `POST /api/intake` takes `{ message }` of 10 to 10,000 characters and answers 201 with the request (400 with the issues otherwise); its `request_submitted` event carries `channel: "api"`.
+- [ ] A unit test with a mock model, a route test, and a live test on Haiku with a printer message: `team` is `operations`, priority `high` or `normal`, the title names the printer or its labels.
+- [ ] `curl -X POST /api/intake` with an email-style message (greeting and sign-off) shows a request on `/requests`, with a title under 120 characters naming the issue, a team and a priority.
+
+## WB-56: Build a reply pipeline on the Claude Agent SDK
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 12
+- **Type:** Feature
+- **Due:** 2026-12-15
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-56/build-a-reply-pipeline-on-the-claude-agent-sdk
+- **Figma:** none
+
+A reply to a customer has to be checked before it goes out. Four agents do it: a researcher (Haiku) gathers facts with sources, a writer (Sonnet) drafts, a safety editor (Sonnet) approves or asks for numbered edits, and an orchestrator runs them in order with at most 2 revisions. Guardrails written as code reject a bad result.
+
+### Acceptance criteria
+
+- [ ] `src/lib/explainer.ts` serves the 2 knowledge tools over an in-process MCP server named `knowledge` (`@anthropic-ai/claude-agent-sdk`).
+- [ ] Agents: `researcher` (Haiku, knowledge tools, every fact ends with its source in brackets); `writer` and `editor` (Sonnet, no tools); the editor answers `APPROVED` alone or `REVISE` with numbered edits.
+- [ ] The orchestrator's prompt runs researcher → writer → editor, back to the writer on `REVISE` at most twice, and ends with `APPROVED` and the reply, or `NOT APPROVED` with the latest draft and remaining edits.
+- [ ] Hooks, each tested by calling it directly: `foreground` (PreToolUse on Agent) sets `run_in_background: false`; `guardrail` (PostToolUse on Agent) blocks, with a reason, an unsourced researcher fact or a `REVISE` without numbered edits; `record` traces every tool call and handoff with its agent and time.
+
+**Notes:** Depends on "Share the knowledge base tools in their own module". npm, not pnpm. Keys stay in `.env.local`.
+
+## WB-57: Run the reply pipeline with npm run explain
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 12
+- **Type:** Feature
+- **Due:** 2026-12-15
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-57/run-the-reply-pipeline-with-npm-run-explain
+- **Figma:** none
+
+One function and one command turn a customer's question into an approved reply, with a trace of every handoff. A scripted run tests the wiring; a live run tests the agents.
+
+### Acceptance criteria
+
+- [ ] `explain(question, on, run, model?)` returns `{ approved, reply, trace, cost, turns }`; `run` is the SDK's `query` by default and a scripted generator in tests; `model` overrides each agent's model.
+- [ ] `npm run explain "<question>"` prints the trace as it happens, then the reply.
+- [ ] 3 end-to-end tests with a scripted run (approved, not approved, an error), and a live test on Haiku (`npm run test:live`): the researcher runs first, the writer before the last editor, and the reply contains 200.
+- [ ] `npm run explain "Why was my refund only $200 when I paid $250?"` traces the researcher, the writer and the editor, and prints an approved reply with the $200 limit.
+
+**Notes:** Depends on "Build a reply pipeline on the Claude Agent SDK".

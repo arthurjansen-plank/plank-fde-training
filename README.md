@@ -651,6 +651,7 @@ src/
     ├── context.ts        fits a long chat to the token budget, summarizing the middle
     ├── agent.ts          the agent loop: model, tools, results, again, within limits
     ├── investigate.ts    the investigation agent: policies first, findings, one report
+    ├── knowledge-tools.ts the knowledge base tools agents share: search, read a policy
     ├── config.ts         the app's settings, built from env
     ├── db.ts             the only file that talks to the database: query()
     ├── health.ts         the health check, shared by /api/health and /health

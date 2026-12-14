@@ -153,6 +153,8 @@ Do not add a pnpm or yarn lockfile.
   text answer, the `done` tool or a limit: steps, dollars (`priceOf` in `providers.ts`; an unpriced
   model is refused) or seconds (one deadline aborts model calls and races tools). Test agents with
   `mockAgentModel` from `src/test/mock-model.ts`.
+- `src/lib/knowledge-tools.ts` holds the knowledge base tools every agent shares: `searchKnowledgeBase`
+  and `readPolicy`. A tool's `input` is always a `z.object` (the Agent SDK reads its `.shape`).
 - `src/lib/investigate.ts` is the investigation agent on `runAgent`: knowledge base first
   (`searchPolicies` in `policies.ts`), the web tools only with `BRAVE_SEARCH_KEY`, `save_finding` and
   `write_report` (the done tool). A run cut short returns `partialReport` with the findings so far.
