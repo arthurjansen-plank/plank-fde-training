@@ -151,6 +151,8 @@ describe("scrape", () => {
     expect(result.pages).toHaveLength(1);
     expect(prompts[0]).toContain("Acme Freight");
     expect(prompts[0]).not.toContain("<h2>");
+    // The <title> is in <head>, which the text drops: it is sent on its own.
+    expect(prompts[0]).toContain("Title: Suppliers");
   });
 
   it("follows the next link up to `pages` pages, in order", async () => {
@@ -193,6 +195,20 @@ describe("scrape", () => {
       "Brightline Packaging",
     ]);
     expect(two.pages).toHaveLength(2);
+  });
+
+  it("waits delayMs between pages, not before the first", async () => {
+    const waits: number[] = [];
+    await scrape(BASE, Supplier, modelByPage(answers).model, {
+      fetch: site(pages),
+      lookup,
+      pages: 3,
+      delayMs: 30_000,
+      sleep: async (ms) => {
+        waits.push(ms);
+      },
+    });
+    expect(waits).toEqual([30_000, 30_000]);
   });
 
   it("doesn't loop on a page that calls itself next", async () => {

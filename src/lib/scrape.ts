@@ -2,7 +2,7 @@ import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
 import { costOf } from "@/lib/web-chat";
-import { fetchPage, htmlToText, type WebOptions } from "@/lib/web";
+import { fetchPage, htmlToText, titleOf, type WebOptions } from "@/lib/web";
 
 // A scraper that reads by meaning, not by position. A selector says where a
 // value sits in the HTML, so it breaks when the layout changes; a schema says
@@ -120,8 +120,15 @@ export type ScrapeOptions = WebOptions & {
   pages?: number;
   // Records to return at most.
   limit?: number;
+  // Wait this long before each page after the first: a site's robots.txt
+  // may ask for it (Crawl-delay; Hacker News asks for 30 seconds).
+  delayMs?: number;
   onPage?: (page: ScrapedPage) => void;
+  sleep?: (ms: number) => Promise<void>;
 };
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // The records on a page that fit `Item`, and on the pages after it. Each
 // page's records come back from the model through Output.object and are
@@ -143,6 +150,9 @@ export async function scrape<T>(
   let next: string | null = url;
 
   while (next && pages.length < maxPages && items.length < limit) {
+    if (pages.length > 0 && options.delayMs) {
+      await (options.sleep ?? wait)(options.delayMs);
+    }
     const page = await fetchPage(next, {
       ...options,
       userAgent: "WorkBot/1.0 (+scraper)",
@@ -152,11 +162,13 @@ export async function scrape<T>(
     const html = /html/i.test(page.type);
     const fullText = html ? htmlToText(page.body) : page.body.trim();
     const truncated = fullText.length > MAX_PAGE_CHARS;
+    // htmlToText drops <head>, but its title often names the business.
+    const title = html ? titleOf(page.body) : "";
 
     const { output, totalUsage } = await generateText({
       model,
       instructions: SCRAPE_RULES,
-      prompt: `Page: ${page.url}\n\n<page>\n${fullText.slice(0, MAX_PAGE_CHARS)}\n</page>`,
+      prompt: `Page: ${page.url}\n${title ? `Title: ${title}\n` : ""}\n<page>\n${fullText.slice(0, MAX_PAGE_CHARS)}\n</page>`,
       output: Output.object({ schema }),
       maxOutputTokens: 8_000,
       abortSignal: options.signal,

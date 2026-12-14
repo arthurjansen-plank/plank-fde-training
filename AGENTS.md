@@ -37,7 +37,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
   investigation agent, with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
-- `npm run scrape <url> [-- --pages <n> --limit <n> --model <id>]` prints the supplier records on a public
+- `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
