@@ -20,10 +20,9 @@
 6. [Step 4: the report on the ticket (WB-69)](#6-step-4-the-report-on-the-ticket-wb-69)
 7. [What the real runs and Codex found](#7-what-the-real-runs-and-codex-found)
 8. [How to run it, test it and change it](#8-how-to-run-it-test-it-and-change-it)
-9. [Numbers](#9-numbers)
-10. [What we learned](#10-what-we-learned)
-11. [Open](#11-open)
-12. [File map](#12-file-map)
+9. [What we learned](#9-what-we-learned)
+10. [Open](#10-open)
+11. [File map](#11-file-map)
 
 ---
 
@@ -193,28 +192,7 @@ In Chrome, on "Can support refund US$240 on an opened printer?":
 
 ---
 
-## 9. Numbers
-
-| Loop (branch → merge)  | Coding | Review rounds |
-| ---------------------- | ------ | ------------- |
-| WB-66 research analyst | 108:03 | 1             |
-| WB-67 browse fallback  | 93:37  | 2 (Codex: 1)  |
-| WB-68 log and cost     | 80:04  | 1             |
-| WB-69 report on ticket | 70:03  | 3 (Codex: 2)  |
-
-The 4 PRs were stacked and merged in one go after approval, each one's base
-moved to `main` first. The chat's "Jump to latest" fix (#122) went in the
-same batch.
-
-- Tests: **754** offline at the end of the day (721 on Day 14).
-- Code: about 2,100 lines added under `src/` and `cli/` (42 files).
-- Costs, on Haiku: $0.005 to $0.011 an `/investigate`; $0.004 to $0.010 a
-  report from the page (the chat's model, Haiku here, with Haiku
-  specialists).
-
----
-
-## 10. What we learned
+## 9. What we learned
 
 - **An agent can be a tool.** Delegation needed no framework: a tool whose
   `run` calls `runAgent`. The analyst's loop didn't change at all.
@@ -233,7 +211,7 @@ same batch.
 
 ---
 
-## 11. Open
+## 10. Open
 
 - **The rate limit is per server instance**, in memory, like the chat's. A
   shared store (Postgres) would make it hold across instances.
@@ -246,7 +224,7 @@ same batch.
 
 ---
 
-## 12. File map
+## 11. File map
 
 | File                                                            | Role                                                           |
 | --------------------------------------------------------------- | -------------------------------------------------------------- |
