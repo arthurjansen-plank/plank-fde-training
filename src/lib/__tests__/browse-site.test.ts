@@ -141,4 +141,19 @@ describe("browse_site", () => {
     await site.run({ url: URL, task: TASK }, { signal: controller.signal });
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it("opens no browser and reads no page once the caller's time is up", async () => {
+    const open = vi.fn();
+    const read = vi.fn(async () => PAGE);
+    const site = browseSiteTool({ model: mockAgentModel(DONE), open, read });
+    const result = await site.run(
+      { url: URL, task: TASK },
+      { signal: AbortSignal.abort() },
+    );
+    expect(open).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    expect(result).toMatch(
+      /^The browser could not finish \(failed: .*time.*\)\.$/,
+    );
+  });
 });
