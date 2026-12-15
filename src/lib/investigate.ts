@@ -215,8 +215,15 @@ export function events(context: Context, agent: Agent): AgentEvents {
   };
 }
 
-// Adds a finished run to its agent's spend, and logs the finish.
-function finish(context: Context, agent: Agent, run: AgentRun): void {
+// Adds a finished run to its agent's spend, and logs the finish with what
+// the run cost in all: its model calls, and `tools`, what its tools spent on
+// models of their own (the browser), already on the agent's bill.
+function finish(
+  context: Context,
+  agent: Agent,
+  run: AgentRun,
+  tools = 0,
+): void {
   const usage = context.usage[agent];
   usage.inputTokens += run.usage.inputTokens;
   usage.outputTokens += run.usage.outputTokens;
@@ -225,7 +232,7 @@ function finish(context: Context, agent: Agent, run: AgentRun): void {
     kind: "done",
     outcome: run.stopped,
     steps: run.steps,
-    dollars: run.usage.dollars,
+    dollars: run.usage.dollars + tools,
   });
 }
 
@@ -256,6 +263,10 @@ export function specialist(
         .describe("What you want this specialist to find out, in full."),
     }),
     async run({ question }, { signal } = {}) {
+      // What this run's tools spend on their own models (browse_site) goes
+      // on the agent's bill as it happens; the difference is this run's.
+      const before = context.usage[agent].dollars;
+      const spent = () => context.usage[agent].dollars - before;
       const run = await runAgent({
         model: options.model,
         system,
@@ -264,9 +275,10 @@ export function specialist(
         done: ANSWER_TOOL,
         limits: { ...SPECIALIST_LIMITS, ...options.limits },
         on: events(context, agent),
+        spent,
         signal,
       });
-      finish(context, agent, run);
+      finish(context, agent, run, spent());
       if (run.stopped === "answered" && run.answer) return run.answer;
       // Cut short: what it saved is in the shared findings already.
       return `The ${agent} specialist stopped (${run.stopped}) before answering. ${knownSoFar(context.findings)}`;

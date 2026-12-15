@@ -319,10 +319,40 @@ describe("investigate with the web specialist's browser", () => {
     expect(run.usage.web).toMatchObject({ inputTokens: 40, outputTokens: 20 });
     expect(run.cost.analyst).toBeCloseTo(2 * perCall, 12);
     expect(run.total).toBeCloseTo(6 * perCall, 12);
-    // The finish line shows the specialist's own run: 2 steps.
+    // The finish line: the specialist's 2 steps, and what its run cost in
+    // all, the browser's calls included.
+    const done = run.log.find((e) => e.agent === "web" && e.kind === "done");
+    expect(done).toMatchObject({ outcome: "answered", steps: 2 });
+    expect(done?.kind === "done" && done.dollars).toBeCloseTo(4 * perCall, 12);
+  });
+
+  it("counts the browser's spend against the web specialist's dollar limit", async () => {
+    const specialist = mockAgentModel(
+      browseSite,
+      act({
+        action: "done",
+        result: "Paid on 2026-09-10 by ACH, reference FS-88213",
+        why: "The status is on screen.",
+      }),
+      // Would answer, if the limit let it.
+      answer("Paid."),
+    );
+    const run = await investigate(
+      TASK,
+      { analyst: analyst(), specialist },
+      {
+        browser: {
+          open: async () => fakeBrowser().browser,
+          read: async () => PAGE,
+        },
+        // Its own call fits (1 × perCall); with the browser's, it's over.
+        limits: { specialist: { dollars: 1.5 * perCall } },
+      },
+    );
     expect(
       run.log.find((e) => e.agent === "web" && e.kind === "done"),
-    ).toMatchObject({ outcome: "answered", steps: 2 });
+    ).toMatchObject({ outcome: "dollars", steps: 1 });
+    expect(run.cost.web).toBeCloseTo(2 * perCall, 12);
   });
 });
 
