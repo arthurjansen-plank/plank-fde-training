@@ -316,6 +316,41 @@ to PostHog with its dollars, findings count and outcome. On the refund
 question about an opened printer, the first run took 35 s and cost $0.010,
 with 11 findings.
 
+### Voice line
+
+[`/voice`](http://localhost:3000/voice) is a support line you talk to.
+**Start the call**, say what happened, and WorkBot asks at most 2 short
+questions out loud, then files a request through the same intake as
+`/api/intake`. The last line names the team and the title, and a card links
+to the request. You can cut in at any time: WorkBot stops speaking and
+listens.
+
+- **The rules** are a pure reducer, `next(voice, event)` in
+  `src/lib/voice-model.ts`: 4 states (`idle`, `listening`, `thinking`,
+  `speaking`) and 5 events. The page holds it with `useReducer` and runs the
+  side effects when the state changes; leaving `speaking` cancels the speech.
+- **Speech** sits behind 2 interfaces in `src/components/voice-line.tsx`:
+  a `Listener` (the browser's speech recognition) and a `Speaker` (its speech
+  synthesis). Deepgram, Cartesia or ElevenLabs could fill either one.
+- **The next line** comes from `voiceTurn` in `src/lib/voice.ts`, on the
+  small model: a question of at most 300 characters, spoken whole, or done.
+- **Without speech** (another browser, or the microphone refused), type into
+  the box under the call; the same reducer runs.
+- Each turn counts against the web chat's rate limit.
+
+A whole call on the real small model ($0.0004 on Haiku):
+
+```text
+caller:  Hi, the printer in the finance corner keeps printing blank pages since this morning.
+workbot: Thanks, I'm sorry about the blank pages. Which printer is it, the model name or the label on it, if you can see it?
+caller:  It's the HP LaserJet next to the finance desks. We tried a new toner cartridge and it didn't help.
+workbot: Thanks, that helps. Is anyone blocked right now, like someone waiting on a printed document today?
+caller:  Yes, we're stuck: finance has to send the customer invoices out by noon today and can't print them.
+workbot: Thanks, I filed it for Operations as "HP LaserJet in finance corner prints blank pages since this morning", high priority.
+```
+
+`npm run test:live -- src/lib/__tests__/voice.live.test.ts` runs that call.
+
 ### Scraper
 
 `npm run scrape <url>` reads a public page and prints the records on it that
@@ -772,28 +807,30 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route                 | Type | What it is                                                                                                |
-| --------------------- | ---- | --------------------------------------------------------------------------------------------------------- |
-| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                          |
-| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                    |
-| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                         |
-| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                 |
-| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                                |
-| `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams |
-| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                |
-| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)             |
-| `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502   |
-| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                              |
-| `/requests`           | Page | Requests: every work request in a table, newest first                                                     |
-| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                   |
-| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown    |
-| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                            |
-| `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                        |
-| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                           |
-| `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                |
-| `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                    |
-| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                        |
-| `/icon.svg`           | File | The app icon, shown in the browser tab                                                                    |
+| Route                 | Type | What it is                                                                                                        |
+| --------------------- | ---- | ----------------------------------------------------------------------------------------------------------------- |
+| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                                  |
+| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                            |
+| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                                 |
+| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                         |
+| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                                        |
+| `/voice`              | Page | Voice line: describe a problem out loud; WorkBot asks up to 2 questions and files a request                       |
+| `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams         |
+| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                        |
+| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)                     |
+| `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502           |
+| `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502 |
+| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                      |
+| `/requests`           | Page | Requests: every work request in a table, newest first                                                             |
+| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                           |
+| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown            |
+| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                                    |
+| `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                |
+| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                   |
+| `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                        |
+| `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                            |
+| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                |
+| `/icon.svg`           | File | The app icon, shown in the browser tab                                                                            |
 
 Check that the app and its database are up, from a browser at
 [`/health`](http://localhost:3000/health), or from a terminal:

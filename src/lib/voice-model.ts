@@ -84,3 +84,34 @@ export function next(voice: Voice, event: VoiceEvent): Voice {
         : voice;
   }
 }
+
+// The status pill's words for each state; an idle line with a transcript is
+// a call that ended.
+export function statusLabel(voice: Voice): string {
+  switch (voice.state) {
+    case "idle":
+      return voice.turns.length > 0 ? "Call ended" : "Ready";
+    case "listening":
+      return "Listening";
+    case "thinking":
+      return "Thinking…";
+    case "speaking":
+      return "Speaking";
+  }
+}
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(" ");
+
+// Is what the microphone heard WorkBot's own voice, out of the speakers?
+// Without headphones the recognizer can hear the line being spoken; words
+// that are a run of that line are an echo, not the caller cutting in.
+export function isEcho(heard: string, line: string): boolean {
+  const said = words(heard);
+  return said.length > 0 && ` ${words(line)} `.includes(` ${said} `);
+}

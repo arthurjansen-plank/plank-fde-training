@@ -206,6 +206,14 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
 - `src/lib/voice-model.ts` is the voice call's rules: `Voice` (`state`, `turns`, `interim`) and the pure reducer
   `next(voice, event)` over 4 states and 5 events. The interruption is one branch: `heard` while `speaking` is heard
   as if `listening`. Keep it free of browser objects; the page runs the side effects when the state changes.
+- `src/lib/voice.ts` is the voice line's next line: `voiceTurn(turns, model)` (small model, `Output.object` on
+  `VoiceReply`) gives `say` (at most 300 characters) and `done`; when done, or after 2 questions, the caller's words
+  go through `intake` and the last line names the team and the title. `POST /api/voice` is public: keep its body cap
+  and `chatRetryAfter`.
+- `src/components/voice-line.tsx` is `/voice`: the reducer in `useReducer`, effects for thinking (post to
+  `/api/voice`) and speaking (whose cleanup cancels the speech). Speech is behind `Listener` and `Speaker`
+  (`webSpeechListener`, `webSpeechSpeaker`); `src/web-speech.d.ts` types `SpeechRecognition`. A typed box feeds the
+  same reducer when there is no speech.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.

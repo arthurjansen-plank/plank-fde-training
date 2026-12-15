@@ -5,7 +5,8 @@ import { config } from "@/lib/config";
 const NAV_LINK =
   "text-sm text-muted-foreground transition-colors hover:text-foreground";
 
-// The bar at the top of the pages: the product name, the chat, dashboards,
+// The bar at the top of the pages: the product name, the chat, the voice
+// line, dashboards,
 // requests, policies, admin, and the visitor's settings (what WorkBot
 // remembers). The admin's own settings are in the admin nav.
 export function SiteHeader() {
@@ -18,6 +19,9 @@ export function SiteHeader() {
         <nav className="flex items-center gap-6">
           <Link href="/chat" className={NAV_LINK}>
             Chat
+          </Link>
+          <Link href="/voice" className={NAV_LINK}>
+            Voice
           </Link>
           <Link href="/dashboards" className={NAV_LINK}>
             Dashboards
