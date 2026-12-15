@@ -57,6 +57,20 @@ describe("extractFrames and duration", () => {
     ).toEqual([0, 1]);
   });
 
+  it("fits a tall video in 1024×1024 too", async () => {
+    const tall = path.join(dir, "tall.mp4");
+    execFileSync("ffmpeg", [
+      ...["-hide_banner", "-loglevel", "error", "-f", "lavfi"],
+      ...["-i", "testsrc=size=400x3000:rate=1:duration=1"],
+      ...["-c:v", "libx264", "-preset", "ultrafast", "-threads", "1"],
+      ...["-pix_fmt", "yuv420p", tall],
+    ]);
+    const [frame] = await extractFrames(tall);
+    const { width, height } = pngSize(frame.png);
+    expect(height).toBe(1024);
+    expect(width).toBeLessThanOrEqual(137);
+  });
+
   it("says what went wrong when the file isn't a video", async () => {
     await expect(extractFrames(path.join(dir, "missing.mp4"))).rejects.toThrow(
       /ffmpeg failed/,

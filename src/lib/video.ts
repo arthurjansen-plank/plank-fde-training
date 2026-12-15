@@ -36,24 +36,47 @@ export function clock(seconds: number): string {
 
 // --- ffmpeg ------------------------------------------------------------------
 
+// What one ffmpeg run may take: a recording comes from an upload anyone
+// can make, so a hostile file must not hold the server or fill its memory.
+export const RUN_SECONDS = 120;
+export const MAX_OUTPUT_BYTES = 200 * 1024 * 1024;
+
 // Runs a command and gives back its standard output; throws with its
-// standard error when it fails, or when ffmpeg isn't installed.
+// standard error when it fails, or when ffmpeg isn't installed. It kills the
+// command past RUN_SECONDS, or once its output passes MAX_OUTPUT_BYTES.
 function run(command: string, args: string[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
+    let size = 0;
+    let killed: string | undefined;
+    const kill = (why: string) => {
+      killed ??= why;
+      child.kill("SIGKILL");
+    };
+    const timer = setTimeout(
+      () => kill(`took over ${RUN_SECONDS} s`),
+      RUN_SECONDS * 1000,
+    );
+    child.stdout.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_OUTPUT_BYTES) kill("gave too much output");
+      else out.push(chunk);
+    });
     child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
-    child.on("error", (error) =>
+    child.on("error", (error) => {
+      clearTimeout(timer);
       reject(
         new Error(
           `${command} could not run (${error.message}). Install it: brew install ffmpeg`,
         ),
-      ),
-    );
+      );
+    });
     child.on("close", (code) => {
-      if (code === 0) resolve(Buffer.concat(out));
+      clearTimeout(timer);
+      if (killed) reject(new Error(`${command} stopped: it ${killed}.`));
+      else if (code === 0) resolve(Buffer.concat(out));
       else
         reject(
           new Error(
@@ -100,8 +123,10 @@ export function pngSize(png: Buffer): { width: number; height: number } {
 }
 
 // Frames from a video file: 1 every `every` seconds, at most `limit`,
-// scaled down to at most 1024 pixels wide. ffmpeg writes them as PNGs to
-// standard output (image2pipe), so nothing touches the disk.
+// scaled down to fit 1024×1024 (a wide 1600×900 comes out 1024×576). ffmpeg
+// writes them as PNGs to standard output (image2pipe), so nothing touches
+// the disk. It reads only the first every × limit seconds of the file, so a
+// long recording costs no more than a short one.
 export async function extractFrames(
   file: string,
   { every = EVERY_SECONDS, limit = MAX_FRAMES } = {},
@@ -112,10 +137,12 @@ export async function extractFrames(
     "-hide_banner",
     "-loglevel",
     "error",
+    "-t",
+    String(every * Math.floor(limit)),
     "-i",
     file,
     "-vf",
-    `fps=1/${every},scale=w='min(${MAX_WIDTH},iw)':h=-2`,
+    `fps=1/${every},scale=w='min(${MAX_WIDTH},iw)':h='min(${MAX_WIDTH},ih)':force_original_aspect_ratio=decrease`,
     "-frames:v",
     String(Math.floor(limit)),
     "-f",
