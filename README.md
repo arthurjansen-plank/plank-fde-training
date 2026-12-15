@@ -240,29 +240,44 @@ APPROVED
 
 ### Investigation agent
 
-`/investigate <question>` in `npm run chat` runs an agent instead of a fixed
-chain: a loop (`src/lib/agent.ts`, no framework) asks the model what to do,
-runs the tools it picks, hands back the results and asks again, until it calls
-`write_report`. The agent (`src/lib/investigate.ts`) searches the knowledge
-base first (`find`), reads the sections that match (`cat`), saves each fact with its path,
-and uses the web only with `BRAVE_SEARCH_KEY`. Each run stops at 15 steps,
-$0.25 or 180 seconds; a run cut short prints the findings it saved.
+`/investigate <question>` in `npm run chat` runs a research analyst instead of
+a fixed chain. The analyst (`src/lib/investigate.ts`) is an agent loop
+(`src/lib/agent.ts`, no framework) that delegates to 2 specialists, each called
+as a tool whose run is its own agent loop on the small model:
+
+| Agent       | Tools                                                                        | Limits                 |
+| ----------- | ---------------------------------------------------------------------------- | ---------------------- |
+| `analyst`   | `ask_knowledge_base`, `ask_web`, `save_finding`, `write_report`              | 15 steps, $0.50, 300 s |
+| `knowledge` | `find`, `ls`, `cat`, `grep` over every section, `save_finding`, `answer`     | 8 steps, $0.20, 90 s   |
+| `web`       | `read_url`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`, `answer` | 8 steps, $0.20, 90 s   |
+
+The analyst asks the knowledge base first and the web only for what the
+documents don't cover. Each agent keeps its own messages; what they share is
+one list of findings, which each specialist starts from as "Known so far".
+Every thought, tool call and finish is logged with its agent, and each
+agent's tokens are priced on their own. A run cut short prints the findings
+it saved.
 
 ```text
-you> /investigate Can a support agent approve a $250 refund alone?
-… I'll search the knowledge base for refund approval rules.
-⚙ find {"query":"who can approve a refund amount support agent limit","limit":10} → 10 hits, ranked by meaning: …
-⚙ cat {"path":"policies/refunds#who-can-refund-what"} → # Refunds › Who can refund what …
-⚙ cat {"path":"policies/refunds#how-to-refund"} → # Refunds › How to refund …
-⚙ save_finding {"text":"Support agents can refund up to US$200 per order …","source":"policies/refunds#who-can-refund-what"} → Saved finding 1.
-⚙ write_report {"report":"**Answer: No.** …"} → …
-**Answer: No.** A support agent cannot approve a $250 refund alone. The agent's
-limit is US$200 per order, so a $250 refund needs a support team lead.
-(answered · 4 steps · $0.001262)
+you> /investigate What does https://example.com say it is for, and does our knowledge base mention example.com?
+[analyst] … I'll ask the knowledge base first whether it mentions example.com, since it's the authority on company matters.
+[knowledge] ⚙ grep {"pattern":"example\\.com"} → No line matches /example\.com/.
+[knowledge] ⚙ save_finding {"text":"The knowledge base contains no mention of example.com …"} → Saved finding 1.
+[knowledge] (answered · 4 steps · $0.001480)
+[analyst] … The knowledge base has no mention of example.com, so I'll ask the web specialist what that page says.
+[web] ⚙ read_url {"url":"https://example.com"} → Example Domain https://example.com/ This domain is for use in documentation examples …
+[web] (answered · 3 steps · $0.000775)
+[analyst] ⚙ write_report {"report":"**Answer:** The page at https://example.com says it is a domain for use in documentation examples. …"}
+[analyst] (answered · 4 steps · $0.001495)
+
+**Answer:** The page at https://example.com says it is a domain for use in
+documentation examples. Our knowledge base does not mention example.com. …
+(answered · $0.003750 in all)
 ```
 
-`/cost` counts the run. `npm run test:live` runs the same question on
-`claude-haiku-5-5` (10 steps, $0.10, 150 s) and expects the $200 limit.
+`/cost` counts each agent's run. `npm run test:live` runs the refund question
+on `claude-haiku-5-5` with the knowledge specialist only and expects the $200
+limit with a source in brackets (about $0.008).
 
 ### Scraper
 
@@ -844,7 +859,7 @@ src/
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor
     ├── context.ts        fits a long chat to the token budget, summarizing the middle
     ├── agent.ts          the agent loop: model, tools, results, again, within limits
-    ├── investigate.ts    the investigation agent: policies first, findings, one report
+    ├── investigate.ts    the research analyst: 2 specialists as tools, shared findings, cost by agent
     ├── knowledge-tools.ts find, ls, cat and grep over the knowledge base, by section
     ├── explainer.ts      the reply pipeline on the Claude Agent SDK: 3 agents, hooks, trace
     ├── config.ts         the app's settings, built from env

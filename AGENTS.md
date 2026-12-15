@@ -36,7 +36,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
-  investigation agent, with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
+  research analyst (knowledge specialist only), with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
@@ -187,10 +187,14 @@ Do not add a pnpm or yarn lockfile.
   returns `find` (top 10 paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
   A path outside the sections is "not found", the same as a missing one. `customerSections` is
   `faq` and `policies`: all the public web chat and the reply pipeline's researcher may read.
-- `src/lib/investigate.ts` is the investigation agent on `runAgent`: knowledge base first
-  (`find`, then `cat`, over every section), the web tools only with `BRAVE_SEARCH_KEY`, `save_finding` and
-  `write_report` (the done tool). A run cut short returns `partialReport` with the findings so far.
-  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records its tokens.
+- `src/lib/investigate.ts` is the research analyst on `runAgent`: `investigate(question, { analyst, specialist },
+options)`. The analyst delegates to 2 specialists, each a tool whose run is its own `runAgent` on the small
+  model (`specialist()`): `ask_knowledge_base` (`find`, `ls`, `cat`, `grep`, every section) first, `ask_web`
+  (`read_url`, `web_search` with `BRAVE_SEARCH_KEY`) only for gaps. All 3 share one findings list
+  (`save_finding`; each specialist starts from "Known so far"), and each logs typed `Entry` records (agent,
+  time) and its own cost. Limits: 8 steps, $0.20, 90 s a specialist; 15, $0.50, 300 s the analyst, whose
+  deadline also stops a running specialist (`runAgent`'s `signal`). A run cut short returns `partialReport`.
+  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records each agent's tokens.
 - `src/lib/tool.ts` says what a tool is (`Tool`, `tool()`, `inputJsonSchema`): `run` parses its
   input, so a schema's defaults apply to every caller. A tool's `input` is always a `z.object`.
 - `src/lib/tools.ts` holds the tools and the two sets: `employeeTools()` (terminal, agents: knowledge

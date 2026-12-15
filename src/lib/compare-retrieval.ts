@@ -217,23 +217,29 @@ export async function answerAgent(
   embedder: Embedder | null,
   sections: Set<string>,
 ): Promise<Answer> {
-  const { report, run } = await investigate({
-    question: q.question,
-    model,
-    braveSearchKey: "",
-    embedder,
-    limits: { steps: 12, dollars: 0.1, seconds: 240 },
-  });
+  const { report, log, usage, total } = await investigate(
+    q.question,
+    { analyst: model, specialist: model },
+    {
+      web: false,
+      embedder,
+      limits: {
+        analyst: { steps: 12, dollars: 0.1, seconds: 240 },
+        specialist: { dollars: 0.1 },
+      },
+    },
+  );
+  const calls = log.filter((e) => e.kind === "tool");
   return {
     answer: report.trim(),
     tokens: {
-      input: run.usage.inputTokens,
-      output: run.usage.outputTokens,
-      dollars: run.usage.dollars,
+      input: usage.analyst.inputTokens + usage.knowledge.inputTokens,
+      output: usage.analyst.outputTokens + usage.knowledge.outputTokens,
+      dollars: total,
     },
     grade: grade(report, q, sections),
-    trail: run.calls.map((c) => `${c.name} ${JSON.stringify(c.input)}`),
-    steps: run.steps,
+    trail: calls.map((c) => `${c.agent} ${c.name} ${JSON.stringify(c.input)}`),
+    steps: log.reduce((n, e) => n + (e.kind === "done" ? e.steps : 0), 0),
   };
 }
 

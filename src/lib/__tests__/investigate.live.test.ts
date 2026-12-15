@@ -6,47 +6,58 @@ import { chatModel } from "@/lib/web-chat";
 // The investigation agent on the real API: run with npm run test:live, never
 // npm test. A scripted model proves the wiring; only a real one shows whether
 // the prompt and the tools work together. Signs in like the web chat: the
-// key, or `ant auth login` without one. No web tools, so it stays on policy.
+// key, or `ant auth login` without one. No web specialist, so it stays on policy.
 
 const MODEL = "claude-haiku-5-5";
-const LIMITS = { steps: 10, dollars: 0.1, seconds: 150 };
+const LIMITS = { steps: 10, dollars: 0.1, seconds: 240 };
 
 describe("investigate() on the real API", () => {
-  it(`${MODEL} finds the refund limit in the refunds policy and reports it`, async () => {
-    const log: string[] = [];
-    const { report, findings, run } = await investigate({
-      question: "Can a support agent approve a $250 refund alone?",
-      model: chatModel({ provider: "anthropic", model: MODEL }),
-      limits: LIMITS,
-      braveSearchKey: "",
-      on: {
-        thought: (t) => log.push(`… ${t}`),
-        tool: (c) =>
-          log.push(
-            `${c.failed ? "✗" : "⚙"} ${c.name} ${JSON.stringify(c.input)}`,
-          ),
-      },
-    });
+  it(`${MODEL} as analyst and specialist finds the refund limit and reports it`, async () => {
+    const model = chatModel({ provider: "anthropic", model: MODEL });
+    const { report, findings, log, cost, total, run } = await investigate(
+      "Can a support agent approve a $250 refund alone?",
+      { analyst: model, specialist: model },
+      { web: false, limits: { analyst: LIMITS } },
+    );
+    const show = log.map((e) =>
+      e.kind === "thought"
+        ? `${e.agent} … ${e.text}`
+        : e.kind === "tool"
+          ? `${e.agent} ${e.failed ? "✗" : "⚙"} ${e.name} ${JSON.stringify(e.input)}`
+          : `${e.agent} ✓ ${e.outcome} ${e.steps} steps`,
+    );
     console.info(
-      `${log.join("\n")}\n\n${report}\n\n(${run.stopped}, ${run.steps} steps, $${run.usage.dollars.toFixed(6)})`,
+      `${show.join("\n")}\n\n${report}\n\n(${run.stopped}; analyst $${cost.analyst.toFixed(4)}, knowledge $${cost.knowledge.toFixed(4)}; $${total.toFixed(4)} in all)`,
     );
 
     expect(run.stopped).toBe("answered");
-    const names = run.calls.map((c) => c.name);
-    expect(names[0]).toBe("find");
+    // The analyst delegated; the specialist searched and read the policy.
+    const tools = log.flatMap((e) =>
+      e.kind === "tool"
+        ? [{ agent: e.agent, name: e.name, input: e.input }]
+        : [],
+    );
     expect(
-      run.calls.some(
-        (c) => c.name === "cat" && JSON.stringify(c.input).includes("refunds"),
+      tools.some(
+        (t) => t.agent === "analyst" && t.name === "ask_knowledge_base",
       ),
     ).toBe(true);
-    expect(names).toContain("save_finding");
-    // It said what it was about to do (ReAct), at least once.
-    expect(log.some((line) => line.startsWith("… "))).toBe(true);
+    expect(
+      tools.some((t) => t.agent === "knowledge" && t.name === "find"),
+    ).toBe(true);
+    expect(
+      tools.some(
+        (t) =>
+          t.agent === "knowledge" &&
+          t.name === "cat" &&
+          JSON.stringify(t.input).includes("refunds"),
+      ),
+    ).toBe(true);
     expect(findings.length).toBeGreaterThan(0);
-    expect(names.at(-1)).toBe("write_report");
-    // The answer cites the US$200 per-order limit.
+    // The answer cites the US$200 per-order limit and a source in brackets.
     expect(report).toMatch(/\$?200/);
-    expect(report.toLowerCase()).toContain("refund");
-    expect(run.usage.dollars).toBeLessThan(LIMITS.dollars);
-  }, 160_000);
+    expect(report).toMatch(/\[[a-z]+\/[a-z-]+/);
+    expect(cost.knowledge).toBeGreaterThan(0);
+    expect(total).toBeLessThan(0.3);
+  }, 300_000);
 });
