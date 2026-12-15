@@ -146,6 +146,17 @@ describe("runAgent", () => {
     );
     expect(toolMessages).toHaveLength(1);
     expect(JSON.stringify(toolMessages[0])).toContain("call-0-1");
+    // One result per call: the AI SDK writes its own error for an input that
+    // doesn't fit the schema, and a second result for the same call is a 400
+    // on Anthropic ("each tool_use must have a single result").
+    const ids = toolMessages.flatMap((m) =>
+      m.role === "tool"
+        ? m.content.flatMap((p) =>
+            p.type === "tool-result" ? [p.toolCallId] : [],
+          )
+        : [],
+    );
+    expect(ids).toEqual(["call-0-0", "call-0-1"]);
   });
 
   it("runs nothing after the done tool in the same response", async () => {

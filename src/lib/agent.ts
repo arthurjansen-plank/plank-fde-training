@@ -222,7 +222,13 @@ export async function runAgent(options: {
       usage.inputTokens += response.usage.inputTokens ?? 0;
       usage.outputTokens += response.usage.outputTokens ?? 0;
       usage.dollars += dollarsFor(price, response.usage);
-      messages.push(...response.response.messages);
+      // The model's message only. For a call the SDK can't accept (an input
+      // that doesn't fit the schema, an unknown tool) it adds an error result
+      // of its own; this loop answers every call itself below, and a second
+      // result for one call is refused by Anthropic with a 400.
+      messages.push(
+        ...response.response.messages.filter((m) => m.role !== "tool"),
+      );
 
       const text = response.text.trim();
       if (response.toolCalls.length === 0) return run("answered", text);
