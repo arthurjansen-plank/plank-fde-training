@@ -9,6 +9,7 @@ import {
   runAgent,
   type Stopped,
 } from "@/lib/agent";
+import { browseSiteTool, type BrowseSiteOptions } from "@/lib/browse-site";
 import type { Embedder } from "@/lib/embeddings";
 import { knowledgeTools } from "@/lib/knowledge-tools";
 import { type Tool, tool } from "@/lib/tool";
@@ -19,7 +20,7 @@ import { readUrlTool, webSearchTool } from "@/lib/tools";
 // its own agent loop (runAgent) on the small model:
 //
 //   analyst ──ask_knowledge_base──▶ knowledge (find, ls, cat, grep)
-//           ──ask_web───────────▶ web (read_url, web_search with a key)
+//           ──ask_web───────────▶ web (read_url, browse_site, web_search with a key)
 //
 // Each agent keeps its own messages. What they share is one list of
 // findings: all 3 save to it, and each specialist starts with it as "Known
@@ -82,7 +83,7 @@ export const WEB_SYSTEM = `You are the web specialist for Fieldstone Supply. The
 
 How to work:
 1. ${REACT_RULE}
-2. Read the page the question names with read_url. With web_search, search first, then read the best result before relying on it.
+2. Read the page the question names with read_url. Use browse_site when the answer only appears after using the page (a search box, a form, a button), when read_url finds little text because the page is drawn by JavaScript, or when read_url can't open the address. Don't give up on a page before browse_site has tried it. With web_search, search first, then read the best result before relying on it. If browse_site says the browser could not finish, work from the page's text it gives you, or search for another page.
 3. ${FINDING_RULE} The source is the page's URL.
 4. End by calling answer once, with a short answer that cites each fact's URL. If you couldn't find something, say so plainly.
 
@@ -214,8 +215,15 @@ export function events(context: Context, agent: Agent): AgentEvents {
   };
 }
 
-// Adds a finished run to its agent's spend, and logs the finish.
-function finish(context: Context, agent: Agent, run: AgentRun): void {
+// Adds a finished run to its agent's spend, and logs the finish with what
+// the run cost in all: its model calls, and `tools`, what its tools spent on
+// models of their own (the browser), already on the agent's bill.
+function finish(
+  context: Context,
+  agent: Agent,
+  run: AgentRun,
+  tools = 0,
+): void {
   const usage = context.usage[agent];
   usage.inputTokens += run.usage.inputTokens;
   usage.outputTokens += run.usage.outputTokens;
@@ -224,7 +232,7 @@ function finish(context: Context, agent: Agent, run: AgentRun): void {
     kind: "done",
     outcome: run.stopped,
     steps: run.steps,
-    dollars: run.usage.dollars,
+    dollars: run.usage.dollars + tools,
   });
 }
 
@@ -255,6 +263,10 @@ export function specialist(
         .describe("What you want this specialist to find out, in full."),
     }),
     async run({ question }, { signal } = {}) {
+      // What this run's tools spend on their own models (browse_site) goes
+      // on the agent's bill as it happens; the difference is this run's.
+      const before = context.usage[agent].dollars;
+      const spent = () => context.usage[agent].dollars - before;
       const run = await runAgent({
         model: options.model,
         system,
@@ -263,9 +275,10 @@ export function specialist(
         done: ANSWER_TOOL,
         limits: { ...SPECIALIST_LIMITS, ...options.limits },
         on: events(context, agent),
+        spent,
         signal,
       });
-      finish(context, agent, run);
+      finish(context, agent, run, spent());
       if (run.stopped === "answered" && run.answer) return run.answer;
       // Cut short: what it saved is in the shared findings already.
       return `The ${agent} specialist stopped (${run.stopped}) before answering. ${knownSoFar(context.findings)}`;
@@ -308,6 +321,10 @@ export type InvestigateOptions = {
   embedder?: Embedder | null;
   // false: no web specialist, the knowledge base only.
   web?: boolean;
+  // The web specialist's browser: how to open one and read a page as text
+  // (Chrome and readPage by default), and the model that reads the
+  // screenshots (the specialist's by default).
+  browser?: Partial<Pick<BrowseSiteOptions, "open" | "read" | "model">>;
   now?: () => Date;
 };
 
@@ -332,7 +349,19 @@ export function analystTools(
     ),
   ] as Tool[];
   if (options.web !== false) {
-    const web: Tool[] = [readUrlTool() as Tool];
+    const browseSite = browseSiteTool({
+      model: options.browser?.model ?? models.specialist,
+      open: options.browser?.open,
+      read: options.browser?.read,
+      // On the web agent's bill as it is spent, call by call.
+      spend: (spent) => {
+        const usage = context.usage.web;
+        usage.inputTokens += spent.inputTokens;
+        usage.outputTokens += spent.outputTokens;
+        usage.dollars += spent.dollars;
+      },
+    });
+    const web: Tool[] = [readUrlTool() as Tool, browseSite as Tool];
     if (options.braveSearchKey) {
       web.unshift(webSearchTool(options.braveSearchKey) as Tool);
     }

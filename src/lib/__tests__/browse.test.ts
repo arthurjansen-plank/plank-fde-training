@@ -80,19 +80,27 @@ describe("browse", () => {
     const { browser, calls } = fakeBrowser();
     const { model, prompts } = scriptedModel(...LOOKUP);
     const seen: string[] = [];
+    const spent: number[] = [];
 
     const result = await browse(
       "Find the payment status of invoice INV-4411.",
       START,
       model,
       browser,
-      { on: (step) => seen.push(step.action.action) },
+      {
+        on: {
+          step: (step) => seen.push(step.action.action),
+          spend: (usage) => spent.push(usage.inputTokens),
+        },
+      },
     );
 
     expect(result.status).toBe("done");
     expect(result.text).toBe("Paid on 2026-09-10 by ACH, reference FS-88213");
     expect(calls).toEqual(["click 300,120", "type INV-4411", "click 420,120"]);
     expect(seen).toEqual(["click", "type", "click", "done"]);
+    // Each model call's tokens, as they were spent.
+    expect(spent).toEqual([1200, 1200, 1200, 1200]);
     expect(result.steps).toHaveLength(4);
     expect(result.inputTokens).toBe(4 * 1200);
     expect(result.dollars).toBeGreaterThan(0);

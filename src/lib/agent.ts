@@ -154,6 +154,9 @@ export async function runAgent(options: {
   limits?: Partial<AgentLimits>;
   on?: AgentEvents;
   maxOutputTokens?: number;
+  // Dollars the run's tools spent on models of their own (a browser agent),
+  // so far: they count against the dollar limit with the run's own calls.
+  spent?: () => number;
   // Ends the run early, as the time limit does: a caller's own deadline,
   // such as the analyst's when this run is one of its specialists.
   signal?: AbortSignal;
@@ -191,6 +194,7 @@ export async function runAgent(options: {
   const calls: AgentToolCall[] = [];
   const usage: AgentUsage = { inputTokens: 0, outputTokens: 0, dollars: 0 };
   let steps = 0;
+  const total = () => usage.dollars + (options.spent?.() ?? 0);
   const run = (stopped: Stopped, answer = ""): AgentRun => ({
     stopped,
     answer,
@@ -202,7 +206,7 @@ export async function runAgent(options: {
 
   try {
     while (steps < limits.steps) {
-      if (usage.dollars >= limits.dollars) return run("dollars");
+      if (total() >= limits.dollars) return run("dollars");
       steps += 1;
       const response = await Promise.race([
         generateText({
@@ -228,7 +232,7 @@ export async function runAgent(options: {
       // all the results, as the model expects them.
       // Over budget after this call: start no new work, except the done
       // tool, so a report the model has already written is not thrown away.
-      const overBudget = usage.dollars >= limits.dollars;
+      const overBudget = total() >= limits.dollars;
       const results: ToolResultPart[] = [];
       let answer: string | undefined;
       for (const call of response.toolCalls) {

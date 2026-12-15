@@ -245,11 +245,11 @@ a fixed chain. The analyst (`src/lib/investigate.ts`) is an agent loop
 (`src/lib/agent.ts`, no framework) that delegates to 2 specialists, each called
 as a tool whose run is its own agent loop on the small model:
 
-| Agent       | Tools                                                                        | Limits                 |
-| ----------- | ---------------------------------------------------------------------------- | ---------------------- |
-| `analyst`   | `ask_knowledge_base`, `ask_web`, `save_finding`, `write_report`              | 15 steps, $0.50, 300 s |
-| `knowledge` | `find`, `ls`, `cat`, `grep` over every section, `save_finding`, `answer`     | 8 steps, $0.20, 90 s   |
-| `web`       | `read_url`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`, `answer` | 8 steps, $0.20, 90 s   |
+| Agent       | Tools                                                                                       | Limits                 |
+| ----------- | ------------------------------------------------------------------------------------------- | ---------------------- |
+| `analyst`   | `ask_knowledge_base`, `ask_web`, `save_finding`, `write_report`                             | 15 steps, $0.50, 300 s |
+| `knowledge` | `find`, `ls`, `cat`, `grep` over every section, `save_finding`, `answer`                    | 8 steps, $0.20, 90 s   |
+| `web`       | `read_url`, `browse_site`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`, `answer` | 8 steps, $0.20, 90 s   |
 
 The analyst asks the knowledge base first and the web only for what the
 documents don't cover. Each agent keeps its own messages; what they share is
@@ -274,6 +274,20 @@ you> /investigate What does https://example.com say it is for, and does our know
 documentation examples. Our knowledge base does not mention example.com. …
 (answered · $0.003750 in all)
 ```
+
+**When the browser fails.** `browse_site({ url, task })`
+(`src/lib/browse-site.ts`) runs the Day 14 browser agent for at most 8 steps.
+A thrown error (Chrome didn't start, a page hung) may be transient, so it
+opens a new browser and tries once more. An agent that gave up or ran out of
+steps would do the same again, so it gets the page's text instead, and the
+result says so: `The browser could not finish (gave_up: …). The page's text
+instead:`. It never throws, and every model call, from failed attempts too, is
+on the `web` agent's bill.
+
+On the Day 14 portal, which shows the status only after typing an invoice
+number, the web specialist found `read_url` can't open the page, used
+`browse_site`, and the analyst reported "Paid on 2026-09-10 by ACH, reference
+FS-88213" ($0.0112 on Haiku, browser included).
 
 `/cost` counts each agent's run. `npm run test:live` runs the refund question
 on `claude-haiku-5-5` with the knowledge specialist only and expects the $200
