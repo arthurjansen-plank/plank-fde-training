@@ -1,16 +1,16 @@
-import { InvestigateButton } from "@/components/investigate-button";
 import { Markdown } from "@/components/markdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatFiledAt } from "@/lib/format";
 import type { Report } from "@/lib/reports";
 
 import { investigateRequest } from "./actions";
+import { InvestigateForm } from "./investigate-form";
 
 // On /requests/<id>, below the details: the research analyst's latest report
 // on the request (when it was filed, how many findings, what it cost, the
 // report itself and each finding with its source), and the form that runs a
 // new investigation. The form is bound to the investigateRequest Server
-// Action, so it sends no fields.
+// Action, so it sends no fields, and shows its message when no report was made.
 
 export function ResearchSection({
   requestId,
@@ -43,11 +43,10 @@ export function ResearchSection({
             )}
           </p>
         </div>
-        <form action={investigateRequest.bind(null, requestId)}>
-          <InvestigateButton
-            label={report ? "Investigate again" : "Investigate"}
-          />
-        </form>
+        <InvestigateForm
+          action={investigateRequest.bind(null, requestId)}
+          label={report ? "Investigate again" : "Investigate"}
+        />
       </CardHeader>
       <CardContent className="space-y-6">
         {report ? (

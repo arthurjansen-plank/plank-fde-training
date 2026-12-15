@@ -75,7 +75,7 @@ describe("investigateRequest", () => {
       details: "Order 88213, a printer returned opened.",
       team: "support",
     });
-    await investigateRequest(request.id);
+    expect(await investigateRequest(request.id)).toBeUndefined();
 
     expect(investigate).toHaveBeenCalledOnce();
     const [question, models] = vi.mocked(investigate).mock.calls[0];
@@ -111,18 +111,40 @@ describe("investigateRequest", () => {
     expect((await latestReport(request.id))?.report).toBe("Second run.");
   });
 
-  it("runs at most 3 times an hour on one request", async () => {
+  it("runs at most 3 times an hour on one request, and says so", async () => {
     const request = await createRequest({
       title: "Can support refund $250?",
       team: "support",
     });
-    for (let i = 0; i < 4; i += 1) await investigateRequest(request.id);
+    for (let i = 0; i < 3; i += 1) await investigateRequest(request.id);
+    vi.mocked(refresh).mockClear();
+    expect(await investigateRequest(request.id)).toMatch(
+      /^A request can be investigated 3 times an hour\. Try again in \d+ min\.$/,
+    );
     expect(investigate).toHaveBeenCalledTimes(3);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("says the run failed, and files nothing, when the analyst throws", async () => {
+    const request = await createRequest({
+      title: "Can support refund $250?",
+      team: "support",
+    });
+    vi.mocked(investigate).mockRejectedValue(new Error("Overloaded"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await investigateRequest(request.id)).toMatch(
+      /investigation failed, and no report was filed/,
+    );
+    expect(await latestReport(request.id)).toBeUndefined();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("ignores an id that is not a request", async () => {
-    await investigateRequest("00000000-0000-4000-8000-000000000000");
-    await investigateRequest("not-an-id");
+    for (const id of ["00000000-0000-4000-8000-000000000000", "not-an-id"]) {
+      expect(await investigateRequest(id)).toBe(
+        "This request no longer exists.",
+      );
+    }
     expect(investigate).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
   });

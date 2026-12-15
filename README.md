@@ -310,7 +310,8 @@ findings count, cost, the report in Markdown and each finding with its
 source. **Investigate again** files a new report, and the page shows the
 latest. The page sets `maxDuration = 300`, the analyst's time limit. A
 request can be investigated at most 3 times an hour, since the page has no
-login and every run costs model calls. Each run sends `request_investigated`
+login and every run costs model calls. When no report is made (that limit,
+or a failed run), the form says so under the button (`useActionState`). Each run sends `request_investigated`
 to PostHog with its dollars, findings count and outcome. On the refund
 question about an opened printer, the first run took 35 s and cost $0.010,
 with 11 findings.
