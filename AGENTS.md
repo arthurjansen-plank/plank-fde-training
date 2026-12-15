@@ -203,6 +203,9 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
   saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
   throws: when no report is made it returns a message, which `InvestigateForm` (`useActionState`) shows. The page sets
   `maxDuration = 300`; `ResearchSection` shows the latest report, `InvestigateButton` the pending state.
+- `src/lib/voice-model.ts` is the voice call's rules: `Voice` (`state`, `turns`, `interim`) and the pure reducer
+  `next(voice, event)` over 4 states and 5 events. The interruption is one branch: `heard` while `speaking` is heard
+  as if `listening`. Keep it free of browser objects; the page runs the side effects when the state changes.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.
