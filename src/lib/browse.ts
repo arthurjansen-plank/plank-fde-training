@@ -2,7 +2,7 @@ import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
 import { type Browser, KEYS, VIEWPORT } from "@/lib/browser-agent";
-import { costOf } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
 
 // The browser agent: it sees the page as a screenshot, picks one action, and
 // the browser runs it. Repeat until it is done, gives up, or runs out of

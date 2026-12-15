@@ -10,7 +10,6 @@ import {
   streamText,
   toUIMessageStream,
   tool as aiTool,
-  type LanguageModelUsage,
   type ToolSet,
   type UIMessage,
 } from "ai";
@@ -20,7 +19,7 @@ import {
   ANTHROPIC_MODELS,
   type Model,
   OPENAI_MODELS,
-  priceOf,
+  costOf,
   signInToken,
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
@@ -154,21 +153,6 @@ export function questionLength(messages: UIMessage[]): number {
   return (last?.parts ?? [])
     .filter(isTextUIPart)
     .reduce((total, part) => total + part.text.length, 0);
-}
-
-// What a reply cost in dollars, from the model's price per million tokens.
-// Undefined for a model with no listed price.
-export function costOf(
-  modelId: string,
-  usage: Pick<LanguageModelUsage, "inputTokens" | "outputTokens">,
-): number | undefined {
-  const model = priceOf(modelId);
-  if (!model) return undefined;
-  return (
-    ((usage.inputTokens ?? 0) * model.inputPerMillion +
-      (usage.outputTokens ?? 0) * model.outputPerMillion) /
-    1_000_000
-  );
 }
 
 export type ReplyCost = {

@@ -4,6 +4,7 @@ import {
   answerAgent,
   answerTopK,
   compareRetrieval,
+  formatRow,
   grade,
   QUESTIONS,
   type Question,
@@ -181,6 +182,15 @@ describe("compareRetrieval and totals", () => {
     expect(t.tokens.input).toBe(
       pairs[0].topK.tokens.input + pairs[0].agent.tokens.input,
     );
+    // The row ends in both columns' dollars: top-5's, then the analyst's.
+    const row = formatRow(1, pairs[0]);
+    expect(row).toMatch(
+      /^Q1 {3}top-5 ✓ {2}analyst ✓ +\$\d\.\d{4} +\$\d\.\d{4}$/,
+    );
+    expect(row.endsWith(`$${pairs[0].agent.tokens.dollars.toFixed(4)}`)).toBe(
+      true,
+    );
+    expect(pairs[0].agent.tokens.dollars).toBeGreaterThan(0);
   });
 });
 

@@ -61,7 +61,11 @@ const perCall =
 const line = (e: Entry) =>
   `${e.agent} ${e.kind === "thought" ? "thought" : e.kind === "tool" ? e.name : `done ${e.outcome} ${e.steps}`}`;
 
-describe("investigate", () => {
+// End to end: the analyst and its specialists on scripted models, with the
+// real knowledge tools and a fake browser. The 4 the ticket names are
+// delegation with sources, the text fallback, the retry with its bill, and
+// a run cut off by its limits.
+describe("the analyst, end to end", () => {
   it("delegates to the knowledge specialist and reports with its source", async () => {
     const analyst = mockAgentModel(...ANALYST);
     const specialist = mockAgentModel(...SPECIALIST);
@@ -223,7 +227,7 @@ describe("investigate", () => {
   });
 });
 
-describe("investigate with the web specialist's browser", () => {
+describe("the analyst, end to end, with the web specialist's browser", () => {
   const PORTAL = "https://portal.vendor.example/invoices";
   const TASK = "Find the payment status of invoice INV-4411.";
   const PAGE = { title: "Invoice portal", text: "Enter an invoice number." };

@@ -8,7 +8,8 @@ import {
 import { z } from "zod";
 
 import { query } from "@/lib/db";
-import { costOf, logCost, type ReplyCost } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
+import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // What WorkBot remembers about each visitor across conversations. After a
 // reply, a small model reads the exchange and returns lasting facts about

@@ -1,8 +1,9 @@
-// Compares top-5 retrieval with the investigation agent on 10 questions:
+// Compares top-5 retrieval with the research analyst on 10 questions:
 //   npm run compare:retrieval              (Voyage embeddings when the key is set)
 //   npm run compare:retrieval -- --words   (word search for both)
 //   npm run compare:retrieval -- --only 3  (one question, numbered from 1)
-// Prints each pair with its grade and tokens, then the totals. Calls Haiku
+// Prints each pair with its grade, tokens and dollars, then one row per
+// question ending in both columns' dollars, and the totals. Calls Haiku
 // about 60 times: about $0.05. Thin wrapper around src/lib/compare-retrieval.ts.
 
 import { parseArgs } from "node:util";
@@ -10,6 +11,7 @@ import { parseArgs } from "node:util";
 import {
   type Answer,
   compareRetrieval,
+  formatRow,
   QUESTIONS,
   TOP_K,
   totals,
@@ -62,25 +64,31 @@ async function main() {
       console.log(`${DIM}   chunks: ${topK.trail.join(", ")}${RESET}`);
       console.log(topK.answer.replace(/^/gm, "   "));
       console.log(
-        `\n  AGENT ${mark(agent)} ${tokens(agent)}, ${agent.steps} steps${why(agent)}`,
+        `\n  ANALYST ${mark(agent)} ${tokens(agent)}, ${agent.steps} steps${why(agent)}`,
       );
       console.log(
         `${DIM}${agent.trail.map((t) => `   ${t.slice(0, 140)}`).join("\n")}${RESET}`,
       );
       console.log(agent.answer.replace(/^/gm, "   "));
-      console.log("");
+      console.log(`\n  ${formatRow(n, { question, topK, agent })}\n`);
     },
   });
 
   const top = totals(pairs.map((p) => p.topK));
   const agent = totals(pairs.map((p) => p.agent));
-  console.log("━━ Totals");
+  console.log("━━ By question (top-5 $, analyst $)");
+  pairs.forEach((pair, i) =>
+    console.log(
+      `  ${formatRow(values.only ? Number(values.only) : i + 1, pair)}`,
+    ),
+  );
+  console.log("\n━━ Totals");
   for (const [name, t] of [
     [`top-${TOP_K}`, top],
-    ["agent", agent],
+    ["analyst", agent],
   ] as const) {
     console.log(
-      `  ${name.padEnd(6)} ${t.correct}/${pairs.length} correct · ${t.tokens.input + t.tokens.output} tokens · $${t.tokens.dollars.toFixed(4)}`,
+      `  ${name.padEnd(7)} ${t.correct}/${pairs.length} correct · ${t.tokens.input + t.tokens.output} tokens · $${t.tokens.dollars.toFixed(4)}`,
     );
   }
   const wrong = (pick: (p: (typeof pairs)[number]) => Answer) =>
@@ -89,7 +97,7 @@ async function main() {
       .filter(Boolean)
       .join(", ") || "none";
   console.log(`  top-${TOP_K} wrong: ${wrong((p) => p.topK)}`);
-  console.log(`  agent wrong: ${wrong((p) => p.agent)}`);
+  console.log(`  analyst wrong: ${wrong((p) => p.agent)}`);
   process.exit(0);
 }
 

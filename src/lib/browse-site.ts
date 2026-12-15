@@ -5,7 +5,7 @@ import { browse, type BrowseResult } from "@/lib/browse";
 import { type Browser, chromeBrowser } from "@/lib/browser-agent";
 import { tool } from "@/lib/tool";
 import { readPage } from "@/lib/web";
-import { costOf } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
 
 // The web specialist's browser: the Day 14 agent (browse) as a tool, with a
 // fallback so the analyst always gets an answer.

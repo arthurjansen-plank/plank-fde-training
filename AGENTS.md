@@ -36,7 +36,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
-  research analyst (knowledge specialist only), with grades and tokens (`src/lib/compare-retrieval.ts`; Haiku, about $0.05).
+  research analyst (knowledge specialist only), with grades and tokens; each row ends with both columns' dollars
+  (`formatRow` in `src/lib/compare-retrieval.ts`; Haiku, about $0.07).
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
@@ -131,7 +132,8 @@ Do not add a pnpm or yarn lockfile.
   `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `src/lib/providers.ts` calls the model providers for the terminal: `anthropic()` and
-  `openai()` return the same `Provider`; each model lists its price per million tokens.
+  `openai()` return the same `Provider`; each model lists its price per million tokens, and
+  `costOf(modelId, usage)` prices tokens with it (undefined for an unlisted model).
   Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
 - `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
   `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
@@ -194,7 +196,8 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
   (`save_finding`; each specialist starts from "Known so far"), and each logs typed `Entry` records (agent,
   time) and its own cost. Limits: 8 steps, $0.20, 90 s a specialist; 15, $0.50, 300 s the analyst, whose
   deadline also stops a running specialist (`runAgent`'s `signal`). A run cut short returns `partialReport`.
-  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records each agent's tokens.
+  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`): one line per entry (`formatEntry`:
+  clock, agent, `·` thought, `⚙` tool, `✓` finish), then the cost by agent and in all; it records each agent's tokens.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.

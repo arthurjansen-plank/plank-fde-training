@@ -2,6 +2,7 @@ import { generateText, type LanguageModel } from "ai";
 
 import type { Embedder } from "@/lib/embeddings";
 import { investigate } from "@/lib/investigate";
+import { costOf } from "@/lib/providers";
 import {
   chunksOf,
   find,
@@ -9,7 +10,6 @@ import {
   type Hit,
   listDocuments,
 } from "@/lib/knowledge";
-import { costOf } from "@/lib/web-chat";
 
 // Two ways to answer a question from the knowledge base, side by side:
 //   top-5  the 5 chunks closest to the question, pasted into one model call
@@ -210,7 +210,8 @@ export async function answerTopK(
   };
 }
 
-// Agentic retrieval: the investigation agent with the knowledge tools.
+// Agentic retrieval: the research analyst, which asks the knowledge
+// specialist (no web). Its tokens and dollars are both agents'.
 export async function answerAgent(
   q: Question,
   model: LanguageModel,
@@ -288,4 +289,12 @@ export function totals(answers: Answer[]): Totals {
       { input: 0, output: 0, dollars: 0 },
     ),
   };
+}
+
+// One question's row in the summary: both grades, then both columns' cost,
+// top-5 first and the analyst second, so every row ends in 2 dollar figures.
+export function formatRow(n: number, pair: Pair): string {
+  const mark = (a: Answer) => (a.grade.correct ? "✓" : "✗");
+  const cost = (a: Answer) => `$${a.tokens.dollars.toFixed(4)}`;
+  return `Q${String(n).padEnd(3)} top-${TOP_K} ${mark(pair.topK)}  analyst ${mark(pair.agent)}  ${cost(pair.topK).padStart(8)}  ${cost(pair.agent).padStart(8)}`;
 }
