@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { IDLE, next, type Voice, type VoiceEvent } from "@/lib/voice-model";
+import {
+  IDLE,
+  isEcho,
+  next,
+  statusLabel,
+  type Voice,
+  type VoiceEvent,
+} from "@/lib/voice-model";
 
 // The call's rules alone: each test plays a list of events through the
 // reducer, the way the /voice page does.
@@ -97,5 +104,23 @@ describe("the voice call", () => {
     ).toBe("listening");
     expect(next(listening, { type: "start" })).toBe(listening);
     expect(next(listening, { type: "reply", text: "Hi" })).toBe(listening);
+  });
+});
+
+describe("what the page shows and hears", () => {
+  it("labels each state, and an idle line with a transcript as ended", () => {
+    expect(statusLabel(IDLE)).toBe("Ready");
+    expect(statusLabel(speaking)).toBe("Speaking");
+    expect(statusLabel({ ...speaking, state: "thinking" })).toBe("Thinking…");
+    expect(statusLabel({ ...speaking, state: "idle" })).toBe("Call ended");
+  });
+
+  it("tells WorkBot's own voice from the caller cutting in", () => {
+    const line = "Which printer is it, the one by the kitchen?";
+    expect(isEcho("which printer is it", line)).toBe(true);
+    expect(isEcho("the kitchen", line)).toBe(true);
+    expect(isEcho("the finance corner", line)).toBe(false);
+    expect(isEcho("kitchen printer", line)).toBe(false);
+    expect(isEcho("  ", line)).toBe(false);
   });
 });
