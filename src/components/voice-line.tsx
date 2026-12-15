@@ -181,6 +181,10 @@ export function VoiceLine({
     current.current = voice;
   }, [voice]);
 
+  // Stable, so the waveform's effect doesn't reopen the microphone on every
+  // render (each recognizer result renders the line again).
+  const refuse = useCallback(() => setMicOff(true), []);
+
   const end = useCallback(() => {
     listener.current?.stop();
     speaker.current?.stop();
@@ -202,21 +206,18 @@ export function VoiceLine({
       setMicOff(true);
       return;
     }
-    listener.current.start(
-      (text, final) => {
-        const now = current.current;
-        // After the request is filed, the closing line isn't cut off.
-        if (ending.current) return;
-        // WorkBot's own voice out of the speakers is not the caller.
-        if (
-          now.state === "speaking" &&
-          isEcho(text, now.turns.at(-1)?.text ?? "")
-        )
-          return;
-        dispatch({ type: "heard", text, final });
-      },
-      () => setMicOff(true),
-    );
+    listener.current.start((text, final) => {
+      const now = current.current;
+      // After the request is filed, the closing line isn't cut off.
+      if (ending.current) return;
+      // WorkBot's own voice out of the speakers is not the caller.
+      if (
+        now.state === "speaking" &&
+        isEcho(text, now.turns.at(-1)?.text ?? "")
+      )
+        return;
+      dispatch({ type: "heard", text, final });
+    }, refuse);
   }
 
   // Thinking: ask /api/voice for WorkBot's next line. Leaving thinking (the
@@ -292,7 +293,7 @@ export function VoiceLine({
             </Button>
           )}
         </div>
-        <Waveform state={voice.state} onRefused={() => setMicOff(true)} />
+        <Waveform state={voice.state} onRefused={refuse} />
         {micOff && (
           <p className="text-sm text-muted-foreground">
             No microphone or speech recognition here: type what you would say
