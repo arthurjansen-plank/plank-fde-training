@@ -72,4 +72,22 @@ CREATE TABLE IF NOT EXISTS reports (
 
 CREATE INDEX IF NOT EXISTS reports_latest
   ON reports (request_id, created_at DESC, seq DESC);
+
+-- Recordings attached to a request (src/lib/recordings.ts), read once into
+-- frame notes (scenes: [{ at, text }]) and a timeline (summary: [{ from, to,
+-- text }]). Questions are answered from the notes, so the video itself isn't
+-- kept. Deleting a request deletes its recordings.
+CREATE TABLE IF NOT EXISTS recordings (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES requests (id) ON DELETE CASCADE,
+  name       text NOT NULL,
+  seconds    double precision NOT NULL,
+  scenes     jsonb NOT NULL,
+  summary    jsonb NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS recordings_by_request
+  ON recordings (request_id, created_at DESC, seq DESC);
 `;
