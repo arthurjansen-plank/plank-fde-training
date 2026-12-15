@@ -159,43 +159,63 @@ describe("/investigate", () => {
     expect(runCommand(session(), "/help")?.output).toContain("/investigate");
   });
 
-  it("shows thoughts and tool calls as they happen, then the report, and records the tokens", async () => {
+  it("shows each agent's steps as they happen, then the report, and records each agent's tokens", async () => {
     const chat = session();
-    const model = mockAgentModel(
+    const analyst = mockAgentModel(
       {
-        say: "I'll search the knowledge base.",
-        calls: [{ tool: "find", input: { query: "refund" } }],
+        say: "I'll ask the knowledge base.",
+        calls: [
+          { tool: "ask_knowledge_base", input: { question: "Refunds?" } },
+        ],
       },
       {
         calls: [
           {
             tool: "write_report",
-            input: { report: "Up to US$200 (refunds)." },
+            input: { report: "Up to US$200 [policies/refunds]." },
           },
         ],
       },
+    );
+    const specialist = mockAgentModel(
+      {
+        say: "I'll search for refunds.",
+        calls: [{ tool: "find", input: { query: "refund" } }],
+      },
+      { calls: [{ tool: "answer", input: { answer: "Up to US$200." } }] },
     );
     let out = "";
     const report = await runInvestigation(
       chat,
       "Who approves refunds?",
       (text) => (out += text),
-      { model, modelId: "claude-haiku-5-5" },
+      {
+        analyst: { model: analyst, id: "claude-haiku-5-5" },
+        specialist: { model: specialist, id: "claude-haiku-5-5" },
+      },
       false,
     );
-    expect(report).toBe("Up to US$200 (refunds).");
+    expect(report).toBe("Up to US$200 [policies/refunds].");
     const lines = out.split("\n");
-    expect(lines[0]).toBe("… I'll search the knowledge base.");
-    expect(lines[1]).toMatch(
-      /^⚙ find \{"query":"refund"(,"limit":10)?\} → \d+ hits, ranked by words:/,
+    expect(lines[0]).toBe("[analyst] … I'll ask the knowledge base.");
+    expect(lines[1]).toBe("[knowledge] … I'll search for refunds.");
+    expect(lines[2]).toMatch(
+      /^\[knowledge\] ⚙ find \{"query":"refund"(,"limit":10)?\} → \d+ hits, ranked by words:/,
     );
-    expect(out).toContain("⚙ write_report");
-    expect(out).toContain("\nUp to US$200 (refunds).\n");
-    expect(out).toMatch(/\(answered · 2 steps · \$0\.\d+\)/);
-    // /cost counts the run.
-    expect(chat.turns.at(-1)).toMatchObject({
-      model: "claude-haiku-5-5",
-      usage: { inputTokens: 20, outputTokens: 10 },
-    });
+    expect(out).toMatch(/\[knowledge\] \(answered · 2 steps · \$0\.\d+\)/);
+    expect(out).toContain("[analyst] ⚙ write_report");
+    expect(out).toContain("\nUp to US$200 [policies/refunds].\n");
+    expect(out).toMatch(/\(answered · \$0\.\d+ in all\)/);
+    // /cost counts both agents' runs.
+    expect(chat.turns.slice(-2)).toMatchObject([
+      {
+        model: "claude-haiku-5-5",
+        usage: { inputTokens: 20, outputTokens: 10 },
+      },
+      {
+        model: "claude-haiku-5-5",
+        usage: { inputTokens: 20, outputTokens: 10 },
+      },
+    ]);
   });
 });

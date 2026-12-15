@@ -154,6 +154,9 @@ export async function runAgent(options: {
   limits?: Partial<AgentLimits>;
   on?: AgentEvents;
   maxOutputTokens?: number;
+  // Ends the run early, as the time limit does: a caller's own deadline,
+  // such as the analyst's when this run is one of its specialists.
+  signal?: AbortSignal;
 }): Promise<AgentRun> {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const tools = new Map(options.tools.map((t) => [t.name, t]));
@@ -172,7 +175,10 @@ export async function runAgent(options: {
 
   // One deadline for the whole run: each model call gets it as its abort
   // signal, and each tool call is raced against it.
-  const deadline = AbortSignal.timeout(limits.seconds * 1000);
+  const timeout = AbortSignal.timeout(limits.seconds * 1000);
+  const deadline = options.signal
+    ? AbortSignal.any([timeout, options.signal])
+    : timeout;
   const outOfTime = new Promise<never>((_, reject) => {
     const fail = () => reject(new OutOfTime());
     if (deadline.aborted) fail();

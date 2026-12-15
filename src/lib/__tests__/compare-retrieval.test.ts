@@ -115,8 +115,15 @@ describe("answerTopK", () => {
 });
 
 describe("answerAgent", () => {
-  it("runs the investigation agent and grades its report", async () => {
+  it("runs the analyst, which asks the knowledge specialist, and grades its report", async () => {
+    // One model for both agents, so one script: the analyst delegates, the
+    // specialist finds, reads and answers, then the analyst reports.
     const model = mockAgentModel(
+      {
+        calls: [
+          { tool: "ask_knowledge_base", input: { question: "Refund limit?" } },
+        ],
+      },
       { calls: [{ tool: "find", input: { query: "refund limit" } }] },
       {
         calls: [
@@ -126,13 +133,14 @@ describe("answerAgent", () => {
           },
         ],
       },
+      { calls: [{ tool: "answer", input: { answer: "Up to US$200." } }] },
       {
         calls: [
           {
             tool: "write_report",
             input: {
               report:
-                "Up to US$200 per order (policies/refunds#who-can-refund-what).",
+                "Up to US$200 per order [policies/refunds#who-can-refund-what].",
             },
           },
         ],
@@ -140,12 +148,17 @@ describe("answerAgent", () => {
     );
     const answer = await answerAgent(REFUND, model, null, SECTIONS);
     expect(answer.grade.correct).toBe(true);
-    expect(answer.steps).toBe(3);
-    expect(answer.trail.map((t) => t.split(" ")[0])).toEqual([
-      "find",
-      "cat",
-      "write_report",
-    ]);
+    // 2 analyst calls and 3 specialist calls.
+    expect(answer.steps).toBe(5);
+    expect(answer.trail.map((t) => t.split(" ").slice(0, 2).join(" "))).toEqual(
+      [
+        "knowledge find",
+        "knowledge cat",
+        "knowledge answer",
+        "analyst ask_knowledge_base",
+        "analyst write_report",
+      ],
+    );
     expect(answer.tokens.dollars).toBeGreaterThan(0);
   });
 });

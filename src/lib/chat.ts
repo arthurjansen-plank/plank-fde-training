@@ -9,8 +9,7 @@ import {
   type ProviderName,
   type ToolCall,
 } from "@/lib/providers";
-import type { AgentLimits } from "@/lib/agent";
-import { investigate } from "@/lib/investigate";
+import { type InvestigateOptions, investigate } from "@/lib/investigate";
 import { research, type ResearchOptions } from "@/lib/research";
 import type { Cost, Session, SessionOptions } from "@/lib/session";
 
@@ -32,7 +31,7 @@ export const HELP = `Type a message to talk to WorkBot. Commands:
   /system <text>               replace the system prompt
   /cost                        tokens and dollars so far, by model
   /research <question>         answer from company policies (and the web), with citations
-  /investigate <question>      an agent investigates: thoughts and tool calls live, then a report
+  /investigate <question>      an analyst and 2 specialists investigate: each step live, then a report
   /help                        this list
   /exit                        leave (Ctrl-D works too)
 Flags: --provider anthropic|openai  --model <id>  --effort low|medium|high
@@ -225,50 +224,66 @@ export async function runResearch(
   return answer;
 }
 
-// Runs /investigate: the agent's thoughts and tool calls as they happen
-// (dimmed), then the report and how the run ended. The run's tokens are
-// recorded on the session, so /cost counts them.
+// Runs /investigate: the analyst and its 2 specialists, each line tagged
+// with its agent, as it happens (dimmed), then the report and how each run
+// ended. Each agent's tokens are recorded on the session, so /cost counts
+// them.
 export async function runInvestigation(
   session: Session,
   question: string,
   write: (text: string) => void,
   options: {
-    model: LanguageModel;
-    modelId: string;
-    limits?: Partial<AgentLimits>;
+    analyst: { model: LanguageModel; id: string };
+    specialist: { model: LanguageModel; id: string };
+    limits?: InvestigateOptions["limits"];
     braveSearchKey?: string;
   },
   color = true,
 ): Promise<string> {
   const dim = (line: string) =>
     color ? `${DIM}${line}${RESET}\n` : `${line}\n`;
-  const { report, run } = await investigate({
+  const { report, usage, run, total } = await investigate(
     question,
-    model: options.model,
-    limits: options.limits,
-    braveSearchKey: options.braveSearchKey,
-    on: {
-      thought: (text) => write(dim(`… ${oneLine(text, 200)}`)),
-      tool: (call) =>
-        write(
-          formatToolCall(
-            {
-              name: call.name,
-              input: call.input,
-              result: call.result,
-              isError: call.failed,
-            },
-            color,
-          ).replace(/^\n/, ""),
-        ),
+    { analyst: options.analyst.model, specialist: options.specialist.model },
+    {
+      limits: options.limits,
+      braveSearchKey: options.braveSearchKey,
+      on: {
+        log: (entry) => {
+          const who = `[${entry.agent}] `;
+          if (entry.kind === "thought") {
+            write(dim(`${who}… ${oneLine(entry.text, 200)}`));
+          } else if (entry.kind === "tool") {
+            write(
+              who +
+                formatToolCall(
+                  {
+                    name: entry.name,
+                    input: entry.input,
+                    result: entry.result,
+                    isError: entry.failed,
+                  },
+                  color,
+                ).replace(/^\n/, ""),
+            );
+          } else {
+            write(
+              dim(
+                `${who}(${entry.outcome} · ${entry.steps} step${entry.steps === 1 ? "" : "s"} · ${dollars(entry.dollars)})`,
+              ),
+            );
+          }
+        },
+      },
     },
-  });
-  session.record(options.modelId, run.usage);
-  write(`\n${report}\n`);
-  write(
-    dim(
-      `(${run.stopped} · ${run.steps} step${run.steps === 1 ? "" : "s"} · ${dollars(run.usage.dollars)})`,
-    ),
   );
+  session.record(options.analyst.id, usage.analyst);
+  for (const agent of ["knowledge", "web"] as const) {
+    if (usage[agent].inputTokens > 0) {
+      session.record(options.specialist.id, usage[agent]);
+    }
+  }
+  write(`\n${report}\n`);
+  write(dim(`(${run.stopped} · ${dollars(total)} in all)`));
   return report;
 }

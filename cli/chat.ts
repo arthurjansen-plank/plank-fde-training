@@ -16,7 +16,7 @@ import {
 import { config } from "@/lib/config";
 import { anthropic, LOGIN_PROFILE, openai } from "@/lib/providers";
 import { Session } from "@/lib/session";
-import { chatModel } from "@/lib/web-chat";
+import { chatModel, smallModelId } from "@/lib/web-chat";
 
 async function main() {
   let flags;
@@ -65,15 +65,28 @@ async function main() {
     }
     if (command?.investigate) {
       try {
-        // The agent runs on the AI SDK, with the session's provider and model.
-        const settings = { provider: session.provider, model: session.model };
+        // The analyst runs on the session's model, the specialists on the
+        // provider's small one, all on the AI SDK.
+        const small = smallModelId(session.provider);
         await runInvestigation(
           session,
           command.investigate,
           (text) => process.stdout.write(text),
           {
-            model: chatModel(settings, { auth }),
-            modelId: session.model,
+            analyst: {
+              model: chatModel(
+                { provider: session.provider, model: session.model },
+                { auth },
+              ),
+              id: session.model,
+            },
+            specialist: {
+              model: chatModel(
+                { provider: session.provider, model: small },
+                { auth },
+              ),
+              id: small,
+            },
             braveSearchKey: config.braveSearchKey,
           },
         );
