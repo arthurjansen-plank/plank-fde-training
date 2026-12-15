@@ -1270,6 +1270,31 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 15</b> · The research analyst · PRs #123–#126</summary>
+
+| Ticket | What                                                                               | PR   |
+| ------ | ---------------------------------------------------------------------------------- | ---- |
+| WB-66  | An analyst that delegates to 2 specialists (knowledge, web), each a tool           | #123 |
+| WB-67  | `browse_site`: retry a crash once, else fall back to the page's text               | #124 |
+| WB-68  | A typed log entry per step; `/investigate` splits the cost by agent                | #125 |
+| WB-69  | Investigate on `/requests/<id>`: the report filed on the ticket, with its findings | #126 |
+
+- **Result:** on a request about a US$240 refund, Investigate filed a sourced
+  report in 35 s for $0.010 (11 findings). Investigate again replaced it.
+- **Numbers:** tests 754. 4 stacked PRs, merged in one batch.
+- **Codex and real runs:** 2 bugs found only against the real API (a prompt,
+  and a duplicate tool result in `runAgent`); Codex raised 7 findings: 4 fixed,
+  3 disproved in the code.
+- **Learned:** an agent can be a tool; share findings, not histories; limits
+  must nest; retry only what might work next time.
+- **Open:** the hourly cap is per instance; the page has no login; a run
+  blocks the request for up to 5 minutes.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-15.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press

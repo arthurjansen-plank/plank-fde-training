@@ -147,14 +147,14 @@ matches.
 | [WB-64](#wb-64-try-the-scraper-on-real-pages)                            | Try the scraper on real pages                            | Done   | S    | none  | [#117](https://github.com/arthurjansen-plank/plank-fde-training/pull/117), [#120](https://github.com/arthurjansen-plank/plank-fde-training/pull/120) |
 | [WB-65](#wb-65-run-a-browser-agent-from-screenshots-with-npm-run-browse) | Run a browser agent from screenshots with npm run browse | Done   | L    | none  | [#119](https://github.com/arthurjansen-plank/plank-fde-training/pull/119)                                                                            |
 
-### Day 15: the research analyst (0 of 4 done)
+### Day 15: the research analyst (4 of 4 done)
 
-| ID                                                                          | Title                                                       | Status | Size | Figma                                                                            | PRs |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ---- | -------------------------------------------------------------------------------- | --- |
-| [WB-66](#wb-66-investigate-with-an-analyst-that-delegates-to-2-specialists) | Investigate with an analyst that delegates to 2 specialists | Todo   | L    | none                                                                             |     |
-| [WB-67](#wb-67-fall-back-to-the-pages-text-when-the-browser-fails)          | Fall back to the page's text when the browser fails         | Todo   | M    | none                                                                             |     |
-| [WB-68](#wb-68-log-each-agents-steps-and-split-the-cost-by-agent)           | Log each agent's steps and split the cost by agent          | Todo   | M    | none                                                                             |     |
-| [WB-69](#wb-69-file-the-investigation-report-on-the-request)                | File the investigation report on the request                | Todo   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=71-2) |     |
+| ID                                                                          | Title                                                       | Status | Size | Figma                                                                            | PRs                                                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ---- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [WB-66](#wb-66-investigate-with-an-analyst-that-delegates-to-2-specialists) | Investigate with an analyst that delegates to 2 specialists | Done   | L    | none                                                                             | [#123](https://github.com/arthurjansen-plank/plank-fde-training/pull/123) |
+| [WB-67](#wb-67-fall-back-to-the-pages-text-when-the-browser-fails)          | Fall back to the page's text when the browser fails         | Done   | M    | none                                                                             | [#124](https://github.com/arthurjansen-plank/plank-fde-training/pull/124) |
+| [WB-68](#wb-68-log-each-agents-steps-and-split-the-cost-by-agent)           | Log each agent's steps and split the cost by agent          | Done   | M    | none                                                                             | [#125](https://github.com/arthurjansen-plank/plank-fde-training/pull/125) |
+| [WB-69](#wb-69-file-the-investigation-report-on-the-request)                | File the investigation report on the request                | Done   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=71-2) | [#126](https://github.com/arthurjansen-plank/plank-fde-training/pull/126) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1448,7 +1448,7 @@ The agent sees a screenshot, picks one action, runs it, and repeats until it's d
 
 ## WB-66: Investigate with an analyst that delegates to 2 specialists
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 15
 - **Type:** Feature
@@ -1460,16 +1460,16 @@ The investigation agent becomes a research analyst. It delegates to 2 specialist
 
 ### Acceptance criteria
 
-- [ ] `src/lib/investigate.ts` defines 3 agents (`analyst`, `knowledge`, `web`), each with its own system prompt. The analyst asks the knowledge base first and the web only for what the documents don't cover, and it ends with `write_report`.
-- [ ] `save_finding` is shared by all 3 agents. `specialist(agent, name, description, system, tools)` returns a tool whose run is `runAgent` on the small model, with the question plus "Known so far" and the findings to date. Specialists get 8 steps, $0.20 and 90 s; the analyst gets 15 steps, $0.50 and 300 s.
-- [ ] `ask_knowledge_base` has `find`, `ls`, `cat` and `grep`. `ask_web` has `read_url`, `browse_site` and `web_search` (only with a Brave key).
-- [ ] `investigate(question, { analyst, specialist }, { on, limits, browser })` returns the report, the findings, the log, the cost by agent and the total. In a test, a scripted analyst calls `ask_knowledge_base` and then `write_report`, and a scripted specialist calls `find`, saves a finding and answers. The report cites the finding's source, and the log is checked in order.
+- [x] `src/lib/investigate.ts` defines 3 agents (`analyst`, `knowledge`, `web`), each with its own system prompt. The analyst asks the knowledge base first and the web only for what the documents don't cover, and it ends with `write_report`.
+- [x] `save_finding` is shared by all 3 agents. `specialist(agent, name, description, system, tools)` returns a tool whose run is `runAgent` on the small model, with the question plus "Known so far" and the findings to date. Specialists get 8 steps, $0.20 and 90 s; the analyst gets 15 steps, $0.50 and 300 s.
+- [x] `ask_knowledge_base` has `find`, `ls`, `cat` and `grep`. `ask_web` has `read_url`, `browse_site` and `web_search` (only with a Brave key).
+- [x] `investigate(question, { analyst, specialist }, { on, limits, browser })` returns the report, the findings, the log, the cost by agent and the total. In a test, a scripted analyst calls `ask_knowledge_base` and then `write_report`, and a scripted specialist calls `find`, saves a finding and answers. The report cites the finding's source, and the log is checked in order.
 
 **Notes:** Replaces the Day 11 single agent, and `/investigate` in `npm run chat` keeps working.
 
 ## WB-67: Fall back to the page's text when the browser fails
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 15
 - **Type:** Feature
@@ -1481,16 +1481,16 @@ The web specialist's `browse_site` tool runs the Day 14 browser agent. It retrie
 
 ### Acceptance criteria
 
-- [ ] `browse_site({ url, task })` opens a browser, runs `browse` for at most 8 steps and closes it in a `finally`. After a thrown error it tries once more, then returns a failed outcome with the message instead of throwing.
-- [ ] `browse` reports each model call's tokens through `on.spend` and returns the total. The tool prices them with `costOf` and adds them to the web agent's cost call by call.
-- [ ] Test: when the agent gives up, the result starts with "The browser could not finish (gave_up: …). The page's text instead:", and the fake browser saw exactly a `goto` and a `close`.
-- [ ] Test: a browser that throws midway is launched again (the factory is called twice), the result is the agent's, and the web agent's cost is 4 model calls.
+- [x] `browse_site({ url, task })` opens a browser, runs `browse` for at most 8 steps and closes it in a `finally`. After a thrown error it tries once more, then returns a failed outcome with the message instead of throwing.
+- [x] `browse` reports each model call's tokens through `on.spend` and returns the total. The tool prices them with `costOf` and adds them to the web agent's cost call by call.
+- [x] Test: when the agent gives up, the result starts with "The browser could not finish (gave_up: …). The page's text instead:", and the fake browser saw exactly a `goto` and a `close`.
+- [x] Test: a browser that throws midway is launched again (the factory is called twice), the result is the agent's, and the web agent's cost is 4 model calls.
 
 **Notes:** Depends on "Investigate with an analyst that delegates to 2 specialists".
 
 ## WB-68: Log each agent's steps and split the cost by agent
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 15
 - **Type:** Feature
@@ -1502,16 +1502,16 @@ Each thought, tool call and finish is a typed log entry with its agent and time.
 
 ### Acceptance criteria
 
-- [ ] `Entry` is `{ at, agent }` plus a `thought`, a `tool` (name, input, result, failed) or a `done` (outcome, steps, dollars). `cost` is a `Record<Agent, number>`, and `costOf(modelId, usage)` is in `providers.ts`.
-- [ ] `/investigate` in `npm run chat` prints one line per entry: the time and the agent, then `·` for a thought, `⚙` for a tool or `✓` for a finish. It ends with the 3 costs and the total.
-- [ ] `npm test` runs 4 end-to-end tests of the analyst with scripted models: delegation with sources, the text fallback, the retry with its bill, and a run cut off by its limits.
-- [ ] `npm run compare:retrieval` runs the analyst for the agentic column and ends each row with 2 dollar figures.
+- [x] `Entry` is `{ at, agent }` plus a `thought`, a `tool` (name, input, result, failed) or a `done` (outcome, steps, dollars). `cost` is a `Record<Agent, number>`, and `costOf(modelId, usage)` is in `providers.ts`.
+- [x] `/investigate` in `npm run chat` prints one line per entry: the time and the agent, then `·` for a thought, `⚙` for a tool or `✓` for a finish. It ends with the 3 costs and the total.
+- [x] `npm test` runs 4 end-to-end tests of the analyst with scripted models: delegation with sources, the text fallback, the retry with its bill, and a run cut off by its limits.
+- [x] `npm run compare:retrieval` runs the analyst for the agentic column and ends each row with 2 dollar figures.
 
 **Notes:** Depends on "Fall back to the page's text when the browser fails". `costOf` already exists in `web-chat.ts`; it moves to `providers.ts`.
 
 ## WB-69: File the investigation report on the request
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 15
 - **Type:** Feature
@@ -1523,9 +1523,9 @@ A report printed in the terminal only helps the person who ran it. The request p
 
 ### Acceptance criteria
 
-- [ ] A `reports` table (`id`, `request_id` deleted with the request, `report`, `findings` jsonb, `dollars`, `created_at`) is one idempotent statement in `schema.ts`. `src/lib/reports.ts` has `saveReport` and `latestReport`, and a test shows the latest one comes back with its findings parsed.
-- [ ] `investigateRequest(id)` in `src/app/requests/actions.ts` uses the request's title and body as the question, runs `investigate`, saves the report, sends an analytics event with the dollars and calls `refresh()`.
-- [ ] `/requests/[id]` has `maxDuration = 300` and a Research section: the latest report's date, findings count and cost, the report as Markdown, and an Investigate button. Investigating again replaces the report.
-- [ ] `src/components/investigate-button.tsx` uses `useFormStatus`: while the run is on, it is disabled and shows a spinner and "Investigating…". There is a render test beside it.
+- [x] A `reports` table (`id`, `request_id` deleted with the request, `report`, `findings` jsonb, `dollars`, `created_at`) is one idempotent statement in `schema.ts`. `src/lib/reports.ts` has `saveReport` and `latestReport`, and a test shows the latest one comes back with its findings parsed.
+- [x] `investigateRequest(id)` in `src/app/requests/actions.ts` uses the request's title and body as the question, runs `investigate`, saves the report, sends an analytics event with the dollars and calls `refresh()`.
+- [x] `/requests/[id]` has `maxDuration = 300` and a Research section: the latest report's date, findings count and cost, the report as Markdown, and an Investigate button. Investigating again replaces the report.
+- [x] `src/components/investigate-button.tsx` uses `useFormStatus`: while the run is on, it is disabled and shows a spinner and "Investigating…". There is a render test beside it.
 
 **Notes:** Depends on "Log each agent's steps and split the cost by agent". It calls real models from a page, so only staff reach this page.
