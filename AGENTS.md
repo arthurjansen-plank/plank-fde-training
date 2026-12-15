@@ -190,11 +190,14 @@ Do not add a pnpm or yarn lockfile.
 - `src/lib/investigate.ts` is the research analyst on `runAgent`: `investigate(question, { analyst, specialist },
 options)`. The analyst delegates to 2 specialists, each a tool whose run is its own `runAgent` on the small
   model (`specialist()`): `ask_knowledge_base` (`find`, `ls`, `cat`, `grep`, every section) first, `ask_web`
-  (`read_url`, `web_search` with `BRAVE_SEARCH_KEY`) only for gaps. All 3 share one findings list
+  (`read_url`, `browse_site`, `web_search` with `BRAVE_SEARCH_KEY`) only for gaps. All 3 share one findings list
   (`save_finding`; each specialist starts from "Known so far"), and each logs typed `Entry` records (agent,
   time) and its own cost. Limits: 8 steps, $0.20, 90 s a specialist; 15, $0.50, 300 s the analyst, whose
   deadline also stops a running specialist (`runAgent`'s `signal`). A run cut short returns `partialReport`.
   `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`) and records each agent's tokens.
+- `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
+  closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
+  text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.
 - `src/lib/tool.ts` says what a tool is (`Tool`, `tool()`, `inputJsonSchema`): `run` parses its
   input, so a schema's defaults apply to every caller. A tool's `input` is always a `z.object`.
 - `src/lib/tools.ts` holds the tools and the two sets: `employeeTools()` (terminal, agents: knowledge

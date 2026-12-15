@@ -69,7 +69,7 @@ async function main() {
       values.start,
       chatModel({ provider: "anthropic", model: values.model }),
       browser,
-      { maxSteps, on: (step, i) => console.log(line(step, i)) },
+      { maxSteps, on: { step: (step, i) => console.log(line(step, i)) } },
     );
     const cost =
       result.dollars === undefined

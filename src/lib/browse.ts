@@ -114,8 +114,13 @@ export type BrowseResult = {
 
 export type BrowseOptions = {
   maxSteps?: number;
-  // Each step, as it happens.
-  on?: (step: Step, index: number) => void;
+  on?: {
+    // Each step, as it happens.
+    step?(step: Step, index: number): void;
+    // Each model call's tokens, as they are spent: a run that fails midway
+    // has still spent them.
+    spend?(usage: { inputTokens: number; outputTokens: number }): void;
+  };
   signal?: AbortSignal;
 };
 
@@ -218,6 +223,10 @@ export async function browse(
     });
     inputTokens += usage.inputTokens ?? 0;
     outputTokens += usage.outputTokens ?? 0;
+    options.on?.spend?.({
+      inputTokens: usage.inputTokens ?? 0,
+      outputTokens: usage.outputTokens ?? 0,
+    });
     const cost = costOf(modelId, usage);
     dollars =
       cost === undefined || dollars === undefined ? undefined : dollars + cost;
@@ -230,7 +239,7 @@ export async function browse(
       step.error = error instanceof Error ? error.message : String(error);
     }
     steps.push(step);
-    options.on?.(step, index);
+    options.on?.step?.(step, index);
 
     if (action.action === "done") return result("done", action.result);
     if (action.action === "give_up") return result("gave_up", action.reason);

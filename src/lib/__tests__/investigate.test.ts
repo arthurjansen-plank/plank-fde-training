@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ANALYST_SYSTEM,
@@ -14,6 +14,7 @@ import {
   WEB_SYSTEM,
 } from "@/lib/investigate";
 import { priceOf } from "@/lib/providers";
+import { fakeBrowser } from "@/test/fake-browser";
 import { type AgentStep, mockAgentModel } from "@/test/mock-model";
 
 const QUESTION = "Can a support agent approve a $250 refund alone?";
@@ -222,6 +223,109 @@ describe("investigate", () => {
   });
 });
 
+describe("investigate with the web specialist's browser", () => {
+  const PORTAL = "https://portal.vendor.example/invoices";
+  const TASK = "Find the payment status of invoice INV-4411.";
+  const PAGE = { title: "Invoice portal", text: "Enter an invoice number." };
+  // The browser agent's actions come back as JSON text (Output.object).
+  const act = (next: unknown): AgentStep => ({ say: JSON.stringify({ next }) });
+
+  // The analyst asks the web specialist, then reports what it said.
+  const analyst = () =>
+    mockAgentModel(
+      {
+        say: "The portal isn't in the knowledge base; I'll ask the web specialist.",
+        calls: [{ tool: "ask_web", input: { question: TASK } }],
+      },
+      {
+        calls: [
+          {
+            tool: DONE_TOOL,
+            input: { report: `INV-4411 was paid on 2026-09-10 [${PORTAL}].` },
+          },
+        ],
+      },
+    );
+  const browseSite = {
+    calls: [{ tool: "browse_site", input: { url: PORTAL, task: TASK } }],
+  };
+  const answer = (text: string) => ({
+    calls: [{ tool: "answer", input: { answer: text } }],
+  });
+  const result = (log: Entry[]) => {
+    const call = log.find((e) => e.kind === "tool" && e.name === "browse_site");
+    return call?.kind === "tool" ? call.result : undefined;
+  };
+
+  it("gives the specialist the page's text when the browser agent gives up", async () => {
+    const { browser, calls } = fakeBrowser();
+    // One script for the specialist and the browser agent it runs: the
+    // specialist calls browse_site, the agent gives up, the specialist answers.
+    const specialist = mockAgentModel(
+      browseSite,
+      act({
+        action: "give_up",
+        reason: "The portal asks for a login.",
+        why: "A login form covers the page.",
+      }),
+      answer(
+        "The portal needs a login; its page only asks for an invoice number.",
+      ),
+    );
+    const run = await investigate(
+      TASK,
+      { analyst: analyst(), specialist },
+      { browser: { open: async () => browser, read: async () => PAGE } },
+    );
+    expect(result(run.log)).toBe(
+      "The browser could not finish (gave_up: The portal asks for a login.). The page's text instead:\n\nInvoice portal\n\nEnter an invoice number.",
+    );
+    // No retry: the browser was opened at the portal once, and closed.
+    expect(calls).toEqual([`goto ${PORTAL}`, "close"]);
+    expect(run.run.stopped).toBe("answered");
+  });
+
+  it("opens a new browser when the first one crashes, and bills both attempts to the web agent", async () => {
+    const first = fakeBrowser({ screenshotsBeforeCrash: 1 });
+    const second = fakeBrowser();
+    const open = vi
+      .fn()
+      .mockResolvedValueOnce(first.browser)
+      .mockResolvedValueOnce(second.browser);
+    const specialist = mockAgentModel(
+      browseSite,
+      // Attempt 1: a click, then the browser dies on the next screenshot.
+      act({ action: "click", x: 300, y: 120, why: "Focus the field." }),
+      // Attempt 2: the status is on screen.
+      act({
+        action: "done",
+        result: "Paid on 2026-09-10 by ACH, reference FS-88213",
+        why: "The status is on screen.",
+      }),
+      answer(`Paid on 2026-09-10 [${PORTAL}].`),
+    );
+    const run = await investigate(
+      TASK,
+      { analyst: analyst(), specialist },
+      { browser: { open, read: async () => PAGE } },
+    );
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(result(run.log)).toBe(
+      "Paid on 2026-09-10 by ACH, reference FS-88213",
+    );
+    expect(first.calls).toEqual([`goto ${PORTAL}`, "click 300,120", "close"]);
+    // The web agent's bill: the specialist's 2 calls and 1 per attempt.
+    expect(run.cost.web).toBeCloseTo(4 * perCall, 12);
+    expect(run.usage.web).toMatchObject({ inputTokens: 40, outputTokens: 20 });
+    expect(run.cost.analyst).toBeCloseTo(2 * perCall, 12);
+    expect(run.total).toBeCloseTo(6 * perCall, 12);
+    // The finish line shows the specialist's own run: 2 steps.
+    expect(
+      run.log.find((e) => e.agent === "web" && e.kind === "done"),
+    ).toMatchObject({ outcome: "answered", steps: 2 });
+  });
+});
+
 describe("analystTools", () => {
   const names = (options: Parameters<typeof analystTools>[2]) =>
     analystTools(
@@ -258,8 +362,8 @@ describe("analystTools", () => {
       );
       expect(tools).toEqual(
         key
-          ? ["web_search", "read_url", "save_finding", "answer"]
-          : ["read_url", "save_finding", "answer"],
+          ? ["web_search", "read_url", "browse_site", "save_finding", "answer"]
+          : ["read_url", "browse_site", "save_finding", "answer"],
       );
     }
   });
