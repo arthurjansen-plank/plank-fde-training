@@ -73,6 +73,12 @@ export function browseSiteTool(options: BrowseSiteOptions) {
       let result: BrowseResult | undefined;
       let failure = "";
       for (let attempt = 1; attempt <= ATTEMPTS && !result; attempt += 1) {
+        // The caller's deadline has passed (the analyst ran out of time):
+        // start no Chrome that would outlive the investigation.
+        if (signal?.aborted) {
+          failure = "the investigation's time ran out";
+          break;
+        }
         let browser: Browser | undefined;
         try {
           browser = await open(url);
@@ -100,6 +106,7 @@ export function browseSiteTool(options: BrowseSiteOptions) {
       const outcome = result
         ? `${result.status}: ${result.text}`
         : `failed: ${failure}`;
+      if (signal?.aborted) return `The browser could not finish (${outcome}).`;
       try {
         const page = await read(url, signal);
         return `The browser could not finish (${outcome}). The page's text instead:\n\n${page.title ? `${page.title}\n\n` : ""}${page.text}`;

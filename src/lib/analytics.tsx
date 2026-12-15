@@ -22,6 +22,14 @@ export type AnalyticsEvents = {
   // from: the status before the change, so reopened requests can be counted.
   request_status_changed: { requestId: string; from: Status; status: Status };
   request_edited: { requestId: string; team: Team };
+  // The research analyst filed a report on the request: what it cost, how
+  // many findings, and how the run ended.
+  request_investigated: {
+    requestId: string;
+    dollars: number;
+    findings: number;
+    outcome: "answered" | "steps" | "dollars" | "time";
+  };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

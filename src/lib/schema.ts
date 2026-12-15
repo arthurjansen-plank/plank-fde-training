@@ -56,4 +56,20 @@ CREATE TABLE IF NOT EXISTS chunks (
 
 CREATE INDEX IF NOT EXISTS chunks_words ON chunks USING gin (words);
 CREATE INDEX IF NOT EXISTS chunks_section ON chunks (section);
+
+-- The research analyst's reports on a request (src/lib/reports.ts). Each
+-- Investigate adds one; the page shows the latest. findings is the list the
+-- agents saved, each { text, source }. Deleting a request deletes its reports.
+CREATE TABLE IF NOT EXISTS reports (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES requests (id) ON DELETE CASCADE,
+  report     text NOT NULL,
+  findings   jsonb NOT NULL,
+  dollars    double precision NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS reports_latest
+  ON reports (request_id, created_at DESC, seq DESC);
 `;

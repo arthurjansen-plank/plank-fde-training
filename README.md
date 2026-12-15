@@ -300,6 +300,22 @@ FS-88213" ($0.0112 on Haiku, browser included).
 on `claude-haiku-5-5` with the knowledge specialist only and expects the $200
 limit with a source in brackets (about $0.008).
 
+**On the request page.** Each request's page (`/requests/<id>`) has a
+Research section. **Investigate** asks the analyst the request's title and
+details, on the chat's model with the specialists on the small one. While it
+runs, the button is disabled and reads "Investigating…" (`useFormStatus` in
+`src/components/investigate-button.tsx`). The report is then filed on the
+request (the `reports` table, `src/lib/reports.ts`) and shown with its date,
+findings count, cost, the report in Markdown and each finding with its
+source. **Investigate again** files a new report, and the page shows the
+latest. The page sets `maxDuration = 300`, the analyst's time limit. A
+request can be investigated at most 3 times an hour, since the page has no
+login and every run costs model calls. When no report is made (that limit,
+or a failed run), the form says so under the button (`useActionState`). Each run sends `request_investigated`
+to PostHog with its dollars, findings count and outcome. On the refund
+question about an opened printer, the first run took 35 s and cost $0.010,
+with 11 findings.
+
 ### Scraper
 
 `npm run scrape <url>` reads a public page and prints the records on it that
@@ -770,7 +786,7 @@ It stops for me only where it matters:
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                              |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                     |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                   |
-| `/requests/<id>`      | Page | One request in full, with buttons that move it to another status; 404 if unknown                          |
+| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown    |
 | `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                            |
 | `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                        |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                           |

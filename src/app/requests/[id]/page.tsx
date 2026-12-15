@@ -7,20 +7,27 @@ import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
+import { latestReport } from "@/lib/reports";
 import { getRequest } from "@/lib/requests";
 
 import { RequestDetail } from "./request-detail";
+import { ResearchSection } from "./research-section";
 import { StatusButtons } from "./status-buttons";
 
 export const metadata: Metadata = {
   title: "Request",
 };
 
+// The Investigate button's Server Action runs the research analyst, which
+// may take up to its 300-second limit; a page's maxDuration covers its
+// Server Actions.
+export const maxDuration = 300;
+
 // The id is only known at request time, so the page reads it inside
 // Suspense. An unknown id shows the 404 page. The shell has already been
 // sent by then, so the status stays 200 and Next.js adds a noindex tag.
-// Below the request, buttons move it to another status, and a link opens
-// the edit form.
+// Below the request, buttons move it to another status, a link opens the
+// edit form, and the Research section shows the analyst's latest report.
 export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
   return (
     <div className="flex flex-1 flex-col">
@@ -45,7 +52,10 @@ export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
 }
 
 async function RequestById({ id }: { id: string }) {
-  const request = await getRequest(id);
+  const [request, report] = await Promise.all([
+    getRequest(id),
+    latestReport(id),
+  ]);
   if (!request) notFound();
   // A status change re-renders this page with refresh(), in the response to
   // its Server Action (a request with a Next-Action header). That render is
@@ -64,6 +74,7 @@ async function RequestById({ id }: { id: string }) {
       >
         Edit request
       </Link>
+      <ResearchSection requestId={request.id} report={report} />
     </div>
   );
 }
