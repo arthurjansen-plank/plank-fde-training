@@ -111,6 +111,7 @@ describe("database MCP server", () => {
       "chunks",
       "memories",
       "notes",
+      "reports",
       "requests",
     ]);
     const requests = tables.find(
@@ -156,7 +157,7 @@ describe("database MCP server", () => {
     // A resource holds text or binary (blob); this one is text.
     expect(first.mimeType).toBe("application/json");
     expect("text" in first && JSON.parse(first.text)).toEqual({
-      tables: ["chunks", "memories", "notes", "requests"],
+      tables: ["chunks", "memories", "notes", "reports", "requests"],
     });
   });
 });

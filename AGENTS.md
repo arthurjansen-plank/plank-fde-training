@@ -198,6 +198,10 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
   deadline also stops a running specialist (`runAgent`'s `signal`). A run cut short returns `partialReport`.
   `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`): one line per entry (`formatEntry`:
   clock, agent, `·` thought, `⚙` tool, `✓` finish), then the cost by agent and in all; it records each agent's tokens.
+- `src/lib/reports.ts` files the analyst's reports on requests (`reports` table, cascade on delete): `saveReport` and
+  `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request,
+  saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). The page sets
+  `maxDuration = 300`; `ResearchSection` shows the latest report, `InvestigateButton` the pending state.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.
