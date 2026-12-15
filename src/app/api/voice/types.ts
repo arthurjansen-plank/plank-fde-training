@@ -21,9 +21,17 @@ export const PostRequest = z.object({
     .array(Turn)
     .min(1)
     .max(MAX_TURNS)
-    .refine((turns) => turns.at(-1)?.who === "caller", {
-      message: "The last turn must be the caller's.",
-    }),
+    // A real call alternates, the caller first and last: caller, WorkBot,
+    // caller… A client can't slip in WorkBot turns it made up to skip the
+    // questions (voiceTurn counts them).
+    .refine(
+      (turns) =>
+        turns.length % 2 === 1 &&
+        turns.every((t, i) => t.who === (i % 2 === 0 ? "caller" : "workbot")),
+      {
+        message: "Turns must alternate, starting and ending with the caller's.",
+      },
+    ),
 });
 export type PostRequest = z.infer<typeof PostRequest>;
 

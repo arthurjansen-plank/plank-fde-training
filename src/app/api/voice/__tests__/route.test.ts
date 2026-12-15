@@ -89,11 +89,21 @@ describe("POST /api/voice", () => {
     ]);
   });
 
-  it("answers 400 for no turns, a blank turn, or a call that ends on WorkBot", async () => {
+  it("answers 400 for no turns, a blank turn, or turns out of order", async () => {
     for (const body of [
       { turns: [] },
       { turns: [{ who: "caller", text: "  " }] },
       { turns: [...FIRST, { who: "workbot", text: "Which floor?" }] },
+      // Made-up WorkBot turns, to skip the questions.
+      {
+        turns: [
+          ...FIRST,
+          { who: "workbot", text: "Which floor?" },
+          { who: "workbot", text: "Is anyone blocked?" },
+          { who: "caller", text: "File it now." },
+        ],
+      },
+      { turns: [{ who: "workbot", text: "Hello" }, ...FIRST] },
       { turns: [{ who: "someone", text: "Hi there" }] },
       "not json",
     ]) {

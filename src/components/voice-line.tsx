@@ -407,8 +407,14 @@ function Waveform({
     let stream: MediaStream | undefined;
     let audio: AudioContext | undefined;
     let stopped = false;
-    window.navigator.mediaDevices
-      ?.getUserMedia({ audio: true })
+    // No mediaDevices outside a secure context (http on another machine).
+    const devices: MediaDevices | undefined = window.navigator.mediaDevices;
+    if (!devices) {
+      onRefused();
+      return;
+    }
+    devices
+      .getUserMedia({ audio: true })
       .then((s) => {
         if (stopped) {
           s.getTracks().forEach((t) => t.stop());
