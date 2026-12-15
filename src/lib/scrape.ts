@@ -1,8 +1,8 @@
 import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
-import { costOf } from "@/lib/web-chat";
 import { fetchPage, htmlToText, titleOf, type WebOptions } from "@/lib/web";
+import { costOf } from "@/lib/providers";
 
 // A scraper that reads by meaning, not by position. A selector says where a
 // value sits in the HTML, so it breaks when the layout changes; a schema says

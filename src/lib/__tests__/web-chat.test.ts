@@ -10,7 +10,6 @@ import { calculator } from "../tools";
 import {
   chatModelId,
   chatTools,
-  costOf,
   MAX_STEPS,
   publicTools,
   type ReplyCost,
@@ -324,18 +323,6 @@ describe("what a public reply may cost", () => {
     expect(names).not.toContain("save_note");
     expect(names).toContain("calculator");
     expect(Object.keys(chatTools())).not.toContain("save_note");
-  });
-
-  it("prices a reply from the model list", () => {
-    expect(
-      costOf("claude-haiku-5-5", {
-        inputTokens: 1_000_000,
-        outputTokens: 2_000_000,
-      }),
-    ).toBeCloseTo(1.1);
-    expect(
-      costOf("not-a-model", { inputTokens: 1, outputTokens: 1 }),
-    ).toBeUndefined();
   });
 
   it("caps the reply's tokens, sends the history it is given and reports the cost", async () => {

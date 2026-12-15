@@ -258,21 +258,28 @@ Every thought, tool call and finish is logged with its agent, and each
 agent's tokens are priced on their own. A run cut short prints the findings
 it saved.
 
-```text
-you> /investigate What does https://example.com say it is for, and does our knowledge base mention example.com?
-[analyst] … I'll ask the knowledge base first whether it mentions example.com, since it's the authority on company matters.
-[knowledge] ⚙ grep {"pattern":"example\\.com"} → No line matches /example\.com/.
-[knowledge] ⚙ save_finding {"text":"The knowledge base contains no mention of example.com …"} → Saved finding 1.
-[knowledge] (answered · 4 steps · $0.001480)
-[analyst] … The knowledge base has no mention of example.com, so I'll ask the web specialist what that page says.
-[web] ⚙ read_url {"url":"https://example.com"} → Example Domain https://example.com/ This domain is for use in documentation examples …
-[web] (answered · 3 steps · $0.000775)
-[analyst] ⚙ write_report {"report":"**Answer:** The page at https://example.com says it is a domain for use in documentation examples. …"}
-[analyst] (answered · 4 steps · $0.001495)
+Each line is one log entry: the time and the agent, then `·` for a thought,
+`⚙` for a tool call (`✗` when it failed) or `✓` for a finish with its steps
+and dollars. The entries are typed records (`Entry` in `investigate.ts`);
+only `formatEntry` in `chat.ts` turns them into text. The last line splits
+the bill by agent.
 
-**Answer:** The page at https://example.com says it is a domain for use in
-documentation examples. Our knowledge base does not mention example.com. …
-(answered · $0.003750 in all)
+```text
+you> /investigate … What does https://example.com say the domain is for, and is there anything in our policies about using it?
+13:06:50 analyst   · I'll search the knowledge base first for any policy about using example.com …
+13:07:00 knowledge ⚙ grep {"pattern":"example\\.com|example\\s*\\.\\s*com"} → No line matches …
+13:07:01 knowledge ⚙ cat {"path":"policies/refunds#who-can-refund-what"} → # Refunds › Who can refund what …
+13:07:04 knowledge ⚙ save_finding {"text":"Support agents can refund up to US$200 per order without approval; …"} → Saved finding 3.
+13:07:07 knowledge ✓ answered · 4 steps · $0.002401
+13:07:08 analyst   · The knowledge base has nothing on example.com, so I'll check the public web page for what the domain is for.
+13:07:09 web       ⚙ read_url {"url":"https://example.com"} → Example Domain https://example.com/ This domain is for use in documentation examples …
+13:07:12 web       ✓ answered · 2 steps · $0.000677
+13:07:16 analyst   ⚙ write_report {"report":"**Answer**\n\n1. **What example.com is for:** …"} → …
+13:07:16 analyst   ✓ answered · 5 steps · $0.002275
+
+**Answer** …
+
+Cost: analyst $0.002275 · knowledge $0.002401 · web $0.000677 · total $0.005352 (answered)
 ```
 
 **When the browser fails.** `browse_site({ url, task })`

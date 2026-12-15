@@ -9,7 +9,8 @@ import {
 import { catalog } from "@/lib/catalog";
 import { config } from "@/lib/config";
 import { type RequestSummary } from "@/lib/requests";
-import { chatModel, costOf, logCost, type ReplyCost } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
+import { chatModel, logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Generated pages (/api/generate): one model call gets the catalog's
 // instructions, the live request numbers and the page on screen (for an

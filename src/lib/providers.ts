@@ -158,6 +158,22 @@ export function priceOf(modelId: string): Model | undefined {
   return [...ANTHROPIC_MODELS, ...OPENAI_MODELS].find((m) => m.id === modelId);
 }
 
+// What a model's tokens cost in dollars, from its price per million tokens:
+// a reply, an agent's run, a browser agent's step. Undefined for a model with
+// no listed price.
+export function costOf(
+  modelId: string,
+  usage: { inputTokens?: number; outputTokens?: number },
+): number | undefined {
+  const model = priceOf(modelId);
+  if (!model) return undefined;
+  return (
+    ((usage.inputTokens ?? 0) * model.inputPerMillion +
+      (usage.outputTokens ?? 0) * model.outputPerMillion) /
+    1_000_000
+  );
+}
+
 // Creates a value once, on first use. The SDK clients are made on the first
 // stream(), so a provider without its key still lists its models.
 function once<T>(make: () => T): () => T {

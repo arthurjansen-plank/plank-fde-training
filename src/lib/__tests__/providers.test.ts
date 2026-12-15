@@ -12,6 +12,7 @@ import {
   anthropic,
   DEFAULT_MAX_TOKENS,
   openai,
+  costOf,
   priceOf,
   type Completion,
   type StreamEvents,
@@ -401,5 +402,20 @@ describe("priceOf", () => {
 
   it("is undefined for a model not listed", () => {
     expect(priceOf("not-a-model")).toBeUndefined();
+  });
+});
+
+describe("costOf", () => {
+  it("prices tokens from the model list", () => {
+    expect(
+      costOf("claude-haiku-5-5", {
+        inputTokens: 1_000_000,
+        outputTokens: 2_000_000,
+      }),
+    ).toBeCloseTo(1.1);
+    expect(costOf("claude-haiku-5-5", {})).toBe(0);
+    expect(
+      costOf("not-a-model", { inputTokens: 1, outputTokens: 1 }),
+    ).toBeUndefined();
   });
 });

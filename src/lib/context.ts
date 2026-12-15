@@ -8,7 +8,8 @@ import {
 } from "ai";
 import { createHash } from "node:crypto";
 
-import { costOf, logCost, type ReplyCost } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
+import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Keeps one conversation within a token budget. Every reply sends the whole
 // history, and the history only grows, so before each reply the chat keeps:

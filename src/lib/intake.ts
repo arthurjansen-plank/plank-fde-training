@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { NewRequest, type WorkRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
-import { costOf, logCost, type ReplyCost } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
+import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Intake: a message sent to WorkBot becomes a request in the queue. Its steps
 // never change (triage, then create), so it is a plain function, not an

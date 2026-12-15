@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { triage } from "@/lib/intake";
-import { chatModel, costOf } from "@/lib/web-chat";
+import { costOf } from "@/lib/providers";
+import { chatModel } from "@/lib/web-chat";
 
 // Intake's triage on the real small model: run with npm run test:live, never
 // npm test. Signs in like the web chat: the key, or `ant auth login`.
