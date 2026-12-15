@@ -304,7 +304,7 @@ limit with a source in brackets (about $0.008).
 Research section. **Investigate** asks the analyst the request's title and
 details, on the chat's model with the specialists on the small one. While it
 runs, the button is disabled and reads "Investigating…" (`useFormStatus` in
-`src/components/investigate-button.tsx`). The report is then filed on the
+`src/components/pending-button.tsx`). The report is then filed on the
 request (the `reports` table, `src/lib/reports.ts`) and shown with its date,
 findings count, cost, the report in Markdown and each finding with its
 source. **Investigate again** files a new report, and the page shows the
@@ -383,6 +383,21 @@ A: At 0:04, the second scene's title card appeared: a green background reading "
 - `npm run test:live -- src/lib/__tests__/video.live.test.ts` has Chrome draw
   3 labeled scenes, joins them with ffmpeg, and checks the model reads each
   label, starts the timeline at 0:00 and says which scene said what.
+
+**On the request page.** Each request's page has a Recordings section.
+**Attach a recording** opens the file picker; choosing a video (up to 50 MB)
+sends it at once, and the button reads "Reading the recording…" until the
+timeline appears (about 5 seconds for 12 s of video on Haiku). The frame
+notes and the timeline are saved on the request (the `recordings` table,
+`src/lib/recordings.ts`), not the video: it lives in a temporary folder
+while ffmpeg reads it, and a `finally` removes it. Each recording shows its
+length in m:ss, when it was read, its frame count and the timeline, with a
+question box that answers from the saved notes, with a time. The page has
+no login, so each request takes at most 3 recordings and 20 questions an
+hour, and the form says when a cap refuses. `next.config.ts` raises the
+Server Action body limit and the proxy's to 50 MB (the proxy keeps only the
+first 10 MB by default). Reading needs ffmpeg on the server: it runs in dev,
+not on Vercel's functions yet.
 
 Video generation (Runway, Luma, Kling) was an overview topic only: nothing
 in WorkBot generates video.

@@ -1,8 +1,9 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useActionState } from "react";
 
-import { InvestigateButton } from "@/components/investigate-button";
+import { PendingButton } from "@/components/pending-button";
 
 import type { InvestigateState } from "./actions";
 
@@ -23,7 +24,11 @@ export function InvestigateForm({
   const [message, formAction] = useActionState(action, undefined);
   return (
     <form action={formAction} className="flex flex-col items-end gap-2">
-      <InvestigateButton label={label} />
+      <PendingButton
+        label={label}
+        busy="Investigating…"
+        icon={<Search aria-hidden />}
+      />
       {message && (
         <p
           role="alert"

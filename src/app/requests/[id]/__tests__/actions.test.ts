@@ -1,11 +1,26 @@
+import { existsSync } from "node:fs";
+
 import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { investigate, type Investigation } from "@/lib/investigate";
+import { listRecordings, saveRecording } from "@/lib/recordings";
 import { latestReport } from "@/lib/reports";
 import { clearRequests, createRequest, getRequest } from "@/lib/requests";
+import {
+  askRecording,
+  describeFrames,
+  duration,
+  extractFrames,
+  summarize,
+} from "@/lib/video";
 
-import { changeStatus, investigateRequest } from "../actions";
+import {
+  askAboutRecording,
+  attachRecording,
+  changeStatus,
+  investigateRequest,
+} from "../actions";
 
 // refresh() only works inside a real Server Action, so the tests replace it.
 vi.mock("next/cache", async (importOriginal) => ({
@@ -16,6 +31,16 @@ vi.mock("next/cache", async (importOriginal) => ({
 // The analyst is tested on its own (investigate.test.ts); here it answers
 // at once, so the test checks only what the action does with the result.
 vi.mock("@/lib/investigate", () => ({ investigate: vi.fn() }));
+
+// The video pipeline is tested on its own (video.test.ts, with the real
+// ffmpeg); here each step answers at once.
+vi.mock("@/lib/video", () => ({
+  extractFrames: vi.fn(),
+  duration: vi.fn(),
+  describeFrames: vi.fn(),
+  summarize: vi.fn(),
+  askRecording: vi.fn(),
+}));
 
 const RESULT = {
   report: "No: a team lead approves it [policies/refunds#who-can-refund-what].",
@@ -147,5 +172,177 @@ describe("investigateRequest", () => {
     }
     expect(investigate).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+const SCENES = [
+  { at: 0, text: "The billing tool opens on order 88213." },
+  { at: 2, text: 'An error banner reads "Amount over your limit".' },
+];
+const SPANS = [
+  { from: 0, to: 2, text: "The billing tool opens on order 88213." },
+  { from: 2, to: 4.2, text: 'An error banner reads "Amount over your limit".' },
+];
+
+const upload = (file: File) => {
+  const form = new FormData();
+  form.set("file", file);
+  return form;
+};
+const VIDEO = () =>
+  new File([new Uint8Array(1024)], "refund-freeze.mp4", { type: "video/mp4" });
+
+const newRequest = () =>
+  createRequest({ title: "Billing tool freezes on refund", team: "support" });
+
+describe("attachRecording", () => {
+  beforeEach(async () => {
+    await clearRequests();
+    vi.mocked(refresh).mockClear();
+    vi.mocked(extractFrames)
+      .mockReset()
+      .mockResolvedValue(
+        SCENES.map((s) => ({ at: s.at, png: Buffer.from("png") })),
+      );
+    vi.mocked(duration).mockReset().mockResolvedValue(4.2);
+    vi.mocked(describeFrames).mockReset().mockResolvedValue(SCENES);
+    vi.mocked(summarize).mockReset().mockResolvedValue(SPANS);
+  });
+
+  it("reads the video in a temporary folder, saves its timeline, refreshes, and removes the folder", async () => {
+    const request = await newRequest();
+    expect(
+      await attachRecording(request.id, undefined, upload(VIDEO())),
+    ).toBeUndefined();
+
+    const [file] = vi.mocked(extractFrames).mock.calls[0];
+    expect(file).toMatch(/workbot-recording-/);
+    expect(existsSync(file)).toBe(false);
+    expect(vi.mocked(summarize).mock.calls[0][2]).toEqual({ seconds: 4.2 });
+    const [saved] = await listRecordings(request.id);
+    expect(saved).toMatchObject({
+      name: "refund-freeze.mp4",
+      seconds: 4.2,
+      scenes: SCENES,
+      summary: SPANS,
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("refuses what isn't a video, saving nothing", async () => {
+    const request = await newRequest();
+    expect(await attachRecording(request.id, undefined, new FormData())).toBe(
+      "Choose a video file.",
+    );
+    const notes = new File(["hello"], "notes.txt", { type: "text/plain" });
+    expect(await attachRecording(request.id, undefined, upload(notes))).toMatch(
+      /^notes\.txt isn't a video/,
+    );
+    expect(await attachRecording("not-an-id", undefined, upload(VIDEO()))).toBe(
+      "This request no longer exists.",
+    );
+    expect(extractFrames).not.toHaveBeenCalled();
+  });
+
+  it("reads at most 3 recordings an hour on one request, and says so", async () => {
+    const request = await newRequest();
+    for (let i = 0; i < 3; i += 1) {
+      await attachRecording(request.id, undefined, upload(VIDEO()));
+    }
+    expect(
+      await attachRecording(request.id, undefined, upload(VIDEO())),
+    ).toMatch(
+      /^A request can take 3 recordings an hour\. Try again in \d+ min\.$/,
+    );
+    expect(extractFrames).toHaveBeenCalledTimes(3);
+    expect(await listRecordings(request.id)).toHaveLength(3);
+  });
+
+  it("says so, saves nothing and still removes the folder when reading fails", async () => {
+    const request = await newRequest();
+    vi.mocked(describeFrames).mockRejectedValue(new Error("Overloaded"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(
+      await attachRecording(request.id, undefined, upload(VIDEO())),
+    ).toMatch(/couldn't be read/);
+    expect(existsSync(vi.mocked(extractFrames).mock.calls[0][0])).toBe(false);
+    expect(await listRecordings(request.id)).toEqual([]);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("askAboutRecording", () => {
+  const ask = (question: string) => {
+    const form = new FormData();
+    form.set("question", question);
+    return form;
+  };
+
+  beforeEach(async () => {
+    await clearRequests();
+    vi.mocked(askRecording)
+      .mockReset()
+      .mockResolvedValue('At 0:02, a banner read "Amount over your limit".');
+  });
+
+  it("answers from the saved frame notes, with the question it answers", async () => {
+    const request = await newRequest();
+    const recording = await saveRecording(request.id, {
+      name: "refund-freeze.mp4",
+      seconds: 4.2,
+      scenes: SCENES,
+      summary: SPANS,
+    });
+    expect(
+      await askAboutRecording(
+        recording.id,
+        undefined,
+        ask("  What did the error say? "),
+      ),
+    ).toEqual({
+      question: "What did the error say?",
+      answer: 'At 0:02, a banner read "Amount over your limit".',
+    });
+    const [scenes, question] = vi.mocked(askRecording).mock.calls[0];
+    expect(scenes).toEqual(SCENES);
+    expect(question).toBe("What did the error say?");
+  });
+
+  it("takes at most 20 questions an hour on one request, and says so", async () => {
+    const request = await newRequest();
+    const recording = await saveRecording(request.id, {
+      name: "a.mp4",
+      seconds: 4,
+      scenes: SCENES,
+      summary: SPANS,
+    });
+    for (let i = 0; i < 20; i += 1) {
+      await askAboutRecording(recording.id, undefined, ask("What happened?"));
+    }
+    const refused = await askAboutRecording(
+      recording.id,
+      undefined,
+      ask("What happened?"),
+    );
+    expect(refused).toMatchObject({
+      question: "What happened?",
+      error: expect.stringMatching(
+        /^A request can take 20 questions an hour\. Try again in \d+ min\.$/,
+      ),
+    });
+    expect(askRecording).toHaveBeenCalledTimes(20);
+  });
+
+  it("asks nothing for a blank question, or a recording that isn't there", async () => {
+    expect(
+      await askAboutRecording(crypto.randomUUID(), undefined, ask("   ")),
+    ).toBeUndefined();
+    expect(
+      await askAboutRecording("not-an-id", undefined, ask("What happened?")),
+    ).toEqual({
+      question: "What happened?",
+      error: "This recording no longer exists.",
+    });
+    expect(askRecording).not.toHaveBeenCalled();
   });
 });

@@ -205,7 +205,15 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
   `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request,
   saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
   throws: when no report is made it returns a message, which `InvestigateForm` (`useActionState`) shows. The page sets
-  `maxDuration = 300`; `ResearchSection` shows the latest report, `InvestigateButton` the pending state.
+  `maxDuration = 300`; `ResearchSection` shows the latest report, `PendingButton` the pending state.
+- `src/lib/recordings.ts` keeps what a recording became (`recordings` table, cascade on delete: `name`, `seconds`,
+  `scenes`, `summary`; never the video): `saveRecording`, `listRecordings`, `getRecording`. `attachRecording(id, state,
+formData)` in the request actions reads the video in a temporary folder (removed in a `finally`), saves, tracks
+  `recording_attached`, calls `refresh()`; `askAboutRecording(recordingId, state, formData)` returns `{ question,
+answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `next.config.ts`'s 50 MB limits
+  (`serverActions.bodySizeLimit` and `proxyClientMaxBodySize`). `RecordingsSection` shows them on the request page.
+- `src/components/pending-button.tsx` is a form's button for a slow Server Action (`useFormStatus`: disabled, spinner,
+  `busy` label); Investigate, Attach a recording and Ask use it. `type="button"` keeps it from submitting.
 - `src/lib/voice-model.ts` is the voice call's rules: `Voice` (`state`, `turns`, `interim`) and the pure reducer
   `next(voice, event)` over 4 states and 5 events. The interruption is one branch: `heard` while `speaking` is heard
   as if `listening`. Keep it free of browser objects; the page runs the side effects when the state changes.

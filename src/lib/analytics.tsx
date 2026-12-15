@@ -35,6 +35,13 @@ export type AnalyticsEvents = {
     findings: number;
     outcome: "answered" | "steps" | "dollars" | "time";
   };
+  // A recording was read into a timeline on the request: its length, and
+  // how many frames the model described.
+  recording_attached: {
+    requestId: string;
+    seconds: number;
+    frames: number;
+  };
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;
