@@ -1,0 +1,289 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Request: Research section</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .caption {
+        width: 100%;
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: -28px;
+      }
+      .frame {
+        width: 960px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .nav {
+        display: flex;
+        gap: 20px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav .on {
+        color: #18181b;
+        font-weight: 500;
+      }
+      main {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      h1 {
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .badges {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 500;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid #e4e4e7;
+      }
+      .badge.high {
+        background: #fef3c7;
+        border-color: #fde68a;
+        color: #92400e;
+      }
+      .badge.open {
+        background: #dbeafe;
+        border-color: #bfdbfe;
+        color: #1e40af;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+      }
+      .filed {
+        margin-top: 12px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .meta {
+        display: flex;
+        gap: 14px;
+        font-size: 13px;
+        color: #71717a;
+      }
+      .meta b {
+        color: #18181b;
+        font-weight: 600;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+      }
+      .button.pending {
+        background: #a1a1aa;
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        border: 2px solid #ffffff66;
+        border-top-color: #fff;
+      }
+      .report {
+        border-top: 1px solid #e4e4e7;
+        padding-top: 16px;
+        font-size: 14px;
+        line-height: 1.6;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .report h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .report ul {
+        padding-left: 20px;
+      }
+      .src {
+        color: #2563eb;
+        font-size: 13px;
+      }
+      .empty {
+        font-size: 14px;
+        color: #71717a;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      1 · A request with a filed report: date, findings count and cost, the
+      report as Markdown with its sources in brackets
+    </p>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav">
+          <span>Chat</span><span class="on">Requests</span
+          ><span>Dashboards</span><span>Policies</span>
+        </div>
+      </div>
+      <main>
+        <div>
+          <h1>Customer asks if a refund can go over US$200</h1>
+          <div class="badges">
+            <span class="badge">Support</span
+            ><span class="badge high">High</span
+            ><span class="badge open">Open</span>
+          </div>
+          <p class="muted filed">Filed Dec 15, 2026, 14:02 UTC</p>
+        </div>
+        <div class="card">
+          <h2>Details</h2>
+          <p>
+            Order 88213, a printer returned opened. The customer wants US$240
+            back. Can support approve it, or does it go to Finance?
+          </p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>Research</h2>
+              <div class="meta">
+                <span>Dec 15, 2026, 14:06 UTC</span
+                ><span><b>4</b> findings</span><span><b>$0.031</b></span>
+              </div>
+            </div>
+            <span class="button">Investigate again</span>
+          </div>
+          <div class="report">
+            <h3>Summary</h3>
+            <p>
+              Support can't approve it alone: refunds over US$200 need a team
+              lead, up to US$1,000 [policies/refunds#who-can-refund-what]. An
+              opened printer is refunded less a 15% restocking fee, so US$240
+              becomes US$204 [manuals/returns#restocking-fees].
+            </p>
+            <h3>Findings</h3>
+            <ul>
+              <li>
+                Up to US$200 without approval
+                <span class="src">[policies/refunds#who-can-refund-what]</span>
+              </li>
+              <li>
+                15% restocking fee on opened electronics
+                <span class="src">[manuals/returns#restocking-fees]</span>
+              </li>
+              <li>
+                The maker's warranty covers the printer for 1 year
+                <span class="src">[https://example-printers.com/warranty]</span>
+              </li>
+              <li>
+                Refunds reach the card in 5 to 10 business days
+                <span class="src">[faq/refunds#how-long-a-refund-takes]</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <p class="caption">
+      2 · While the analyst runs: the button is disabled with a spinner; no
+      report yet
+    </p>
+    <div class="frame">
+      <main>
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>Research</h2>
+              <div class="meta"><span>No report yet</span></div>
+            </div>
+            <span class="button pending"
+              ><span class="spinner"></span>Investigating…</span
+            >
+          </div>
+          <p class="empty">
+            The analyst asks the knowledge base and the web, then files a
+            sourced report here. A run takes up to 5 minutes.
+          </p>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
