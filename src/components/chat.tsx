@@ -98,7 +98,9 @@ export function Chat({
         <Button
           size="xs"
           variant="outline"
-          className="mx-auto -mt-9 mb-2 rounded-full shadow-sm"
+          // relative z-10: the button sits 36px up over the list, and the list
+          // (relative) would otherwise be drawn on top and take the click.
+          className="relative z-10 mx-auto -mt-9 mb-2 rounded-full shadow-sm"
           onClick={() => {
             const box = list.current;
             if (box) box.scrollTop = box.scrollHeight;
