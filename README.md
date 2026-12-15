@@ -1383,6 +1383,32 @@ public site ran alone to compare the two.
 
 </details>
 
+<details>
+<summary><b>Day 16</b> · Voice line and video · PRs #129–#132</summary>
+
+| Ticket | What                                                                         | PR   |
+| ------ | ---------------------------------------------------------------------------- | ---- |
+| WB-70  | The voice call as a pure state machine; the interruption is one branch       | #129 |
+| WB-71  | `/voice`: speak a problem, at most 2 questions, filed through intake         | #130 |
+| WB-72  | `npm run video`: ffmpeg frames, described 8 a call, into an m:ss timeline    | #131 |
+| WB-73  | Attach a recording on `/requests/<id>`: its timeline, and questions about it | #132 |
+
+- **Result:** a call about a blank-printing printer was filed after 2
+  questions as Operations, High; a 12-second recording became 3 spans in
+  4.4 s, and "What did the second scene say?" got "At 0:04, … BRAVO".
+- **Numbers:** tests 791. Live runs: $0.0004 (voice), $0.0010 (video).
+  4 stacked PRs.
+- **Codex and real runs:** Codex raised 10 findings on #130–#132: 5 fixed,
+  5 disproved or declined; Chrome found the speech-service loop and the
+  proxy's 10 MB body limit.
+- **Learned:** put the rules where no browser is; let effects follow state;
+  bound what a stranger's file can cost; retarget a stack before merging it.
+- **Open:** no ffmpeg on Vercel yet; a real microphone test by hand.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-16.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press

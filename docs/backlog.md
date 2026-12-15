@@ -156,14 +156,14 @@ matches.
 | [WB-68](#wb-68-log-each-agents-steps-and-split-the-cost-by-agent)           | Log each agent's steps and split the cost by agent          | Done   | M    | none                                                                             | [#125](https://github.com/arthurjansen-plank/plank-fde-training/pull/125) |
 | [WB-69](#wb-69-file-the-investigation-report-on-the-request)                | File the investigation report on the request                | Done   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=71-2) | [#126](https://github.com/arthurjansen-plank/plank-fde-training/pull/126) |
 
-### Day 16: voice line and video (0 of 4 done)
+### Day 16: voice line and video (4 of 4 done)
 
-| ID                                                              | Title                                            | Status | Size | Figma                                                                            | PRs |
-| --------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | -------------------------------------------------------------------------------- | --- |
-| [WB-70](#wb-70-model-the-voice-call-as-a-state-machine)         | Model the voice call as a state machine          | Todo   | S    | none                                                                             |     |
-| [WB-71](#wb-71-add-a-voice-line-that-files-the-callers-request) | Add a voice line that files the caller's request | Todo   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=72-2) |     |
-| [WB-72](#wb-72-read-a-video-recording-into-a-timeline)          | Read a video recording into a timeline           | Todo   | M    | none                                                                             |     |
-| [WB-73](#wb-73-attach-recordings-to-a-request)                  | Attach recordings to a request                   | Todo   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=73-2) |     |
+| ID                                                              | Title                                            | Status | Size | Figma                                                                            | PRs                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [WB-70](#wb-70-model-the-voice-call-as-a-state-machine)         | Model the voice call as a state machine          | Done   | S    | none                                                                             | [#129](https://github.com/arthurjansen-plank/plank-fde-training/pull/129) |
+| [WB-71](#wb-71-add-a-voice-line-that-files-the-callers-request) | Add a voice line that files the caller's request | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=72-2) | [#130](https://github.com/arthurjansen-plank/plank-fde-training/pull/130) |
+| [WB-72](#wb-72-read-a-video-recording-into-a-timeline)          | Read a video recording into a timeline           | Done   | M    | none                                                                             | [#131](https://github.com/arthurjansen-plank/plank-fde-training/pull/131) |
+| [WB-73](#wb-73-attach-recordings-to-a-request)                  | Attach recordings to a request                   | Done   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=73-2) | [#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1541,86 +1541,90 @@ A report printed in the terminal only helps the person who ran it. The request p
 
 ## WB-70: Model the voice call as a state machine
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 16
 - **Type:** Feature
 - **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-70/model-the-voice-call-as-a-state-machine
+- **PRs:** [#129](https://github.com/arthurjansen-plank/plank-fde-training/pull/129)
 - **Figma:** none
 
 A voice call has 4 states and 5 events, kept in one pure reducer that touches no browser objects. The rules of the conversation, including the interruption, can be tested before any microphone exists.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/voice-model.ts` defines `Voice` as `{ state, turns, interim }` with the states `idle`, `listening`, `thinking` and `speaking`, and the events `start`, `stop`, `heard` (text, final), `reply` and `spoken`.
-- [ ] `next(voice, event)`: a final `heard` while listening adds a caller turn and moves to `thinking`, `reply` adds a WorkBot turn and moves to `speaking`, and `spoken` goes back to `listening`.
-- [ ] The interruption is one branch: `heard` while `speaking` moves to `listening`, with the words as `interim`. A `heard` while `idle` or `thinking` changes nothing.
-- [ ] `npm test src/lib/voice-model` passes 3 tests: a full turn, the interruption (starts in `speaking`, ends in `listening` with `interim` set), and the ignored events.
+- [x] `src/lib/voice-model.ts` defines `Voice` as `{ state, turns, interim }` with the states `idle`, `listening`, `thinking` and `speaking`, and the events `start`, `stop`, `heard` (text, final), `reply` and `spoken`.
+- [x] `next(voice, event)`: a final `heard` while listening adds a caller turn and moves to `thinking`, `reply` adds a WorkBot turn and moves to `speaking`, and `spoken` goes back to `listening`.
+- [x] The interruption is one branch: `heard` while `speaking` moves to `listening`, with the words as `interim`. A `heard` while `idle` or `thinking` changes nothing.
+- [x] `npm test src/lib/voice-model` passes 3 tests: a full turn, the interruption (starts in `speaking`, ends in `listening` with `interim` set), and the ignored events.
 
 ## WB-71: Add a voice line that files the caller's request
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 16
 - **Type:** Feature
 - **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-71/add-a-voice-line-that-files-the-callers-request
+- **PRs:** [#130](https://github.com/arthurjansen-plank/plank-fde-training/pull/130)
 - **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=72-2
 
 A page where the caller describes a problem out loud. WorkBot asks at most 2 questions, can be interrupted at any moment, and files the request through Day 12's intake. It uses the browser's speech services, behind interfaces that Deepgram, Cartesia or ElevenLabs could fill instead.
 
 ### Acceptance criteria
 
-- [ ] `src/components/voice-line.tsx` has `webSpeechListener()` (`start(on)`, `stop()`; it restarts on `end` until the call stops) and `webSpeechSpeaker()` (`speak(text)`, `stop()`). When the caller cuts in, the state leaves `speaking` and the speech is cancelled.
-- [ ] `voiceTurn(turns, model)` in `src/lib/voice.ts` returns `say` (at most 300 characters) and `done`. When `done` is true, it files the request through `intake`, and the last line names the team and the title. `POST /api/voice` takes `{ turns }`, caps the body size and has a rate limit by visitor and by IP like `/api/chat` (429 with `Retry-After`). There are tests with a scripted model, for the route, and a render of the component.
-- [ ] In Chrome, Start the call on `/voice` shows Listening and a moving waveform. After at most 2 questions, a card links to the filed request. With no speech services, the same conversation works by typing.
-- [ ] `npm run test:live -- src/lib/voice.live.test.ts` files a printer problem as an open request with priority high and a title that names the printer.
+- [x] `src/components/voice-line.tsx` has `webSpeechListener()` (`start(on)`, `stop()`; it restarts on `end` until the call stops) and `webSpeechSpeaker()` (`speak(text)`, `stop()`). When the caller cuts in, the state leaves `speaking` and the speech is cancelled.
+- [x] `voiceTurn(turns, model)` in `src/lib/voice.ts` returns `say` (at most 300 characters) and `done`. When `done` is true, it files the request through `intake`, and the last line names the team and the title. `POST /api/voice` takes `{ turns }`, caps the body size and has a rate limit by visitor and by IP like `/api/chat` (429 with `Retry-After`). There are tests with a scripted model, for the route, and a render of the component.
+- [x] In Chrome, Start the call on `/voice` shows Listening and a moving waveform. After at most 2 questions, a card links to the filed request. With no speech services, the same conversation works by typing.
+- [x] `npm run test:live -- src/lib/voice.live.test.ts` files a printer problem as an open request with priority high and a title that names the printer.
 
 **Notes:** Depends on "Model the voice call as a state machine". `/api/voice` is public, and every turn costs a model call.
 
 ## WB-72: Read a video recording into a timeline
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 16
 - **Type:** Feature
 - **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-72/read-a-video-recording-into-a-timeline
+- **PRs:** [#131](https://github.com/arthurjansen-plank/plank-fde-training/pull/131)
 - **Figma:** none
 
 A vision model only reads still images, so ffmpeg cuts the video into frames. The small model describes them in batches, and a second call writes a timeline that can answer questions about the video.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/video.ts` has:
+- [x] `src/lib/video.ts` has:
   - `extractFrames(file, { every, limit })`: ffmpeg `fps`, scaled to at most 1024 px wide, read through `image2pipe` and cut at the PNG signature into `{ at, png }` frames;
   - `duration(file)`, using ffprobe;
   - `describeFrames(frames, model, { batch })`: 8 frames a call, each after a text part with its time, through `Output.object`;
   - `summarize(scenes, model)` and `askRecording(scenes, question, model)`.
-- [ ] Tests: a 5-second test pattern generated by ffmpeg in the test; a 1600 px wide video comes out at 1024; with a batch of 3, the first call has 3 file parts; the timeline and an answer from scripted text.
-- [ ] `npm run video walk.mp4 -- --ask "What did the second scene say?"` prints the frame count, a timeline with spans and an answer that names the scene and its time.
-- [ ] `npm run test:live -- src/lib/video.live.test.ts` draws 3 labeled scenes in Chrome and joins them with ffmpeg. The small model reads each label, writes the timeline from 0:00 and says which scene said what.
+- [x] Tests: a 5-second test pattern generated by ffmpeg in the test; a 1600 px wide video comes out at 1024; with a batch of 3, the first call has 3 file parts; the timeline and an answer from scripted text.
+- [x] `npm run video walk.mp4 -- --ask "What did the second scene say?"` prints the frame count, a timeline with spans and an answer that names the scene and its time.
+- [x] `npm run test:live -- src/lib/video.live.test.ts` draws 3 labeled scenes in Chrome and joins them with ffmpeg. The small model reads each label, writes the timeline from 0:00 and says which scene said what.
 
 **Notes:** It needs ffmpeg installed (`brew install ffmpeg`). Video generation (Runway, Luma, Kling) is only an overview topic: nothing here generates video.
 
 ## WB-73: Attach recordings to a request
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 16
 - **Type:** Feature
 - **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-73/attach-recordings-to-a-request
+- **PRs:** [#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132)
 - **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=73-2
 
 A recording attached to a request becomes a timeline on its page, with a question box under it. The frame notes stay in the database, so later questions are answered without reading the video again.
 
 ### Acceptance criteria
 
-- [ ] A `recordings` table (request deleted with the request, `name`, `seconds`, `scenes` jsonb, `summary`, `created_at`), and `src/lib/recordings.ts` with `saveRecording`, `listRecordings` and `getRecording`, with a test.
-- [ ] `attachRecording(id, formData)` writes the file to a temporary folder, extracts and describes the frames, writes the timeline, saves it, tracks `recording_attached` (request id, seconds) and calls `refresh()`; a `finally` removes the folder. `askAboutRecording(recordingId, state, formData)` returns `{ question, answer }` for `useActionState`. Both are capped per request, like Investigate (3 uploads and 20 questions an hour), and the form shows a message when the cap refuses; a test covers each cap.
-- [ ] `src/components/pending-button.tsx` (a spinner and a busy label) serves both Day 15's Investigate and the upload. `recording-upload.tsx` submits the form as soon as a file is chosen, and `next.config.ts` sets `bodySizeLimit: "50mb"`.
-- [ ] On a request's page, Attach a recording shows "Reading the recording…" until the timeline appears, with the length in m:ss. A question under the timeline gets an answer with a time.
+- [x] A `recordings` table (request deleted with the request, `name`, `seconds`, `scenes` jsonb, `summary`, `created_at`), and `src/lib/recordings.ts` with `saveRecording`, `listRecordings` and `getRecording`, with a test.
+- [x] `attachRecording(id, formData)` writes the file to a temporary folder, extracts and describes the frames, writes the timeline, saves it, tracks `recording_attached` (request id, seconds) and calls `refresh()`; a `finally` removes the folder. `askAboutRecording(recordingId, state, formData)` returns `{ question, answer }` for `useActionState`. Both are capped per request, like Investigate (3 uploads and 20 questions an hour), and the form shows a message when the cap refuses; a test covers each cap.
+- [x] `src/components/pending-button.tsx` (a spinner and a busy label) serves both Day 15's Investigate and the upload. `recording-upload.tsx` submits the form as soon as a file is chosen, and `next.config.ts` sets `bodySizeLimit: "50mb"`.
+- [x] On a request's page, Attach a recording shows "Reading the recording…" until the timeline appears, with the length in m:ss. A question under the timeline gets an answer with a time.
 
 **Notes:** Depends on "Read a video recording into a timeline". The page has no login, so every upload and question costs model calls anyone can trigger.
