@@ -42,6 +42,9 @@ Do not add a pnpm or yarn lockfile.
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
   screenshots (`browse()` in `src/lib/browse.ts`; Haiku, about $0.002 for the portal fixture). Keep the `--`.
+- `npm run video <file> [-- --every <s> --limit <n> --ask "<question>" --model <id>]` reads a recording into a
+  timeline, and answers a question with a time (`src/lib/video.ts`; Haiku, about $0.001 for 12 s). Needs ffmpeg
+  (`brew install ffmpeg`; CI installs it).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -214,6 +217,10 @@ options)`. The analyst delegates to 2 specialists, each a tool whose run is its 
   `/api/voice`) and speaking (whose cleanup cancels the speech). Speech is behind `Listener` and `Speaker`
   (`webSpeechListener`, `webSpeechSpeaker`); `src/web-speech.d.ts` types `SpeechRecognition`. A typed box feeds the
   same reducer when there is no speech.
+- `src/lib/video.ts` reads a recording: `extractFrames(file, { every, limit })` (ffmpeg `fps`, at most 1024 px
+  wide, PNGs on `image2pipe`, cut by `splitPngs` along each PNG's chunks), `duration` (ffprobe), `describeFrames`
+  (8 frames a call, each image after a text part with its time, `Output.object`), `summarize` (m:ss spans) and
+  `askRecording` (answers from the frame notes, with the time). `src/test/labeled-video.ts` makes a test recording.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.

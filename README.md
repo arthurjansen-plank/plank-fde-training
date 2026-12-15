@@ -351,6 +351,42 @@ workbot: Thanks, I filed it for Operations as "HP LaserJet in finance corner pri
 
 `npm run test:live -- src/lib/__tests__/voice.live.test.ts` runs that call.
 
+### Reading a recording
+
+A vision model reads still images, not video, so `npm run video` cuts a
+recording into frames with ffmpeg (1 every 2 seconds, or `--every 1`),
+has the small model describe them 8 at a time, and turns the descriptions
+into a timeline. `--ask` answers a question from those notes, with the time.
+Needs ffmpeg: `brew install ffmpeg`.
+
+```text
+$ npm run video walk.mp4 -- --ask "What did the second scene say?"
+6 frames from 0:12 (1 every 2 s)
+
+0:00-0:04: Blue title card reads "ALPHA" with "Scene 1" beneath it.
+0:04-0:08: Green title card reads "BRAVO" with "Scene 2" beneath it.
+0:08-0:12: Red title card reads "CHARLIE" with "Scene 3" beneath it.
+
+Q: What did the second scene say?
+A: At 0:04, the second scene's title card appeared: a green background reading "BRAVO" in large white letters, with "Scene 2" beneath it.
+
+6553 in / 586 out, $0.0009
+```
+
+- **Frames**: `extractFrames` runs ffmpeg's `fps` filter, scaled to at most
+  1024 px wide, and reads the PNGs from standard output (`image2pipe`), so
+  nothing touches the disk. A frame at each scene change
+  (`select='gt(scene,0.3)'`) is the other way to pick them.
+- **Descriptions**: each image follows a text part with its time, so the
+  model can tell the frames apart and say what changed.
+- **The timeline** merges consecutive frames that show the same thing.
+- `npm run test:live -- src/lib/__tests__/video.live.test.ts` has Chrome draw
+  3 labeled scenes, joins them with ffmpeg, and checks the model reads each
+  label, starts the timeline at 0:00 and says which scene said what.
+
+Video generation (Runway, Luma, Kling) was an overview topic only: nothing
+in WorkBot generates video.
+
 ### Scraper
 
 `npm run scrape <url>` reads a public page and prints the records on it that
