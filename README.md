@@ -1527,6 +1527,36 @@ timeline and answers questions about it with a time.
 
 </details>
 
+<details>
+<summary><b>Day 17</b> · A document interpreter · PRs #136–#139</summary>
+
+A **document interpreter**: an invoice, an email, a letter or a job posting
+(a PDF, an image, a text or a page) becomes a typed record, with a
+confidence per field. On `/requests/new`, **File it from a document** files
+it for the right team, with **Check** on the doubtful fields.
+
+| Ticket | What                                                                             | PR   |
+| ------ | -------------------------------------------------------------------------------- | ---- |
+| WB-74  | 4 Zod schemas, every field described, `nullable()` where a document is silent    | #136 |
+| WB-75  | `extract`: the validation error back to the model, up to 3 calls; `classify`     | #137 |
+| WB-76  | `npm run extract:eval`: 18 labeled documents, rendered by Chrome                 | #138 |
+| WB-77  | Documents filed as requests: `/api/documents`, the upload, the Documents section | #139 |
+
+- **Result:** `invoice-1` as a PDF became "Pay Acme Supplies Co. invoice
+  INV-4471, USD 1,551.35" · Finance in 3.9 s; the eval read 18 of 18 kinds
+  and 95 of 95 fields, for $0.012 (the reference: 87 of 90, on stricter labels).
+- **Numbers:** tests 852, up from 791 on Day 16. Live runs: $0.0005 an email, $0.0014 the
+  live test, $0.012 the eval.
+- **Codex and real runs:** Codex raised 5 findings on #137 and #139: 4
+  fixed, 1 disproved; Chrome found a request left without its record.
+- **Learned:** descriptions are the prompt; feed the error back; a grader
+  must fail things; trust bytes, not names.
+- **Open:** see Check on a real doubtful document; a harder eval set.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-17.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
