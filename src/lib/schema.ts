@@ -109,4 +109,48 @@ CREATE TABLE IF NOT EXISTS documents (
 
 CREATE INDEX IF NOT EXISTS documents_by_request
   ON documents (request_id, created_at DESC, seq DESC);
+
+-- Documents waiting their turn in the approval workflow
+-- (src/inngest/document-approval.ts), one row each (src/lib/inbox.ts): the
+-- file itself (bytes), where it stands (status), what was read from it and
+-- the request it became. Each step of the workflow writes its outcome here.
+CREATE TABLE IF NOT EXISTS inbox (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  name       text NOT NULL,
+  media_type text NOT NULL,
+  bytes      bytea NOT NULL,
+  uploader   text NOT NULL,
+  status     text NOT NULL,
+  kind       text,
+  record     jsonb,
+  confidence jsonb,
+  review     jsonb,
+  request_id uuid REFERENCES requests (id) ON DELETE SET NULL,
+  error      text,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS inbox_by_time ON inbox (created_at DESC, seq DESC);
+
+-- The reminders' question: which reviews have waited longest (waitingSince).
+CREATE INDEX IF NOT EXISTS inbox_waiting
+  ON inbox (updated_at) WHERE status = 'awaiting_review';
+
+-- The outbox (src/lib/notify.ts): every message WorkBot sends a person, one
+-- row each, kept so a page shows them instead of mail or chat.
+CREATE TABLE IF NOT EXISTS notifications (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  recipient  text NOT NULL,
+  message    text NOT NULL,
+  link       text NOT NULL,
+  -- Set when a message must go once (a workflow step that may run again).
+  key        text UNIQUE,
+  created_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS notifications_by_time
+  ON notifications (created_at DESC, seq DESC);
 `;

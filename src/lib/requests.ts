@@ -34,15 +34,21 @@ const isId = (id: string) => z.uuid().safeParse(id).success;
 
 // Validates the input, then stores and returns the new request.
 // Throws a ZodError when the input is invalid: callers that show errors
-// should safeParse with NewRequest first.
-export async function createRequest(input: unknown): Promise<WorkRequest> {
+// should safeParse with NewRequest first. Given an id it already has, it
+// returns that request unchanged, so a workflow step that runs again files
+// once (src/inngest/document-approval.ts).
+export async function createRequest(
+  input: unknown,
+  id: string = crypto.randomUUID(),
+): Promise<WorkRequest> {
   const data = NewRequest.parse(input);
   const rows = await query(
     `INSERT INTO requests (id, title, details, team, priority, status, created_at)
      VALUES ($1, $2, $3, $4, $5, 'open', $6)
+     ON CONFLICT (id) DO UPDATE SET id = requests.id
      RETURNING ${COLUMNS}`,
     [
-      crypto.randomUUID(),
+      z.uuid().parse(id),
       data.title,
       data.details,
       data.team,

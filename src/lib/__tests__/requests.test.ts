@@ -37,6 +37,17 @@ describe("requests", () => {
       expect(request).toMatchObject(valid);
     });
 
+    it("given an id it already has, returns that request unchanged", async () => {
+      const id = crypto.randomUUID();
+      const first = await createRequest(valid, id);
+      const again = await createRequest(
+        { ...valid, title: "Something else" },
+        id,
+      );
+      expect(again).toEqual(first);
+      expect(await listRequests()).toHaveLength(1);
+    });
+
     it("trims the title and the details", async () => {
       const request = await createRequest({
         ...valid,

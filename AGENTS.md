@@ -192,6 +192,18 @@ Do not add a pnpm or yarn lockfile.
   schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
   functions (one not listed there never runs), with `enableUnauthedSync: false`: in production even a sync must be signed. A step's result must be JSON, and a write that must not repeat gets a
   step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
+- `src/inngest/document-approval.ts` is the approval workflow (`retries: 3`; `onFailure` marks the row failed): steps
+  `classify`, `extract`, `ask-for-review` and `review` (`waitForEvent` on `documentReviewed`, `match: "data.id"`,
+  `timeout: "3d"`) when a field is doubtful, then `file`, `attach`, `notify`; `reject` and `expire` end it. Each step
+  writes its outcome to the inbox row. Every write is safe to repeat (a step whose result wasn't recorded runs again):
+  the request and its record take the row's id (`createRequest(input, id)`, `saveDocument(…, id)` return the existing
+  row), and each message has a key (`notify(…, key)`). The wait runs beside `ask-for-review` (`Promise.all`), so a fast
+  answer isn't missed; a correction may only set the fields in `review`. `classify` first checks the row is still `received`: an event delivered twice ends `skipped`. `markFailed` never fails a filed row. Test it
+  with `@inngest/test`, a new `InngestTestEngine` per run (it keeps its step mocks), `review` mocked on `step.waitForEvent`.
+- `src/lib/inbox.ts` is the `inbox` table (the file as `bytea`, `status`, `kind`, `record`, `confidence`, `review`,
+  `request_id`, `error`): `receive` (the type from the bytes, `sniff`; 10 MB at most), `fileOf`, `getItem`, `updateItem` (a step's outcome; a key left out stays),
+  `listInbox`, `waitingSince(hours)`. `src/lib/notify.ts` is the outbox (`notifications`): `notify(recipient, message,
+link)`, a link inside WorkBot, and `listNotifications`.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

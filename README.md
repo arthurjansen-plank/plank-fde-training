@@ -491,6 +491,30 @@ npm run inngest   # the engine, on :8288, calling the app's /api/inngest
 Open http://localhost:8288 for the engine's dashboard: the functions, the
 events and every run, step by step.
 
+**The approval workflow** (`src/inngest/document-approval.ts`) is Day 17's
+document reading, one saved step at a time, started by `document/received`:
+
+```text
+classify ─▶ extract ─┬─ all sure ─────────────────────────────▶ file ─▶ attach ─▶ notify
+                     └─ doubtful ─▶ ask-for-review ─▶ review ──┤ approved, with the corrections
+                                                               ├─ rejected ─▶ reject
+                                                               └─ 3 days, no answer ─▶ expire
+```
+
+- The document waits in the `inbox` table (`src/lib/inbox.ts`): the file's
+  bytes, and a status each step updates (received, extracted,
+  awaiting_review, stored, rejected, expired or failed).
+- `review` waits up to 3 days for a `document/reviewed` event with the same
+  `data.id`; an approval's corrected fields replace what was read.
+- Messages go to the `notifications` table, the outbox (`src/lib/notify.ts`):
+  the reviewers when a field is doubtful, the uploader when it is filed.
+- A reviewer may correct only the fields in doubt.
+- One run per document: the same event delivered twice finds the row past
+  received and stops.
+- Each step retries up to 3 times; after that the row is marked failed with
+  the error. A step can run twice, so every write is safe to repeat: the
+  request and its record take the inbox row's id, and each message has a key.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -1119,7 +1143,7 @@ src/
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests, /api/inngest
-├── inngest/              the durable workflows: the Inngest client and the events
+├── inngest/              the durable workflows: the client, the events, the approval workflow
 ├── proxy.ts              runs before each page: the anonymous visitor cookie
 ├── components/
 │   └── ui/               shadcn/ui components

@@ -1,5 +1,6 @@
 import { serve } from "inngest/next";
 
+import { documentApproval } from "@/inngest/document-approval";
 import { inngest } from "@/inngest/client";
 
 // /api/inngest: where the engine (the dev server, or Inngest Cloud) learns the
@@ -10,6 +11,6 @@ import { inngest } from "@/inngest/client";
 // without the key, every call is refused.
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [],
+  functions: [documentApproval],
   enableUnauthedSync: false,
 });
