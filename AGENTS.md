@@ -68,6 +68,8 @@ Do not add a pnpm or yarn lockfile.
   checklist; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
 - Do run `npm run check` and make sure it passes.
 - Don't commit, push or merge without the owner's OK. Merge only an approved PR.
+  The owner starting a ticket (`/pr-loop <WB-n>`, or asking for it) is the OK to commit and push
+  its branch and open its PR, never to merge it.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
 - Do keep each commit to one change, with a message that says what it does.
 - Do write the subject as `[TYPE] Short message (WB-<n>)`, in English, imperative,
