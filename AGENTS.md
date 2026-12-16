@@ -20,6 +20,8 @@ Do not add a pnpm or yarn lockfile.
 
 - `npm install` installs dependencies.
 - `npm run dev` starts the dev server.
+- `npm run inngest` starts Inngest's dev server (the workflow engine) against `localhost:3000/api/inngest`;
+  its dashboard is `localhost:8288`. Run it beside `npm run dev` for the durable workflows.
 - `npm run lint` runs ESLint.
 - `npm run format` fixes formatting with Prettier.
 - `npm run format:check` checks formatting without changing files.
@@ -185,6 +187,11 @@ Do not add a pnpm or yarn lockfile.
   The route sends the kept messages and the summary as a note; a failed summary never fails a reply.
 - `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
   `actions.ts`; they take the visitor from `visitorId()`, never from the form.
+- `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; no signing key means dev mode, against the dev
+  server) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, made with `eventType` and a Zod
+  schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
+  functions: one not listed there never runs. A step's result must be JSON, and a write that must not repeat gets a
+  step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

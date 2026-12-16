@@ -48,4 +48,6 @@ export const env = {
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
   // Optional: Voyage AI, for the knowledge base's embeddings (src/lib/embeddings.ts). Server-only.
   voyageApiKey: process.env.VOYAGE_API_KEY,
+  inngestEventKey: process.env.INNGEST_EVENT_KEY,
+  inngestSigningKey: process.env.INNGEST_SIGNING_KEY,
 } as const;

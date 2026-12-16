@@ -44,6 +44,9 @@ export type AppConfig = {
   // Voyage AI's key for the knowledge base's embeddings; without it, find
   // searches by words only.
   voyageApiKey: string | undefined;
+  // Inngest Cloud's keys (src/inngest/client.ts). Without a signing key the
+  // client is in dev mode, against the dev server (npm run inngest).
+  inngest: { eventKey: string | undefined; signingKey: string | undefined };
   // The web chat (/api/chat): which provider answers, and an optional model id
   // that replaces the provider's default.
   chat: {
@@ -183,6 +186,10 @@ export const config: AppConfig = {
   },
   braveSearchKey: env.braveSearchKey || undefined,
   voyageApiKey: env.voyageApiKey || undefined,
+  inngest: {
+    eventKey: env.inngestEventKey || undefined,
+    signingKey: env.inngestSigningKey || undefined,
+  },
   chat: {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,
