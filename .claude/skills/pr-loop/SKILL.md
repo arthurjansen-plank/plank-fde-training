@@ -1,6 +1,6 @@
 ---
 name: pr-loop
-description: Take one WorkBot Linear ticket from main to an approved PR in 6 stages - lock the outcome with the owner, build and compress, review in rounds (Codex and the 3 review agents), verify (security, live use, check), ready the PR with a progress checklist, then stop for approval; after the owner approves, merge, clean the branches and mark the ticket Done. Use for /pr-loop <WB-n>, "do the next ticket", or /pr-loop merge after an approval.
+description: Take one WorkBot Linear ticket from main to an approved PR in 6 stages - lock the outcome with the owner, build and compress, review in rounds (Codex and the 3 review agents), verify (security, live use, check), ready the PR with a progress checklist, explain in plain words what was built (with a simple flow), then stop for approval; after the owner approves, merge, clean the branches and mark the ticket Done. Use for /pr-loop <WB-n>, "do the next ticket", or /pr-loop merge after an approval.
 argument-hint: "<WB-n> | merge"
 ---
 
@@ -46,7 +46,7 @@ what is left:
 ```markdown
 **Progress**
 
-- [ ] 1. Outcome locked; Implementation notes on the issue
+- [ ] 1. Outcome locked; plan posted
 - [ ] 2. Built, compressed, draft PR (ledger logged)
 - [ ] 3. Review rounds: 0 P0/P1 left (findings logged)
 - [ ] 4. Verified: security, live use, `npm run check`, CI (logged)
@@ -68,8 +68,9 @@ Each stage that says **log** posts **one PR comment**
 - `git status` clean, on `main`, pulled. Then
   `npm run loop -- start feature-<name>-<detail>` and set the ticket to
   **In Progress**.
-- Write the **Implementation notes** comment on the issue (format at the
-  end), then post the plan to the owner in **five lines or fewer**.
+- Post the plan to the owner in the terminal, in **five lines or fewer**,
+  in plain words. Nothing about the plan or the work goes in Linear: Linear
+  only gets the status and the PR link.
 
 ## 2. Build, compress, draft PR
 
@@ -138,11 +139,10 @@ Fix what is real and verify again. Scripts made for a check stay out of git
   guarantees), **how it was tested** (with numbers) and screenshots when
   there is a screen.
 - `gh pr ready <n>`. Link the PR on the Linear ticket (still In Progress).
-- Update the Implementation notes comment (`save_comment` with its id) if a
-  decision or the spec changed. It stays one comment.
-- Reply to the owner with two lists, **Done** (each stage, one line) and
-  **Left** (the approval, and anything open), then a ✅/❌/⚠️/⏭️ **Status**
-  box. **Stop: wait for the owner's approval.**
+- Reply to the owner in the terminal with **the explanation** (format at
+  the end), then two lists, **Done** (each stage, one line) and **Left**
+  (the approval, and anything open), then a ✅/❌/⚠️/⏭️ **Status** box.
+  **Stop: wait for the owner's approval.**
 
 ## 6. After approval: merge and clean up
 
@@ -165,63 +165,46 @@ No approval in the owner's own words: stop and ask.
 
 ---
 
-## Implementation notes
+## The explanation, in the terminal
 
-Implementation, tests, boilerplate and refactoring are yours. Record the
-decisions, including any spec change, in **one comment on the issue**,
-leaving its description as is. The comment:
+The owner reads it to understand what was built. Write it in the owner's
+language, in plain words, as you would explain it to a colleague who
+didn't see the code: no jargon without a short "that is, …", and a small
+example when it helps ("you upload `invoice.pdf` → a Finance request
+appears with the total").
 
-- opens with **Implementation notes**;
-- then a **bold heading per topic** with short bullets, names in code
-  style;
-- ends with **Data flow**: a more detailed Mermaid `flowchart` of the same
-  flow, and its summary.
+1. **What it does now**: one or two sentences, from the user's side.
+2. **How it works**: a simple flow in a `text` block, one step per line,
+   that a terminal shows as is:
+   - who does each step (**browser**, **server**, or an outside system:
+     the model, a website, the database), and the file it lives in;
+   - on each arrow, what is passed along, in plain words;
+   - the happy path only: no validation, errors or retries.
+3. **Decisions**: a short bullet each, with the reason, including anything
+   that differs from the ticket ("the file isn't kept, only what was read
+   from it, so no PDFs pile up").
 
-In the flowchart:
+Example:
 
-- give each step its function or component and its file path relative to
-  `src/` (`ingest` · `lib/documents.ts`);
-- group the steps into a `browser` and a `server` subgraph;
-- show external systems (the model, a website, PostHog) and the database
-  outside the groups;
-- label the arrows with the data they carry;
-- leave out validation, error statuses and retries.
+```text
+What it does now
+  You upload an invoice PDF on "New request", and WorkBot files it as a
+  Finance request, with the amounts it read and a "Check" on the doubtful ones.
 
-Then post the plan to the owner in **five lines or fewer**.
+How it works
+  [browser] "File it from a document" button  (components/file-upload.tsx)
+       │ the PDF
+       ▼
+  [server]  submitDocument                     (app/requests/new/actions.ts)
+       │ the file's bytes
+       ▼
+  [server]  ingest                             (lib/documents.ts)
+       │ the PDF + "fill this form"   ──▶  [model] Claude reads it
+       │ ◀── the filled form + how sure it is of each field
+       ▼
+  [database] the request and what was read, saved together
 
-The skeleton:
-
-````markdown
-**Implementation notes**
-
-**Storage**
-
-- One `documents` row per document; the file isn't kept.
-
-**Spec change**
-
-- None. (Or: what changed from the description, and why.)
-
-**Data flow**
-
-```mermaid
-flowchart LR
-  subgraph browser
-    U["FileUpload · components/file-upload.tsx"]
-  end
-  subgraph server
-    A["submitDocument · app/requests/new/actions.ts"]
-    I["ingest · lib/documents.ts"]
-  end
-  M(["Claude (Haiku)"])
-  DB[("Postgres: requests, documents")]
-  U -- "PDF file" --> A
-  A -- "bytes, media type" --> I
-  I -- "file part + schema" --> M
-  M -- "record + confidence" --> I
-  I -- "request + record" --> DB
+Decisions
+  - The PDF itself isn't kept, only what was read from it.
+  - Fields under 70% sure get a "Check" badge, so a person looks at those.
 ```
-
-A PDF goes from the button to the Server Action, the model reads it into a
-record, and the request and its record are saved together.
-````

@@ -64,8 +64,8 @@ Do not add a pnpm or yarn lockfile.
 - `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
 - `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
-  outcome (Implementation notes on the issue), build and compress, review rounds, verify, ready with a Progress
-  checklist; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
+  outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
+  in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
 - Do run `npm run check` and make sure it passes.
 - Don't commit, push or merge without the owner's OK. Merge only an approved PR.
   The owner starting a ticket (`/pr-loop <WB-n>`, or asking for it) is the OK to commit and push
