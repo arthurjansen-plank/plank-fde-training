@@ -1,0 +1,22 @@
+From: Marta Kowalski <marta.kowalski@brightpath-dental.example>
+To: WorkBot Support <support@workbot.example>
+Cc: Leo Fischer <leo.fischer@brightpath-dental.example>
+Date: Tue, 15 Dec 2026 08:42:10 +0100
+Subject: Order 88213 arrived damaged - clinic opens Thursday
+
+Hello,
+
+Our delivery for order 88213 came this morning and two of the three
+dental chairs are damaged: one has a cracked base and the other a torn
+headrest. The boxes were crushed on one side, so it looks like it
+happened in transit. I've attached photos of both.
+
+We open the new clinic on Thursday 17 December and cannot see patients
+without these chairs. Please send two replacements to arrive by
+Wednesday, and arrange a pickup for the damaged ones.
+
+This is urgent for us. You can reach me on +48 22 555 0147.
+
+Thank you,
+Marta Kowalski
+Practice Manager, BrightPath Dental

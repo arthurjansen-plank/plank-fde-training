@@ -351,6 +351,52 @@ workbot: Thanks, I filed it for Operations as "HP LaserJet in finance corner pri
 
 `npm run test:live -- src/lib/__tests__/voice.live.test.ts` runs that call.
 
+### Reading a document
+
+`npm run extract <file or url>` turns a document into a typed record
+(`src/lib/extract.ts`). The model fills in a Zod schema rather than writing
+free text: an invoice, an email, a letter or filled form, or a job posting
+(`src/lib/document-model.ts`). Without `--as`, a cheap first call names the
+kind. A PDF or an image goes to the model whole, since it reads them itself;
+HTML is read as its text; a URL is fetched through `web.ts`'s guards.
+
+```text
+$ npm run extract content/eval/documents/email-1.txt
+email (classified)
+
+{
+  "from": "Marta Kowalski <marta.kowalski@brightpath-dental.example>",
+  "to": ["WorkBot Support <support@workbot.example>"],
+  "subject": "Order 88213 arrived damaged - clinic opens Thursday",
+  "intent": "complaint",
+  "actions": [
+    "Send two replacement dental chairs to arrive by Wednesday",
+    "Arrange a pickup of the two damaged chairs"
+  ],
+  "urgency": "high"
+}
+
+Confidence
+    from               1.00
+    …
+    urgency            0.90
+
+To check (under 0.7): none
+1 attempt · 2360 in / 492 out · $0.0005
+```
+
+- **Validate and retry.** What a schema can't force, such as a date as
+  YYYY-MM-DD or an amount as a number, Zod checks. A miss goes back as the
+  model's own answer, then "That did not match the schema:
+  data.total: …", so the next attempt is a correction. After 3 misses it
+  throws.
+- **Confidence.** The model scores each top-level field from 0 to 1; the
+  ones under 0.7 are listed to check. It is a self-report, useful to sort,
+  not a probability.
+- `npm run test:live -- src/lib/__tests__/extract.live.test.ts` has Chrome
+  render an invoice as a PDF and a form as a PNG, and reads the
+  damaged-delivery email (about $0.0014).
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
