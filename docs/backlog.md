@@ -165,6 +165,15 @@ matches.
 | [WB-72](#wb-72-read-a-video-recording-into-a-timeline)          | Read a video recording into a timeline           | Done   | M    | none                                                                             | [#131](https://github.com/arthurjansen-plank/plank-fde-training/pull/131) |
 | [WB-73](#wb-73-attach-recordings-to-a-request)                  | Attach recordings to a request                   | Done   | M    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=73-2) | [#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132) |
 
+### Day 17: document extraction (0 of 4 done)
+
+| ID                                                               | Title                                            | Status | Size | Figma                                                                            | PRs |
+| ---------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | -------------------------------------------------------------------------------- | --- |
+| [WB-74](#wb-74-define-the-4-document-schemas)                    | Define the 4 document schemas                    | Todo   | S    | none                                                                             |     |
+| [WB-75](#wb-75-extract-a-typed-record-with-validation-and-retry) | Extract a typed record with validation and retry | Todo   | L    | none                                                                             |     |
+| [WB-76](#wb-76-measure-extraction-on-18-labeled-documents)       | Measure extraction on 18 labeled documents       | Todo   | M    | none                                                                             |     |
+| [WB-77](#wb-77-file-documents-as-requests)                       | File documents as requests                       | Todo   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=74-2) |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1628,3 +1637,113 @@ A recording attached to a request becomes a timeline on its page, with a questio
 - [x] On a request's page, Attach a recording shows "Reading the recording…" until the timeline appears, with the length in m:ss. A question under the timeline gets an answer with a time.
 
 **Notes:** Depends on "Read a video recording into a timeline". The page has no login, so every upload and question costs model calls anyone can trigger.
+
+## WB-74: Define the 4 document schemas
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 17
+- **Type:** Feature
+- **Due:** 2026-12-16
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-74/define-the-4-document-schemas
+- **Figma:** none
+
+The model fills in a Zod schema instead of writing free text, and one schema serves both Anthropic and OpenAI through the AI SDK. These 4 schemas are what every later step reads into.
+
+### Acceptance criteria
+
+- [ ] `src/lib/document-model.ts` exports 4 Zod schemas keyed by kind:
+  - `invoice`: vendor, number, dates, currency, lines, subtotal, tax, total, terms;
+  - `email`: from, to, subject, intent, actions, urgency;
+  - `letter`: from, to, date, subject, summary, fields, requested;
+  - `job`: title, company, location, salary range, requirements, responsibilities, workplace.
+- [ ] Every field has a `describe()`. What a document may not state is `nullable()`. The fixed vocabularies are enums: an email's intent is question, request, information or complaint; its urgency is low, medium or high; the workplace is remote, hybrid or onsite.
+- [ ] Each enum's description says how to apply it, for example "complaint when something went wrong, even if it asks for a fix". A test checks that every field has a description.
+
+## WB-75: Extract a typed record with validation and retry
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 17
+- **Type:** Feature
+- **Due:** 2026-12-16
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-75/extract-a-typed-record-with-validation-and-retry
+- **Figma:** none
+
+The engine turns text, a page, a PDF or an image into a record of the chosen schema. When the output doesn't fit, it sends the validation error back to the model, up to 3 attempts. It scores each field, so a person checks only the doubtful ones.
+
+### Acceptance criteria
+
+- [ ] `src/lib/extract.ts` has:
+  - `Source`: text, url, or a file that is a PDF, PNG, JPEG or WebP;
+  - `content(source)`: a URL goes through `fetchPage`/`textOf`, and a file goes in as a file part;
+  - `fromPath(path)`;
+  - `extract(source, schema, model, { attempts, threshold })`, which returns `data`, `confidence` by field, `review` (the fields under 0.7) and `attempts`;
+  - `classify(source, model)`, with a one-field schema that describes the 4 kinds.
+- [ ] On `NoObjectGeneratedError` it appends the raw text as an assistant message, then "That did not match the schema: <reason>". Tests with a scripted model:
+  - the retry makes exactly 2 calls, with an assistant message between them;
+  - 3 misses throw;
+  - a page's text and a PDF's bytes arrive as the right parts.
+- [ ] This ticket writes `content/eval/documents/email-1.txt`, the damaged-delivery email. `npm run extract content/eval/documents/email-1.txt` prints `email (classified)`, an Email record whose intent is complaint, and a confidence per field. `--as invoice|email|letter|job` skips classification.
+- [ ] `npm run test:live -- src/lib/__tests__/extract.live.test.ts`:
+  - Chrome renders an invoice as a PDF, and the test gets its vendor, number, due date and total;
+  - Chrome renders a form as an image, and the visitor's name is among its fields;
+  - the damaged-delivery email comes out as a complaint with high urgency.
+
+**Notes:** Depends on "Define the 4 document schemas". The model reads PDFs and images itself, so there is no OCR and no pdf-parse.
+
+## WB-76: Measure extraction on 18 labeled documents
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 17
+- **Type:** Feature
+- **Due:** 2026-12-17
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-76/measure-extraction-on-18-labeled-documents
+- **Figma:** none
+
+You need a number across many documents before relying on the engine. The eval scores classification and each field against labeled documents.
+
+### Acceptance criteria
+
+- [ ] `content/eval/documents` holds 18 documents in HTML or text (`email-1.txt` comes from "Extract a typed record with validation and retry"; this ticket adds the other 17):
+  - 5 invoices: table and prose layouts, 3 currencies, a paid receipt, a bilingual one;
+  - 5 emails: complaint, FYI, question, past-due reminder, leave request;
+  - 5 job postings: hourly and yearly pay; remote, hybrid and onsite;
+  - 3 letters and forms.
+
+  `expected.json` gives each one's kind and the fields to check.
+
+- [ ] `cli/extract-eval.ts`:
+  - renders each document with Chrome, as a PDF for an invoice and as an image otherwise;
+  - classifies it, then extracts it with the expected kind's schema;
+  - compares field by field with `same`: a string matches by containment, ignoring case and spacing; a list or a record needs every expected item; a number must be equal.
+- [ ] `npm run extract:eval` prints 18 Markdown rows, then the kinds right and the fields right, with the percentage. The reference run got 18/18 kinds and 87/90 fields.
+
+**Notes:** Depends on "Extract a typed record with validation and retry". The repo keeps no binary files: Chrome makes the PDFs and images at run time.
+
+## WB-77: File documents as requests
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 17
+- **Type:** Feature
+- **Due:** 2026-12-17
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-77/file-documents-as-requests
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=74-2
+
+A document that arrives becomes a request. WorkBot classifies it, extracts it with its kind's schema and files it for the right team. The record stays on the request, with the doubtful fields marked.
+
+### Acceptance criteria
+
+- [ ] `src/lib/documents.ts` has `toRequest(document)` and `ingest(source, name, model)`, which uses `classify` from `extract.ts`:
+  - invoices go to finance, complaints and questions to support, the rest to operations;
+  - an email's urgency becomes the priority.
+
+  A `documents` table (cascade on delete; type, name, time; `data`, `confidence`, `review` as jsonb) comes with `saveDocument` and `listDocuments`. Tests: `toRequest` for 3 kinds, and `ingest` with a scripted model, from classification to the row.
+
+- [ ] `POST /api/documents` takes `{ text }`, `{ url }` (public addresses only, `isPublic`) or a `document` file in form data, of the 4 types. It answers 201 with the request and the document, or 400, and has `maxDuration = 120`. Tests: one with text, and bad input.
+- [ ] `recording-upload.tsx` becomes a general `FileUpload`. It serves a "File it from a document" button on `/requests/new`, with `accept=".pdf,image/png,image/jpeg,image/webp"` and `requestSubmit` on change. The Server Action `submitDocument` ingests the file and redirects to the request. Render tests for `FileUpload` and `DocumentFields`.
+- [ ] In Chrome, `invoice-1.html` printed to PDF and filed from `/requests/new` lands on a finance request titled "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35". The Documents section shows each field, with a **Check** badge on the doubtful ones.
+
+**Notes:** Depends on "Extract a typed record with validation and retry" (for `extract` and `classify`) and "Measure extraction on 18 labeled documents" (for `invoice-1.html`). The route and the button are public: the cost is one call to classify plus one to three to extract, so they keep a rate limit like `/api/chat`.
