@@ -1,0 +1,17 @@
+From: Aisha Bello <aisha.bello@workbot.example>
+To: Daniel Kim <daniel.kim@workbot.example>
+Cc: People Team <people@workbot.example>
+Date: Thu, 10 Dec 2026 14:32:18 +0000
+Subject: Leave request: 4-8 January 2027
+
+Hi Daniel,
+
+I'd like to request annual leave from Monday 4 January to Friday
+8 January 2027 (5 working days). I'll hand over the supplier onboarding
+work to Priya before I go, and the January stock count isn't until the
+18th.
+
+Could you approve it in the HR system when you get a chance?
+
+Thanks,
+Aisha

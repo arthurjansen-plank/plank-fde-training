@@ -1,0 +1,17 @@
+From: Facilities Team <facilities@workbot.example>
+To: All Staff <all-staff@workbot.example>
+Date: Mon, 14 Dec 2026 16:05:00 -0500
+Subject: FYI: lobby elevators serviced on Saturday 19 December
+
+Hi everyone,
+
+Just a heads-up: the two lobby elevators will be out of service on
+Saturday 19 December from 8:00 to 14:00 for their yearly inspection.
+The freight elevator at the loading dock stays open, and the stairs
+are unaffected.
+
+Nothing to do on your side. The office is closed that day anyway; this
+is only for anyone planning to come in.
+
+Thanks,
+Facilities Team
