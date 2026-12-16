@@ -63,12 +63,9 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
-- `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR: `npm run loop`,
-  the Implementation notes comment on the issue, check, commit, ship, Codex, CI, Linear; it stops for approval, and
-  `merge` merges, cleans the branches and marks the ticket Done.
-
-## Rules for every commit
-
+- `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
+  outcome (Implementation notes on the issue), build and compress, review rounds, verify, ready with a Progress
+  checklist; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
 - Do run `npm run check` and make sure it passes.
 - Don't commit, push or merge without the owner's OK. Merge only an approved PR.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
