@@ -187,8 +187,8 @@ Do not add a pnpm or yarn lockfile.
   The route sends the kept messages and the summary as a note; a failed summary never fails a reply.
 - `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
   `actions.ts`; they take the visitor from `visitorId()`, never from the form.
-- `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; dev mode only in development and test, from
-  `config.environment`, never from a missing key: a deploy without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, made with `eventType` and a Zod
+- `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; dev mode only when `NODE_ENV` isn't production
+  (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, made with `eventType` and a Zod
   schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
   functions: one not listed there never runs. A step's result must be JSON, and a write that must not repeat gets a
   step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
