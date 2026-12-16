@@ -63,24 +63,30 @@ const asText = (text: string): Part => ({
   text: `<document>\n${text.trim().slice(0, MAX_TEXT_CHARS)}\n</document>`,
 });
 
-// The message parts a source becomes. A page is fetched through web.ts
-// (public addresses only, every redirect checked, 512 KB at most) and kept as
-// its text; a file goes in whole, as a file part the model reads itself.
+// A source ready for the model: a page is fetched once, through web.ts
+// (public addresses only, every redirect checked, 512 KB at most), and kept
+// as its text. Classify and extract a URL from the same prepared source, so
+// both read the same page and it is fetched once.
+export async function prepare(
+  source: Source,
+  web: WebOptions = {},
+): Promise<Exclude<Source, { kind: "url" }>> {
+  if (source.kind !== "url") return source;
+  const page = await fetchPage(source.url, web);
+  const text = /html/i.test(page.type) ? htmlToText(page.body) : page.body;
+  return { kind: "text", text: `Page: ${page.url}\n\n${text}` };
+}
+
+// The message parts a source becomes: text inside <document> tags, or a
+// file whole, as a file part the model reads itself.
 export async function content(
   source: Source,
   web: WebOptions = {},
 ): Promise<Part[]> {
-  switch (source.kind) {
-    case "text":
-      return [asText(source.text)];
-    case "url": {
-      const page = await fetchPage(source.url, web);
-      const text = /html/i.test(page.type) ? htmlToText(page.body) : page.body;
-      return [asText(`Page: ${page.url}\n\n${text}`)];
-    }
-    case "file":
-      return [{ type: "file", data: source.data, mediaType: source.mediaType }];
-  }
+  const ready = await prepare(source, web);
+  return ready.kind === "text"
+    ? [asText(ready.text)]
+    : [{ type: "file", data: ready.data, mediaType: ready.mediaType }];
 }
 
 const BY_EXTENSION: Record<string, MediaType> = {

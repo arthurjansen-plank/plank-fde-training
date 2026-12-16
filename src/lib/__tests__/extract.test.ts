@@ -11,6 +11,7 @@ import {
   extract,
   ExtractionError,
   fromPath,
+  prepare,
   reasonOf,
 } from "@/lib/extract";
 import { mockAgentModel } from "@/test/mock-model";
@@ -127,6 +128,25 @@ describe("content", () => {
         text: "<document>\nPage: https://example.com/inv\n\nInvoice INV-9\nTotal $42.00\n</document>",
       },
     ]);
+  });
+
+  it("fetches a page once, so classify and extract read the same text", async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response("Invoice INV-9, total $42.00", {
+          headers: { "content-type": "text/plain" },
+        }),
+    );
+    const source = await prepare(
+      { kind: "url", url: "https://example.com/inv" },
+      { fetch, lookup: async () => ["93.184.216.34"] },
+    );
+    expect(source).toEqual({
+      kind: "text",
+      text: "Page: https://example.com/inv\n\nInvoice INV-9, total $42.00",
+    });
+    await classify(source, mockAgentModel(json({ kind: "invoice" })));
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("refuses a private address before fetching it", async () => {

@@ -236,8 +236,9 @@ answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `n
   `email`, `letter`, `job`), with `KINDS` and `KIND_LABELS`. Every field has a `describe()` (last, after `nullable()`, so
   the JSON Schema carries it; a test checks), `nullable()` where a document may not say it, and enums whose description
   explains each value. Dates are YYYY-MM-DD and amounts plain numbers, checked by Zod. Safe to import anywhere.
-- `src/lib/extract.ts` is the extraction engine: `Source` (text, url, or a PDF/PNG/JPEG/WebP file), `content` (a page
-  through `fetchPage` and `htmlToText`; a file whole, as a file part: no OCR), `fromPath`, `classify` (one-field schema
+- `src/lib/extract.ts` is the extraction engine: `Source` (text, url, or a PDF/PNG/JPEG/WebP file), `prepare` (a page
+  fetched once through `fetchPage` and `htmlToText`, so classify and extract read the same text), `content` (a
+  file whole, as a file part: no OCR), `fromPath`, `classify` (one-field schema
   over `KIND_LABELS`) and `extract(source, schema, model, { attempts, threshold })`. It wraps the schema as `{ data,
 confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the raw text as an assistant message and
   "That did not match the schema: <reason>" (`reasonOf`: each Zod issue with its path), up to 3 calls, then throws

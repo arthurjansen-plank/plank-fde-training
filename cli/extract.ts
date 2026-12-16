@@ -18,7 +18,7 @@ import {
   extract,
   fromPath,
   type ModelUse,
-  type Source,
+  prepare,
   THRESHOLD,
 } from "@/lib/extract";
 import { chatModel } from "@/lib/web-chat";
@@ -56,8 +56,9 @@ async function main() {
     else use.dollars += u.dollars;
   };
 
-  const source: Source = /^https?:\/\//i.test(target)
-    ? { kind: "url", url: target }
+  // A page is fetched once, here, so classify and extract read the same text.
+  const source = /^https?:\/\//i.test(target)
+    ? await prepare({ kind: "url", url: target })
     : await fromPath(target);
   const kind = isKind(values.as)
     ? values.as
