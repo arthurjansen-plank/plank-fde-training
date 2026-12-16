@@ -7,10 +7,12 @@ import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
+import { listDocuments } from "@/lib/documents";
 import { listRecordings } from "@/lib/recordings";
 import { latestReport } from "@/lib/reports";
 import { getRequest } from "@/lib/requests";
 
+import { DocumentsSection } from "./documents-section";
 import { RecordingsSection } from "./recordings-section";
 import { RequestDetail } from "./request-detail";
 import { ResearchSection } from "./research-section";
@@ -29,7 +31,8 @@ export const maxDuration = 300;
 // Suspense. An unknown id shows the 404 page. The shell has already been
 // sent by then, so the status stays 200 and Next.js adds a noindex tag.
 // Below the request, buttons move it to another status, a link opens the
-// edit form, the Research section shows the analyst's latest report, and
+// edit form, Documents the record of a document it was filed from (with
+// the fields to check), the Research section shows the analyst's latest report, and
 // Recordings the videos attached to the request, each read into a timeline.
 export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
   return (
@@ -55,10 +58,11 @@ export default function RequestPage({ params }: PageProps<"/requests/[id]">) {
 }
 
 async function RequestById({ id }: { id: string }) {
-  const [request, report, recordings] = await Promise.all([
+  const [request, report, recordings, documents] = await Promise.all([
     getRequest(id),
     latestReport(id),
     listRecordings(id),
+    listDocuments(id),
   ]);
   if (!request) notFound();
   // A status change re-renders this page with refresh(), in the response to
@@ -71,6 +75,7 @@ async function RequestById({ id }: { id: string }) {
   return (
     <div className="space-y-8">
       <RequestDetail request={request} />
+      <DocumentsSection documents={documents} />
       <StatusButtons request={request} />
       <Link
         href={`/requests/${request.id}/edit`}

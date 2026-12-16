@@ -90,4 +90,23 @@ CREATE TABLE IF NOT EXISTS recordings (
 
 CREATE INDEX IF NOT EXISTS recordings_by_request
   ON recordings (request_id, created_at DESC, seq DESC);
+
+-- Documents a request was filed from (src/lib/documents.ts): the kind, the
+-- record the model read (data), its confidence per field, and the fields a
+-- person should check (review). The file itself isn't kept. Deleting a
+-- request deletes its documents.
+CREATE TABLE IF NOT EXISTS documents (
+  seq        bigint GENERATED ALWAYS AS IDENTITY,
+  id         uuid PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES requests (id) ON DELETE CASCADE,
+  kind       text NOT NULL,
+  name       text NOT NULL,
+  data       jsonb NOT NULL,
+  confidence jsonb NOT NULL,
+  review     jsonb NOT NULL,
+  created_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS documents_by_request
+  ON documents (request_id, created_at DESC, seq DESC);
 `;

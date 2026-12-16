@@ -424,6 +424,45 @@ list or a record when every expected item is in it. Only what a document
 states plainly is scored: the past-due reminder's urgency is left out, and
 the model flagged that very field to check.
 
+The course's reference run got 18 of 18 kinds and 87 of 90 fields (97%); its
+misses were a shortened job title and a free-text list of requests. Ours
+scores neither kind of field strictly: a title is right when it contains the
+expected words ("Warehouse Associate" in "Warehouse Associate (Night
+Shift)"), and free-text lists (an email's `actions`) aren't scored. So 100%
+here says the plain facts come out right, not that the engine beats the
+reference.
+
+### Filing a document as a request
+
+On `/requests/new`, **File it from a document** takes a PDF or an image
+(PNG, JPEG, WebP, up to 10 MB). WorkBot classifies it, extracts it with its
+kind's schema and files the request, then opens it:
+
+| Document                   | Team       | Priority            | Title                                                  |
+| -------------------------- | ---------- | ------------------- | ------------------------------------------------------ |
+| Invoice or receipt         | finance    | medium              | "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35" |
+| Email: complaint, question | support    | the email's urgency | its subject                                            |
+| Any other email            | operations | the email's urgency | its subject                                            |
+| Letter or form             | operations | medium              | what it asks, else its subject                         |
+| Job posting                | operations | low                 | "Job posting: <title> at <company>"                    |
+
+The request page's **Documents** section shows the record field by field,
+with the model's confidence, and marks **Check** on each field under 70% (or
+with no score), so a person checks those and trusts the rest. The record is
+kept in the `documents` table (cascade on delete); the file isn't.
+
+`POST /api/documents` does the same for a program: `{ "text": "…" }`,
+`{ "url": "https://…" }` (public addresses only), or form data with the file
+under `document`. It answers 201 with the request and the record, 400 for bad
+input or a page it can't read, and 502 when the record never fits; it shares
+the web chat's rate limit, and answers 504 past 110 s.
+
+```bash
+curl -X POST localhost:3000/api/documents -H 'content-type: application/json' \
+  -d '{"text": "From: Marta … Subject: Order 88213 arrived damaged …"}'
+# 201: "Order 88213 arrived damaged - clinic opens Thursday" · support · high
+```
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -931,30 +970,31 @@ It stops for me only where it matters:
 
 ## 🗺️ Routes
 
-| Route                 | Type | What it is                                                                                                        |
-| --------------------- | ---- | ----------------------------------------------------------------------------------------------------------------- |
-| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                                  |
-| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                            |
-| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                                 |
-| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                         |
-| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                                        |
-| `/voice`              | Page | Voice line: describe a problem out loud; WorkBot asks up to 2 questions and files a request                       |
-| `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams         |
-| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                        |
-| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)                     |
-| `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502           |
-| `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502 |
-| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                      |
-| `/requests`           | Page | Requests: every work request in a table, newest first                                                             |
-| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                           |
-| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown            |
-| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                                    |
-| `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                |
-| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                   |
-| `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                        |
-| `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                            |
-| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                |
-| `/icon.svg`           | File | The app icon, shown in the browser tab                                                                            |
+| Route                 | Type | What it is                                                                                                                                   |
+| --------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                                                             |
+| `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                                                       |
+| `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                                                            |
+| `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                                                    |
+| `/chat`               | Page | Web chat: WorkBot streams its replies as Markdown and shows each tool call                                                                   |
+| `/voice`              | Page | Voice line: describe a problem out loud; WorkBot asks up to 2 questions and files a request                                                  |
+| `/dashboards`         | Page | Generated pages: describe a dashboard, form or timeline; WorkBot builds it from the catalog as it streams                                    |
+| `/api/chat`           | API  | `POST` streams WorkBot's reply (AI SDK UI message stream), with tool calls                                                                   |
+| `/api/generate`       | API  | `POST` streams a page built from the catalog and the live requests (json-render JSON patches)                                                |
+| `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502                                      |
+| `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502                            |
+| `/api/documents`      | API  | `POST { text }`, `{ url }` or form-data `document`: classifies, extracts and files the request (small model): 201, 400, 413, 429, 502 or 504 |
+| `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                                                 |
+| `/requests`           | Page | Requests: every work request in a table, newest first                                                                                        |
+| `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                                                      |
+| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown                                       |
+| `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                                                               |
+| `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                                           |
+| `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
+| `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
+| `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
+| `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |
+| `/icon.svg`           | File | The app icon, shown in the browser tab                                                                                                       |
 
 Check that the app and its database are up, from a browser at
 [`/health`](http://localhost:3000/health), or from a terminal:
