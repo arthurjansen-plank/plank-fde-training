@@ -45,6 +45,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run video <file> [-- --every <s> --limit <n> --ask "<question>" --model <id>]` reads a recording into a
   timeline, and answers a question with a time (`src/lib/video.ts`; Haiku, about $0.001 for 12 s). Needs ffmpeg
   (`brew install ffmpeg`; CI installs it).
+- `npm run extract <file or url> [-- --as invoice|email|letter|job --model <id>]` reads a document into a typed record,
+  with a confidence per field and the fields to check (`src/lib/extract.ts`; classifies first without `--as`; Haiku,
+  about $0.0005 an email).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -233,6 +236,12 @@ answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `n
   `email`, `letter`, `job`), with `KINDS` and `KIND_LABELS`. Every field has a `describe()` (last, after `nullable()`, so
   the JSON Schema carries it; a test checks), `nullable()` where a document may not say it, and enums whose description
   explains each value. Dates are YYYY-MM-DD and amounts plain numbers, checked by Zod. Safe to import anywhere.
+- `src/lib/extract.ts` is the extraction engine: `Source` (text, url, or a PDF/PNG/JPEG/WebP file), `content` (a page
+  through `fetchPage` and `htmlToText`; a file whole, as a file part: no OCR), `fromPath`, `classify` (one-field schema
+  over `KIND_LABELS`) and `extract(source, schema, model, { attempts, threshold })`. It wraps the schema as `{ data,
+confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the raw text as an assistant message and
+  "That did not match the schema: <reason>" (`reasonOf`: each Zod issue with its path), up to 3 calls, then throws
+  `ExtractionError`. `review` is the fields under 0.7, or with no score.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.
