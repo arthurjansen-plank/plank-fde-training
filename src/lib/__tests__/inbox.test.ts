@@ -101,11 +101,23 @@ describe("the outbox", () => {
       "https://elsewhere.example",
       "//elsewhere.example",
       "/\\elsewhere.example",
+      "/\t/elsewhere.example",
+      "/\n/elsewhere.example",
     ]) {
       await expect(notify("x", "y", link)).rejects.toThrow("A link is a path");
     }
     const long = await notify("x", "y".repeat(5000), "/admin/inbox");
     expect(long.message).toHaveLength(1000);
+    // An emoji across the cut is dropped whole, not left half.
+    const emoji = await notify(
+      "x",
+      `${"y".repeat(998)}😀 and more`,
+      "/admin/inbox",
+    );
+    expect(emoji.message).toBe(`${"y".repeat(998)}…`);
+    expect((await notify("x", "y", "/requests/abc?tab=2")).link).toBe(
+      "/requests/abc?tab=2",
+    );
   });
 });
 

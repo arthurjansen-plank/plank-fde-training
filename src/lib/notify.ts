@@ -13,10 +13,11 @@ export const Notification = z.object({
   recipient: z.string().min(1).max(200),
   message: z.string().min(1).max(1000),
   // Where in WorkBot it points, as a path ("/requests/<id>"): never another
-  // site, not even through "//host" or "/\host".
+  // site, not even through "//host", "/\host" or "/<tab>/host" (browsers
+  // drop tabs and newlines), so only printable characters, no spaces.
   link: z
     .string()
-    .regex(/^\/(?![/\\])/, "A link is a path inside WorkBot.")
+    .regex(/^\/(?![/\\])[\x21-\x7e]*$/, "A link is a path inside WorkBot.")
     .max(500),
   createdAt: z.date(),
 });
@@ -26,8 +27,12 @@ const COLUMNS = "id, recipient, message, link, created_at";
 
 // A message is cut to fit rather than refused: a workflow step must not fail
 // on every retry for its length.
-const clip = (text: string) =>
-  text.length <= 1000 ? text : `${text.slice(0, 999)}…`;
+// The cut never splits an emoji (a surrogate pair) in two.
+function clip(text: string): string {
+  if (text.length <= 1000) return text;
+  const cut = text.slice(0, 999);
+  return `${/[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut}…`;
+}
 
 function toNotification(row: Record<string, unknown>): Notification {
   return Notification.parse({
