@@ -229,6 +229,10 @@ answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `n
   wide, PNGs on `image2pipe`, cut by `splitPngs` along each PNG's chunks), `duration` (ffprobe), `describeFrames`
   (8 frames a call, each image after a text part with its time, `Output.object`), `summarize` (m:ss spans) and
   `askRecording` (answers from the frame notes, with the time). `src/test/labeled-video.ts` makes a test recording.
+- `src/lib/document-model.ts` holds the 4 document schemas the model fills in, keyed by kind in `schemas` (`invoice`,
+  `email`, `letter`, `job`), with `KINDS` and `KIND_LABELS`. Every field has a `describe()` (last, after `nullable()`, so
+  the JSON Schema carries it; a test checks), `nullable()` where a document may not say it, and enums whose description
+  explains each value. Dates are YYYY-MM-DD and amounts plain numbers, checked by Zod. Safe to import anywhere.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.
