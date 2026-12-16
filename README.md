@@ -509,6 +509,8 @@ classify ─▶ extract ─┬─ all sure ────────────�
 - Messages go to the `notifications` table, the outbox (`src/lib/notify.ts`):
   the reviewers when a field is doubtful, the uploader when it is filed.
 - A reviewer may correct only the fields in doubt.
+- One run per document: the same event delivered twice finds the row past
+  received and stops.
 - Each step retries up to 3 times; after that the row is marked failed with
   the error. A step can run twice, so every write is safe to repeat: the
   request and its record take the inbox row's id, and each message has a key.

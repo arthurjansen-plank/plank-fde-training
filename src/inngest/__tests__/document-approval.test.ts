@@ -187,6 +187,17 @@ describe("the document approval workflow", () => {
     expect(await listNotifications()).toHaveLength(1);
   });
 
+  it("does nothing when the event comes again for a document that has moved on", async () => {
+    const { id, events } = await received();
+    await engine().execute({ events, steps: read() });
+    // The same event, delivered again: classify finds the row filed.
+    model.current = mockAgentModel(...scripted("email", DAMAGED_DELIVERY));
+    const { result } = await engine().execute({ events });
+    expect(result).toEqual({ status: "skipped" });
+    expect(await getItem(id)).toMatchObject({ status: "stored", kind: null });
+    expect(await listRequests()).toHaveLength(1);
+  });
+
   it("refuses a correction to a field that wasn't in doubt", async () => {
     const { id, events } = await received();
     const { error } = await engine({

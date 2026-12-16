@@ -54,11 +54,17 @@ export const documentApproval = inngest.createFunction(
   async ({ event, step }) => {
     const { id } = event.data;
 
+    // One run per document: an event delivered twice, or sent again for a
+    // document that has moved on, finds the row past "received" and stops.
+    // The check is inside the step, so the run's own later steps don't
+    // trip over it.
     const kind = await step.run("classify", async () => {
+      if ((await getItem(id))?.status !== "received") return null;
       const kind = await classify(await fileOf(id), chatModel("small"));
       await updateItem(id, { kind });
       return kind;
     });
+    if (!kind) return { status: "skipped" as const };
 
     const read = await step.run("extract", async () => {
       const schema: z.ZodObject = schemas[kind];
