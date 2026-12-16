@@ -472,9 +472,10 @@ lose it. [Inngest](https://www.inngest.com) runs such jobs as **durable
 functions**: each step's result is saved, and after a crash, a deploy or a
 pause the run picks up at the step it was on.
 
-- `src/inngest/client.ts` is the client. Without `INNGEST_SIGNING_KEY` it is
-  in dev mode, against the dev server; with Inngest Cloud's keys (set by its
-  Vercel integration) it runs in production.
+- `src/inngest/client.ts` is the client. On your machine it is in dev mode,
+  against the dev server. On a Vercel deploy it is always in cloud mode and
+  needs Inngest Cloud's keys (set by its Vercel integration): without the
+  signing key, `/api/inngest` refuses every call rather than run one unsigned.
 - `src/inngest/events.ts` holds the events, each with a Zod schema:
   `document/received`, `document/reviewed` and `reminders/requested`.
 - `/api/inngest` is where the engine learns the functions and runs each step.
