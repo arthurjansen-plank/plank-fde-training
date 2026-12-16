@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import type { UploadState } from "@/components/file-upload";
 import { track } from "@/lib/analytics";
-import { fileSource, ingest } from "@/lib/documents";
+import { fileSource, ingest, INGEST_SECONDS, isTimeout } from "@/lib/documents";
 import { ExtractionError } from "@/lib/extract";
 import { NewRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
@@ -74,6 +74,7 @@ export async function submitDocument(
       read.source,
       file.name,
       chatModel("small"),
+      { signal: AbortSignal.timeout(INGEST_SECONDS * 1000) },
     );
     id = request.id;
     await track("request_submitted", {
@@ -83,8 +84,11 @@ export async function submitDocument(
     });
   } catch (error) {
     console.error("Filing a document failed:", error);
-    return error instanceof ExtractionError
-      ? "WorkBot couldn't read that document. Try a clearer copy."
+    if (error instanceof ExtractionError) {
+      return "WorkBot couldn't read that document. Try a clearer copy.";
+    }
+    return isTimeout(error)
+      ? "Reading that document took too long. Try a smaller file."
       : "WorkBot couldn't file that document. Try again.";
   }
   redirect(`/requests/${id}`);

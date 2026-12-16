@@ -12,7 +12,6 @@ import {
 import {
   classify,
   extract,
-  MEDIA_TYPES,
   type MediaType,
   prepare,
   type Source,
@@ -231,16 +230,29 @@ export async function listDocuments(
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const ACCEPT = ".pdf,image/png,image/jpeg,image/webp";
 
-const BY_EXTENSION: Record<string, MediaType> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-};
+// Each format by its first bytes: what the file is, whatever its name or
+// the browser's type say.
+const ascii = (bytes: Uint8Array, at: number, text: string) =>
+  [...text].every((char, i) => bytes[at + i] === char.charCodeAt(0));
 
-// An uploaded file as a Source, or why it can't be one. The browser's type
-// comes first; a file with none is known by its extension.
+export function sniff(bytes: Uint8Array): MediaType | undefined {
+  if (ascii(bytes, 0, "%PDF-")) return "application/pdf";
+  if (
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+      (b, i) => bytes[i] === b,
+    )
+  ) {
+    return "image/png";
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
+    return "image/jpeg";
+  if (ascii(bytes, 0, "RIFF") && ascii(bytes, 8, "WEBP")) return "image/webp";
+  return undefined;
+}
+
+// An uploaded file as a Source, or why it can't be one. Its media type comes
+// from its bytes (sniff), so a file renamed .pdf, or sent with a made-up
+// type, doesn't reach the model as a PDF.
 export async function fileSource(
   file: File,
 ): Promise<{ source: Source } | { error: string }> {
@@ -250,20 +262,23 @@ export async function fileSource(
       error: `The file is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB.`,
     };
   }
-  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const mediaType = (MEDIA_TYPES as readonly string[]).includes(file.type)
-    ? (file.type as MediaType)
-    : file.type === "" || file.type === "application/octet-stream"
-      ? BY_EXTENSION[extension]
-      : undefined;
+  const data = new Uint8Array(await file.arrayBuffer());
+  const mediaType = sniff(data);
   if (!mediaType) return { error: "Send a PDF, PNG, JPEG or WebP file." };
-  return {
-    source: {
-      kind: "file",
-      data: new Uint8Array(await file.arrayBuffer()),
-      mediaType,
-    },
-  };
+  return { source: { kind: "file", data, mediaType } };
+}
+
+// The time a document may take, under the route's and the page's
+// maxDuration (120 s), so a slow model ends in a message, not a cut-off.
+export const INGEST_SECONDS = 110;
+
+// Whether an error is the deadline's abort (AbortSignal.timeout), as the AI
+// SDK passes it on or wraps it.
+export function isTimeout(error: unknown): boolean {
+  for (let e = error; e instanceof Error; e = e.cause) {
+    if (e.name === "TimeoutError") return true;
+  }
+  return false;
 }
 
 // --- ingest ------------------------------------------------------------------------

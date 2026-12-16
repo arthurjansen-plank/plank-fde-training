@@ -1,3 +1,4 @@
+import { MockLanguageModelV4 } from "ai/test";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -123,6 +124,18 @@ describe("POST /api/documents", () => {
     expect(ErrorResponse.parse(await res.json()).issues[0].path).toEqual([
       "url",
     ]);
+  });
+
+  it("answers 504 and files nothing when the deadline passes", async () => {
+    model.current = new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      },
+    });
+    const res = await POST(post({ text: "an email" }));
+    expect(res.status).toBe(504);
+    FailureResponse.parse(await res.json());
+    expect(await listRequests()).toEqual([]);
   });
 
   it("answers 502 and files nothing when the record never fits", async () => {

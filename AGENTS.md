@@ -255,9 +255,9 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   `at`, `score`, `formatRow`, `formatTotals`. `cli/extract-eval.ts` renders, classifies, extracts with the expected
   kind's schema (so the 2 numbers stay apart) and prints.
 - `src/lib/documents.ts` files documents as requests: `toRequest` (invoice → finance; an email's complaint or question →
-  support; the rest → operations; an email's urgency is the priority), `fileSource` (a PDF or image, 10 MB at most),
+  support; the rest → operations; an email's urgency is the priority), `fileSource` (a PDF or image by its bytes, `sniff`; 10 MB at most),
   `ingest(source, name, model)` (prepare, classify, extract, `createRequest`, `saveDocument`; if the document can't be
-  saved the request is deleted, so none is left without its record), `saveDocument` and `listDocuments` (`documents`
+  saved the request is deleted, so none is left without its record; `INGEST_SECONDS` (110) bounds it), `saveDocument` and `listDocuments` (`documents`
   table, cascade on delete; the file isn't kept). `POST /api/documents` (`{text}`, `{url}` or form-data `document`;
   `maxDuration = 120`, `chatRetryAfter`) and `submitDocument` in `src/app/requests/new/actions.ts` (redirects to the
   request) call it; `DocumentsSection` and `DocumentFields` show the record, with Check on each field in `review`.

@@ -2,7 +2,13 @@ import type { NextRequest } from "next/server";
 import type { z } from "zod";
 
 import { track } from "@/lib/analytics";
-import { fileSource, ingest, MAX_FILE_BYTES } from "@/lib/documents";
+import {
+  fileSource,
+  ingest,
+  INGEST_SECONDS,
+  isTimeout,
+  MAX_FILE_BYTES,
+} from "@/lib/documents";
 import { ExtractionError, type Source } from "@/lib/extract";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { visitorId } from "@/lib/visitor";
@@ -87,7 +93,7 @@ async function readSource(
 // input or a page that can't be read (a private address, a 404), 413 for a
 // body too big, 429 when this visitor or IP asked too often (the web chat's
 // limit, since each document is 2 model calls or more), 502 when the model's
-// record never fit.
+// record never fit, 504 when it took longer than INGEST_SECONDS.
 export async function POST(request: NextRequest): Promise<Response> {
   const retryAfter = chatRetryAfter({
     visitor: await visitorId(request),
@@ -101,11 +107,21 @@ export async function POST(request: NextRequest): Promise<Response> {
   let ingested;
   try {
     ingested = await ingest(read.source, read.name, chatModel("small"), {
-      signal: request.signal,
+      // The caller hanging up, or the deadline under maxDuration.
+      signal: AbortSignal.any([
+        request.signal,
+        AbortSignal.timeout(INGEST_SECONDS * 1000),
+      ]),
     });
   } catch (error) {
     if (error instanceof WebError) {
       return badRequest([issue("url", error.message)]);
+    }
+    if (isTimeout(error)) {
+      const body: FailureResponse = {
+        error: "Reading the document took too long. Try a smaller file.",
+      };
+      return Response.json(body, { status: 504 });
     }
     if (!(error instanceof ExtractionError)) throw error;
     console.error("Document extraction failed:", error);

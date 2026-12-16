@@ -16,9 +16,11 @@ vi.mock("@/lib/db", async (importOriginal) => {
 import {
   fileSource,
   ingest,
+  isTimeout,
   listDocuments,
   MAX_FILE_BYTES,
   saveDocument,
+  sniff,
   toRequest,
 } from "@/lib/documents";
 import { ExtractionError } from "@/lib/extract";
@@ -175,30 +177,71 @@ describe("the documents table", () => {
   });
 });
 
-describe("fileSource", () => {
-  const file = (bytes: number, name: string, type: string) =>
-    new File([new Uint8Array(bytes)], name, { type });
+const PDF = new TextEncoder().encode("%PDF-1.7\n…");
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]);
+const WEBP = new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ");
 
-  it("takes a PDF or an image, known by its type or else its extension", async () => {
+describe("sniff", () => {
+  it("knows each format by its first bytes", () => {
+    expect(sniff(PDF)).toBe("application/pdf");
+    expect(sniff(PNG)).toBe("image/png");
+    expect(sniff(JPEG)).toBe("image/jpeg");
+    expect(sniff(WEBP)).toBe("image/webp");
+    expect(sniff(new TextEncoder().encode("MZ\x90\0"))).toBeUndefined();
+    expect(sniff(new Uint8Array())).toBeUndefined();
+  });
+});
+
+describe("fileSource", () => {
+  const file = (bytes: BlobPart, name: string, type: string) =>
+    new File([bytes], name, { type });
+
+  it("takes a PDF or an image by its bytes, whatever its name or type say", async () => {
     expect(
-      await fileSource(file(10, "a.pdf", "application/pdf")),
+      await fileSource(file(PDF, "a.pdf", "application/pdf")),
     ).toMatchObject({
       source: { kind: "file", mediaType: "application/pdf" },
     });
-    expect(await fileSource(file(10, "scan.JPG", ""))).toMatchObject({
+    expect(await fileSource(file(JPEG, "scan", ""))).toMatchObject({
       source: { mediaType: "image/jpeg" },
+    });
+    // A PNG sent as a PDF is read as the PNG it is.
+    expect(
+      await fileSource(file(PNG, "a.pdf", "application/pdf")),
+    ).toMatchObject({
+      source: { mediaType: "image/png" },
     });
   });
 
-  it("refuses an empty, an oversized or another kind of file", async () => {
-    expect(await fileSource(file(0, "a.pdf", "application/pdf"))).toEqual({
+  it("refuses an empty, an oversized, or a renamed file", async () => {
+    expect(
+      await fileSource(file(new Uint8Array(), "a.pdf", "application/pdf")),
+    ).toEqual({
       error: "The file is empty.",
     });
     expect(
-      await fileSource(file(MAX_FILE_BYTES + 1, "a.pdf", "application/pdf")),
+      await fileSource(
+        file(new Uint8Array(MAX_FILE_BYTES + 1), "a.pdf", "application/pdf"),
+      ),
     ).toHaveProperty("error");
-    expect(await fileSource(file(10, "a.docx", "application/msword"))).toEqual({
+    // A program renamed .pdf, with a PDF's type, doesn't reach the model.
+    expect(
+      await fileSource(file("MZ\x90\0 a program", "a.pdf", "application/pdf")),
+    ).toEqual({
       error: "Send a PDF, PNG, JPEG or WebP file.",
     });
+  });
+});
+
+describe("isTimeout", () => {
+  it("finds the deadline's abort, as is or wrapped", () => {
+    const timeout = new DOMException(
+      "The operation timed out.",
+      "TimeoutError",
+    );
+    expect(isTimeout(timeout)).toBe(true);
+    expect(isTimeout(new Error("call failed", { cause: timeout }))).toBe(true);
+    expect(isTimeout(new Error("other"))).toBe(false);
   });
 });
