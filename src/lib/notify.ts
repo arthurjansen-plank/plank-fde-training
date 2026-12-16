@@ -12,13 +12,22 @@ export const Notification = z.object({
   // Who it is for: a person's id, or a group such as "reviewers".
   recipient: z.string().min(1).max(200),
   message: z.string().min(1).max(1000),
-  // Where in WorkBot it points, as a path ("/requests/<id>").
-  link: z.string().startsWith("/").max(500),
+  // Where in WorkBot it points, as a path ("/requests/<id>"): never another
+  // site, not even through "//host" or "/\host".
+  link: z
+    .string()
+    .regex(/^\/(?![/\\])/, "A link is a path inside WorkBot.")
+    .max(500),
   createdAt: z.date(),
 });
 export type Notification = z.infer<typeof Notification>;
 
 const COLUMNS = "id, recipient, message, link, created_at";
+
+// A message is cut to fit rather than refused: a workflow step must not fail
+// on every retry for its length.
+const clip = (text: string) =>
+  text.length <= 1000 ? text : `${text.slice(0, 999)}…`;
 
 function toNotification(row: Record<string, unknown>): Notification {
   return Notification.parse({
@@ -42,7 +51,7 @@ export async function notify(
     recipient: true,
     message: true,
     link: true,
-  }).parse({ recipient, message, link });
+  }).parse({ recipient, message: clip(message), link });
   const rows = await query(
     `INSERT INTO notifications (id, recipient, message, link, key, created_at)
      VALUES ($1, $2, $3, $4, $5, $6)

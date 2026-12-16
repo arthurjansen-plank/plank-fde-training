@@ -97,9 +97,15 @@ describe("the outbox", () => {
       { recipient: "visitor-1" },
       { recipient: "reviewers", link: "/admin/inbox" },
     ]);
-    await expect(
-      notify("x", "y", "https://elsewhere.example"),
-    ).rejects.toThrow();
+    for (const link of [
+      "https://elsewhere.example",
+      "//elsewhere.example",
+      "/\\elsewhere.example",
+    ]) {
+      await expect(notify("x", "y", link)).rejects.toThrow("A link is a path");
+    }
+    const long = await notify("x", "y".repeat(5000), "/admin/inbox");
+    expect(long.message).toHaveLength(1000);
   });
 });
 
