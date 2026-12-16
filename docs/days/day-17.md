@@ -126,17 +126,24 @@ PNG otherwise, so the repo keeps no binaries), classifies it, extracts it
 with **its expected kind's schema** (so a wrong kind doesn't hide the field
 score) and compares field by field with `same`.
 
-| Run | Kinds right     | Fields right    | Cost    | Time |
-| --- | --------------- | --------------- | ------- | ---- |
-| 1   | 18 of 18 (100%) | 95 of 95 (100%) | $0.0121 | 26 s |
-| 2   | 18 of 18 (100%) | 95 of 95 (100%) | $0.0122 | 22 s |
+Each document scores 5 fields, 90 in all, with job titles labeled whole
+and each email's list of requests (`actions`) scored.
 
-The course's reference got 87 of 90 (97%), missing a shortened job title
-and a free-text list. Ours scores neither strictly: a title matches by
-containment, and free-text lists aren't scored. So 100% says the plain
-facts come out right, not that the engine beats the reference. In run 2,
-the model flagged the past-due reminder's `urgency`, the one field we had
-left out as ambiguous.
+| Run | Kinds right     | Fields right   | Cost    | Time |
+| --- | --------------- | -------------- | ------- | ---- |
+| 1   | 18 of 18 (100%) | 87 of 90 (97%) | $0.0121 | 23 s |
+| 2   | 18 of 18 (100%) | 87 of 90 (97%) | $0.0123 | 22 s |
+
+The same as the course's reference run (87 of 90). The 3 misses are free-text
+request lists: the model writes "Approve annual leave from Monday 4 January
+… in the HR system" for "approve the leave in the HR system", the same
+request in other words, which containment can't match.
+
+**The labels came first.** The first version of the set scored 95 fields
+and read 100%: titles matched by a shorter label, and no free-text lists. It
+measured less, not better. Relabeled to the reference's rules, one more
+label failed (a form's `requested`: "access", which the form never states)
+and was replaced by one it does state.
 
 ---
 
@@ -206,8 +213,8 @@ src/lib/__tests__/extract.live.test.ts`.
   instruction for the next attempt.
 - **A grader must fail things.** Tests for what `same` refuses keep the
   eval from passing everything.
-- **Know what the number measures.** 95 of 95 on plain documents with
-  lenient labels is not 97% on the reference's stricter ones.
+- **Know what the number measures.** Lenient labels read 95 of 95; labels
+  as strict as the reference's read 87 of 90. The engine didn't change.
 - **Two writes that belong together must fail together.**
 - **Trust bytes, not names.** A file's type is what its first bytes say.
 
@@ -217,8 +224,8 @@ src/lib/__tests__/extract.live.test.ts`.
 
 - **The Check badge on a real document**: the clean invoice had nothing
   doubtful. A blurry photo or a handwritten form would show it.
-- **A harder eval set**: scans, handwriting, multi-page PDFs, stricter
-  labels on titles and lists.
+- **A harder eval set**: scans, handwriting, multi-page PDFs; a model
+  grader for free-text lists.
 - **The 0.7 threshold** is a guess; the eval could tune it.
 - **The rate limit** is per server instance, in memory, like the chat's.
 

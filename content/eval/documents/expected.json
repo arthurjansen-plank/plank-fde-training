@@ -60,10 +60,10 @@
       "kind": "email",
       "fields": {
         "from": "marta.kowalski@brightpath-dental.example",
-        "to": ["support@workbot.example"],
         "subject": "Order 88213 arrived damaged",
         "intent": "complaint",
-        "urgency": "high"
+        "urgency": "high",
+        "actions": ["replace the 2 damaged dental chairs"]
       }
     },
     {
@@ -95,7 +95,8 @@
         "from": "ar@northwind-logistics.example",
         "to": ["ap@workbot.example"],
         "subject": "NW-55120",
-        "intent": "request"
+        "intent": "request",
+        "actions": ["pay invoice NW-55120 by 18 December 2026"]
       }
     },
     {
@@ -105,16 +106,16 @@
         "from": "aisha.bello@workbot.example",
         "to": ["daniel.kim@workbot.example"],
         "subject": "Leave request",
-        "intent": "request"
+        "intent": "request",
+        "actions": ["approve the leave in the HR system"]
       }
     },
     {
       "file": "job-1.html",
       "kind": "job",
       "fields": {
-        "title": "Warehouse Associate",
+        "title": "Warehouse Associate (Night Shift)",
         "company": "Riverbend Distribution",
-        "location": "Columbus",
         "workplace": "onsite",
         "salary.min": 21.5,
         "salary.period": "hour"
@@ -124,12 +125,10 @@
       "file": "job-2.html",
       "kind": "job",
       "fields": {
-        "title": "Senior Backend Engineer",
+        "title": "Senior Backend Engineer (Payments)",
         "company": "Lumen Analytics",
         "workplace": "remote",
         "salary.min": 70000,
-        "salary.max": 90000,
-        "salary.currency": "EUR",
         "salary.period": "year"
       }
     },
@@ -139,22 +138,19 @@
       "fields": {
         "title": "HR Business Partner",
         "company": "Greenfield Foods",
-        "location": "Manchester",
         "workplace": "hybrid",
-        "salary.min": 48000,
         "salary.max": 55000,
-        "requirements": ["CIPD"]
+        "requirements": ["CIPD Level 5"]
       }
     },
     {
       "file": "job-4.html",
       "kind": "job",
       "fields": {
-        "title": "Customer Support Specialist",
-        "company": "Brightdesk",
+        "title": "Customer Support Specialist — Portuguese & English",
+        "company": "Brightdesk Software",
         "workplace": "remote",
         "salary.min": 6500,
-        "salary.currency": "BRL",
         "salary.period": "month"
       }
     },
@@ -162,13 +158,11 @@
       "file": "job-5.html",
       "kind": "job",
       "fields": {
-        "title": "Laboratory Technician",
+        "title": "Laboratory Technician, Quality Control",
         "company": "Nordvik Pharma",
-        "location": "Bergen",
         "workplace": "onsite",
         "salary.min": 285,
-        "salary.currency": "NOK",
-        "salary.period": "hour"
+        "salary.currency": "NOK"
       }
     },
     {
@@ -192,7 +186,8 @@
         "fields": [
           { "label": "Employee name", "value": "Carlos Mendes" },
           { "value": "NetSuite" }
-        ]
+        ],
+        "to": "IT service desk"
       }
     },
     {

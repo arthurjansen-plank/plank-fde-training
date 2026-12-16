@@ -412,25 +412,26 @@ extracts it with its expected kind's schema, and compares the fields in
 | --- | --- | --- | --- | --- | --- |
 | invoice-1.html | invoice | invoice ✓ | 5/5 | — | — |
 …
-| email-4.txt | email | email ✓ | 4/4 | — | urgency |
+| email-5.txt | email | email ✓ | 4/5 | actions: ["Approve annual leave from Monday 4 January to Friday 8 January 2027 in the HR system"] (expected ["approve the leave in the HR system"]) | — |
 …
-Kinds right: 18 of 18 (100%). Fields right: 95 of 95 (100%).
-claude-haiku-5-5 · 76656 in / 9080 out · $0.0122 · 22 s
+Kinds right: 18 of 18 (100%). Fields right: 87 of 90 (97%).
+claude-haiku-5-5 · 76656 in / 9205 out · $0.0123 · 22 s
 ```
 
-A string is right when the expected text appears in the extracted one
-(ignoring case, spacing and punctuation), a number when it is equal, and a
-list or a record when every expected item is in it. Only what a document
-states plainly is scored: the past-due reminder's urgency is left out, and
-the model flagged that very field to check.
+Each document scores 5 fields, 90 in all. A string is right when the
+expected text appears in the extracted one (ignoring case, spacing and
+punctuation), a number when it is equal, and a list or a record when every
+expected item is in it. Job titles are labeled whole, as the posting writes
+them ("Warehouse Associate (Night Shift)"), so a shortened title is a miss.
+Only what a document states plainly is scored: the past-due reminder's
+urgency is left out.
 
-The course's reference run got 18 of 18 kinds and 87 of 90 fields (97%); its
-misses were a shortened job title and a free-text list of requests. Ours
-scores neither kind of field strictly: a title is right when it contains the
-expected words ("Warehouse Associate" in "Warehouse Associate (Night
-Shift)"), and free-text lists (an email's `actions`) aren't scored. So 100%
-here says the plain facts come out right, not that the engine beats the
-reference.
+Two runs both got 18 of 18 kinds and 87 of 90 fields (97%), the same as the
+course's reference run. The 3 misses are each email's `actions`, a free-text
+list of requests: the model says the same thing in its own words ("Send two
+replacement dental chairs…" for "replace the 2 damaged dental chairs"), which
+containment can't match. A model grader would count them; a string rule
+keeps the eval fast and the same every run.
 
 ### Filing a document as a request
 
@@ -1544,7 +1545,7 @@ it for the right team, with **Check** on the doubtful fields.
 
 - **Result:** `invoice-1` as a PDF became "Pay Acme Supplies Co. invoice
   INV-4471, USD 1,551.35" · Finance in 3.9 s; the eval read 18 of 18 kinds
-  and 95 of 95 fields, for $0.012 (the reference: 87 of 90, on stricter labels).
+  and 87 of 90 fields (97%, as the reference), for $0.012; the misses are free-text request lists.
 - **Numbers:** tests 852, up from 791 on Day 16. Live runs: $0.0005 an email, $0.0014 the
   live test, $0.012 the eval.
 - **Codex and real runs:** Codex raised 5 findings on #137 and #139: 4
