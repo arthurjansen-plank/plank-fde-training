@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { MockLanguageModelV4 } from "ai/test";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { Email, Invoice } from "@/lib/document-model";
@@ -100,6 +101,17 @@ describe("extract", () => {
     expect(error.attempts).toBe(3);
     expect(error.reason).toMatch(/^data\.currency: a 3-letter ISO 4217 code/);
     expect(model.doGenerateCalls).toHaveLength(3);
+  });
+
+  it("passes a provider failure straight through, without a retry", async () => {
+    const overloaded = new Error("529 Overloaded");
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw overloaded;
+      },
+    });
+    await expect(extract(TEXT, Invoice, model)).rejects.toBe(overloaded);
+    expect(model.doGenerateCalls).toHaveLength(1);
   });
 
   it("refuses fewer than 1 attempt before calling the model", async () => {
