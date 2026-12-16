@@ -21,23 +21,35 @@ import { chatModel } from "@/lib/web-chat";
 //                                                                 ├─ reject ─▶ reject
 //                                                                 └─ 3 days ─▶ expire
 //
-// A step can run again when its result wasn't recorded, so a write that must
-// not repeat (the request, the record) is a step of its own that checks the
-// row first.
+// A step can run again when its result wasn't recorded, so every write is
+// safe to repeat: the request and its record take the inbox row's id (a
+// second insert returns the first), and each message has a key.
 
 // Where a document's progress shows (the inbox page, WB-80).
 const INBOX = "/admin/inbox";
+
+// After the last retry: the row says it failed, and why (cut short: it is
+// shown on a page). A document already filed stays filed: only a later step,
+// the message, failed.
+export async function markFailed(id: string, error: Error): Promise<void> {
+  const item = await getItem(id);
+  if (!item || item.status === "stored") return;
+  await updateItem(id, {
+    status: "failed",
+    error: error.message.slice(0, 500),
+  });
+}
 
 export const documentApproval = inngest.createFunction(
   {
     id: "document-approval",
     retries: 3,
     triggers: [documentReceived],
-    // After the last retry: the row says it failed, and why.
-    onFailure: async ({ event, error }) => {
-      const id = documentReceived.schema.parse(event.data.event.data).id;
-      await updateItem(id, { status: "failed", error: error.message });
-    },
+    onFailure: ({ event, error }) =>
+      markFailed(
+        documentReceived.schema.parse(event.data.event.data).id,
+        error,
+      ),
   },
   async ({ event, step }) => {
     const { id } = event.data;
@@ -68,20 +80,24 @@ export const documentApproval = inngest.createFunction(
     // The fields a person still has to check: none once one has approved.
     let review = read.review;
     if (review.length > 0) {
-      await step.run("ask-for-review", async () => {
-        const item = await updateItem(id, { status: "awaiting_review" });
-        await notify(
-          "reviewers",
-          `Check ${review.join(", ")} on ${item.name}.`,
-          INBOX,
-        );
-      });
-
-      const answer = await step.waitForEvent("review", {
-        event: documentReviewed,
-        match: "data.id",
-        timeout: "3d",
-      });
+      // The wait starts with the request for a review, not after it: a
+      // reviewer who answers at once is never missed.
+      const [, answer] = await Promise.all([
+        step.run("ask-for-review", async () => {
+          const item = await updateItem(id, { status: "awaiting_review" });
+          await notify(
+            "reviewers",
+            `Check ${review.join(", ")} on ${item.name}.`,
+            INBOX,
+            `${id}:review`,
+          );
+        }),
+        step.waitForEvent("review", {
+          event: documentReviewed,
+          match: "data.id",
+          timeout: "3d",
+        }),
+      ]);
       if (!answer) {
         await step.run("expire", () => updateItem(id, { status: "expired" }));
         return { status: "expired" as const };
@@ -90,13 +106,19 @@ export const documentApproval = inngest.createFunction(
         await step.run("reject", () => updateItem(id, { status: "rejected" }));
         return { status: "rejected" as const };
       }
-      record = { ...record, ...answer.data.corrected };
+      // A reviewer corrects the fields in doubt, whole, and only those.
+      const corrected = answer.data.corrected;
+      const outside = Object.keys(corrected).filter((f) => !review.includes(f));
+      if (outside.length > 0) {
+        throw new NonRetriableError(
+          `The review corrected ${outside.join(", ")}, which weren't in doubt.`,
+        );
+      }
+      record = { ...record, ...corrected };
       review = [];
     }
 
     const requestId = await step.run("file", async () => {
-      const item = await getItem(id);
-      if (item?.requestId) return item.requestId;
       // The corrections are a person's input: they must still fit the kind's
       // schema, and retrying a misfit won't help.
       const checked = schemas[kind].safeParse(record);
@@ -106,33 +128,37 @@ export const documentApproval = inngest.createFunction(
         );
       }
       const read = { kind, data: checked.data } as ReadDocument;
-      const request = await createRequest(toRequest(read));
+      const request = await createRequest(toRequest(read), id);
       await updateItem(id, { requestId: request.id, record: checked.data });
       return request.id;
     });
 
-    await step.run("attach", async () => {
+    const item = await step.run("attach", async () => {
       const item = await getItem(id);
-      if (!item || item.status === "stored") return;
-      await saveDocument(requestId, {
-        kind,
-        name: item.name,
-        data: item.record ?? record,
-        confidence: read.confidence,
-        review,
-      });
+      if (!item) throw new NonRetriableError(`No inbox item ${id}.`);
+      await saveDocument(
+        requestId,
+        {
+          kind,
+          name: item.name,
+          data: item.record ?? record,
+          confidence: read.confidence,
+          review,
+        },
+        id,
+      );
       await updateItem(id, { status: "stored" });
+      return { name: item.name, uploader: item.uploader };
     });
 
-    await step.run("notify", async () => {
-      const item = await getItem(id);
-      if (!item) return;
-      await notify(
+    await step.run("notify", () =>
+      notify(
         item.uploader,
         `${item.name} was filed as a request.`,
         `/requests/${requestId}`,
-      );
-    });
+        `${id}:filed`,
+      ),
+    );
 
     return { status: "stored" as const, requestId };
   },

@@ -184,18 +184,21 @@ const COLUMNS =
   "id, request_id, kind, name, data, confidence, review, created_at";
 
 // Keeps a read document on its request. Throws when the request doesn't
-// exist (the foreign key).
+// exist (the foreign key). Given an id it already has, it returns that
+// record unchanged, so a workflow step that runs again attaches once.
 export async function saveDocument(
   requestId: string,
   input: NewDocument,
+  id: string = crypto.randomUUID(),
 ): Promise<StoredDocument> {
   const { kind, name, data, confidence, review } = NewDocument.parse(input);
   const rows = await query(
     `INSERT INTO documents (id, request_id, kind, name, data, confidence, review, created_at)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8)
+     ON CONFLICT (id) DO UPDATE SET id = documents.id
      RETURNING ${COLUMNS}`,
     [
-      crypto.randomUUID(),
+      z.uuid().parse(id),
       requestId,
       kind,
       name,

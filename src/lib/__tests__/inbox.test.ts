@@ -15,7 +15,7 @@ const PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3,
 ]);
 const photo = (name = "receipt.png") =>
-  receive({ name, mediaType: "image/png", data: PNG, uploader: "visitor-1" });
+  receive({ name, data: PNG, uploader: "visitor-1" });
 
 beforeEach(async () => {
   await query("DELETE FROM inbox");
@@ -36,6 +36,18 @@ describe("the inbox", () => {
       data: PNG,
     });
     await expect(fileOf(crypto.randomUUID())).rejects.toThrow("No inbox item");
+  });
+
+  it("takes the type from the bytes, and refuses what isn't a document or is too large", async () => {
+    const renamed = { name: "x.pdf", uploader: "visitor-1" };
+    await expect(
+      receive({ ...renamed, data: new TextEncoder().encode("<html>") }),
+    ).rejects.toThrow("Send a PDF, PNG, JPEG or WebP file.");
+    const huge = new Uint8Array(10 * 1024 * 1024 + 1);
+    huge.set(PNG);
+    await expect(receive({ ...renamed, data: huge })).rejects.toThrow(
+      "larger than 10 MB",
+    );
   });
 
   it("writes each step's outcome, keeping what it leaves out", async () => {
@@ -88,5 +100,15 @@ describe("the outbox", () => {
     await expect(
       notify("x", "y", "https://elsewhere.example"),
     ).rejects.toThrow();
+  });
+});
+
+describe("a message with a key", () => {
+  it("goes once, however often it is sent", async () => {
+    await notify("visitor-1", "a.pdf was filed.", "/requests/1", "doc-1:filed");
+    await notify("visitor-1", "a.pdf was filed.", "/requests/1", "doc-1:filed");
+    await notify("visitor-1", "Hello.", "/requests/1");
+    await notify("visitor-1", "Hello.", "/requests/1");
+    expect(await listNotifications()).toHaveLength(3);
   });
 });

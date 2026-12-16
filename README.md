@@ -508,8 +508,10 @@ classify ─▶ extract ─┬─ all sure ────────────�
   `data.id`; an approval's corrected fields replace what was read.
 - Messages go to the `notifications` table, the outbox (`src/lib/notify.ts`):
   the reviewers when a field is doubtful, the uploader when it is filed.
+- A reviewer may correct only the fields in doubt.
 - Each step retries up to 3 times; after that the row is marked failed with
-  the error.
+  the error. A step can run twice, so every write is safe to repeat: the
+  request and its record take the inbox row's id, and each message has a key.
 
 ### Reading a recording
 

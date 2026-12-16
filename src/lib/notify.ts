@@ -30,10 +30,13 @@ function toNotification(row: Record<string, unknown>): Notification {
   });
 }
 
+// Keeps a message for `recipient`. With a `key`, the same key twice keeps
+// one message: a workflow step that runs again doesn't send it twice.
 export async function notify(
   recipient: string,
   message: string,
   link: string,
+  key?: string,
 ): Promise<Notification> {
   const input = Notification.pick({
     recipient: true,
@@ -41,13 +44,16 @@ export async function notify(
     link: true,
   }).parse({ recipient, message, link });
   const rows = await query(
-    `INSERT INTO notifications (id, recipient, message, link, created_at)
-     VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUMNS}`,
+    `INSERT INTO notifications (id, recipient, message, link, key, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (key) DO UPDATE SET key = notifications.key
+     RETURNING ${COLUMNS}`,
     [
       crypto.randomUUID(),
       input.recipient,
       input.message,
       input.link,
+      key ?? null,
       new Date().toISOString(),
     ],
   );

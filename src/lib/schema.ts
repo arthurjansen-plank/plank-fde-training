@@ -134,6 +134,10 @@ CREATE TABLE IF NOT EXISTS inbox (
 
 CREATE INDEX IF NOT EXISTS inbox_by_time ON inbox (created_at DESC, seq DESC);
 
+-- The reminders' question: which reviews have waited longest (waitingSince).
+CREATE INDEX IF NOT EXISTS inbox_waiting
+  ON inbox (updated_at) WHERE status = 'awaiting_review';
+
 -- The outbox (src/lib/notify.ts): every message WorkBot sends a person, one
 -- row each, kept so a page shows them instead of mail or chat.
 CREATE TABLE IF NOT EXISTS notifications (
@@ -142,6 +146,8 @@ CREATE TABLE IF NOT EXISTS notifications (
   recipient  text NOT NULL,
   message    text NOT NULL,
   link       text NOT NULL,
+  -- Set when a message must go once (a workflow step that may run again).
+  key        text UNIQUE,
   created_at timestamptz NOT NULL
 );
 

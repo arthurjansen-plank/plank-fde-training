@@ -9,10 +9,10 @@ vi.mock("@/lib/web-chat", () => ({
   chatModel: () => model.current as LanguageModel,
 }));
 
-import { documentApproval } from "@/inngest/document-approval";
+import { documentApproval, markFailed } from "@/inngest/document-approval";
 import { query } from "@/lib/db";
 import { listDocuments } from "@/lib/documents";
-import { getItem, receive } from "@/lib/inbox";
+import { getItem, receive, updateItem } from "@/lib/inbox";
 import { listNotifications } from "@/lib/notify";
 import { clearRequests, getRequest, listRequests } from "@/lib/requests";
 import { ACME_INVOICE, DAMAGED_DELIVERY, scripted } from "@/test/documents";
@@ -42,7 +42,6 @@ const engine = (reply?: object | null) =>
 async function received() {
   const item = await receive({
     name: "invoice-4471.pdf",
-    mediaType: "application/pdf",
     data: new TextEncoder().encode("%PDF-1.4 INVOICE INV-4471 …"),
     uploader: "visitor-1",
   });
@@ -173,5 +172,50 @@ describe("the document approval workflow", () => {
     });
     const [request] = await listRequests();
     expect(request).toMatchObject({ team: "support", priority: "high" });
+  });
+
+  it("files once when a run's steps run again", async () => {
+    const { id, events } = await received();
+    // The same run twice, as after results that weren't recorded.
+    await engine().execute({ events, steps: read() });
+    const { result } = await engine().execute({ events, steps: read() });
+
+    // The request and its record take the inbox row's id.
+    expect(result).toEqual({ status: "stored", requestId: id });
+    expect(await listRequests()).toHaveLength(1);
+    expect(await listDocuments(id)).toHaveLength(1);
+    expect(await listNotifications()).toHaveLength(1);
+  });
+
+  it("refuses a correction to a field that wasn't in doubt", async () => {
+    const { id, events } = await received();
+    const { error } = await engine({
+      id,
+      decision: "approve",
+      corrected: { total: 1 },
+    }).execute({ events, steps: read(["tax"]) });
+    expect(error).toMatchObject({
+      name: "NonRetriableError",
+      message: "The review corrected total, which weren't in doubt.",
+    });
+    expect(await listRequests()).toEqual([]);
+  });
+});
+
+describe("markFailed, after the last retry", () => {
+  it("marks the row failed with the error, but leaves a filed one filed", async () => {
+    const { id } = await received();
+    await markFailed(id, new Error("The model is down. ".repeat(50)));
+    const failed = await getItem(id);
+    expect(failed?.status).toBe("failed");
+    expect(failed?.error).toHaveLength(500);
+
+    const filed = await received();
+    await updateItem(filed.id, { status: "stored" });
+    await markFailed(filed.id, new Error("The message failed."));
+    expect(await getItem(filed.id)).toMatchObject({
+      status: "stored",
+      error: null,
+    });
   });
 });

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { query } from "@/lib/db";
 import { KINDS } from "@/lib/document-model";
+import { MAX_FILE_BYTES, sniff } from "@/lib/documents";
 import { MEDIA_TYPES, type Source } from "@/lib/extract";
 
 // The inbox: documents on their way through the approval workflow
@@ -61,9 +62,14 @@ export type ItemUpdate = z.infer<typeof ItemUpdate>;
 
 const NewItem = z.object({
   name: z.string().trim().min(1).max(200),
-  mediaType: z.enum(MEDIA_TYPES),
-  data: z.instanceof(Uint8Array).refine((bytes) => bytes.length > 0),
-  uploader: z.string().min(1),
+  data: z
+    .instanceof(Uint8Array)
+    .refine((bytes) => bytes.length > 0, "The file is empty.")
+    .refine(
+      (bytes) => bytes.length <= MAX_FILE_BYTES,
+      `The file is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB.`,
+    ),
+  uploader: z.string().min(1).max(200),
 });
 
 const COLUMNS =
@@ -91,12 +97,15 @@ function toItem(row: Record<string, unknown>): InboxItem {
   });
 }
 
-// Keeps a file in the inbox, received. Its media type is the caller's to
-// check (sniff, in fileSource): the bytes go to the model as that type.
+// Keeps a file in the inbox, received. What it is comes from its bytes
+// (sniff), never from its name or a caller's type; a file that isn't a PDF,
+// PNG, JPEG or WebP, or is over 10 MB, is refused.
 export async function receive(
   input: z.input<typeof NewItem>,
 ): Promise<InboxItem> {
-  const { name, mediaType, data, uploader } = NewItem.parse(input);
+  const { name, data, uploader } = NewItem.parse(input);
+  const mediaType = sniff(data);
+  if (!mediaType) throw new Error("Send a PDF, PNG, JPEG or WebP file.");
   const now = new Date().toISOString();
   const rows = await query(
     `INSERT INTO inbox (id, name, media_type, bytes, uploader, status, created_at, updated_at)
