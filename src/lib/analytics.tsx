@@ -17,11 +17,11 @@ import { visitorId } from "@/lib/visitor";
 export type AnalyticsEvents = {
   request_form_viewed: Record<string, never>;
   // channel: where it came from: the form, a message triaged by /api/intake,
-  // or a call on the voice line (/api/voice).
+  // a call on the voice line (/api/voice), or a document (/api/documents).
   request_submitted: {
     requestId: string;
     team: Team;
-    channel: "form" | "api" | "voice";
+    channel: "form" | "api" | "voice" | "document";
   };
   request_viewed: { requestId: string };
   // from: the status before the change, so reopened requests can be counted.

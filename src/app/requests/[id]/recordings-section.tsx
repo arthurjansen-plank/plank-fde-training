@@ -1,10 +1,10 @@
+import { FileUpload } from "@/components/file-upload";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatFiledAt } from "@/lib/format";
 import type { Recording } from "@/lib/recordings";
 
 import { askAboutRecording, attachRecording } from "./actions";
 import { RecordingQuestion } from "./recording-question";
-import { RecordingUpload } from "./recording-upload";
 
 // On /requests/<id>, below the research: the recordings attached to the
 // request, newest first. Each shows its name, its length, when it was read
@@ -41,7 +41,13 @@ export function RecordingsSection({
             )}
           </p>
         </div>
-        <RecordingUpload action={attachRecording.bind(null, requestId)} />
+        <FileUpload
+          action={attachRecording.bind(null, requestId)}
+          accept="video/*"
+          label="Attach a recording"
+          busy="Reading the recording…"
+          inputLabel="Recording"
+        />
       </CardHeader>
       <CardContent className="space-y-6">
         {recordings.length === 0 ? (

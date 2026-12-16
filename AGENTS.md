@@ -221,7 +221,9 @@ formData)` in the request actions reads the video in a temporary folder (removed
 answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `next.config.ts`'s 50 MB limits
   (`serverActions.bodySizeLimit` and `proxyClientMaxBodySize`). `RecordingsSection` shows them on the request page.
 - `src/components/pending-button.tsx` is a form's button for a slow Server Action (`useFormStatus`: disabled, spinner,
-  `busy` label); Investigate, Attach a recording and Ask use it. `type="button"` keeps it from submitting.
+  `busy` label); Investigate, Ask and `FileUpload` use it. `type="button"` keeps it from submitting.
+- `src/components/file-upload.tsx` is a one-choice upload (`FileUpload`: the button opens the picker, choosing a file
+  submits; the action's message shows under it). Attach a recording and File it from a document use it.
 - `src/lib/voice-model.ts` is the voice call's rules: `Voice` (`state`, `turns`, `interim`) and the pure reducer
   `next(voice, event)` over 4 states and 5 events. The interruption is one branch: `heard` while `speaking` is heard
   as if `listening`. Keep it free of browser objects; the page runs the side effects when the state changes.
@@ -252,6 +254,13 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   case, spacing and punctuation; a number to the cent; a list or a record when every expected item or key matches),
   `at`, `score`, `formatRow`, `formatTotals`. `cli/extract-eval.ts` renders, classifies, extracts with the expected
   kind's schema (so the 2 numbers stay apart) and prints.
+- `src/lib/documents.ts` files documents as requests: `toRequest` (invoice → finance; an email's complaint or question →
+  support; the rest → operations; an email's urgency is the priority), `fileSource` (a PDF or image, 10 MB at most),
+  `ingest(source, name, model)` (prepare, classify, extract, `createRequest`, `saveDocument`; if the document can't be
+  saved the request is deleted, so none is left without its record), `saveDocument` and `listDocuments` (`documents`
+  table, cascade on delete; the file isn't kept). `POST /api/documents` (`{text}`, `{url}` or form-data `document`;
+  `maxDuration = 120`, `chatRetryAfter`) and `submitDocument` in `src/app/requests/new/actions.ts` (redirects to the
+  request) call it; `DocumentsSection` and `DocumentFields` show the record, with Check on each field in `review`.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.

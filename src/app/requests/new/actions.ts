@@ -3,9 +3,14 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { NewRequest } from "@/lib/request-model";
+import type { UploadState } from "@/components/file-upload";
 import { track } from "@/lib/analytics";
+import { fileSource, ingest } from "@/lib/documents";
+import { ExtractionError } from "@/lib/extract";
+import { NewRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
+import { visitorId } from "@/lib/visitor";
+import { chatModel, chatRetryAfter } from "@/lib/web-chat";
 
 // The intake form's Server Action. It parses the form with the same schema
 // as the API, then either returns the field errors or files the request.
@@ -43,4 +48,44 @@ export async function fileRequest(
   });
   // redirect throws, so nothing after it runs.
   redirect("/requests");
+}
+
+// "File it from a document": the file under `document` is classified,
+// extracted and filed (ingest), and the browser goes to the new request.
+// Returns why when nothing was filed; it never throws for a bad file or a
+// record that never fit. Limited like the web chat: each document is 2
+// model calls or more.
+export async function submitDocument(
+  _previous: UploadState,
+  formData: FormData,
+): Promise<UploadState> {
+  const retryAfter = chatRetryAfter({ visitor: await visitorId() });
+  if (retryAfter !== undefined) {
+    return `Too many documents for now. Try again in ${retryAfter} seconds.`;
+  }
+  const file = formData.get("document");
+  if (!(file instanceof File)) return "Choose a PDF or an image.";
+  const read = await fileSource(file);
+  if ("error" in read) return read.error;
+
+  let id: string;
+  try {
+    const { request } = await ingest(
+      read.source,
+      file.name,
+      chatModel("small"),
+    );
+    id = request.id;
+    await track("request_submitted", {
+      requestId: request.id,
+      team: request.team,
+      channel: "document",
+    });
+  } catch (error) {
+    console.error("Filing a document failed:", error);
+    return error instanceof ExtractionError
+      ? "WorkBot couldn't read that document. Try a clearer copy."
+      : "WorkBot couldn't file that document. Try again.";
+  }
+  redirect(`/requests/${id}`);
 }

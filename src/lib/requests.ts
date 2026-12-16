@@ -165,6 +165,13 @@ export async function requestSummary(): Promise<RequestSummary> {
   return summary;
 }
 
+// Deletes one request (and, by cascade, its reports, recordings and
+// documents). Used to undo a request whose document couldn't be kept.
+export async function deleteRequest(id: string): Promise<void> {
+  if (!isId(id)) return;
+  await query("DELETE FROM requests WHERE id = $1", [id]);
+}
+
 // Deletes every request. For tests only.
 export async function clearRequests(): Promise<void> {
   await query("DELETE FROM requests");

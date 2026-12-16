@@ -23,6 +23,7 @@ import {
   summarize,
 } from "@/lib/video";
 import { chatModel } from "@/lib/web-chat";
+import type { UploadState } from "@/components/file-upload";
 
 // The detail page's Server Action: moves a request to another status, then
 // refresh() re-renders the page so it shows the new status without a reload.
@@ -132,7 +133,7 @@ const questions = rateLimiter({ limit: QUESTIONS_PER_HOUR, windowMs: HOUR });
 
 const minutes = (seconds: number) => Math.ceil(seconds / 60);
 
-export type AttachState = string | undefined;
+export type AttachState = UploadState;
 
 // The upload form's action, through useActionState: undefined when the
 // recording was read and saved (refresh() shows its timeline), or a message

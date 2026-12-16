@@ -11,7 +11,13 @@ import NewRequestPage from "../page";
 // adds a field to one and not the other, the form either sends something the
 // server drops or the server waits for something the form never sends.
 
-const markup = renderToStaticMarkup(<NewRequestPage />);
+const page = renderToStaticMarkup(<NewRequestPage />);
+// The request form only: the page also has "File it from a document", a form
+// of its own that sends a file, not these fields.
+const markup =
+  [...page.matchAll(/<form\b[\s\S]*?<\/form>/g)]
+    .map((m) => m[0])
+    .find((form) => form.includes('name="title"')) ?? "";
 
 // The fields a browser would submit: named inputs, selects and textareas,
 // minus the hidden fields React adds for the Server Action.
