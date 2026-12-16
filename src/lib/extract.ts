@@ -192,6 +192,11 @@ export async function extract<Shape extends z.ZodRawShape>(
     ...options
   }: Options & { attempts?: number; threshold?: number } = {},
 ): Promise<Extraction<z.infer<z.ZodObject<Shape>>>> {
+  if (!Number.isInteger(attempts) || attempts < 1) {
+    throw new RangeError(
+      `attempts must be a whole number ≥ 1, not ${attempts}.`,
+    );
+  }
   const fields = Object.keys(schema.shape);
   const Wrapped = z.object({
     data: schema,

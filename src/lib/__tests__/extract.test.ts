@@ -102,6 +102,16 @@ describe("extract", () => {
     expect(model.doGenerateCalls).toHaveLength(3);
   });
 
+  it("refuses fewer than 1 attempt before calling the model", async () => {
+    const model = mockAgentModel(json({ data: INVOICE, confidence: SURE }));
+    for (const attempts of [0, -1, 1.5]) {
+      await expect(extract(TEXT, Invoice, model, { attempts })).rejects.toThrow(
+        RangeError,
+      );
+    }
+    expect(model.doGenerateCalls).toHaveLength(0);
+  });
+
   it("names every issue with its path", () => {
     const result = Email.safeParse({ intent: "angry" });
     expect(reasonOf(result.error)).toMatch(/^from: .*; to: .*; .*intent: /);
