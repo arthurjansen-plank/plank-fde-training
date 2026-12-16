@@ -1,0 +1,581 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · File documents as requests</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
+      .caption {
+        width: 100%;
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: -28px;
+      }
+      .frame {
+        width: 960px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .logo {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+      .nav {
+        display: flex;
+        gap: 20px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav .on {
+        color: #18181b;
+        font-weight: 500;
+      }
+      main {
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      h1 {
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .badges {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 500;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid #e4e4e7;
+      }
+      .badge.high {
+        background: #fef3c7;
+        border-color: #fde68a;
+        color: #92400e;
+      }
+      .badge.open {
+        background: #dbeafe;
+        border-color: #bfdbfe;
+        color: #1e40af;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+      }
+      .filed {
+        margin-top: 12px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .card h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .meta {
+        display: flex;
+        gap: 14px;
+        font-size: 13px;
+        color: #71717a;
+      }
+      .meta b {
+        color: #18181b;
+        font-weight: 600;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: #18181b;
+        color: #fff;
+      }
+      .button.pending {
+        background: #a1a1aa;
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        border: 2px solid #ffffff66;
+        border-top-color: #fff;
+      }
+      .report {
+        border-top: 1px solid #e4e4e7;
+        padding-top: 16px;
+        font-size: 14px;
+        line-height: 1.6;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .report h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .report ul {
+        padding-left: 20px;
+      }
+      .src {
+        color: #2563eb;
+        font-size: 13px;
+      }
+      .empty {
+        font-size: 14px;
+        color: #71717a;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 4px 12px;
+        border-radius: 999px;
+      }
+      .pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+      }
+      .pill.listening {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .pill.listening .dot {
+        background: #16a34a;
+      }
+      .pill.speaking {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .pill.speaking .dot {
+        background: #2563eb;
+      }
+      .pill.ended {
+        background: #f4f4f5;
+        color: #52525b;
+      }
+      .pill.ended .dot {
+        background: #a1a1aa;
+      }
+      .wave {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 56px;
+        padding: 0 4px;
+      }
+      .wave span {
+        width: 4px;
+        border-radius: 2px;
+        background: #16a34a;
+      }
+      .wave.speaking span {
+        background: #93c5fd;
+      }
+      .wave.flat span {
+        background: #d4d4d8;
+        height: 4px !important;
+      }
+      .bubbles {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .bubble {
+        max-width: 72%;
+        padding: 10px 14px;
+        border-radius: 14px;
+      }
+      .bubble.caller {
+        align-self: flex-end;
+        background: #18181b;
+        color: #fff;
+        border-bottom-right-radius: 4px;
+      }
+      .bubble.bot {
+        align-self: flex-start;
+        background: #f4f4f5;
+        border-bottom-left-radius: 4px;
+      }
+      .bubble.interim {
+        align-self: flex-end;
+        border: 1px dashed #a1a1aa;
+        color: #71717a;
+        background: #fff;
+      }
+      .who {
+        font-size: 11px;
+        color: #a1a1aa;
+        margin-bottom: 2px;
+      }
+      .typed {
+        display: flex;
+        gap: 8px;
+      }
+      .input {
+        flex: 1;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 14px;
+        color: #a1a1aa;
+      }
+      .button.outline {
+        background: #fff;
+        color: #18181b;
+        border: 1px solid #e4e4e7;
+      }
+      .button.stop {
+        background: #dc2626;
+      }
+      .filed-card {
+        border: 1px solid #bbf7d0;
+        background: #f0fdf4;
+        border-radius: 12px;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .filed-card a {
+        color: #166534;
+        font-weight: 500;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .timeline div {
+        display: flex;
+        gap: 12px;
+      }
+      .t {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 13px;
+        color: #2563eb;
+        min-width: 86px;
+      }
+      .answer {
+        background: #f4f4f5;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .rec {
+        border-top: 1px solid #e4e4e7;
+        padding-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: 170px 1fr auto;
+        gap: 0;
+        font-size: 14px;
+      }
+      .fields > div {
+        padding: 9px 0;
+        border-bottom: 1px solid #f4f4f5;
+      }
+      .fields .k {
+        color: #71717a;
+      }
+      .fields .c {
+        text-align: right;
+        font-size: 12px;
+        color: #a1a1aa;
+        font-family: ui-monospace, Menlo, monospace;
+      }
+      .check {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+        margin-left: 8px;
+      }
+      .doubt {
+        background: #fffbeb;
+      }
+      .lines {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      .lines td,
+      .lines th {
+        text-align: left;
+        padding: 4px 8px 4px 0;
+        border-bottom: 1px solid #f4f4f5;
+      }
+      .lines th {
+        color: #71717a;
+        font-weight: 500;
+      }
+      .field-label {
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #a1a1aa;
+        font-size: 13px;
+      }
+      .or::before,
+      .or::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #e4e4e7;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      1 · New request: file it from a document (PDF or image), or fill the form
+    </p>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav">
+          <span>Chat</span><span>Voice</span><span class="on">Requests</span
+          ><span>Dashboards</span><span>Policies</span>
+        </div>
+      </div>
+      <main>
+        <div>
+          <h1>New request</h1>
+          <p class="muted filed">
+            Describe what you need, or let WorkBot read a document: an invoice,
+            an email, a letter or a form.
+          </p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>From a document</h2>
+              <div class="meta">
+                <span
+                  >PDF, PNG, JPEG or WebP · WorkBot reads it, picks the team and
+                  fills the fields</span
+                >
+              </div>
+            </div>
+            <span class="button">⬆ File it from a document</span>
+          </div>
+        </div>
+        <div class="or">or fill it in</div>
+        <div class="card">
+          <div class="field-label">Title</div>
+          <span class="input">Order 20 laptops for the new hires</span>
+          <div class="field-label">Team</div>
+          <span class="input">Choose a team</span>
+          <div class="field-label">Details</div>
+          <span class="input" style="height: 72px"
+            >Anything the team should know</span
+          >
+          <div><span class="button">Submit request</span></div>
+        </div>
+      </main>
+    </div>
+
+    <p class="caption">
+      2 · While the document is read: the button is disabled with a spinner
+    </p>
+    <div class="frame">
+      <main>
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>From a document</h2>
+              <div class="meta"><span>invoice-1.pdf</span></div>
+            </div>
+            <span class="button pending"
+              ><span class="spinner"></span>Reading the document…</span
+            >
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <p class="caption">
+      3 · The request it filed: the record field by field, with the doubtful
+      fields marked Check
+    </p>
+    <div class="frame">
+      <div class="header">
+        <div class="brand">
+          <div class="logo">W</div>
+          WorkBot
+        </div>
+        <div class="nav">
+          <span>Chat</span><span>Voice</span><span class="on">Requests</span
+          ><span>Dashboards</span><span>Policies</span>
+        </div>
+      </div>
+      <main>
+        <div>
+          <h1>Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35</h1>
+          <div class="badges">
+            <span class="badge">Finance</span><span class="badge">Medium</span
+            ><span class="badge open">Open</span>
+          </div>
+          <p class="muted filed">
+            Filed from invoice-1.pdf · Dec 16, 2026, 14:05 UTC
+          </p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <div>
+              <h2>Documents</h2>
+              <div class="meta">
+                <span><b>1</b> document</span><span>Invoice</span
+                ><span><b>1</b> field to check</span>
+              </div>
+            </div>
+          </div>
+          <div class="rec">
+            <div class="row">
+              <div style="font-weight: 600; font-size: 14px">invoice-1.pdf</div>
+              <div class="meta">
+                <span>Read Dec 16, 2026, 14:05 UTC</span><span>1 attempt</span>
+              </div>
+            </div>
+            <div class="fields">
+              <div class="k">Vendor</div>
+              <div>Acme Supplies Co.</div>
+              <div class="c">0.98</div>
+              <div class="k">Number</div>
+              <div>INV-4471</div>
+              <div class="c">0.99</div>
+              <div class="k">Issued</div>
+              <div>2026-12-01</div>
+              <div class="c">0.95</div>
+              <div class="k">Due</div>
+              <div>2026-12-31</div>
+              <div class="c">0.93</div>
+              <div class="k">Currency</div>
+              <div>USD</div>
+              <div class="c">0.97</div>
+              <div class="k">Lines</div>
+              <div>
+                <table class="lines">
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Amount</th>
+                  </tr>
+                  <tr>
+                    <td>Printer paper, A4 (box)</td>
+                    <td>25</td>
+                    <td>38.00</td>
+                    <td>950.00</td>
+                  </tr>
+                  <tr>
+                    <td>Toner, HP 59A</td>
+                    <td>4</td>
+                    <td>112.50</td>
+                    <td>450.00</td>
+                  </tr>
+                </table>
+              </div>
+              <div class="c">0.91</div>
+              <div class="k">Subtotal</div>
+              <div>1,400.00</div>
+              <div class="c">0.96</div>
+              <div class="k doubt">Tax</div>
+              <div class="doubt">151.35 <span class="check">Check</span></div>
+              <div class="c doubt">0.62</div>
+              <div class="k">Total</div>
+              <div><b>1,551.35</b></div>
+              <div class="c">0.97</div>
+              <div class="k">Terms</div>
+              <div>Net 30</div>
+              <div class="c">0.88</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
