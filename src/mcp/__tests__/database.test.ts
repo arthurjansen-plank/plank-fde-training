@@ -110,8 +110,10 @@ describe("database MCP server", () => {
     expect(tables.map((t: { name: string }) => t.name)).toEqual([
       "chunks",
       "documents",
+      "inbox",
       "memories",
       "notes",
+      "notifications",
       "recordings",
       "reports",
       "requests",
@@ -162,8 +164,10 @@ describe("database MCP server", () => {
       tables: [
         "chunks",
         "documents",
+        "inbox",
         "memories",
         "notes",
+        "notifications",
         "recordings",
         "reports",
         "requests",
