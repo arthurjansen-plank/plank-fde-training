@@ -1,0 +1,328 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Document inbox</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+      }
+      .caption {
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: 12px;
+      }
+      .frame {
+        width: 1040px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .nav {
+        display: flex;
+        gap: 22px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav b {
+        color: #18181b;
+        font-weight: 500;
+      }
+      main {
+        padding: 36px 48px 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+        margin-top: 4px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 14px;
+        background: #fff;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: #18181b;
+        color: #fff;
+        border-color: #18181b;
+      }
+      .btn.small {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .card h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th {
+        text-align: left;
+        font-weight: 500;
+        color: #71717a;
+        padding: 10px 20px;
+        border-bottom: 1px solid #e4e4e7;
+        font-size: 13px;
+      }
+      td {
+        padding: 12px 20px;
+        border-bottom: 1px solid #f4f4f5;
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .received {
+        background: #f4f4f5;
+        color: #52525b;
+      }
+      .review {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .filed {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .rejected {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .check {
+        background: #fee2e2;
+        color: #b91c1c;
+        border-radius: 6px;
+        padding: 1px 6px;
+        font-size: 12px;
+        margin-right: 4px;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+      a {
+        color: #18181b;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .outbox li {
+        list-style: none;
+        display: grid;
+        grid-template-columns: 140px 160px 1fr;
+        gap: 16px;
+        padding: 10px 20px;
+        border-bottom: 1px solid #f4f4f5;
+        font-size: 14px;
+      }
+      .outbox li:last-child {
+        border-bottom: none;
+      }
+      .time {
+        color: #71717a;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      /admin/inbox: a batch of 4 documents, one filed, one waiting for a
+      reviewer, one still running, one rejected; the outbox below.
+    </p>
+    <div class="frame">
+      <div class="header">
+        <span class="brand">WorkBot</span>
+        <nav class="nav">
+          <span>Chat</span><span>Voice</span><span>Dashboards</span
+          ><span>Requests</span><span>Policies</span><b>Admin</b
+          ><span>Settings</span>
+        </nav>
+      </div>
+      <main>
+        <div class="top">
+          <div>
+            <h1>Document inbox</h1>
+            <p class="muted">
+              Upload up to 10 PDFs or images. WorkBot files the confident ones
+              and waits for a reviewer on the doubtful ones.
+            </p>
+          </div>
+          <span class="btn">📎 Upload documents</span>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Documents</h2>
+            <span class="muted" style="margin: 0">4 in this batch</span>
+          </div>
+          <table>
+            <tr>
+              <th>Document</th>
+              <th>Kind</th>
+              <th>Status</th>
+              <th>To check</th>
+              <th>Received</th>
+              <th></th>
+            </tr>
+            <tr>
+              <td>invoice-1.pdf</td>
+              <td>Invoice</td>
+              <td>
+                <span class="badge filed"><span class="dot"></span>Filed</span>
+              </td>
+              <td class="muted" style="margin: 0">—</td>
+              <td class="time">09:14</td>
+              <td><a>Open request</a></td>
+            </tr>
+            <tr>
+              <td>smudged-invoice.jpg</td>
+              <td>Invoice</td>
+              <td>
+                <span class="badge review"
+                  ><span class="dot"></span>Needs review</span
+                >
+              </td>
+              <td>
+                <span class="check">tax</span><span class="check">total</span
+                ><span class="check">dates</span>
+              </td>
+              <td class="time">09:14</td>
+              <td>
+                <div class="actions">
+                  <span class="btn small primary">Approve</span
+                  ><span class="btn small">Reject</span>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>leave-request.png</td>
+              <td>—</td>
+              <td>
+                <span class="badge received"
+                  ><span class="dot"></span>Received</span
+                >
+              </td>
+              <td class="muted" style="margin: 0">—</td>
+              <td class="time">09:14</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>job-posting.pdf</td>
+              <td>Job posting</td>
+              <td>
+                <span class="badge rejected"
+                  ><span class="dot"></span>Rejected</span
+                >
+              </td>
+              <td class="muted" style="margin: 0">—</td>
+              <td class="time">Yesterday</td>
+              <td></td>
+            </tr>
+          </table>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Outbox</h2>
+            <span class="btn">Run the reminders now</span>
+          </div>
+          <ul class="outbox">
+            <li>
+              <span class="time">09:15</span><span>reviewers</span
+              ><span
+                >smudged-invoice.jpg needs a review: tax, total, dates.</span
+              >
+            </li>
+            <li>
+              <span class="time">09:14</span><span>uploader</span
+              ><span
+                >invoice-1.pdf was filed: "Pay Acme Supplies Co. invoice
+                INV-4471, USD 1,551.35".</span
+              >
+            </li>
+            <li>
+              <span class="time">09:00</span><span>reviewers</span
+              ><span
+                >Reminder: lease-letter.pdf has waited 26 hours for a
+                review.</span
+              >
+            </li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

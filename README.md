@@ -464,6 +464,33 @@ curl -X POST localhost:3000/api/documents -H 'content-type: application/json' \
 # 201: "Order 88213 arrived damaged - clinic opens Thursday" · support · high
 ```
 
+### Durable workflows (Inngest)
+
+A long job that waits (a document waiting a day for a reviewer, a morning
+reminder) can't live inside one web request: a restart or a deploy would
+lose it. [Inngest](https://www.inngest.com) runs such jobs as **durable
+functions**: each step's result is saved, and after a crash, a deploy or a
+pause the run picks up at the step it was on.
+
+- `src/inngest/client.ts` is the client. Under `npm run dev` and the tests it
+  is in dev mode, against the dev server. Every production build (Vercel or any
+  other host) is in cloud mode and needs Inngest Cloud's keys (set by its Vercel
+  integration): without the signing key, `/api/inngest` refuses every call
+  rather than run one unsigned.
+- `src/inngest/events.ts` holds the events, each with a Zod schema:
+  `document/received`, `document/reviewed` and `reminders/requested`.
+- `/api/inngest` is where the engine learns the functions and runs each step.
+  In production every call must be signed, syncs included, so no one can
+  make the app register another URL.
+
+```bash
+npm run dev       # the app, on :3000
+npm run inngest   # the engine, on :8288, calling the app's /api/inngest
+```
+
+Open http://localhost:8288 for the engine's dashboard: the functions, the
+events and every run, step by step.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -795,21 +822,22 @@ tests need no server. The table is created on the first connection, from
 
 ### Commands
 
-| Command               | What it does                                                                     |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `npm run dev`         | Start the dev server with live reload                                            |
-| `npm run build`       | Make a production build                                                          |
-| `npm start`           | Serve the production build (run `build` first)                                   |
-| `npm test`            | Run the unit tests once with Vitest                                              |
-| `npm run test:live`   | Run the live tests on the real API (see "Model providers"); costs under $0.01    |
-| `npm run check`       | Lint, format, types, tests and build, then the site's check: run before a commit |
-| `npm run dev -w site` | Start the public site on http://localhost:3001                                   |
-| `npm run format`      | Fix formatting with Prettier                                                     |
-| `npm run loop`        | Run and time the pull request loop (see below)                                   |
-| `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment              |
-| `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                          |
-| `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")              |
-| `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                |
+| Command               | What it does                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run dev`         | Start the dev server with live reload                                                           |
+| `npm run inngest`     | Start Inngest's dev server (the workflow engine) against the app; runs at http://localhost:8288 |
+| `npm run build`       | Make a production build                                                                         |
+| `npm start`           | Serve the production build (run `build` first)                                                  |
+| `npm test`            | Run the unit tests once with Vitest                                                             |
+| `npm run test:live`   | Run the live tests on the real API (see "Model providers"); costs under $0.01                   |
+| `npm run check`       | Lint, format, types, tests and build, then the site's check: run before a commit                |
+| `npm run dev -w site` | Start the public site on http://localhost:3001                                                  |
+| `npm run format`      | Fix formatting with Prettier                                                                    |
+| `npm run loop`        | Run and time the pull request loop (see below)                                                  |
+| `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment                             |
+| `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                                         |
+| `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")                             |
+| `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                               |
 
 Stop the dev server with **Ctrl + C**.
 
@@ -986,6 +1014,7 @@ It stops for me only where it matters:
 | `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502                                      |
 | `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502                            |
 | `/api/documents`      | API  | `POST { text }`, `{ url }` or form-data `document`: classifies, extracts and files the request (small model): 201, 400, 413, 429, 502 or 504 |
+| `/api/inngest`        | API  | Inngest's serve route: `GET`/`PUT` tell the engine the app's durable functions, `POST` runs a step; signed in production                     |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                                                 |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                                                        |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                                                      |
@@ -1089,7 +1118,8 @@ src/
 │   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
-│   └── api/              /api/health, /api/requests
+│   └── api/              /api/health, /api/requests, /api/inngest
+├── inngest/              the durable workflows: the Inngest client and the events
 ├── proxy.ts              runs before each page: the anonymous visitor cookie
 ├── components/
 │   └── ui/               shadcn/ui components

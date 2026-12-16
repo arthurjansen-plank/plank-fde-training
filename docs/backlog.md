@@ -174,6 +174,15 @@ matches.
 | [WB-76](#wb-76-measure-extraction-on-18-labeled-documents)       | Measure extraction on 18 labeled documents       | Done   | M    | none                                                                             | [#138](https://github.com/arthurjansen-plank/plank-fde-training/pull/138) |
 | [WB-77](#wb-77-file-documents-as-requests)                       | File documents as requests                       | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=74-2) | [#139](https://github.com/arthurjansen-plank/plank-fde-training/pull/139) |
 
+### Day 18: durable workflows (0 of 4 done)
+
+| ID                                                                | Title                                             | Status | Size | Figma                                                                            | PRs |
+| ----------------------------------------------------------------- | ------------------------------------------------- | ------ | ---- | -------------------------------------------------------------------------------- | --- |
+| [WB-78](#wb-78-connect-workbot-to-the-inngest-workflow-engine)    | Connect WorkBot to the Inngest workflow engine    | Todo   | M    | none                                                                             |     |
+| [WB-79](#wb-79-run-documents-through-a-durable-approval-workflow) | Run documents through a durable approval workflow | Todo   | L    | none                                                                             |     |
+| [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Todo   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) |     |
+| [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Todo   | S    | none                                                                             |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1751,3 +1760,112 @@ A document that arrives becomes a request. WorkBot classifies it, extracts it wi
 - [x] In Chrome, `invoice-1.html` printed to PDF and filed from `/requests/new` lands on a finance request titled "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35". The Documents section shows each field, with a **Check** badge on the doubtful ones.
 
 **Notes:** Depends on "Extract a typed record with validation and retry" (for `extract` and `classify`) and "Measure extraction on 18 labeled documents" (for `invoice-1.html`). The route and the button are public: the cost is one call to classify plus one to three to extract, so they keep a rate limit like `/api/chat`.
+
+## WB-78: Connect WorkBot to the Inngest workflow engine
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 18
+- **Type:** Feature
+- **Due:** 2026-12-17
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-78/connect-workbot-to-the-inngest-workflow-engine
+- **Figma:** none
+
+WorkBot gets a workflow engine: Inngest serves its functions from one route, and the dev server runs them on the machine. After a crash, a deploy or a long wait, a run picks up at the step it was on instead of starting over.
+
+### Acceptance criteria
+
+- [ ] `inngest` is installed, with `inngest-cli` and `@inngest/test` as dev dependencies (npm). `src/inngest/client.ts` builds `new Inngest({ id: "workbot", eventKey, signingKey, isDev: !signingKey })`, with the keys read from `config`.
+- [ ] `src/inngest/events.ts` exports 3 events made with `eventType`: `documentReceived` (`document/received`, a Zod schema), `documentReviewed` (`document/reviewed`, the decision and the corrected fields) and `remindersRequested` (`reminders/requested`). Functions trigger on and wait for these constants.
+- [ ] `src/app/api/inngest/route.ts` exports `GET`, `POST` and `PUT` from `serve(...)`. Its test calls `GET` and gets 200 with `function_count: 3`, once the 3 functions exist.
+- [ ] `npm run inngest` starts the dev server against the app. With `npm run dev` running, `localhost:8288/functions` lists `document-approval`, its failure handler and `reminders`. `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` are in `env.ts` and `.env.example`.
+
+**Notes:** The route test and the 3-function list are only complete with the next 2 tickets. The project uses npm, not pnpm, so check that `inngest-cli`'s install script fetches its binary under npm.
+
+## WB-79: Run documents through a durable approval workflow
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 18
+- **Type:** Feature
+- **Due:** 2026-12-17
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-79/run-documents-through-a-durable-approval-workflow
+- **Figma:** none
+
+Day 17's pipeline becomes an Inngest function: classify, extract and validate. When a field is doubtful, it asks a reviewer and waits up to 3 days for an answer. Then it files the request, attaches the record and notifies the uploader. Each step is saved, so a crash doesn't lose the work.
+
+### Acceptance criteria
+
+- [ ] An `inbox` table and `src/lib/inbox.ts`:
+  - a row keeps the bytes as `bytea`;
+  - its status is one of received, extracted, awaiting_review, stored, rejected, expired or failed;
+  - it also keeps the kind, the record, the confidence, the review fields and the request it became;
+  - functions: `receive`, `fileOf`, `getItem`, `updateItem`, `listInbox` and `waitingSince`.
+
+  A `notifications` table (the outbox) comes with `src/lib/notify.ts`, which has `notify(recipient, message, link)` and `listNotifications`.
+
+- [ ] `src/inngest/document-approval.ts`, with `retries: 3` and an `onFailure` that marks the row failed with the error:
+  - it runs the steps `classify`, `extract`, `ask-for-review` (when `review` isn't empty), `file`, `attach` and `notify`;
+  - it waits in the step `review` for the `document/reviewed` event: `waitForEvent("review", { event: documentReviewed, match: "data.id", timeout: "3d" })`; a rejection ends in `reject` and a timeout in `expire`, and an approval merges the corrected fields before `file`;
+  - each step writes its outcome to the inbox row.
+- [ ] 4 tests with `@inngest/test`, with `classify` and `extract` mocked by step id:
+  - a confident document is filed and the uploader notified;
+  - a doubtful one pauses with `match: "data.id"` and `timeout: "3d"` and notifies the reviewers, and the approval's corrections are filed;
+  - a rejection and a timeout end without a request;
+  - the real `classify` and `extract` run on a scripted model and write to the row.
+
+**Notes:** Depends on "Connect WorkBot to the Inngest workflow engine". A write that must not repeat goes in its own step, because a step whose result wasn't recorded can run twice.
+
+## WB-80: Add the document inbox with review and reminders
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 18
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-80/add-the-document-inbox-with-review-and-reminders
+- **Figma:** https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2
+
+An inbox page in the admin area takes a batch of documents. WorkBot files the confident ones, waits for a reviewer on the doubtful ones, and sends reminders every morning, and the runs survive a restart of the app.
+
+### Acceptance criteria
+
+- [ ] `src/app/admin/inbox/actions.ts`:
+  - `uploadDocuments` keeps up to 10 files and sends one `document/received` each with `inngest.send([...])`; if the send fails, it deletes the rows and shows the error;
+  - `review(id, decision)` sends `document/reviewed`;
+  - `runReminders` sends `reminders/requested`.
+- [ ] `/admin/inbox`:
+  - `FileUpload` with `multiple`;
+  - a table with kind, status, the fields to check and the time;
+  - Approve and Reject on the rows that wait, and a link to the request on the filed rows;
+  - the outbox underneath, with **Run the reminders now**.
+- [ ] `src/inngest/reminders.ts`, on `cron("0 9 * * *")` and `reminders/requested`:
+  - `find-waiting` uses `waitingSince(24)`, with a `remind-<id>` step per review;
+  - `find-stale` finds open requests older than a week, with a `check-in-<id>` step each;
+  - a test on rows backdated with SQL checks the step ids and the notifications.
+- [ ] In Chrome, with `npm run dev` and `npm run inngest`:
+  - 4 documents uploaded at once become 4 rows that move from Received to Filed or Needs review, in parallel;
+  - Approve files a waiting row;
+  - Run the reminders now adds a line to the outbox for each review older than a day;
+  - stopping and restarting `npm run dev` mid-batch lets the runs finish from the step that was interrupted.
+
+**Notes:** Depends on "Run documents through a durable approval workflow". The inbox takes files only; a page by its URL goes through Day 17's `POST /api/documents`.
+
+## WB-81: Deploy the workflows on Vercel with Inngest Cloud
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 18
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-81/deploy-the-workflows-on-vercel-with-inngest-cloud
+- **Figma:** none
+
+The workflows run in production: Inngest's Vercel integration connects the deployed app to Inngest Cloud, so a run continues after a deploy.
+
+### Acceptance criteria
+
+- [ ] Inngest's Vercel integration is installed and `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` are set on Vercel. Inngest Cloud lists the app's 3 functions.
+- [ ] A document uploaded on the deployed `/admin/inbox` reaches Filed or Needs review, and its run appears in Inngest Cloud.
+
+**Notes:** Depends on "Add the document inbox with review and reminders". Installing the integration needs the owner's Inngest and Vercel accounts. The keys stay in Vercel and `.env.local`, never in the repo.
