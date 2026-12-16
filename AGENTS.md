@@ -48,6 +48,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run extract <file or url> [-- --as invoice|email|letter|job --model <id>]` reads a document into a typed record,
   with a confidence per field and the fields to check (`src/lib/extract.ts`; classifies first without `--as`; Haiku,
   about $0.0005 an email).
+- `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 18 labeled documents: a Markdown row
+  each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -93,6 +95,9 @@ Do not add a pnpm or yarn lockfile.
   (`policies`, `manuals`, `it`, `faq`, `people`), front matter `title`, `summary`, `owner`,
   `updated`. Only `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
   `src/lib/policies.ts` is its view of `policies` for the `/policies` pages.
+- `content/eval/documents/` holds the extraction eval's 18 labeled documents (HTML, or `.txt` emails; Chrome makes the
+  PDFs and images at run time, so no binaries) and `expected.json`: each one's kind and the fields to score, by path
+  (`dates.due`). Score only what a document states plainly; a test checks every path exists in its kind's schema.
 - `src/lib/knowledge.ts` also searches them: `chunksOf` (one chunk per `##` section, id
   `<path>#<anchor>`), `indexKnowledge(embedder?)` into the `chunks` table (a `tsvector`, and a
   pgvector `vector(1024)` with an embedder), `find(question, embedder, sections?)` (cosine when the
@@ -243,6 +248,10 @@ answer }`. Keep their caps (3 recordings, 20 questions an hour a request) and `n
 confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the raw text as an assistant message and
   "That did not match the schema: <reason>" (`reasonOf`: each Zod issue with its path), up to 3 calls, then throws
   `ExtractionError`. `review` is the fields under 0.7, or with no score.
+- `src/lib/extract-eval.ts` scores the extraction eval: `same(expected, actual)` (a string by containment, ignoring
+  case, spacing and punctuation; a number to the cent; a list or a record when every expected item or key matches),
+  `at`, `score`, `formatRow`, `formatTotals`. `cli/extract-eval.ts` renders, classifies, extracts with the expected
+  kind's schema (so the 2 numbers stay apart) and prints.
 - `src/lib/browse-site.ts` is the web specialist's `browse_site({ url, task })`: `browse` (8 steps) on a new browser,
   closed in a `finally`. Only a thrown error is retried, once; `gave_up`, `stopped` or 2 throws fall back to the page's
   text (`readPage`), named in the result. It never throws. Each model call's cost goes to `spend` as it happens.

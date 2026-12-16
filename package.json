@@ -19,6 +19,7 @@
     "chat": "tsx --env-file-if-exists=.env.local cli/chat.ts",
     "explain": "tsx --env-file-if-exists=.env.local cli/explain.ts",
     "extract": "tsx --env-file-if-exists=.env.local cli/extract.ts",
+    "extract:eval": "tsx --env-file-if-exists=.env.local cli/extract-eval.ts",
     "knowledge:index": "tsx --env-file-if-exists=.env.local cli/knowledge-index.ts",
     "compare:retrieval": "tsx --env-file-if-exists=.env.local cli/compare-retrieval.ts",
     "test": "vitest run",

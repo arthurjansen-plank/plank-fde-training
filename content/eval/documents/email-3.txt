@@ -1,0 +1,17 @@
+From: Jonas Weber <jonas.weber@workbot.example>
+To: Payroll <payroll@workbot.example>
+Date: Wed, 9 Dec 2026 11:20:44 +0100
+Subject: Question about the year-end bonus and my tax bracket
+
+Hi Payroll team,
+
+I received the note about the year-end bonus. Could you tell me whether
+it will be paid with the December salary or in a separate transfer, and
+whether tax is withheld at my usual rate or at a different rate for
+bonuses?
+
+No rush, I'm just trying to plan for January.
+
+Best,
+Jonas Weber
+Data Analyst

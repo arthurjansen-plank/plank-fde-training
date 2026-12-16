@@ -397,6 +397,33 @@ To check (under 0.7): none
   render an invoice as a PDF and a form as a PNG, and reads the
   damaged-delivery email (about $0.0014).
 
+**How often is it right?** `npm run extract:eval` runs the engine on 18
+labeled documents in `content/eval/documents`. There are 5 invoices: table
+and prose layouts, USD, EUR, GBP and BRL, a paid receipt and a bilingual
+one. There are 5 emails (a complaint, an FYI, a question, a past-due
+reminder and a leave request), 5 job postings (hourly, monthly and yearly
+pay; remote, hybrid, onsite) and 3 letters and forms. Chrome renders each
+one, an invoice as a PDF and the rest as images. The eval classifies it,
+extracts it with its expected kind's schema, and compares the fields in
+`expected.json`.
+
+```text
+| Document | Kind | Classified | Fields | Wrong | To check |
+| --- | --- | --- | --- | --- | --- |
+| invoice-1.html | invoice | invoice ✓ | 5/5 | — | — |
+…
+| email-4.txt | email | email ✓ | 4/4 | — | urgency |
+…
+Kinds right: 18 of 18 (100%). Fields right: 95 of 95 (100%).
+claude-haiku-5-5 · 76656 in / 9080 out · $0.0122 · 22 s
+```
+
+A string is right when the expected text appears in the extracted one
+(ignoring case, spacing and punctuation), a number when it is equal, and a
+list or a record when every expected item is in it. Only what a document
+states plainly is scored: the past-due reminder's urgency is left out, and
+the model flagged that very field to check.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a

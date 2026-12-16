@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Invoice INV-4471</title>
+    <style>
+      body {
+        font:
+          14px/1.5 Helvetica,
+          Arial,
+          sans-serif;
+        color: #111;
+        padding: 48px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 24px 0;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px;
+        border-bottom: 1px solid #ccc;
+      }
+      td.n,
+      th.n {
+        text-align: right;
+      }
+      .totals {
+        width: 280px;
+        margin-left: auto;
+      }
+      .totals td {
+        border: none;
+        padding: 4px 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Acme Supplies Co.</h1>
+        400 Market Street, Springfield, IL 62701<br />billing@acme-supplies.example
+      </div>
+      <div>
+        <h1>INVOICE</h1>
+        Invoice no.: <b>INV-4471</b><br />
+        Invoice date: December 1, 2026<br />
+        Due date: December 31, 2026
+      </div>
+    </header>
+    <p>
+      <b>Bill to:</b> WorkBot Inc., Accounts Payable, 12 Harbor Road, Portland,
+      ME 04101
+    </p>
+    <table>
+      <tr>
+        <th>Description</th>
+        <th class="n">Qty</th>
+        <th class="n">Unit price</th>
+        <th class="n">Amount</th>
+      </tr>
+      <tr>
+        <td>Printer paper, A4, 500 sheets (box of 5)</td>
+        <td class="n">25</td>
+        <td class="n">$38.00</td>
+        <td class="n">$950.00</td>
+      </tr>
+      <tr>
+        <td>Toner cartridge, HP 59A</td>
+        <td class="n">4</td>
+        <td class="n">$112.50</td>
+        <td class="n">$450.00</td>
+      </tr>
+    </table>
+    <table class="totals">
+      <tr>
+        <td>Subtotal</td>
+        <td class="n">$1,400.00</td>
+      </tr>
+      <tr>
+        <td>Sales tax (10.81%)</td>
+        <td class="n">$151.35</td>
+      </tr>
+      <tr>
+        <td><b>Total due (USD)</b></td>
+        <td class="n"><b>$1,551.35</b></td>
+      </tr>
+    </table>
+    <p>
+      Payment terms: Net 30. Please quote the invoice number with your payment.
+    </p>
+  </body>
+</html>

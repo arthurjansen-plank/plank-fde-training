@@ -1,0 +1,19 @@
+From: Accounts Receivable <ar@northwind-logistics.example>
+To: Accounts Payable <ap@workbot.example>
+Cc: Sam Ortega <sam.ortega@northwind-logistics.example>
+Date: Fri, 11 Dec 2026 09:00:00 -0600
+Subject: Second reminder: invoice NW-55120 is 30 days past due
+
+Dear WorkBot Accounts Payable,
+
+Our records show that invoice NW-55120 for $8,420.00, issued on
+1 October 2026 and due on 31 October 2026, is still unpaid and is now
+more than 30 days past due.
+
+Please arrange payment by Friday 18 December 2026, or tell us if there
+is a problem with the invoice. If we do not hear from you by then, we
+will have to put further shipments on hold.
+
+Kind regards,
+Accounts Receivable
+Northwind Logistics
