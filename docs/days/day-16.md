@@ -1,6 +1,11 @@
-# Day 16: Voice line and video
+# Day 16: A voice interpreter and a video interpreter
 
 > **Dec 15** · PRs [#129](https://github.com/arthurjansen-plank/plank-fde-training/pull/129)–[#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132) · Linear WB-70 to WB-73
+>
+> We built **2 interpreters**. The **voice interpreter** turns speech into a
+> conversation: it hears the caller, answers out loud and files a request.
+> The **video interpreter** turns a recording into words: a timeline of
+> what happens, and answers to questions about it, each with a time.
 >
 > WorkBot learns to **listen, speak and watch**. A caller describes a
 > problem out loud on `/voice`; WorkBot asks at most 2 questions, can be
@@ -13,10 +18,10 @@
 
 1. [The idea in one minute](#1-the-idea-in-one-minute)
 2. [How it fits together](#2-how-it-fits-together)
-3. [Step 1: the call as a state machine (WB-70)](#3-step-1-the-call-as-a-state-machine-wb-70)
-4. [Step 2: the voice line (WB-71)](#4-step-2-the-voice-line-wb-71)
-5. [Step 3: a recording, frame by frame (WB-72)](#5-step-3-a-recording-frame-by-frame-wb-72)
-6. [Step 4: recordings on the request (WB-73)](#6-step-4-recordings-on-the-request-wb-73)
+3. [Voice interpreter, step 1: the call as a state machine (WB-70)](#3-voice-interpreter-step-1-the-call-as-a-state-machine-wb-70)
+4. [Voice interpreter, step 2: the voice line (WB-71)](#4-voice-interpreter-step-2-the-voice-line-wb-71)
+5. [Video interpreter, step 1: a recording, frame by frame (WB-72)](#5-video-interpreter-step-1-a-recording-frame-by-frame-wb-72)
+6. [Video interpreter, step 2: recordings on the request (WB-73)](#6-video-interpreter-step-2-recordings-on-the-request-wb-73)
 7. [What the real runs and Codex found](#7-what-the-real-runs-and-codex-found)
 8. [How to run it, test it and change it](#8-how-to-run-it-test-it-and-change-it)
 9. [What we learned](#9-what-we-learned)
@@ -26,6 +31,13 @@
 ---
 
 ## 1. The idea in one minute
+
+| Interpreter | Takes in                  | Gives back                                           | Where                             | Tickets      |
+| ----------- | ------------------------- | ---------------------------------------------------- | --------------------------------- | ------------ |
+| **Voice**   | A caller speaking         | Spoken questions, then a filed request (team, title) | `/voice`, `POST /api/voice`       | WB-70, WB-71 |
+| **Video**   | A recording (MP4, MOV, …) | A timeline in m:ss spans, and answers with the time  | `npm run video`, `/requests/<id>` | WB-72, WB-73 |
+
+Both work the same way: turn the input into what a model reads.
 
 | Input     | What a model can read  | What turns it into that                                    |
 | --------- | ---------------------- | ---------------------------------------------------------- |
@@ -43,7 +55,7 @@ reads, then reuses what WorkBot has (intake, `Output.object`, Server Actions).
 
 ```mermaid
 flowchart LR
-  subgraph Voice["/voice"]
+  subgraph Voice["Voice interpreter: /voice"]
     M["microphone → Listener"] --> R["next(voice, event)"]
     R -->|thinking| API["POST /api/voice"]
     API --> VT["voiceTurn: ask (≤ 2) or file"]
@@ -51,7 +63,7 @@ flowchart LR
     VT --> R
     R -->|speaking| S["Speaker (cancelled on cut-in)"]
   end
-  subgraph Video["recordings"]
+  subgraph Video["Video interpreter: recordings"]
     F["video"] --> X["extractFrames (ffmpeg)"]
     X --> D["describeFrames (8 a call)"]
     D --> T["summarize → timeline"]
@@ -62,7 +74,7 @@ flowchart LR
 
 ---
 
-## 3. Step 1: the call as a state machine (WB-70)
+## 3. Voice interpreter, step 1: the call as a state machine (WB-70)
 
 `src/lib/voice-model.ts` holds the conversation's rules in one pure
 reducer, `next(voice, event)`, with no browser objects in it:
@@ -83,7 +95,7 @@ leaving `speaking` is what cancels the speech.
 
 ---
 
-## 4. Step 2: the voice line (WB-71)
+## 4. Voice interpreter, step 2: the voice line (WB-71)
 
 - **Speech behind 2 interfaces.** `Listener { start(on), stop() }` and
   `Speaker { speak(text), stop() }`, filled by the Web Speech API
@@ -118,7 +130,7 @@ The live test filed the finance printer as open, high priority, for $0.0004.
 
 ---
 
-## 5. Step 3: a recording, frame by frame (WB-72)
+## 5. Video interpreter, step 1: a recording, frame by frame (WB-72)
 
 - **`extractFrames(file, { every = 2, limit = 60 })`** runs ffmpeg with
   `fps=1/every` and a scale that fits 1024×1024, writing PNGs to standard
@@ -152,7 +164,7 @@ ffmpeg joins them. The live test uses the same recording ($0.0010).
 
 ---
 
-## 6. Step 4: recordings on the request (WB-73)
+## 6. Video interpreter, step 2: recordings on the request (WB-73)
 
 - **The `recordings` table** keeps what a video became (`scenes`, one note
   per frame; `summary`, the spans), never the video. Questions read the
