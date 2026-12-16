@@ -480,6 +480,8 @@ pause the run picks up at the step it was on.
 - `src/inngest/events.ts` holds the events, each with a Zod schema:
   `document/received`, `document/reviewed` and `reminders/requested`.
 - `/api/inngest` is where the engine learns the functions and runs each step.
+  In production every call must be signed, syncs included, so no one can
+  make the app register another URL.
 
 ```bash
 npm run dev       # the app, on :3000

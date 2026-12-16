@@ -190,7 +190,7 @@ Do not add a pnpm or yarn lockfile.
 - `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; dev mode only when `NODE_ENV` isn't production
   (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, made with `eventType` and a Zod
   schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
-  functions: one not listed there never runs. A step's result must be JSON, and a write that must not repeat gets a
+  functions (one not listed there never runs), with `enableUnauthedSync: false`: in production even a sync must be signed. A step's result must be JSON, and a write that must not repeat gets a
   step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
