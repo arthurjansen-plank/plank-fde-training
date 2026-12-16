@@ -10,7 +10,7 @@ Keep it short: one fact per line, under one page.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
 - `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
-  `/pr-review`, `/linear-issue`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
+  `/pr-review`, `/linear-issue`, `/pr-loop`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
   and a hook that runs Prettier on every file it edits.
 
 ## Commands
@@ -63,11 +63,13 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
-
-## Rules for every commit
-
+- `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
+  outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
+  in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
 - Do run `npm run check` and make sure it passes.
 - Don't commit, push or merge without the owner's OK. Merge only an approved PR.
+  The owner starting a ticket (`/pr-loop <WB-n>`, or asking for it) is the OK to commit and push
+  its branch and open its PR, never to merge it.
 - Don't loosen ESLint, Prettier or TypeScript settings to make it pass.
 - Do keep each commit to one change, with a message that says what it does.
 - Do write the subject as `[TYPE] Short message (WB-<n>)`, in English, imperative,
