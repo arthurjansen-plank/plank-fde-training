@@ -21,7 +21,7 @@ record of how it got here. Newest day last.
 | [Day 13](day-13.md) | Dec 14   | Agentic retrieval                                    | #108–#114 |
 | [Day 14](day-14.md) | Dec 14   | Web scraping and browser agents                      | #116–#120 |
 | [Day 15](day-15.md) | Dec 15   | The research analyst: specialists, fallback, report  | #123–#126 |
-| [Day 16](day-16.md) | Dec 15   | A voice line and recordings read into timelines      | #129–#132 |
+| [Day 16](day-16.md) | Dec 15   | A voice interpreter and a video interpreter          | #129–#132 |
 
 Each file follows the same outline:
 

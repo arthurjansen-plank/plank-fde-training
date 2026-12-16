@@ -1384,14 +1384,19 @@ public site ran alone to compare the two.
 </details>
 
 <details>
-<summary><b>Day 16</b> · Voice line and video · PRs #129–#132</summary>
+<summary><b>Day 16</b> · A voice interpreter and a video interpreter · PRs #129–#132</summary>
 
-| Ticket | What                                                                         | PR   |
-| ------ | ---------------------------------------------------------------------------- | ---- |
-| WB-70  | The voice call as a pure state machine; the interruption is one branch       | #129 |
-| WB-71  | `/voice`: speak a problem, at most 2 questions, filed through intake         | #130 |
-| WB-72  | `npm run video`: ffmpeg frames, described 8 a call, into an m:ss timeline    | #131 |
-| WB-73  | Attach a recording on `/requests/<id>`: its timeline, and questions about it | #132 |
+We built **2 interpreters**: the **voice interpreter** (`/voice`) hears a
+caller, asks out loud and files the request; the **video interpreter**
+(`npm run video`, and recordings on a request) turns a recording into a
+timeline and answers questions about it with a time.
+
+| Ticket | What                                                                          | PR   |
+| ------ | ----------------------------------------------------------------------------- | ---- |
+| WB-70  | Voice interpreter: the call as a pure state machine; cutting in is one branch | #129 |
+| WB-71  | Voice interpreter: `/voice`, at most 2 questions, filed through intake        | #130 |
+| WB-72  | Video interpreter: `npm run video`, ffmpeg frames into an m:ss timeline       | #131 |
+| WB-73  | Video interpreter on `/requests/<id>`: a recording's timeline and questions   | #132 |
 
 - **Result:** a call about a blank-printing printer was filed after 2
   questions as Operations, High; a 12-second recording became 3 spans in
