@@ -10,7 +10,7 @@ Keep it short: one fact per line, under one page.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
 - `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
-  `/pr-review`, `/linear-issue`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
+  `/pr-review`, `/linear-issue`, `/pr-loop`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
   and a hook that runs Prettier on every file it edits.
 
 ## Commands
@@ -63,6 +63,9 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
+- `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR: `npm run loop`,
+  the Implementation notes comment on the issue, check, commit, ship, Codex, CI, Linear; it stops for approval, and
+  `merge` merges, cleans the branches and marks the ticket Done.
 
 ## Rules for every commit
 
