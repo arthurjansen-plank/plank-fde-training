@@ -16,6 +16,9 @@ import { MEDIA_TYPES, type Source } from "@/lib/extract";
 //                    └────────────────┼──▶ stored    rejected, expired
 //   any step that keeps failing ──▶ failed
 
+// The page that lists them, where the messages to reviewers point.
+export const INBOX_PAGE = "/admin/inbox";
+
 export const INBOX_STATUSES = [
   "received",
   "extracted",
@@ -116,6 +119,12 @@ export async function receive(
   return toItem(rows[0]);
 }
 
+// Takes rows back out: a batch whose events couldn't be sent would otherwise
+// wait for a run that never starts.
+export async function discard(ids: string[]): Promise<void> {
+  await query("DELETE FROM inbox WHERE id = ANY($1::uuid[])", [ids]);
+}
+
 // A row's file, as the extraction engine reads it. Throws when there is no
 // such row: the workflow can't go on without its document.
 export async function fileOf(id: string): Promise<Source> {
@@ -193,4 +202,16 @@ export async function waitingSince(hours: number): Promise<InboxItem[]> {
     [before],
   );
   return rows.map(toItem);
+}
+
+// Whether a run is reading the document now, so its row will change soon. One
+// that stood still for 10 minutes is stuck: no engine is running.
+export function isMoving(
+  { status, updatedAt }: InboxItem,
+  now = Date.now(),
+): boolean {
+  return (
+    (status === "received" || status === "extracted") &&
+    now - updatedAt.getTime() < 10 * 60_000
+  );
 }

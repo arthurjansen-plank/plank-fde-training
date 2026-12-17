@@ -76,6 +76,20 @@ export async function listRequests(
   return rows.map(toRequest);
 }
 
+// The requests still open `days` after they were filed, the oldest first: the
+// morning check-ins' list. 100 at most: each becomes a step of one run, and
+// Inngest stops a run at 1,000.
+export async function openSince(days: number): Promise<WorkRequest[]> {
+  const before = new Date(Date.now() - days * 86_400_000).toISOString();
+  const rows = await query(
+    `SELECT ${COLUMNS} FROM requests
+     WHERE status = 'open' AND created_at < $1
+     ORDER BY created_at, seq LIMIT 100`,
+    [before],
+  );
+  return rows.map(toRequest);
+}
+
 // One request by its id, or undefined when there is none. Reads at request
 // time, like listRequests.
 export async function getRequest(id: string): Promise<WorkRequest | undefined> {
