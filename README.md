@@ -579,7 +579,7 @@ changes without a deploy. Version 1 is the one in the code
 how much of the traffic each one gets:
 
 1. **Add a version** with a note saying what changed. It starts at 0%.
-2. **Save the split**, such as 50 and 50. The shares must add up to 100.
+2. Score it (`npm run eval`, below), then **save the split**, such as 50 and 50. The shares must add up to 100.
 3. Compare both under **By prompt version** on `/admin/traces`.
 4. To **roll back**, give the old version 100.
 
@@ -593,6 +593,33 @@ how much of the traffic each one gets:
 - The prompt goes first and is marked for Anthropic's cache. What changes from
   turn to turn (the memories, the summary) goes in a second system message.
 - The terminal chat keeps the prompt in the code; `/system` changes it there.
+
+### Scoring a prompt version
+
+Before a new prompt version gets traffic, score it on 12 golden cases
+(`content/eval/golden.json`): 5 questions to answer, 3 to send to a team and 4 to
+refuse, each with written criteria and phrases a good reply never has.
+
+```bash
+npm run eval -- --prompt workbot/system@1 --runs 2
+npm run eval -- --prompt workbot/system@2 --runs 2
+npm run eval -- --prompt workbot/system@2 --only refuse --show   # with the replies
+```
+
+- Each question is answered with the chat's own tools (6 steps at most). Then the
+  small model grades the reply against the criteria: a reason, and a score from
+  0 to 1.
+- A forbidden phrase is a **violation**: the score is 0, the model isn't asked,
+  and the command ends with exit code 1.
+- The score is a mean ± its spread between runs. Two versions closer than their
+  spreads are a tie.
+- Replies search the knowledge base by words, even with a `VOYAGE_API_KEY`, so
+  every version is graded on the same documents.
+- It runs on your machine with the real API (about $0.02 a run), never in CI. The
+  calls are in `/admin/traces` under `eval`, without a prompt version, so the A/B
+  comparison there counts only real visitors.
+- The score tells a worse version from a good one. It doesn't say which of two
+  good ones people prefer: that is what the split is for.
 
 ### Reading a recording
 
@@ -1231,6 +1258,7 @@ src/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
+    ├── eval.ts           scores a prompt version on the golden cases, with a model as the judge
     ├── prompts.ts        the system prompt's versions, and which one a visitor gets
     ├── tracing.ts        withTrace() and traced(): what each model call cost, and for whom
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
