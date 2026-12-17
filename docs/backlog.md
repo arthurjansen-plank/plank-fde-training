@@ -192,12 +192,12 @@ matches.
 | [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done   | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
 | [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Done   | M    | none                                                  | [#150](https://github.com/arthurjansen-plank/plank-fde-training/pull/150) |
 
-### Day 20: the midpoint design (1 of 3 done)
+### Day 20: the midpoint design (2 of 3 done)
 
 | ID                                                               | Title                                            | Status | Size | Figma | PRs                                                                       |
 | ---------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-86](#wb-86-write-workbots-architecture-document)             | Write WorkBot's architecture document            | Done   | M    | none  | [#152](https://github.com/arthurjansen-plank/plank-fde-training/pull/152) |
-| [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Todo   | M    | none  |                                                                           |
+| [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Done   | M    | none  | [#153](https://github.com/arthurjansen-plank/plank-fde-training/pull/153) |
 | [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Todo   | M    | none  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
@@ -1998,7 +1998,7 @@ One document explains how WorkBot fits together, for an engineer who will change
 
 ## WB-87: Design the support platform for Brief A
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 20
 - **Type:** Feature
@@ -2010,10 +2010,10 @@ The architecture for an online store with 10,000 support tickets a day that want
 
 ### Acceptance criteria
 
-- [ ] Section 1 of `docs/design/brief-a.md` has a diagram of the 3 workflows: resolve, escalate and learn.
-- [ ] It has a table of the 4 agents (triage, resolver, actor, judge) with model, tools and limits.
-- [ ] It says where the data lives and why, what to build or buy, and the tradeoffs, each with its price.
-- [ ] Refund rules, approvals over a limit and the confidence bar are in code, not in a prompt.
+- [x] Section 1 of `docs/design/brief-a.md` has a diagram of the 3 workflows: resolve, escalate and learn.
+- [x] It has a table of the 4 agents (triage, resolver, actor, judge) with model, tools and limits.
+- [x] It says where the data lives and why, what to build or buy, and the tradeoffs, each with its price.
+- [x] Refund rules, approvals over a limit and the confidence bar are in code, not in a prompt.
 
 **Notes:** Depends on "Write WorkBot's architecture document". A design only, no code.
 
