@@ -31,7 +31,7 @@ describe("memory on the real API", () => {
       [],
       { onCost: (cost) => costs.push(cost) },
     );
-    console.log("facts:", JSON.stringify(found), "cost:", costs[0]?.dollars);
+    console.info("facts:", JSON.stringify(found), "cost:", costs[0]?.dollars);
     expect(found.length).toBeGreaterThanOrEqual(1);
     expect(found.map((f) => f.text).join(" ")).toMatch(/finance|short/i);
   });
@@ -65,7 +65,7 @@ describe("memory on the real API", () => {
     for (const work of pending.splice(0)) await work();
 
     const memories = await listMemories(visitor);
-    console.log("stored:", JSON.stringify(memories.map((m) => m.text)));
+    console.info("stored:", JSON.stringify(memories.map((m) => m.text)));
     expect(memories.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -32,7 +32,7 @@ describe("streamChat() on the real API", () => {
     expect(call, "the model called a tool").toMatchObject({
       toolName: "calculator",
     });
-    console.log("tool call:", JSON.stringify(call?.input));
+    console.info("tool call:", JSON.stringify(call?.input));
     const answer = parts
       .filter((p) => p.type === "text-delta")
       .map((p) => p.delta)
@@ -74,7 +74,7 @@ describe("a second turn after the instructions changed", () => {
         notes: ["Note A."],
       }),
     );
-    console.log("turn 1 parts:", reply.parts.map((p) => p.type).join(","));
+    console.info("turn 1 parts:", reply.parts.map((p) => p.type).join(","));
 
     // Between turns WorkBot learned something, so the notes differ.
     const parts = await readUIStream(
