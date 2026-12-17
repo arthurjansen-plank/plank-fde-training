@@ -565,8 +565,8 @@ and by prompt version, and the latest calls.
   the prompt cache costs a tenth of the input price (a twentieth on Sonnet and
   Opus), and writing one costs 1.25 times it.
 - A trace that can't be saved is logged and forgotten: it never fails a reply.
-- Closing the page in the middle of a reply isn't an error; its tokens are
-  unknown, so it counts as 0.
+- Closing the page in the middle of a reply isn't an error. Its tokens are
+  unknown, so its cost shows as "—" and the totals leave it out.
 - One-off scripts (`npm run extract`, `scrape`, `browse`, `video`) and the
   Agent SDK's `npm run explain` aren't recorded; they print their own cost.
 

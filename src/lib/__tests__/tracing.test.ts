@@ -140,7 +140,7 @@ describe("traced", () => {
       ),
     ).rejects.toThrow("Invalid prompt");
     expect(await rows()).toMatchObject([
-      { ok: false, error: "AI_APICallError 400", input: 0, dollars: 0 },
+      { ok: false, error: "AI_APICallError 400", input: 0, dollars: null },
     ]);
   });
 
@@ -186,7 +186,9 @@ describe("traced", () => {
     const reader = stream.getReader();
     await reader.read();
     await reader.cancel();
-    expect(await rows()).toMatchObject([{ ok: true, output: 0 }]);
+    expect(await rows()).toMatchObject([
+      { ok: true, output: 0, dollars: null },
+    ]);
   });
 
   it("records nothing outside a withTrace", async () => {
@@ -270,6 +272,15 @@ describe("traceSummary", () => {
       ms: null,
       ok: false,
     });
+  });
+
+  it("gives a visitor's short label, never the id that is their cookie", async () => {
+    const id = "7f3a0c9e-1111-4222-8333-444455556666";
+    await recordTrace({ tenant: id, name: "chat", model: HAIKU, usage: {} });
+    const summary = await traceSummary(24);
+    expect(summary.tenants[0].tenant).toBe("Visitor 7f3a");
+    expect(summary.latest[0].tenant).toBe("Visitor 7f3a");
+    expect(JSON.stringify(summary)).not.toContain(id);
   });
 
   it("answers zeros when there are no calls", async () => {

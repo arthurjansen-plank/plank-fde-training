@@ -215,7 +215,7 @@ link)`, a link inside WorkBot, and `listNotifications`.
   error's name; never text or an error's message): `chatModel()` returns `traced(model)`, and each route, action and
   workflow step that picks a model wraps the call in `withTrace({ tenant, name, prompt? }, fn)` (a test checks). Outside
   it nothing is recorded, so scripts need no database. `Session.record` does the terminal's. `recordTrace` never throws.
-  `/admin/traces` shows `traceSummary(24)`; a visitor's id is their identity, so show `tenantName(tenant)`.
+  `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`tenantName`): it is their identity.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

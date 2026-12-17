@@ -1,12 +1,9 @@
-import { isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import type { TraceSummary } from "@/lib/tracing";
 
-import { tenantName, Traces } from "../traces";
-
-const VISITOR = "7f3a0c9e-1111-4222-8333-444455556666";
+import { Traces } from "../traces";
 
 const SUMMARY: TraceSummary = {
   totals: {
@@ -17,13 +14,13 @@ const SUMMARY: TraceSummary = {
     p50: 1200,
     p95: 4800,
   },
-  tenants: [{ tenant: VISITOR, calls: 1200, dollars: 0.2 }],
+  tenants: [{ tenant: "Visitor 7f3a", calls: 1200, dollars: 0.2 }],
   prompts: [{ prompt: "workbot/system@2", calls: 3, dollars: 0.1, p50: 900 }],
   latest: [
     {
       seq: 1,
       at: new Date("2026-12-17T14:02:11Z"),
-      tenant: VISITOR,
+      tenant: "Visitor 7f3a",
       name: "chat",
       model: "claude-haiku-5-5",
       input: 2140,
@@ -37,30 +34,11 @@ const SUMMARY: TraceSummary = {
   ],
 };
 
-// What the server sends: the elements with this page's own components run, and
-// every key, which the browser gets too although no markup shows it.
-function expand(node: ReactNode, keys: unknown[]): unknown {
-  if (Array.isArray(node)) return node.map((child) => expand(child, keys));
-  if (!isValidElement<{ children?: ReactNode }>(node)) return node;
-  keys.push(node.key);
-  if (typeof node.type === "function") {
-    const Component = node.type as (props: object) => ReactNode;
-    return expand(Component(node.props), keys);
-  }
-  return [node.type, expand(node.props.children, keys)];
-}
-
-describe("tenantName", () => {
-  it("shortens a visitor's id and keeps WorkBot's own names", () => {
-    expect(tenantName(VISITOR)).toBe("Visitor 7f3a");
-    expect(tenantName("terminal")).toBe("terminal");
-  });
-});
-
 describe("Traces", () => {
   it("shows the totals, the spend and the latest calls", () => {
     const markup = renderToStaticMarkup(<Traces summary={SUMMARY} />);
     for (const text of [
+      "Visitor 7f3a",
       "1,200",
       "$0.2000",
       "41,200",
@@ -73,14 +51,6 @@ describe("Traces", () => {
     ]) {
       expect(markup).toContain(text);
     }
-  });
-
-  it("sends no visitor's full id to the browser, not even as a React key", () => {
-    const keys: unknown[] = [];
-    const seen = JSON.stringify(expand(<Traces summary={SUMMARY} />, keys));
-    expect(seen).toContain("Visitor 7f3a");
-    expect(seen).not.toContain(VISITOR);
-    expect(JSON.stringify(keys)).not.toContain(VISITOR);
   });
 
   it("says a call has no price or time instead of showing zero", () => {

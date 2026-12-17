@@ -21,20 +21,12 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-// Four decimals: a call often costs a fraction of a cent. "—" for a model
-// with no listed price, which isn't the same as free.
+// Four decimals: a call often costs a fraction of a cent. "—" for an unknown
+// cost, which isn't the same as free.
 const dollars = (amount: number | null) =>
   amount === null ? "—" : `$${amount.toFixed(4)}`;
 const seconds = (ms: number | null) =>
   ms === null ? "—" : `${(ms / 1000).toFixed(1)} s`;
-
-// Whom a call served, in words. A visitor's id is what tells WorkBot who they
-// are (their cookie) and this page has no login, so only its start is shown.
-export function tenantName(tenant: string): string {
-  return /^[0-9a-f]{8}-/i.test(tenant)
-    ? `Visitor ${tenant.slice(0, 4)}`
-    : tenant;
-}
 
 export function Traces({ summary }: { summary: TraceSummary }) {
   const { totals, tenants, prompts, latest } = summary;
@@ -61,7 +53,7 @@ export function Traces({ summary }: { summary: TraceSummary }) {
         title="Spend by tenant"
         heads={["Tenant", "Calls", "Spend"]}
         rows={tenants.map((row) => [
-          tenantName(row.tenant),
+          row.tenant,
           count.format(row.calls),
           dollars(row.dollars),
         ])}
@@ -97,7 +89,7 @@ export function Traces({ summary }: { summary: TraceSummary }) {
         ]}
         rows={latest.map((call) => [
           clock.format(call.at),
-          tenantName(call.tenant),
+          call.tenant,
           call.name,
           call.model.replace(/^claude-/, ""),
           count.format(call.input),
@@ -157,7 +149,6 @@ function NumberTable({
         </TableHeader>
         <TableBody>
           {rows.map((cells, row) => (
-            // Never the tenant: React sends a key to the browser.
             <TableRow key={row}>
               {cells.map((cell, i) => (
                 <TableCell key={heads[i]} className={align(i)}>

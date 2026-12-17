@@ -63,7 +63,10 @@ export async function recordTrace(call: Call): Promise<void> {
         call.usage.inputTokens ?? 0,
         call.usage.outputTokens ?? 0,
         call.usage.inputTokenDetails?.cacheReadTokens ?? 0,
-        costOf(call.model, call.usage) ?? null,
+        // Unknown, not free: a call that was cut short reports no tokens.
+        call.usage.inputTokens === undefined
+          ? null
+          : (costOf(call.model, call.usage) ?? null),
         call.ms === undefined ? null : Math.round(call.ms),
         call.error === undefined,
         call.error ?? null,
@@ -190,6 +193,17 @@ function watch(
 
 // --- the dashboard's numbers -------------------------------------------------
 
+// Whom a call served, in words. A visitor's id is what tells WorkBot who they
+// are (their cookie), and the page has no login, so only its start leaves
+// this file.
+export function tenantName(tenant: string): string {
+  return /^[0-9a-f]{8}-/i.test(tenant)
+    ? `Visitor ${tenant.slice(0, 4)}`
+    : tenant;
+}
+
+const Tenant = z.string().transform(tenantName);
+
 const Totals = z.object({
   calls: z.number(),
   errors: z.number(),
@@ -201,7 +215,7 @@ const Totals = z.object({
 });
 
 const TenantSpend = z.object({
-  tenant: z.string(),
+  tenant: Tenant,
   calls: z.number(),
   dollars: z.number(),
 });
@@ -216,7 +230,7 @@ const PromptSpend = z.object({
 const Trace = z.object({
   seq: z.coerce.number(),
   at: z.coerce.date(),
-  tenant: z.string(),
+  tenant: Tenant,
   name: z.string(),
   model: z.string(),
   input: z.number(),
