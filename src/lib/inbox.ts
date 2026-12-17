@@ -66,7 +66,7 @@ export type ItemUpdate = z.infer<typeof ItemUpdate>;
 const NewItem = z.object({
   name: z.string().trim().min(1).max(200),
   data: z
-    .instanceof(Uint8Array)
+    .custom<Uint8Array>((value) => value instanceof Uint8Array)
     .refine((bytes) => bytes.length > 0, "The file is empty.")
     .refine(
       (bytes) => bytes.length <= MAX_FILE_BYTES,
