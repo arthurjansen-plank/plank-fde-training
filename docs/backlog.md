@@ -183,14 +183,14 @@ matches.
 | [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) | [#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) |
 | [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Done   | S    | none                                                                             |                                                                           |
 
-### Day 19: production-ready (1 of 4 done)
+### Day 19: production-ready (2 of 4 done)
 
-| ID                                                                | Title                                              | Status | Size | Figma                                                 | PRs                                                                       |
-| ----------------------------------------------------------------- | -------------------------------------------------- | ------ | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done   | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
-| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Todo   | M    | [prompt-versions.html](design/prompt-versions.html)   |                                                                           |
-| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Todo   | L    | none                                                  |                                                                           |
-| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo   | M    | none                                                  |                                                                           |
+| ID                                                                | Title                                              | Status      | Size | Figma                                                 | PRs                                                                       |
+| ----------------------------------------------------------------- | -------------------------------------------------- | ----------- | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done        | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
+| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Done        | M    | [prompt-versions.html](design/prompt-versions.html)   | [#148](https://github.com/arthurjansen-plank/plank-fde-training/pull/148) |
+| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | In Progress | L    | none                                                  |                                                                           |
+| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo        | M    | none                                                  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1908,7 +1908,7 @@ Every model call is recorded where WorkBot builds the model: what it cost, how l
 
 ## WB-83: Version the system prompt and split its traffic
 
-- **Status:** In Progress
+- **Status:** Done
 - **Size:** M
 - **Day:** 19
 - **Type:** Feature
@@ -1920,20 +1920,20 @@ The system prompt moves from the code to the database. A new version can be trie
 
 ### Acceptance criteria
 
-- [ ] A `prompts` table and `src/lib/prompts.ts` with `versions`, `addVersion` (starts at 0%), `setShares` (must add up to 100) and `promptOf`, which seeds version 1 from the code and always gives the same visitor the same version.
-- [ ] The chat uses `promptOf` and records the version in the trace (`workbot/system@2`). The prompt goes first, marked for caching; the memory note and summary go in a second system message, only when not empty.
-- [ ] `/admin/prompts` lists the versions and has forms to add one and save the split. At 50/50, `/admin/traces` lists both versions; 100 on version 1 rolls back. In production, saving needs an `ADMIN_PASSWORD`.
-- [ ] Tests: the seed, a split that isn't 100 is refused, 200 visitors at 50/50 give each version more than 60, the same visitor keeps the same version, and 2 first requests at once seed only once.
+- [x] A `prompts` table and `src/lib/prompts.ts` with `versions`, `addVersion` (starts at 0%), `setShares` (must add up to 100) and `promptOf`, which seeds version 1 from the code and always gives the same visitor the same version.
+- [x] The chat uses `promptOf` and records the version in the trace (`workbot/system@2`). The prompt goes first, marked for caching; the memory note and summary go in a second system message, only when not empty.
+- [x] `/admin/prompts` lists the versions and has forms to add one and save the split. At 50/50, `/admin/traces` lists both versions; 100 on version 1 rolls back. In production, saving needs an `ADMIN_PASSWORD`.
+- [x] Tests: the seed, a split that isn't 100 is refused, 200 visitors at 50/50 give each version more than 60, the same visitor keeps the same version, and 2 first requests at once seed only once.
 
 **Notes:** Depends on "Trace every model call with its cost". The password isn't in the course: without it, anyone with the link could rewrite WorkBot's instructions. The prompt is short, so it may be below the provider's minimum size for caching; the PR reports what was measured.
 
 ## WB-84: Score the assistant on 12 golden cases
 
-- **Status:** Todo
+- **Status:** In Progress
 - **Size:** L
 - **Day:** 19
 - **Type:** Feature
-- **Due:** 2026-12-21
+- **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-84/score-the-assistant-on-12-golden-cases
 - **Figma:** none
 

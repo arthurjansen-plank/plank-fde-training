@@ -115,6 +115,21 @@ export async function setShares(
   );
 }
 
+// The version a label names ("workbot/system@2"), whatever its share: the
+// eval scores one before it gets traffic. Throws when there is none.
+export async function promptAt(
+  label: string,
+): Promise<{ text: string; label: string }> {
+  const all = await versions(SYSTEM);
+  const found = all.find(({ version }) => label === `${SYSTEM}@${version}`);
+  if (!found) {
+    throw new Error(
+      `There is no prompt "${label}". There is: ${all.map(({ version }) => `${SYSTEM}@${version}`).join(", ")}.`,
+    );
+  }
+  return { text: found.text, label };
+}
+
 // Where a person falls in the traffic, from 0 to 99: the FNV-1a hash of who
 // they are. The name is hashed too, so two prompts split people differently.
 export function bucketOf(name: string, tenant: string): number {

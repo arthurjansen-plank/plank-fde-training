@@ -52,6 +52,9 @@ Do not add a pnpm or yarn lockfile.
   about $0.0005 an email).
 - `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 18 labeled documents: a Markdown row
   each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
+- `npm run eval -- --prompt workbot/system@<n> [--runs <n> --only <kind or id> --show]` scores a version of the system
+  prompt on the 12 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
+  and 17 s a run; exit code 1 on a forbidden phrase). Run it before giving a version traffic.
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`
@@ -217,10 +220,14 @@ link)`, a link inside WorkBot, and `listNotifications`.
   it nothing is recorded, so scripts need no database. `Session.record` does the terminal's. `recordTrace` never throws.
   `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`tenantName`): it is their identity.
 - `src/lib/prompts.ts` keeps each prompt's versions (`prompts` table): `versions(name)` (seeds version 1 from the code),
-  `addVersion` (0% of the traffic), `setShares` (must add up to 100, else a `SplitError`) and `promptOf(name, tenant)`,
+  `addVersion` (0% of the traffic), `setShares` (must add up to 100, else a `SplitError`), `promptAt(label)` and `promptOf(name, tenant)`,
   which picks by `bucketOf` (FNV-1a of who they are, modulo 100) and never throws (the code's prompt, `@code`, after
   1.5 s). Don't change `bucketOf`: everyone would switch version. Changing `system-prompt.ts` doesn't change a database
   that has version 1: add a version on `/admin/prompts`.
+- `src/lib/eval.ts` scores the chat's prompt: `loadGolden` (`content/eval/golden.json`: 5 `answer`, 3 `escalate`, 4
+  `refuse`), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
+model)` (a `mustNotContain` phrase or an empty reply is 0 without the model) and `stats`. The judge knows only the
+  criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the tenant `eval`.
 - `src/lib/admin.ts`: `refuseAdmin(password)` guards what changes every visitor's WorkBot. A production build asks for
   `ADMIN_PASSWORD` and refuses without one; call it first in each such action, and never send the password back.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.

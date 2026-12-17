@@ -6,6 +6,7 @@ import { query } from "@/lib/db";
 import {
   addVersion,
   bucketOf,
+  promptAt,
   promptOf,
   setShares,
   SplitError,
@@ -126,6 +127,23 @@ describe("promptOf", () => {
     expect(log).toHaveBeenCalledTimes(2);
     log.mockRestore();
   });
+});
+
+describe("promptAt", () => {
+  it("gives the version a label names, even without traffic", async () => {
+    await addVersion(SYSTEM, "Be brief.", "Shorter");
+    const label = `${SYSTEM}@2`;
+    expect(await promptAt(label)).toEqual({ text: "Be brief.", label });
+  });
+
+  it.each(["workbot/system@9", "workbot/system", "other@1", ""])(
+    "refuses %j, and says which there are",
+    async (label) => {
+      await expect(promptAt(label)).rejects.toThrow(
+        "There is: workbot/system@1.",
+      );
+    },
+  );
 });
 
 describe("bucketOf", () => {
