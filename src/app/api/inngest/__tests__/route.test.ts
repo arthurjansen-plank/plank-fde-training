@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GET } from "../route";
 
 // The engine reads GET /api/inngest to learn which functions the app serves.
-// The approval workflow, its failure handler and the reminders make 3. Under the
+// The approval workflow, its failure handler, the reminders and the watch make 4. Under the
 // tests the client is in dev mode, so the engine's dev server can call it
 // unsigned.
 describe("GET /api/inngest", () => {
@@ -14,6 +14,6 @@ describe("GET /api/inngest", () => {
     });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ function_count: 3, mode: "dev" });
+    expect(body).toMatchObject({ function_count: 4, mode: "dev" });
   });
 });

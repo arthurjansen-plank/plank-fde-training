@@ -102,6 +102,28 @@ describe("config.database", () => {
   });
 });
 
+describe("config.alerts", () => {
+  it("alerts over 5 dollars a day, or the amount that is set", async () => {
+    for (const [value, dollars] of [
+      [undefined, 5],
+      ["", 5],
+      ["2.50", 2.5],
+      ["0", 0],
+    ] as const) {
+      const config = await loadConfig({ ALERT_DAILY_DOLLARS: value });
+      expect(config.alerts).toEqual({ dailyDollars: dollars });
+    }
+  });
+
+  it("refuses what isn't an amount", async () => {
+    for (const value of ["$5", "five", "-1", "Infinity"]) {
+      await expect(loadConfig({ ALERT_DAILY_DOLLARS: value })).rejects.toThrow(
+        "ALERT_DAILY_DOLLARS must be an amount",
+      );
+    }
+  });
+});
+
 describe("config.posthog", () => {
   it("is off without POSTHOG_KEY", async () => {
     const config = await loadConfig({ POSTHOG_KEY: undefined });

@@ -10,6 +10,7 @@ import { TEAM_LABELS } from "@/lib/request-model";
 // is what tells WorkBot who they are (their cookie), so it is never shown.
 export function recipientName(recipient: string): string {
   if (recipient === "reviewers") return "Reviewers";
+  if (recipient === "ops") return "Ops";
   return (
     new Map<string, string>(Object.entries(TEAM_LABELS)).get(recipient) ??
     "Uploader"

@@ -50,6 +50,8 @@ export type AppConfig = {
   // What /admin/prompts asks for before a change in production
   // (src/lib/admin.ts); without it, production refuses every change.
   adminPassword: string | undefined;
+  // When src/inngest/watch.ts tells the team about the spend.
+  alerts: { dailyDollars: number };
   // The web chat (/api/chat): which provider answers, and an optional model id
   // that replaces the provider's default.
   chat: {
@@ -63,8 +65,8 @@ export type AppConfig = {
     // How big a request may be: the whole body, and the newest question.
     maxBodyBytes: number;
     maxQuestionChars: number;
-    // Requests per visitor in a window, before /api/chat answers 429.
-    rateLimit: { requests: number; windowMs: number };
+    // Requests per visitor (`limit` in `per` ms), before a 429.
+    rateLimit: { limit: number; per: number };
   };
   // Generated pages (/api/generate): the page's JSON can be long, so a reply
   // may use more tokens than a chat answer; the body carries the page on
@@ -135,6 +137,16 @@ export function toChatProvider(value: string | undefined): ChatProvider {
   throw new Error("CHAT_PROVIDER must be anthropic or openai");
 }
 
+// The dollars a day of model calls may cost before WorkBot alerts. Empty
+// means 5. A value that isn't an amount fails here: an alert that can never
+// fire looks the same as a quiet day.
+export function toDailyDollars(value: string | undefined): number {
+  if (!value?.trim()) return 5;
+  const dollars = Number(value);
+  if (Number.isFinite(dollars) && dollars >= 0) return dollars;
+  throw new Error("ALERT_DAILY_DOLLARS must be an amount, such as 5 or 2.50");
+}
+
 // Fallbacks for your machine, where Vercel sets no variables.
 const LOCAL_COMMIT = "local";
 
@@ -194,6 +206,7 @@ export const config: AppConfig = {
     signingKey: env.inngestSigningKey || undefined,
   },
   adminPassword: env.adminPassword || undefined,
+  alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
   chat: {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,
@@ -201,7 +214,7 @@ export const config: AppConfig = {
     contextTokens: 6_000,
     maxBodyBytes: 200_000,
     maxQuestionChars: 4_000,
-    rateLimit: { requests: 10, windowMs: 60_000 },
+    rateLimit: { limit: 20, per: 5 * 60_000 },
   },
   generate: {
     maxOutputTokens: 8_000,

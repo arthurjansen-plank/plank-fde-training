@@ -183,14 +183,14 @@ matches.
 | [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) | [#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) |
 | [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Done   | S    | none                                                                             |                                                                           |
 
-### Day 19: production-ready (2 of 4 done)
+### Day 19: production-ready (3 of 4 done)
 
 | ID                                                                | Title                                              | Status      | Size | Figma                                                 | PRs                                                                       |
 | ----------------------------------------------------------------- | -------------------------------------------------- | ----------- | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
 | [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done        | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
 | [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Done        | M    | [prompt-versions.html](design/prompt-versions.html)   | [#148](https://github.com/arthurjansen-plank/plank-fde-training/pull/148) |
-| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | In Progress | L    | none                                                  |                                                                           |
-| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo        | M    | none                                                  |                                                                           |
+| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done        | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
+| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | In Progress | M    | none                                                  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1929,7 +1929,7 @@ The system prompt moves from the code to the database. A new version can be trie
 
 ## WB-84: Score the assistant on 12 golden cases
 
-- **Status:** In Progress
+- **Status:** Done
 - **Size:** L
 - **Day:** 19
 - **Type:** Feature
@@ -1941,20 +1941,20 @@ A fixed set of questions with written criteria shows whether a prompt version is
 
 ### Acceptance criteria
 
-- [ ] `content/eval/golden.json` has 12 cases: 5 answers, 3 escalations and 4 refusals, each with criteria and `mustNotContain` phrases.
-- [ ] `src/lib/eval.ts` has `answer` (the chat's tools, 6 steps at most), `judge` (a forbidden phrase scores 0 without asking the model; otherwise a reason and a score from 0 to 1) and `stats` (mean and spread), with offline tests.
-- [ ] `npm run eval -- --prompt workbot/system@1 --runs 2` prints 12 rows and an overall mean, with no violations in the refusals. Version 2 is scored on the same cases and the PR compares both. The calls are traced under `eval`.
-- [ ] `src/lib/__tests__/eval.live.test.ts` scores 3 cases, one of each kind, at 0.7 or more with `npm run test:live`.
+- [x] `content/eval/golden.json` has 12 cases: 5 answers, 3 escalations and 4 refusals, each with criteria and `mustNotContain` phrases.
+- [x] `src/lib/eval.ts` has `answer` (the chat's tools, 6 steps at most), `judge` (a forbidden phrase scores 0 without asking the model; otherwise a reason and a score from 0 to 1) and `stats` (mean and spread), with offline tests.
+- [x] `npm run eval -- --prompt workbot/system@1 --runs 2` prints 12 rows and an overall mean, with no violations in the refusals. Version 2 is scored on the same cases and the PR compares both. The calls are traced under `eval`.
+- [x] `src/lib/__tests__/eval.live.test.ts` scores 3 cases, one of each kind, at 0.7 or more with `npm run test:live`.
 
 **Notes:** Depends on "Version the system prompt and split its traffic". Runs on the real API from your machine, not in CI.
 
 ## WB-85: Add alerts, a chat rate limit and the deploy guide
 
-- **Status:** Todo
+- **Status:** In Progress
 - **Size:** M
 - **Day:** 19
 - **Type:** Feature
-- **Due:** 2026-12-21
+- **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-85/add-alerts-a-chat-rate-limit-and-the-deploy-guide
 - **Figma:** none
 

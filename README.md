@@ -478,7 +478,8 @@ pause the run picks up at the step it was on.
   integration): without the signing key, `/api/inngest` refuses every call
   rather than run one unsigned.
 - `src/inngest/events.ts` holds the events, each with a Zod schema:
-  `document/received`, `document/reviewed` and `reminders/requested`.
+  `document/received`, `document/reviewed`, `reminders/requested` and
+  `watch/requested`.
 - `/api/inngest` is where the engine learns the functions and runs each step.
   In production every call must be signed, syncs included, so no one can
   make the app register another URL.
@@ -530,6 +531,15 @@ or with **Run the reminders now**: the reviewers hear about each review that
 has waited over 24 hours, and a team about each request still open after a
 week (the 100 oldest of each). Each message is a step of its own, so one that fails is
 the only one sent again.
+
+**The watch** (`src/inngest/watch.ts`) reads the traces every hour and writes to
+**Ops** in the outbox, with a link to `/admin/traces`:
+
+- when over 10% of the last hour's model calls failed, with at least 10 calls;
+- when the last 24 hours cost over `ALERT_DAILY_DOLLARS` (5 when empty), at most
+  once a day.
+
+To run it now, open http://localhost:8288, **Functions**, `watch`, **Invoke**.
 
 ### Tracing what the model costs
 
@@ -802,8 +812,9 @@ The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list:
 
 The route is public, so what it can spend is capped (`config.chat`):
 
-- 10 requests a minute per visitor (the `visitor` cookie) and 30 per IP;
-  past that it answers 429 with `Retry-After`. Every request counts, valid
+- 20 requests per 5 minutes per visitor (the `visitor` cookie) and 60 per IP,
+  shared by every AI route; all 20 may come at once, then one more every 15
+  seconds. Past that it answers 429 with `Retry-After`. Every request counts, valid
   or not, so cheap invalid ones can't flood the route. The counts live in memory,
   one set per server instance, so they cap bursts, not a total.
 - Each reply has at most 2,000 output tokens, and the history it reads is
@@ -1225,6 +1236,55 @@ requests and 10,000 tokens a minute: the embedder sends batches of about 6,000
 tokens and, on a 429, waits and asks again (a search's question once, then
 searches by words).
 
+## 🚢 Deploy
+
+WorkBot runs on Vercel, its workflows on Inngest Cloud and its data on Postgres.
+Give each environment its own database and its own keys, so a test never touches
+real data and a leaked key opens one place only.
+
+| Environment     | Runs on                                  | Database                       | Inngest                            |
+| --------------- | ---------------------------------------- | ------------------------------ | ---------------------------------- |
+| **Development** | Your machine, `npm run dev`              | Local Postgres, or PGlite      | `npm run inngest`, no keys         |
+| **Staging**     | A Vercel project of its own, from `main` | A Postgres database of its own | Its own environment, with its keys |
+| **Production**  | The production Vercel project            | The production database        | The **Production** environment     |
+
+Set up staging and production the same way, in this order:
+
+1. **Postgres with pgvector.** In the Vercel project, **Storage**, create a Neon
+   database (or use any Postgres that has the `vector` extension). Vercel sets
+   `DATABASE_URL`. WorkBot creates the extension and its tables when it first
+   connects. Without a database it keeps the data in memory, and a restart
+   loses it.
+2. **Inngest Cloud.** Install Inngest's Vercel integration for this project
+   only. It sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, and registers
+   `/api/inngest` after each deploy. Vercel protects the address of each single
+   deploy, so give Inngest the project's own domain as its custom production
+   domain. Opening `/api/inngest` in a browser answers 401: only signed calls
+   get in.
+3. **The other variables**, in **Settings**, **Environment Variables**
+   (`.env.example` explains each one):
+
+   | Variable              | What happens without it                             |
+   | --------------------- | --------------------------------------------------- |
+   | `ANTHROPIC_API_KEY`   | The chat and everything else that uses the AI fails |
+   | `ADMIN_PASSWORD`      | Nobody can change a prompt (16 characters or more)  |
+   | `ALERT_DAILY_DOLLARS` | The spend alert comes at $5 a day                   |
+   | `VOYAGE_API_KEY`      | The knowledge base is searched by words only        |
+   | `POSTHOG_KEY`         | No analytics                                        |
+
+4. **Check before the deploy:** `/pre-deploy` in Claude Code, or `npm run check`.
+5. **Deploy.** Merging to `main` deploys. A changed variable needs a redeploy.
+6. **Check after it:** `npm run health -- --url <address>` says 200,
+   `/admin/traces` and `/admin/prompts` open, and Inngest Cloud lists
+   `document-approval`, `reminders` and `watch`.
+
+To undo a bad deploy, use **Instant Rollback** in Vercel. A bad prompt needs no
+deploy: give the old version 100 on `/admin/prompts`.
+
+**Today** only development and production exist. Vercel's previews share
+production's database, so don't test writes on a preview until staging has its
+own. Production has no `ANTHROPIC_API_KEY`, on purpose: its AI features are off.
+
 ## 🧱 Tech stack
 
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
@@ -1252,7 +1312,7 @@ src/
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests, /api/inngest
-├── inngest/              the durable workflows: the client, the events, the approval workflow, the reminders
+├── inngest/              the durable workflows: the client, the events, the approval workflow, the reminders, the watch
 ├── proxy.ts              runs before each page: the anonymous visitor cookie
 ├── components/
 │   └── ui/               shadcn/ui components

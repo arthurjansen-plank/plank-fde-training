@@ -30,3 +30,6 @@ export const documentReviewed = eventType("document/reviewed", {
 
 // Run the reminders now, as the morning schedule does.
 export const remindersRequested = eventType("reminders/requested");
+
+// Check the model calls now, as the hourly schedule does.
+export const watchRequested = eventType("watch/requested");

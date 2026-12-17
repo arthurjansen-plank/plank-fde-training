@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rateLimiter } from "../rate-limit";
+import { allow, rateLimiter } from "../rate-limit";
 
 describe("rateLimiter", () => {
   it("allows the limit within the window, then says when to retry", () => {
@@ -27,5 +27,39 @@ describe("rateLimiter", () => {
     expect(limiter.hit("a")).toEqual({ ok: false, retryAfterSeconds: 1 });
     time = 1_001;
     expect(limiter.hit("a").ok).toBe(true);
+  });
+});
+
+describe("allow", () => {
+  // 20 per 5 minutes, as the chat: a token every 15 seconds.
+  const CHAT = { limit: 20, per: 300_000 };
+
+  it("lets a burst of the limit in, then says when the next token comes", () => {
+    for (let i = 0; i < 20; i++) {
+      expect(allow("burst", CHAT, 0)).toEqual({ ok: true, remaining: 19 - i });
+    }
+    expect(allow("burst", CHAT, 0)).toEqual({
+      ok: false,
+      retryAfterSeconds: 15,
+    });
+    expect(allow("someone else", CHAT, 0).ok).toBe(true);
+  });
+
+  it("fills one token at a time, and asking while empty costs nothing", () => {
+    for (let i = 0; i < 20; i++) allow("refill", CHAT, 0);
+    expect(allow("refill", CHAT, 10_000)).toEqual({
+      ok: false,
+      retryAfterSeconds: 5,
+    });
+    expect(allow("refill", CHAT, 15_000).ok).toBe(true);
+    expect(allow("refill", CHAT, 15_000).ok).toBe(false);
+  });
+
+  it("never holds more than the limit", () => {
+    allow("idle", CHAT, 0);
+    expect(allow("idle", CHAT, 86_400_000)).toEqual({
+      ok: true,
+      remaining: 19,
+    });
   });
 });
