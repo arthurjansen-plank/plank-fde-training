@@ -1842,6 +1842,33 @@ when calls fail or cost too much.
 
 </details>
 
+<details>
+<summary><b>Day 20</b> · The midpoint design · PRs #152–#154</summary>
+
+No new features: WorkBot's architecture is written down, and the same parts became
+a design, a plan and a 5-minute pitch for an online store with 10,000 support
+tickets a day.
+
+| Ticket | What                                                         | PR   |
+| ------ | ------------------------------------------------------------ | ---- |
+| WB-86  | [WorkBot's architecture](docs/architecture.md)               | #152 |
+| WB-87  | [The support platform's design](docs/design/brief-a.md)      | #153 |
+| WB-88  | Its feature plan, daily cost and pitch, in the same document | #154 |
+
+- **Result:** an agent given only each document answered the course's questions.
+- **Numbers:** about $98 a day of AI for the store, estimated, with a $250 budget.
+  Tests 990, the same as Day 19.
+- **Reviews:** a second message could refund twice; a comparison said $440 instead
+  of $290; both fixed.
+- **Learned:** give the document to someone who has nothing else; a fix needs a
+  review too; compute the claim.
+- **Open:** the pitch hasn't been given aloud; WorkBot still has no sign-in and no
+  fallback for its model.
+
+[Full notes →](docs/days/day-20.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
