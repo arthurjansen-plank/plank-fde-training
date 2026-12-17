@@ -1813,6 +1813,32 @@ restart. `/admin/inbox` takes a batch and shows each document's progress.
 
 </details>
 
+<details>
+<summary><b>Day 19</b> · Production-ready · PRs #147–#150</summary>
+
+Every model call is recorded with its cost, the system prompt has versions that
+can be tested on part of the traffic and rolled back, and WorkBot tells the team
+when calls fail or cost too much.
+
+| Ticket | What                                                                  | PR   |
+| ------ | --------------------------------------------------------------------- | ---- |
+| WB-82  | A trace per model call, `/admin/traces`                               | #147 |
+| WB-83  | Prompt versions and their split, `/admin/prompts`, the admin password | #148 |
+| WB-84  | 12 golden cases and a judge, `npm run eval`                           | #149 |
+| WB-85  | Hourly alerts, a limit per visitor, the Deploy guide                  | #150 |
+
+- **Result:** versions 1 and 2 both score 1.00 on the golden cases, and a bad
+  prompt 0.46. Caching cut the same call from $0.00029 to $0.00006.
+- **Numbers:** tests 990, up from 896 on Day 18.
+- **Reviews:** a visitor's full id reached the browser, and forbidden phrases
+  punished good refusals; both fixed. Codex had no quota.
+- **Learned:** measure before you tune; test the test; forbid a claim, not a word.
+- **Open:** no AI key in production, by choice; no staging yet.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-19.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
