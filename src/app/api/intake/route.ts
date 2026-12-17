@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { track } from "@/lib/analytics";
 import { intake } from "@/lib/intake";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { chatModel, chatRetryAfter } from "@/lib/web-chat";
 
@@ -48,9 +49,11 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let created;
   try {
-    created = await intake(parsed.data.message, chatModel("small"), {
-      signal: request.signal,
-    });
+    created = await withTrace({ tenant: "api", name: "intake" }, () =>
+      intake(parsed.data.message, chatModel("small"), {
+        signal: request.signal,
+      }),
+    );
   } catch (error) {
     console.error("Intake failed:", error);
     const body: FailureResponse = {

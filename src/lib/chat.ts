@@ -222,7 +222,7 @@ export async function runResearch(
     {
       step: (message) => write(dim(`… ${message}`)),
       text: (delta) => write(delta),
-      spend: (model, usage) => session.record(model, usage),
+      spend: (model, usage) => void session.record(model, usage, "research"),
     },
     options,
   );
@@ -289,10 +289,10 @@ export async function runInvestigation(
       },
     },
   );
-  session.record(options.analyst.id, usage.analyst);
+  await session.record(options.analyst.id, usage.analyst, "investigate");
   for (const agent of ["knowledge", "web"] as const) {
     if (usage[agent].inputTokens > 0) {
-      session.record(options.specialist.id, usage[agent]);
+      await session.record(options.specialist.id, usage[agent], "investigate");
     }
   }
   write(`\n${report}\n\n`);

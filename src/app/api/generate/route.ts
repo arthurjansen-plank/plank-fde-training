@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { config } from "@/lib/config";
 import { streamPage } from "@/lib/generate";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { requestSummary } from "@/lib/requests";
 import { chatRetryAfter } from "@/lib/web-chat";
@@ -47,12 +48,15 @@ export async function POST(request: NextRequest): Promise<Response> {
   const parsed = PostRequest.safeParse(json);
   if (!parsed.success) return badRequest(parsed.error.issues);
 
-  return streamPage({
-    prompt: parsed.data.prompt,
-    currentSpec: parsed.data.currentSpec?.root
-      ? parsed.data.currentSpec
-      : undefined,
-    summary: await requestSummary(),
-    signal: request.signal,
-  });
+  const summary = await requestSummary();
+  return withTrace({ tenant: "api", name: "page" }, () =>
+    streamPage({
+      prompt: parsed.data.prompt,
+      currentSpec: parsed.data.currentSpec?.root
+        ? parsed.data.currentSpec
+        : undefined,
+      summary,
+      signal: request.signal,
+    }),
+  );
 }

@@ -1,0 +1,378 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Prompts</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+      }
+      .caption {
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: 12px;
+      }
+      .frame {
+        width: 1040px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .nav {
+        display: flex;
+        gap: 22px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .nav b {
+        color: #18181b;
+        font-weight: 500;
+      }
+      main {
+        padding: 36px 48px 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 24px;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+        margin-top: 4px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 14px;
+        background: #fff;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: #18181b;
+        color: #fff;
+        border-color: #18181b;
+      }
+      .btn.small {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .card h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th {
+        text-align: left;
+        font-weight: 500;
+        color: #71717a;
+        padding: 10px 20px;
+        border-bottom: 1px solid #e4e4e7;
+        font-size: 13px;
+      }
+      td {
+        padding: 12px 20px;
+        border-bottom: 1px solid #f4f4f5;
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .received {
+        background: #f4f4f5;
+        color: #52525b;
+      }
+      .review {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .filed {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .rejected {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .check {
+        background: #fee2e2;
+        color: #b91c1c;
+        border-radius: 6px;
+        padding: 1px 6px;
+        font-size: 12px;
+        margin-right: 4px;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+      a {
+        color: #18181b;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .outbox li {
+        list-style: none;
+        display: grid;
+        grid-template-columns: 140px 160px 1fr;
+        gap: 16px;
+        padding: 10px 20px;
+        border-bottom: 1px solid #f4f4f5;
+        font-size: 14px;
+      }
+      .outbox li:last-child {
+        border-bottom: none;
+      }
+      .time {
+        color: #71717a;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 12px;
+      }
+      .stat {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+      .stat span {
+        display: block;
+        font-size: 13px;
+        color: #71717a;
+      }
+      .stat b {
+        display: block;
+        font-size: 22px;
+        font-weight: 600;
+        margin-top: 4px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        font-size: 14px;
+        color: #71717a;
+      }
+      .tabs span,
+      .tabs b {
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-weight: 500;
+      }
+      .tabs b {
+        background: #f4f4f5;
+        color: #18181b;
+      }
+      .field {
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .share {
+        display: inline-block;
+        width: 64px;
+        text-align: right;
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+      .body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 6px;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        border-top: 1px solid #e4e4e7;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      /admin/prompts: two versions at 50/50, and the form to add one. In
+      production, saving needs the admin password.
+    </p>
+    <div class="frame">
+      <div class="header">
+        <span class="brand">WorkBot</span>
+        <nav class="nav">
+          <span>Chat</span><span>Voice</span><span>Dashboards</span
+          ><span>Requests</span><span>Policies</span><b>Admin</b
+          ><span>Settings</span>
+        </nav>
+      </div>
+      <main>
+        <div class="tabs">
+          <span>Overview</span><span>Inbox</span><span>Traces</span
+          ><b>Prompts</b><span>Settings</span>
+        </div>
+        <div>
+          <h1>Prompts</h1>
+          <p class="muted">
+            The versions of WorkBot's system prompt, and how much of the chat
+            each one gets.
+          </p>
+        </div>
+        <section class="card">
+          <div class="card-head">
+            <h2>workbot/system</h2>
+            <span class="muted" style="margin: 0"
+              >A visitor always gets the same version</span
+            >
+          </div>
+          <table>
+            <tr>
+              <th>Version</th>
+              <th>Note</th>
+              <th>Added</th>
+              <th class="num">Share</th>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>End with a source line</td>
+              <td>17 Dec 2026</td>
+              <td class="num"><span class="share">50</span> %</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>From the code</td>
+              <td>17 Dec 2026</td>
+              <td class="num"><span class="share">50</span> %</td>
+            </tr>
+          </table>
+          <div class="foot">
+            <span class="muted" style="margin: 0"
+              >Shares must add up to 100. Give a version 100 to roll back to
+              it.</span
+            ><span class="actions" style="align-items: center"
+              ><span
+                class="field"
+                style="padding: 7px 12px; width: 170px; color: #71717a"
+                >Admin password</span
+              ><span class="btn primary">Save the split</span></span
+            >
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Add a version</h2>
+            <span class="muted" style="margin: 0"></span>
+          </div>
+          <div class="body">
+            <div>
+              <p class="label">Note</p>
+              <div class="field">What changed, in a few words</div>
+            </div>
+            <div>
+              <p class="label">Prompt</p>
+              <div class="field" style="min-height: 120px">
+                You are WorkBot, the operations assistant for the company's
+                employees…
+              </div>
+            </div>
+            <div>
+              <p class="label">Admin password</p>
+              <div class="field">••••••••</div>
+            </div>
+          </div>
+          <div class="foot">
+            <span class="muted" style="margin: 0"
+              >A new version starts with 0% of the traffic.</span
+            ><span class="btn primary">Add version</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

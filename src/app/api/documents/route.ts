@@ -11,6 +11,7 @@ import {
 } from "@/lib/documents";
 import { ExtractionError, type Source } from "@/lib/extract";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { WebError } from "@/lib/web";
 import { chatModel, chatRetryAfter } from "@/lib/web-chat";
@@ -106,13 +107,15 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let ingested;
   try {
-    ingested = await ingest(read.source, read.name, chatModel("small"), {
-      // The caller hanging up, or the deadline under maxDuration.
-      signal: AbortSignal.any([
-        request.signal,
-        AbortSignal.timeout(INGEST_SECONDS * 1000),
-      ]),
-    });
+    ingested = await withTrace({ tenant: "api", name: "document" }, () =>
+      ingest(read.source, read.name, chatModel("small"), {
+        // The caller hanging up, or the deadline under maxDuration.
+        signal: AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(INGEST_SECONDS * 1000),
+        ]),
+      }),
+    );
   } catch (error) {
     if (error instanceof WebError) {
       return badRequest([issue("url", error.message)]);

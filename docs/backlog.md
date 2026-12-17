@@ -183,6 +183,15 @@ matches.
 | [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) | [#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) |
 | [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Done   | S    | none                                                                             |                                                                           |
 
+### Day 19: production-ready (0 of 4 done)
+
+| ID                                                                | Title                                              | Status | Size | Figma                                                 | PRs |
+| ----------------------------------------------------------------- | -------------------------------------------------- | ------ | ---- | ----------------------------------------------------- | --- |
+| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Todo   | L    | [traces-dashboard.html](design/traces-dashboard.html) |     |
+| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Todo   | M    | [prompt-versions.html](design/prompt-versions.html)   |     |
+| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Todo   | L    | none                                                  |     |
+| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo   | M    | none                                                  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -1874,3 +1883,87 @@ The workflows run in production: Inngest's Vercel integration connects the deplo
 **Notes:** Depends on "Add the document inbox with review and reminders". Installing the integration needs the owner's Inngest and Vercel accounts. The keys stay in Vercel and `.env.local`, never in the repo.
 
 **Closed:** 2026-12-17 without its second criterion, by the owner's choice. The deployed app has no `ANTHROPIC_API_KEY`, so a document's run starts in Inngest Cloud but ends as Failed. The keys, the 3 functions, the database and the reminders work there. To finish: set the key on Vercel, redeploy, and upload a document on `/admin/inbox`.
+
+## WB-82: Trace every model call with its cost
+
+- **Status:** In Progress
+- **Size:** L
+- **Day:** 19
+- **Type:** Feature
+- **Due:** 2026-12-17
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-82/trace-every-model-call-with-its-cost
+- **Figma:** none (plan limit); design in [traces-dashboard.html](design/traces-dashboard.html)
+
+Every model call is recorded where WorkBot builds the model: what it cost, how long it took, whether it failed and whom it served. A dashboard shows the last 24 hours. The text of a conversation is never stored.
+
+### Acceptance criteria
+
+- [ ] A `traces` table and `src/lib/tracing.ts` with `withTrace({ tenant, name, prompt }, fn)`, `traced(model)`, `recordTrace` and `traceSummary(hours)`. `chatModel()` returns traced models, and cached tokens are priced at their own rate.
+- [ ] Each call has its tenant: the visitor for the chat, `api` for intake and documents, `admin` for admin actions, `workflow` for the Inngest steps, `terminal` for `npm run chat`.
+- [ ] `/admin/traces` shows calls, errors, dollars, cached tokens, p50 and p95 latency, spend by tenant and by prompt version, and the latest calls. A chat message and a terminal turn both appear there.
+- [ ] Tests with a mock model: a call and a stream are recorded with tenant, tokens, cached tokens and dollars; a failing call is recorded as failed and still throws; the summary adds up.
+
+**Notes:** Uses our own table, not Langfuse, as the course allows. The page has no login, so it shows a short label instead of the visitor's full id. `npm run explain` uses the Agent SDK, not `chatModel()`, so it is out of scope.
+
+## WB-83: Version the system prompt and split its traffic
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 19
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-83/version-the-system-prompt-and-split-its-traffic
+- **Figma:** none (plan limit); design in [prompt-versions.html](design/prompt-versions.html)
+
+The system prompt moves from the code to the database. A new version can be tried on part of the traffic, and rolled back without a deploy.
+
+### Acceptance criteria
+
+- [ ] A `prompts` table and `src/lib/prompts.ts` with `versions`, `addVersion` (starts at 0%), `setShares` (must add up to 100) and `promptOf`, which seeds version 1 from the code and always gives the same visitor the same version.
+- [ ] The chat uses `promptOf` and records the version in the trace (`workbot/system@2`). The prompt goes first, marked for caching; the memory note and summary go in a second system message, only when not empty.
+- [ ] `/admin/prompts` lists the versions and has forms to add one and save the split. At 50/50, `/admin/traces` lists both versions; 100 on version 1 rolls back. In production, saving needs an `ADMIN_PASSWORD`.
+- [ ] Tests: the seed, a split that isn't 100 is refused, 200 visitors at 50/50 give each version more than 60, the same visitor keeps the same version, and 2 first requests at once seed only once.
+
+**Notes:** Depends on "Trace every model call with its cost". The password isn't in the course: without it, anyone with the link could rewrite WorkBot's instructions. The prompt is short, so it may be below the provider's minimum size for caching; the PR reports what was measured.
+
+## WB-84: Score the assistant on 12 golden cases
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 19
+- **Type:** Feature
+- **Due:** 2026-12-21
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-84/score-the-assistant-on-12-golden-cases
+- **Figma:** none
+
+A fixed set of questions with written criteria shows whether a prompt version is better or worse before it gets traffic. A model acts as the judge.
+
+### Acceptance criteria
+
+- [ ] `content/eval/golden.json` has 12 cases: 5 answers, 3 escalations and 4 refusals, each with criteria and `mustNotContain` phrases.
+- [ ] `src/lib/eval.ts` has `answer` (the chat's tools, 6 steps at most), `judge` (a forbidden phrase scores 0 without asking the model; otherwise a reason and a score from 0 to 1) and `stats` (mean and spread), with offline tests.
+- [ ] `npm run eval -- --prompt workbot/system@1 --runs 2` prints 12 rows and an overall mean, with no violations in the refusals. Version 2 is scored on the same cases and the PR compares both. The calls are traced under `eval`.
+- [ ] `src/lib/__tests__/eval.live.test.ts` scores 3 cases, one of each kind, at 0.7 or more with `npm run test:live`.
+
+**Notes:** Depends on "Version the system prompt and split its traffic". Runs on the real API from your machine, not in CI.
+
+## WB-85: Add alerts, a chat rate limit and the deploy guide
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 19
+- **Type:** Feature
+- **Due:** 2026-12-21
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-85/add-alerts-a-chat-rate-limit-and-the-deploy-guide
+- **Figma:** none
+
+WorkBot warns the team when failures or spend run high, limits each visitor, and has written steps to deploy.
+
+### Acceptance criteria
+
+- [ ] `src/inngest/watch.ts` runs every hour and on demand. It alerts `ops` in the outbox when over 10% of at least 10 calls failed in the last hour, or when a day's spend passes `ALERT_DAILY_DOLLARS` (default 5). A test seeds 11 traces and gets 2 alerts.
+- [ ] `src/lib/rate-limit.ts` gets `allow(key, { limit, per })`, a token bucket. The chat allows 20 messages per 5 minutes per visitor, then answers 429.
+- [ ] The README's Deploy section covers Vercel, Inngest Cloud, Postgres with pgvector, and development, staging and production, each with its own keys and database. `/pre-deploy` passes.
+- [ ] In production, `/admin/traces` and `/admin/prompts` open and Inngest Cloud lists the new function.
+
+**Notes:** Depends on "Trace every model call with its cost". The chat already has a limit of 10 per minute; this replaces it and keeps the limit by IP. Counts stay in memory, per server instance. Chat can't be checked in production, which has no AI key by your choice. A separate staging project and database need your Vercel and Neon accounts.

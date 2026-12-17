@@ -9,6 +9,7 @@ import { classify, extract } from "@/lib/extract";
 import { fileOf, getItem, INBOX_PAGE, updateItem } from "@/lib/inbox";
 import { notify } from "@/lib/notify";
 import { createRequest } from "@/lib/requests";
+import { withTrace } from "@/lib/tracing";
 import { chatModel } from "@/lib/web-chat";
 
 // Day 17's document pipeline as a durable workflow. Each step's result is
@@ -57,7 +58,11 @@ export const documentApproval = inngest.createFunction(
     // trip over it.
     const kind = await step.run("classify", async () => {
       if ((await getItem(id))?.status !== "received") return null;
-      const kind = await classify(await fileOf(id), chatModel("small"));
+      const file = await fileOf(id);
+      const kind = await withTrace(
+        { tenant: "workflow", name: "classify" },
+        () => classify(file, chatModel("small")),
+      );
       await updateItem(id, { kind });
       return kind;
     });
@@ -65,10 +70,10 @@ export const documentApproval = inngest.createFunction(
 
     const read = await step.run("extract", async () => {
       const schema: z.ZodObject = schemas[kind];
-      const { data, confidence, review } = await extract(
-        await fileOf(id),
-        schema,
-        chatModel("small"),
+      const file = await fileOf(id);
+      const { data, confidence, review } = await withTrace(
+        { tenant: "workflow", name: "extract" },
+        () => extract(file, schema, chatModel("small")),
       );
       await updateItem(id, {
         status: "extracted",

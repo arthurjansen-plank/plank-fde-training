@@ -132,3 +132,22 @@ describe("paths named in docs and config comments", () => {
     }
   });
 });
+
+describe("model calls in the app", () => {
+  // A call outside withTrace isn't recorded, so a route that forgot it would
+  // spend money no dashboard shows.
+  it("every file that picks a model says whom it is for, with withTrace", () => {
+    const files = ["src/app", "src/inngest"].flatMap((folder) =>
+      readdirSync(folder, { recursive: true, encoding: "utf8" })
+        .filter((file) => /\.tsx?$/.test(file) && !file.includes("__tests__"))
+        .map((file) => `${folder}/${file}`),
+    );
+    const callers = files.filter((file) =>
+      /\b(chatModel|streamChat|streamPage)\(/.test(read(file)),
+    );
+    expect(callers).toHaveLength(8);
+    for (const file of callers) {
+      expect(read(file), file).toContain("withTrace(");
+    }
+  });
+});

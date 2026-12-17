@@ -153,4 +153,26 @@ CREATE TABLE IF NOT EXISTS notifications (
 
 CREATE INDEX IF NOT EXISTS notifications_by_time
   ON notifications (created_at DESC, seq DESC);
+
+-- One row per model call (src/lib/tracing.ts): whom it served (tenant), what
+-- for (name), which prompt version, its tokens, dollars and time. Never the
+-- text of the call. dollars is null when
+-- unknown: a model with no listed price, or a call cut short.
+CREATE TABLE IF NOT EXISTS traces (
+  seq     bigint GENERATED ALWAYS AS IDENTITY,
+  at      timestamptz NOT NULL,
+  tenant  text NOT NULL,
+  name    text NOT NULL,
+  prompt  text,
+  model   text NOT NULL,
+  input   integer NOT NULL,
+  output  integer NOT NULL,
+  cached  integer NOT NULL,
+  dollars double precision,
+  ms      integer,
+  ok      boolean NOT NULL,
+  error   text
+);
+
+CREATE INDEX IF NOT EXISTS traces_by_time ON traces (at DESC, seq DESC);
 `;

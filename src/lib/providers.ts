@@ -54,6 +54,9 @@ export type Model = {
   id: string;
   inputPerMillion: number;
   outputPerMillion: number;
+  // An input token read from the provider's prompt cache; the input price
+  // when left out.
+  cachedPerMillion?: number;
 };
 
 export type ProviderName = "anthropic" | "openai";
@@ -141,17 +144,51 @@ type ProviderOptions = {
 // The first model is the default (the web chat, /dashboards and the terminal):
 // Haiku, the cheapest. CHAT_MODEL or /model picks a larger one.
 export const ANTHROPIC_MODELS: readonly Model[] = [
-  { id: "claude-haiku-5-5", inputPerMillion: 0.1, outputPerMillion: 0.5 },
-  { id: "claude-sonnet-5-5", inputPerMillion: 2, outputPerMillion: 10 },
-  { id: "claude-opus-5-5", inputPerMillion: 4, outputPerMillion: 20 },
+  {
+    id: "claude-haiku-5-5",
+    inputPerMillion: 0.1,
+    outputPerMillion: 0.5,
+    cachedPerMillion: 0.01,
+  },
+  {
+    id: "claude-sonnet-5-5",
+    inputPerMillion: 2,
+    outputPerMillion: 10,
+    cachedPerMillion: 0.1,
+  },
+  {
+    id: "claude-opus-5-5",
+    inputPerMillion: 4,
+    outputPerMillion: 20,
+    cachedPerMillion: 0.2,
+  },
 ];
 
 // OpenAI's standard prices, from its pricing page.
 export const OPENAI_MODELS: readonly Model[] = [
-  { id: "gpt-5.4-mini", inputPerMillion: 0.75, outputPerMillion: 4.5 },
-  { id: "gpt-5.4", inputPerMillion: 2.5, outputPerMillion: 15 },
-  { id: "gpt-5.4-nano", inputPerMillion: 0.2, outputPerMillion: 1.25 },
+  {
+    id: "gpt-5.4-mini",
+    inputPerMillion: 0.75,
+    outputPerMillion: 4.5,
+    cachedPerMillion: 0.075,
+  },
+  {
+    id: "gpt-5.4",
+    inputPerMillion: 2.5,
+    outputPerMillion: 15,
+    cachedPerMillion: 0.25,
+  },
+  {
+    id: "gpt-5.4-nano",
+    inputPerMillion: 0.2,
+    outputPerMillion: 1.25,
+    cachedPerMillion: 0.02,
+  },
 ];
+
+// Writing a token to Anthropic's cache costs this much of the input price.
+// OpenAI caches on its own and reports no writes.
+const CACHE_WRITE = 1.25;
 
 // A model's price, from the lists above; undefined for a model not listed.
 export function priceOf(modelId: string): Model | undefined {
@@ -160,15 +197,25 @@ export function priceOf(modelId: string): Model | undefined {
 
 // What a model's tokens cost in dollars, from its price per million tokens:
 // a reply, an agent's run, a browser agent's step. Undefined for a model with
-// no listed price.
+// no listed price. The usage has the AI SDK's shape: inputTokens counts every
+// input token, and the details say how many came from the cache or went to it.
 export function costOf(
   modelId: string,
-  usage: { inputTokens?: number; outputTokens?: number },
+  usage: {
+    inputTokens?: number;
+    outputTokens?: number;
+    inputTokenDetails?: { cacheReadTokens?: number; cacheWriteTokens?: number };
+  },
 ): number | undefined {
   const model = priceOf(modelId);
   if (!model) return undefined;
+  const read = usage.inputTokenDetails?.cacheReadTokens ?? 0;
+  const written = usage.inputTokenDetails?.cacheWriteTokens ?? 0;
+  const fresh = (usage.inputTokens ?? 0) - read - written;
   return (
-    ((usage.inputTokens ?? 0) * model.inputPerMillion +
+    (fresh * model.inputPerMillion +
+      read * (model.cachedPerMillion ?? model.inputPerMillion) +
+      written * model.inputPerMillion * CACHE_WRITE +
       (usage.outputTokens ?? 0) * model.outputPerMillion) /
     1_000_000
   );
