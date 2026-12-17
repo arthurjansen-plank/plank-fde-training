@@ -1283,7 +1283,8 @@ deploy: give the old version 100 on `/admin/prompts`.
 
 **Today** only development and production exist. Vercel's previews share
 production's database, so don't test writes on a preview until staging has its
-own. Production has no `ANTHROPIC_API_KEY`, on purpose: its AI features are off.
+own. Production has no `ANTHROPIC_API_KEY`, on purpose: its AI features are off, so
+the watch runs there but has no calls to alert about.
 
 ## 🧱 Tech stack
 

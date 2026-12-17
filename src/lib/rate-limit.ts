@@ -49,8 +49,7 @@ export function rateLimiter(options: {
 
 // --- token bucket ------------------------------------------------------------
 
-// When each key's bucket is full again. A time, not a count of tokens, so no
-// fraction is ever rounded; a key that isn't here has a full bucket.
+// When each key's bucket is full again; a key that isn't here has a full one.
 const fullAt = new Map<string, number>();
 const MAX_BUCKETS = 10_000;
 
@@ -66,7 +65,9 @@ export function allow(
   const refill = per / limit;
   // How long the bucket would take to fill up after this hit.
   const toFull = Math.max(0, (fullAt.get(key) ?? 0) - time) + refill;
-  if (toFull > per) {
+  // A millisecond of slack: per / limit may be a fraction, and its rounding
+  // must not cost the last hit.
+  if (toFull > per + 1) {
     const seconds = Math.ceil((toFull - per) / 1000);
     return { ok: false, retryAfterSeconds: Math.max(1, seconds) };
   }

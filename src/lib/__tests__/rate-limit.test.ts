@@ -55,6 +55,19 @@ describe("allow", () => {
     expect(allow("refill", CHAT, 15_000).ok).toBe(false);
   });
 
+  it.each([
+    [3, 1_000],
+    [7, 60_000],
+    [9, 300_000],
+  ])("lets exactly %i in per %i ms, at a real clock's time", (limit, per) => {
+    const key = `fraction ${limit}`;
+    const hits = Array.from(
+      { length: limit + 1 },
+      () => allow(key, { limit, per }, 1_797_530_000_123).ok,
+    );
+    expect(hits).toEqual([...Array(limit).fill(true), false]);
+  });
+
   it("never holds more than the limit", () => {
     allow("idle", CHAT, 0);
     expect(allow("idle", CHAT, 86_400_000)).toEqual({
