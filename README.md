@@ -1288,6 +1288,9 @@ the watch runs there but has no calls to alert about.
 
 ## 🧱 Tech stack
 
+How the parts fit together, with the tradeoffs and what is missing:
+[`docs/architecture.md`](docs/architecture.md).
+
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
 - **React 19** and **TypeScript** in strict mode
 - **[Zod](https://zod.dev)** to validate API input and output
