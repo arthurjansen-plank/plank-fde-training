@@ -6,7 +6,7 @@ import { documentReceived, documentReviewed } from "@/inngest/events";
 import { schemas } from "@/lib/document-model";
 import { type ReadDocument, saveDocument, toRequest } from "@/lib/documents";
 import { classify, extract } from "@/lib/extract";
-import { fileOf, getItem, updateItem } from "@/lib/inbox";
+import { fileOf, getItem, INBOX_PAGE, updateItem } from "@/lib/inbox";
 import { notify } from "@/lib/notify";
 import { createRequest } from "@/lib/requests";
 import { chatModel } from "@/lib/web-chat";
@@ -24,9 +24,6 @@ import { chatModel } from "@/lib/web-chat";
 // A step can run again when its result wasn't recorded, so every write is
 // safe to repeat: the request and its record take the inbox row's id (a
 // second insert returns the first), and each message has a key.
-
-// Where a document's progress shows (the inbox page, WB-80).
-const INBOX = "/admin/inbox";
 
 // After the last retry: the row says it failed, and why (cut short: it is
 // shown on a page). A document already filed stays filed: only a later step,
@@ -94,7 +91,7 @@ export const documentApproval = inngest.createFunction(
           await notify(
             "reviewers",
             `Check ${review.join(", ")} on ${item.name}.`,
-            INBOX,
+            INBOX_PAGE,
             `${id}:review`,
           );
         }),

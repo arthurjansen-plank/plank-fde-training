@@ -258,7 +258,7 @@ export function sniff(bytes: Uint8Array): MediaType | undefined {
 // type, doesn't reach the model as a PDF.
 export async function fileSource(
   file: File,
-): Promise<{ source: Source } | { error: string }> {
+): Promise<{ source: Extract<Source, { kind: "file" }> } | { error: string }> {
   if (file.size === 0) return { error: "The file is empty." };
   if (file.size > MAX_FILE_BYTES) {
     return {

@@ -1,4 +1,4 @@
-import { useActionState } from "react";
+import { cloneElement, useActionState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +34,13 @@ describe("FileUpload", () => {
     expect(html).toContain('type="button"');
     expect(html).toContain(">File it from a document</button>");
     expect(html).not.toContain('role="alert"');
+  });
+
+  it("takes several files in one choice only when asked to", () => {
+    expect(renderToStaticMarkup(upload)).not.toContain("multiple");
+    expect(
+      renderToStaticMarkup(cloneElement(upload, { multiple: true })),
+    ).toContain('multiple=""');
   });
 
   it("shows why the last file wasn't taken", () => {

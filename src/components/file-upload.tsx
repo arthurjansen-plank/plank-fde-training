@@ -8,8 +8,9 @@ import { PendingButton } from "@/components/pending-button";
 // A one-choice upload: the button opens the file picker, and choosing a file
 // submits the form at once. The button stays disabled with its busy label
 // until the Server Action ends; the action then refreshes or redirects, or
-// returns a message, which shows under the button. Recordings on the request
-// page and "File it from a document" on /requests/new use it.
+// returns a message, which shows under the button. With `multiple`, one
+// choice can be several files. Recordings on the request page, "File it from
+// a document" on /requests/new and the document inbox use it.
 
 // undefined when the file was taken, or why it wasn't.
 export type UploadState = string | undefined;
@@ -18,6 +19,7 @@ export function FileUpload({
   action,
   name = "file",
   accept,
+  multiple = false,
   label,
   busy,
   inputLabel,
@@ -28,6 +30,7 @@ export function FileUpload({
   // The form field the file goes under.
   name?: string;
   accept: string;
+  multiple?: boolean;
   label: string;
   busy: string;
   // The hidden input's accessible name.
@@ -49,6 +52,7 @@ export function FileUpload({
         type="file"
         name={name}
         accept={accept}
+        multiple={multiple}
         hidden
         aria-label={inputLabel}
         onChange={(event) => {

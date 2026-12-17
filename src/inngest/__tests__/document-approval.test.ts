@@ -12,7 +12,7 @@ vi.mock("@/lib/web-chat", () => ({
 import { documentApproval, markFailed } from "@/inngest/document-approval";
 import { query } from "@/lib/db";
 import { listDocuments } from "@/lib/documents";
-import { getItem, receive, updateItem } from "@/lib/inbox";
+import { discard, getItem, receive, updateItem } from "@/lib/inbox";
 import { listNotifications } from "@/lib/notify";
 import { clearRequests, getRequest, listRequests } from "@/lib/requests";
 import { ACME_INVOICE, DAMAGED_DELIVERY, scripted } from "@/test/documents";
@@ -196,6 +196,14 @@ describe("the document approval workflow", () => {
     expect(result).toEqual({ status: "skipped" });
     expect(await getItem(id)).toMatchObject({ status: "stored", kind: null });
     expect(await listRequests()).toHaveLength(1);
+  });
+
+  it("does nothing for a document taken back out of the inbox", async () => {
+    const { id, events } = await received();
+    await discard([id]);
+    const { result } = await engine().execute({ events });
+    expect(result).toEqual({ status: "skipped" });
+    await expect(markFailed(id, new Error("gone"))).resolves.toBeUndefined();
   });
 
   it("refuses a correction to a field that wasn't in doubt", async () => {

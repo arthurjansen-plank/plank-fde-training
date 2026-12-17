@@ -202,8 +202,15 @@ Do not add a pnpm or yarn lockfile.
   with `@inngest/test`, a new `InngestTestEngine` per run (it keeps its step mocks), `review` mocked on `step.waitForEvent`.
 - `src/lib/inbox.ts` is the `inbox` table (the file as `bytea`, `status`, `kind`, `record`, `confidence`, `review`,
   `request_id`, `error`): `receive` (the type from the bytes, `sniff`; 10 MB at most), `fileOf`, `getItem`, `updateItem` (a step's outcome; a key left out stays),
-  `listInbox`, `waitingSince(hours)`. `src/lib/notify.ts` is the outbox (`notifications`): `notify(recipient, message,
+  `listInbox`, `waitingSince(hours)`, `discard(ids)`, `isMoving(item)`. `src/lib/notify.ts` is the outbox (`notifications`): `notify(recipient, message,
 link)`, a link inside WorkBot, and `listNotifications`.
+- `src/inngest/reminders.ts` runs at 9:00 UTC and on `remindersRequested`: `find-waiting` (`waitingSince(24)`, 100 at most) then
+  `remind-<id>` each, `find-stale` (`openSince(7)` in `requests.ts`, 100 at most) then `check-in-<id>` each. The run's id is in each
+  message's key, so a repeated step sends once and the next run reminds again.
+- `src/app/admin/inbox/` is the document inbox. Its actions only send events (`uploadDocuments`, all or nothing;
+  `review`; `runReminders`) and return a message when they can't; keep their hourly caps, the page has no login. Never
+  show a row's `uploader` or a message's raw recipient: a visitor's id is their identity (`recipientName`). `live.tsx`
+  has the client parts: `AutoRefresh` (only while a row `isMoving`) and `EventButton`.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

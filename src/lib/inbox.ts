@@ -16,6 +16,9 @@ import { MEDIA_TYPES, type Source } from "@/lib/extract";
 //                    └────────────────┼──▶ stored    rejected, expired
 //   any step that keeps failing ──▶ failed
 
+// The page that lists them, where the messages to reviewers point.
+export const INBOX_PAGE = "/admin/inbox";
+
 export const INBOX_STATUSES = [
   "received",
   "extracted",
@@ -63,7 +66,7 @@ export type ItemUpdate = z.infer<typeof ItemUpdate>;
 const NewItem = z.object({
   name: z.string().trim().min(1).max(200),
   data: z
-    .instanceof(Uint8Array)
+    .custom<Uint8Array>((value) => value instanceof Uint8Array)
     .refine((bytes) => bytes.length > 0, "The file is empty.")
     .refine(
       (bytes) => bytes.length <= MAX_FILE_BYTES,
@@ -114,6 +117,12 @@ export async function receive(
     [crypto.randomUUID(), name, mediaType, data, uploader, now],
   );
   return toItem(rows[0]);
+}
+
+// Takes rows back out: a batch whose events couldn't be sent would otherwise
+// wait for a run that never starts.
+export async function discard(ids: string[]): Promise<void> {
+  await query("DELETE FROM inbox WHERE id = ANY($1::uuid[])", [ids]);
 }
 
 // A row's file, as the extraction engine reads it. Throws when there is no
@@ -183,14 +192,27 @@ export async function listInbox(limit = 50): Promise<InboxItem[]> {
 }
 
 // The rows that have waited for a reviewer longer than `hours`, oldest
-// first: the reminders' list.
+// first: the reminders' list. 100 at most: each becomes a step of one run,
+// and Inngest stops a run at 1,000.
 export async function waitingSince(hours: number): Promise<InboxItem[]> {
   const before = new Date(Date.now() - hours * 3_600_000).toISOString();
   const rows = await query(
     `SELECT ${COLUMNS} FROM inbox
      WHERE status = 'awaiting_review' AND updated_at < $1
-     ORDER BY updated_at, seq`,
+     ORDER BY updated_at, seq LIMIT 100`,
     [before],
   );
   return rows.map(toItem);
+}
+
+// Whether a run is reading the document now, so its row will change soon. One
+// that stood still for 10 minutes is stuck: no engine is running.
+export function isMoving(
+  { status, updatedAt }: InboxItem,
+  now = Date.now(),
+): boolean {
+  return (
+    (status === "received" || status === "extracted") &&
+    now - updatedAt.getTime() < 10 * 60_000
+  );
 }
