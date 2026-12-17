@@ -515,6 +515,22 @@ classify ─▶ extract ─┬─ all sure ────────────�
   the error. A step can run twice, so every write is safe to repeat: the
   request and its record take the inbox row's id, and each message has a key.
 
+**The document inbox** (`/admin/inbox`) is where people meet the workflow.
+**Upload documents** takes up to 10 files at once and starts one run each, all
+in parallel; one bad file, or an engine that doesn't answer, refuses the whole
+batch. The table shows where each document is and reads itself again every 3
+seconds while one is being read. A row that needs a review lists the doubtful
+fields with the value that was read, with **Approve** (files it as read) and
+**Reject**; a filed row links to its request. The outbox is underneath. The
+page has no login, like the rest of WorkBot, so it takes at most 20 batches
+and 10 reminder runs an hour, and never shows an uploader's visitor id.
+
+**The reminders** (`src/inngest/reminders.ts`) run every morning at 9:00 UTC,
+or with **Run the reminders now**: the reviewers hear about each review that
+has waited over 24 hours, and a team about each request still open after a
+week (the 100 oldest). Each message is a step of its own, so one that fails is
+the only one sent again.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -1046,6 +1062,7 @@ It stops for me only where it matters:
 | `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                                                               |
 | `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                                           |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
+| `/admin/inbox`        | Page | Document inbox: upload a batch, follow each document, approve or reject the doubtful ones, and read the outbox                               |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |
@@ -1138,12 +1155,12 @@ src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
-│   ├── admin/            /admin, /admin/settings
+│   ├── admin/            /admin, /admin/inbox, /admin/settings
 │   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
 │   └── api/              /api/health, /api/requests, /api/inngest
-├── inngest/              the durable workflows: the client, the events, the approval workflow
+├── inngest/              the durable workflows: the client, the events, the approval workflow, the reminders
 ├── proxy.ts              runs before each page: the anonymous visitor cookie
 ├── components/
 │   └── ui/               shadcn/ui components
