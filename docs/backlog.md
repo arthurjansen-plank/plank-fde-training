@@ -183,14 +183,14 @@ matches.
 | [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) | [#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) |
 | [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Done   | S    | none                                                                             |                                                                           |
 
-### Day 19: production-ready (3 of 4 done)
+### Day 19: production-ready (4 of 4 done)
 
-| ID                                                                | Title                                              | Status      | Size | Figma                                                 | PRs                                                                       |
-| ----------------------------------------------------------------- | -------------------------------------------------- | ----------- | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
-| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done        | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
-| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Done        | M    | [prompt-versions.html](design/prompt-versions.html)   | [#148](https://github.com/arthurjansen-plank/plank-fde-training/pull/148) |
-| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done        | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
-| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | In Progress | M    | none                                                  |                                                                           |
+| ID                                                                | Title                                              | Status | Size | Figma                                                 | PRs                                                                       |
+| ----------------------------------------------------------------- | -------------------------------------------------- | ------ | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done   | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
+| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Done   | M    | [prompt-versions.html](design/prompt-versions.html)   | [#148](https://github.com/arthurjansen-plank/plank-fde-training/pull/148) |
+| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done   | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
+| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Done   | M    | none                                                  | [#150](https://github.com/arthurjansen-plank/plank-fde-training/pull/150) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1950,7 +1950,7 @@ A fixed set of questions with written criteria shows whether a prompt version is
 
 ## WB-85: Add alerts, a chat rate limit and the deploy guide
 
-- **Status:** In Progress
+- **Status:** Done
 - **Size:** M
 - **Day:** 19
 - **Type:** Feature
@@ -1962,9 +1962,9 @@ WorkBot warns the team when failures or spend run high, limits each visitor, and
 
 ### Acceptance criteria
 
-- [ ] `src/inngest/watch.ts` runs every hour and on demand. It alerts `ops` in the outbox when over 10% of at least 10 calls failed in the last hour, or when a day's spend passes `ALERT_DAILY_DOLLARS` (default 5). A test seeds 11 traces and gets 2 alerts.
-- [ ] `src/lib/rate-limit.ts` gets `allow(key, { limit, per })`, a token bucket. The chat allows 20 messages per 5 minutes per visitor, then answers 429.
-- [ ] The README's Deploy section covers Vercel, Inngest Cloud, Postgres with pgvector, and development, staging and production, each with its own keys and database. `/pre-deploy` passes.
-- [ ] In production, `/admin/traces` and `/admin/prompts` open and Inngest Cloud lists the new function.
+- [x] `src/inngest/watch.ts` runs every hour and on demand. It alerts `ops` in the outbox when over 10% of at least 10 calls failed in the last hour, or when a day's spend passes `ALERT_DAILY_DOLLARS` (default 5). A test seeds 11 traces and gets 2 alerts.
+- [x] `src/lib/rate-limit.ts` gets `allow(key, { limit, per })`, a token bucket. The chat allows 20 messages per 5 minutes per visitor, then answers 429.
+- [x] The README's Deploy section covers Vercel, Inngest Cloud, Postgres with pgvector, and development, staging and production, each with its own keys and database. `/pre-deploy` passes.
+- [x] In production, `/admin/traces` and `/admin/prompts` open and Inngest Cloud lists the new function.
 
 **Notes:** Depends on "Trace every model call with its cost". The chat already has a limit of 10 per minute; this replaces it and keeps the limit by IP. Counts stay in memory, per server instance. Chat can't be checked in production, which has no AI key by your choice. A separate staging project and database need your Vercel and Neon accounts.
