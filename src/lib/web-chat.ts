@@ -179,11 +179,14 @@ export type ReplyEnd = { reply: UIMessage; aborted: boolean };
 // Streams the reply as a UI message stream, the format useChat reads. The
 // reply is capped at maxOutputTokens; the caller fits the history to the
 // budget first (compact() in src/lib/context.ts). Its cost is reported when
-// it ends. `notes` go after the system prompt (what WorkBot remembers, the
-// summary of earlier messages); onReplyEnd gets the reply once the stream
-// is done.
+// it ends. `system` is the prompt version to answer with. `notes` (what
+// WorkBot remembers, the summary of earlier messages) go in a second system
+// message: they change from turn to turn, so they must not sit in the part
+// Anthropic caches, which ends at the cacheControl mark. onReplyEnd gets the
+// reply once the stream is done.
 export async function streamChat(options: {
   messages: UIMessage[];
+  system?: string;
   notes?: string[];
   onReplyEnd?: (end: ReplyEnd) => void;
   conversationId?: string;
@@ -198,11 +201,20 @@ export async function streamChat(options: {
   const model = options.model ?? chatModel();
   const modelId = typeof model === "string" ? model : model.modelId;
   const onCost = options.onCost ?? logCost;
+  const notes = (options.notes ?? []).filter(Boolean).join("\n\n");
   const result = streamText({
     model,
-    instructions: [SYSTEM_PROMPT, ...(options.notes ?? [])]
-      .filter(Boolean)
-      .join("\n\n"),
+    instructions: [
+      {
+        role: "system",
+        content: options.system ?? SYSTEM_PROMPT,
+        providerOptions: {
+          anthropic: { cacheControl: { type: "ephemeral" } },
+        },
+      },
+      // Only when there is something to say: the API refuses an empty text.
+      ...(notes ? [{ role: "system" as const, content: notes }] : []),
+    ],
     messages: await convertToModelMessages(
       withoutPastReasoning(options.messages),
       { tools },

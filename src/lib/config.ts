@@ -47,6 +47,9 @@ export type AppConfig = {
   // Inngest Cloud's keys (src/inngest/client.ts), needed on a Vercel deploy;
   // locally the client is in dev mode, against the dev server (npm run inngest).
   inngest: { eventKey: string | undefined; signingKey: string | undefined };
+  // What /admin/prompts asks for before a change in production
+  // (src/lib/admin.ts); without it, production refuses every change.
+  adminPassword: string | undefined;
   // The web chat (/api/chat): which provider answers, and an optional model id
   // that replaces the provider's default.
   chat: {
@@ -190,6 +193,7 @@ export const config: AppConfig = {
     eventKey: env.inngestEventKey || undefined,
     signingKey: env.inngestSigningKey || undefined,
   },
+  adminPassword: env.adminPassword || undefined,
   chat: {
     provider: toChatProvider(env.chatProvider),
     model: env.chatModel || undefined,

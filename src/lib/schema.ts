@@ -175,4 +175,17 @@ CREATE TABLE IF NOT EXISTS traces (
 );
 
 CREATE INDEX IF NOT EXISTS traces_by_time ON traces (at DESC, seq DESC);
+
+-- The versions of each prompt (src/lib/prompts.ts): its text, why it was
+-- written (note) and its share of the traffic in percent. The shares of one
+-- name add up to 100.
+CREATE TABLE IF NOT EXISTS prompts (
+  name       text NOT NULL,
+  version    integer NOT NULL,
+  text       text NOT NULL,
+  note       text NOT NULL,
+  share      integer NOT NULL CHECK (share BETWEEN 0 AND 100),
+  created_at timestamptz NOT NULL,
+  PRIMARY KEY (name, version)
+);
 `;

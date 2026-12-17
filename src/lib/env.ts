@@ -50,4 +50,6 @@ export const env = {
   voyageApiKey: process.env.VOYAGE_API_KEY,
   inngestEventKey: process.env.INNGEST_EVENT_KEY,
   inngestSigningKey: process.env.INNGEST_SIGNING_KEY,
+  // Optional: who may change the prompts in production (src/lib/admin.ts). Server-only.
+  adminPassword: process.env.ADMIN_PASSWORD,
 } as const;

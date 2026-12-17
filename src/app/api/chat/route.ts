@@ -3,6 +3,7 @@ import { after, type NextRequest } from "next/server";
 import { config } from "@/lib/config";
 import { compact, summaryNote } from "@/lib/context";
 import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
+import { promptOf, SYSTEM } from "@/lib/prompts";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
@@ -77,10 +78,11 @@ export async function POST(request: NextRequest): Promise<Response> {
   // Whom this request's model calls are for, in the traces.
   const tenant = visitor ?? "anonymous";
 
-  // Two reads before the reply, side by side: a long history fitted to the
+  // Three reads before the reply, side by side: a long history fitted to the
   // token budget (the first message and the newest that fit word for word,
-  // the middle as a summary), and what WorkBot remembers about the visitor.
-  const [context, remembered] = await Promise.all([
+  // the middle as a summary), what WorkBot remembers about the visitor, and
+  // the version of the system prompt this visitor gets.
+  const [context, remembered, system] = await Promise.all([
     withTrace({ tenant, name: "summary" }, () =>
       compact(chatModel("small"), messages.data, config.chat.contextTokens, {
         signal: request.signal,
@@ -88,14 +90,17 @@ export async function POST(request: NextRequest): Promise<Response> {
       }),
     ),
     visitor ? recallNote(visitor) : "",
+    promptOf(SYSTEM, tenant),
   ]);
   const earlier = summaryNote(context.summary);
+  const trace = { tenant, name: "chat", prompt: system.label };
 
   // No visitor (curl, a script): nobody to remember, so no memory at all.
   if (!visitor) {
-    return withTrace({ tenant, name: "chat" }, () =>
+    return withTrace(trace, () =>
       streamChat({
         messages: context.messages,
+        system: system.text,
         notes: [earlier],
         conversationId: parsed.data.id,
         signal: request.signal,
@@ -115,9 +120,10 @@ export async function POST(request: NextRequest): Promise<Response> {
   const question = messageText(
     messages.data.findLast((m) => m.role === "user"),
   );
-  const response = await withTrace({ tenant, name: "chat" }, () =>
+  const response = await withTrace(trace, () =>
     streamChat({
       messages: context.messages,
+      system: system.text,
       notes: [remembered, earlier],
       onReplyEnd: replyEnded,
       conversationId: parsed.data.id,
