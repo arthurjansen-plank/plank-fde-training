@@ -1,4 +1,8 @@
-// A sliding-window rate limit, in memory: at most `limit` hits per key in any
+// Two rate limits, in memory. allow() is a token bucket, for a person who
+// comes back in bursts; rateLimiter() is a strict count, for work that is
+// expensive or must not be guessed at.
+//
+// A sliding-window rate limit: at most `limit` hits per key in any
 // `windowMs`. Each server instance keeps its own counts (on Vercel, one per
 // function instance), so it caps bursts rather than guaranteeing a total; a
 // shared store (Postgres, Vercel KV) is the durable fix.
@@ -41,4 +45,35 @@ export function rateLimiter(options: {
       return { ok: true, remaining: options.limit - recent.length };
     },
   };
+}
+
+// --- token bucket ------------------------------------------------------------
+
+// When each key's bucket is full again; a key that isn't here has a full one.
+const fullAt = new Map<string, number>();
+const MAX_BUCKETS = 10_000;
+
+// Takes one token from the key's bucket, if it has one. The bucket holds
+// `limit` tokens and starts full, so that many hits may come at once; after
+// that one more is let in every per / limit ms, instead of all of them when a
+// window ends.
+export function allow(
+  key: string,
+  { limit, per }: { limit: number; per: number },
+  time = Date.now(),
+): RateLimitResult {
+  const refill = per / limit;
+  // How long the bucket would take to fill up after this hit.
+  const toFull = Math.max(0, (fullAt.get(key) ?? 0) - time) + refill;
+  // A millisecond of slack: per / limit may be a fraction, and its rounding
+  // must not cost the last hit.
+  if (toFull > per + 1) {
+    const seconds = Math.ceil((toFull - per) / 1000);
+    return { ok: false, retryAfterSeconds: Math.max(1, seconds) };
+  }
+  fullAt.set(key, time + toFull);
+  if (fullAt.size > MAX_BUCKETS) {
+    for (const [k, at] of fullAt) if (at <= time) fullAt.delete(k);
+  }
+  return { ok: true, remaining: Math.floor((per - toFull) / refill) };
 }

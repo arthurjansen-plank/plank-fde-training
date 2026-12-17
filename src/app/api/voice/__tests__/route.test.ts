@@ -139,7 +139,7 @@ describe("POST /api/voice", () => {
       request.cookies.set("visitor", "0c1d2e3f-0000-4000-8000-00000000f01c");
       return POST(request);
     };
-    for (let i = 0; i < 10; i++) expect((await ask()).status).toBe(200);
+    for (let i = 0; i < 20; i++) expect((await ask()).status).toBe(200);
     const res = await ask();
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);

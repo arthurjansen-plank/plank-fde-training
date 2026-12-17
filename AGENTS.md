@@ -191,7 +191,7 @@ Do not add a pnpm or yarn lockfile.
 - `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
   `actions.ts`; they take the visitor from `visitorId()`, never from the form.
 - `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; dev mode only when `NODE_ENV` isn't production
-  (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, made with `eventType` and a Zod
+  (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, `watchRequested`, made with `eventType` and a Zod
   schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
   functions (one not listed there never runs), with `enableUnauthedSync: false`: in production even a sync must be signed. A step's result must be JSON, and a write that must not repeat gets a
   step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
@@ -210,6 +210,10 @@ link)`, a link inside WorkBot, and `listNotifications`.
 - `src/inngest/reminders.ts` runs at 9:00 UTC and on `remindersRequested`: `find-waiting` (`waitingSince(24)`, 100 at most) then
   `remind-<id>` each, `find-stale` (`openSince(7)` in `requests.ts`, 100 at most) then `check-in-<id>` each. The run's id is in each
   message's key, so a repeated step sends once and the next run reminds again.
+- `src/inngest/watch.ts` runs every hour and on `watchRequested`: `measure` (`traceSummary(1)` and `(24)`), then an alert
+  to `ops` when over 10% of at least 10 calls failed, and one a day when the spend passes `config.alerts.dailyDollars`.
+- `src/lib/rate-limit.ts`: `allow(key, { limit, per })` is a token bucket (the AI routes, through `chatRetryAfter`: 20 per
+  5 minutes a visitor, 3 times that an IP); `rateLimiter` is a strict count for hourly caps. Both in memory.
 - `src/app/admin/inbox/` is the document inbox. Its actions only send events (`uploadDocuments`, all or nothing;
   `review`; `runReminders`) and return a message when they can't; keep their hourly caps, the page has no login. Never
   show a row's `uploader` or a message's raw recipient: a visitor's id is their identity (`recipientName`). `live.tsx`

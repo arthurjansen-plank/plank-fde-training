@@ -101,7 +101,7 @@ describe("POST /api/chat rate limit", () => {
       request.cookies.set("visitor", "0c1d2e3f-0000-4000-8000-00000000c4a7");
       return POST(request);
     };
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
       const res = await ask();
       expect(res.status).toBe(200);
       await res.text();

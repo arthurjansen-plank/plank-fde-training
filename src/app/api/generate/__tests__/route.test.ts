@@ -120,7 +120,7 @@ describe("POST /api/generate", () => {
     model.current = mockModel({ text: PATCHES[0] });
     const visitor = { cookie: "visitor=0c1d2e3f-0000-4000-8000-00000000937e" };
     let last: Response | undefined;
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 21; i++) {
       last = await POST(post({ prompt: "A page" }, visitor));
     }
     expect(last?.status).toBe(429);

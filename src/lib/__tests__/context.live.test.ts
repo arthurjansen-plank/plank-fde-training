@@ -42,7 +42,7 @@ describe("summarize() on the real API", () => {
       ],
       { onCost: (cost) => costs.push(cost) },
     );
-    console.log("summary:", summary, "cost:", costs[0]?.dollars);
+    console.info("summary:", summary, "cost:", costs[0]?.dollars);
     expect(summary.split(/\s+/).length).toBeLessThanOrEqual(SUMMARY_WORDS);
     expect(summary).toMatch(/laptop/i);
     expect(summary).toMatch(/January|interns/i);

@@ -34,7 +34,7 @@ describe("streamPage() on the real API", () => {
 
     const spec = compileSpecStream<Spec & Record<string, unknown>>(text);
     const types = Object.values(spec.elements).map((e) => e.type);
-    console.log("elements:", types.join(", "), "| cost:", costs[0]?.dollars);
+    console.info("elements:", types.join(", "), "| cost:", costs[0]?.dollars);
     expect(spec.elements[spec.root]?.type).toBe("Page");
     expect(types.some((t) => /Chart|Table/.test(t))).toBe(true);
     expect(text).toContain(request.title);

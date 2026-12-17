@@ -23,7 +23,7 @@ import {
   signInToken,
 } from "@/lib/providers";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
-import { rateLimiter } from "@/lib/rate-limit";
+import { allow } from "@/lib/rate-limit";
 import { type Tool } from "@/lib/tool";
 import { customerTools } from "@/lib/tools";
 import { traced } from "@/lib/tracing";
@@ -249,26 +249,18 @@ export async function streamChat(options: {
 // gets a limit of its own, looser because people can share one (an office).
 export const IP_LIMIT_FACTOR = 3;
 
-const byVisitor = rateLimiter({
-  limit: config.chat.rateLimit.requests,
-  windowMs: config.chat.rateLimit.windowMs,
-});
-const byIp = rateLimiter({
-  limit: config.chat.rateLimit.requests * IP_LIMIT_FACTOR,
-  windowMs: config.chat.rateLimit.windowMs,
-});
-
 // Counts a chat request. undefined when it may go on, or the seconds to wait.
 export function chatRetryAfter(who: {
   visitor?: string;
   ip?: string;
 }): number | undefined {
-  for (const [limiter, key] of [
-    [byVisitor, who.visitor],
-    [byIp, who.ip],
+  const { limit, per } = config.chat.rateLimit;
+  for (const [kind, id, factor] of [
+    ["visitor", who.visitor, 1],
+    ["ip", who.ip, IP_LIMIT_FACTOR],
   ] as const) {
-    if (!key) continue;
-    const result = limiter.hit(key);
+    if (!id) continue;
+    const result = allow(`${kind}:${id}`, { limit: limit * factor, per });
     if (!result.ok) return result.retryAfterSeconds;
   }
   return undefined;

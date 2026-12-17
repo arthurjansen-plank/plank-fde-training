@@ -73,7 +73,7 @@ describe("Outbox", () => {
   it("names the recipient, never by a visitor's id", () => {
     const html = renderToStaticMarkup(
       <Outbox
-        messages={[item().uploader, "reviewers", "finance"].map(
+        messages={[item().uploader, "reviewers", "finance", "ops"].map(
           (recipient, i) => ({
             id: `${i}`,
             recipient,
@@ -85,6 +85,7 @@ describe("Outbox", () => {
       />,
     );
     expect(html).toContain("Uploader");
+    expect(html).toContain(">Ops<");
     expect(html).toContain("Reviewers");
     expect(html).toContain("Finance");
     expect(html).not.toContain(item().uploader);

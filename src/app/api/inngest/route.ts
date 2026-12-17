@@ -3,6 +3,7 @@ import { serve } from "inngest/next";
 import { documentApproval } from "@/inngest/document-approval";
 import { inngest } from "@/inngest/client";
 import { reminders } from "@/inngest/reminders";
+import { watch } from "@/inngest/watch";
 
 // /api/inngest: where the engine (the dev server, or Inngest Cloud) learns the
 // app's durable functions (GET, PUT) and calls them to run each step (POST).
@@ -12,6 +13,6 @@ import { reminders } from "@/inngest/reminders";
 // without the key, every call is refused.
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [documentApproval, reminders],
+  functions: [documentApproval, reminders, watch],
   enableUnauthedSync: false,
 });
