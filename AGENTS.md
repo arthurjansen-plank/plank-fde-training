@@ -204,7 +204,7 @@ Do not add a pnpm or yarn lockfile.
   `request_id`, `error`): `receive` (the type from the bytes, `sniff`; 10 MB at most), `fileOf`, `getItem`, `updateItem` (a step's outcome; a key left out stays),
   `listInbox`, `waitingSince(hours)`, `discard(ids)`, `isMoving(item)`. `src/lib/notify.ts` is the outbox (`notifications`): `notify(recipient, message,
 link)`, a link inside WorkBot, and `listNotifications`.
-- `src/inngest/reminders.ts` runs at 9:00 UTC and on `remindersRequested`: `find-waiting` (`waitingSince(24)`) then
+- `src/inngest/reminders.ts` runs at 9:00 UTC and on `remindersRequested`: `find-waiting` (`waitingSince(24)`, 100 at most) then
   `remind-<id>` each, `find-stale` (`openSince(7)` in `requests.ts`, 100 at most) then `check-in-<id>` each. The run's id is in each
   message's key, so a repeated step sends once and the next run reminds again.
 - `src/app/admin/inbox/` is the document inbox. Its actions only send events (`uploadDocuments`, all or nothing;

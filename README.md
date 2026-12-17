@@ -528,7 +528,7 @@ and 10 reminder runs an hour, and never shows an uploader's visitor id.
 **The reminders** (`src/inngest/reminders.ts`) run every morning at 9:00 UTC,
 or with **Run the reminders now**: the reviewers hear about each review that
 has waited over 24 hours, and a team about each request still open after a
-week (the 100 oldest). Each message is a step of its own, so one that fails is
+week (the 100 oldest of each). Each message is a step of its own, so one that fails is
 the only one sent again.
 
 ### Reading a recording
