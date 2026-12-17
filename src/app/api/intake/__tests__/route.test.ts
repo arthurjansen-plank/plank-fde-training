@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { query } from "@/lib/db";
 import { clearRequests, listRequests } from "@/lib/requests";
 import { mockObjectModel } from "@/test/mock-model";
 
@@ -61,6 +62,20 @@ describe("POST /api/intake", () => {
         event: "request_submitted",
         props: { requestId: request.id, team: "operations", channel: "api" },
       },
+    ]);
+  });
+
+  it("records the model call under api", async () => {
+    model.current = mockObjectModel({
+      title: "Printer jams",
+      body: "It jams.",
+      team: "operations",
+      priority: "low",
+    });
+    await query("DELETE FROM traces");
+    await POST(post({ message: MESSAGE }));
+    expect(await query("SELECT * FROM traces")).toMatchObject([
+      { tenant: "api", name: "intake", ok: true, input: 10, output: 5 },
     ]);
   });
 

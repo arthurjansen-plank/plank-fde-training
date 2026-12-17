@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { query } from "@/lib/db";
 import { Session } from "@/lib/session";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { fakeProvider } from "@/test/fake-provider";
@@ -160,5 +161,35 @@ describe("Session", () => {
     expect(cost.unpriced).toEqual(["claude-new"]);
     expect(cost.dollars).toBeCloseTo((1 * 1 + 1 * 5) / 1_000_000);
     expect(cost.inputTokens).toBe(2);
+  });
+});
+
+describe("Session and the traces", () => {
+  it("records each turn under the terminal, a failed one as failed", async () => {
+    await query("DELETE FROM traces");
+    const { session, claude } = setup();
+    session.setModel("anthropic", "claude-haiku-5-5");
+    claude.replies.push({
+      text: ["Hi"],
+      usage: { inputTokens: 1_000_000, outputTokens: 0 },
+    });
+    await session.send("Hello", { text: () => {} });
+    claude.provider.stream = async () => {
+      throw new TypeError("no network");
+    };
+    await expect(session.send("Again", { text: () => {} })).rejects.toThrow();
+    await session.record(
+      "claude-haiku-5-5",
+      { inputTokens: 5, outputTokens: 5 },
+      "research",
+    );
+
+    expect(await query("SELECT * FROM traces ORDER BY seq")).toMatchObject([
+      { tenant: "terminal", name: "chat", input: 1_000_000, dollars: 0.1 },
+      { tenant: "terminal", name: "chat", ok: false, error: "TypeError" },
+      { tenant: "terminal", name: "research", ms: null },
+    ]);
+    // The failed turn isn't counted by /cost.
+    expect(session.turns).toHaveLength(2);
   });
 });

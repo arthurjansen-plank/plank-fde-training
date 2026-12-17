@@ -531,6 +531,45 @@ has waited over 24 hours, and a team about each request still open after a
 week (the 100 oldest of each). Each message is a step of its own, so one that fails is
 the only one sent again.
 
+### Tracing what the model costs
+
+Every call WorkBot makes to a model becomes a row in the `traces` table:
+whom it served (the **tenant**), what for, the model, the tokens in, out and
+read from the cache, the dollars, the time, and whether it failed.
+[`/admin/traces`](http://localhost:3000/admin/traces) shows the last 24
+hours: the totals, the middle (p50) and slow (p95) times, the spend by tenant
+and by prompt version, and the latest calls.
+
+| Tenant         | Whose calls                                                            |
+| -------------- | ---------------------------------------------------------------------- |
+| a visitor's id | the web chat: its replies, the summary of a long chat and the memories |
+| `api`          | intake, documents, voice and generated pages                           |
+| `admin`        | Investigate and recordings on a request                                |
+| `workflow`     | the document workflow's `classify` and `extract`                       |
+| `terminal`     | `npm run chat`, one row per turn                                       |
+
+```text
+[server] a route or an action          withTrace({ tenant, name }, …)
+     │ everything awaited inside knows whom it is for
+     ▼
+[server] chatModel()                   traced(model), in src/lib/tracing.ts
+     │ the call goes to the provider; its tokens and time come back
+     ▼
+[database] one row in traces           numbers only, never the text
+```
+
+- **No words are kept:** not the question, the reply or a provider's error
+  message (it can quote the request), only the error's name and status. The
+  page has no login, so it shows a visitor as "Visitor 7f3a", never the id.
+- **Prices** come from the lists in `src/lib/providers.ts`. A token read from
+  the prompt cache costs a tenth of the input price (a twentieth on Sonnet and
+  Opus), and writing one costs 1.25 times it.
+- A trace that can't be saved is logged and forgotten: it never fails a reply.
+- Closing the page in the middle of a reply isn't an error; its tokens are
+  unknown, so it counts as 0.
+- One-off scripts (`npm run extract`, `scrape`, `browse`, `video`) and the
+  Agent SDK's `npm run explain` aren't recorded; they print their own cost.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -1063,6 +1102,7 @@ It stops for me only where it matters:
 | `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                                           |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
 | `/admin/inbox`        | Page | Document inbox: upload a batch, follow each document, approve or reject the doubtful ones, and read the outbox                               |
+| `/admin/traces`       | Page | Traces: what every model call of the last 24 hours cost, how long it took, whom it served and what failed                                    |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |
@@ -1155,7 +1195,7 @@ src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
-│   ├── admin/            /admin, /admin/inbox, /admin/settings
+│   ├── admin/            /admin, /admin/inbox, /admin/traces, /admin/settings
 │   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
@@ -1166,6 +1206,7 @@ src/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
+    ├── tracing.ts        withTrace() and traced(): what each model call cost, and for whom
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor
     ├── context.ts        fits a long chat to the token budget, summarizing the middle

@@ -1,0 +1,290 @@
+import { APICallError, generateText, isStepCount, streamText, tool } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+
+vi.mock("next/cache", () => ({ io: async () => {} }));
+
+import { query } from "@/lib/db";
+import {
+  errorName,
+  recordTrace,
+  traced,
+  traceSummary,
+  withTrace,
+} from "@/lib/tracing";
+import { mockAgentModel, mockModel } from "@/test/mock-model";
+
+const CHAT = { tenant: "visitor-1", name: "chat", prompt: "workbot/system@2" };
+const HAIKU = "claude-haiku-5-5";
+
+const USAGE = {
+  // 1,000 tokens in: 100 new, 800 read from the cache, 100 written to it.
+  inputTokens: { total: 1000, noCache: 100, cacheRead: 800, cacheWrite: 100 },
+  outputTokens: { total: 200, text: 200, reasoning: undefined },
+};
+// At Haiku's prices: 100 × 0.1 + 800 × 0.01 + 100 × 0.125 + 200 × 0.5.
+const DOLLARS = (10 + 8 + 12.5 + 100) / 1_000_000;
+
+const answers = (text: string) =>
+  new MockLanguageModelV4({
+    modelId: HAIKU,
+    doGenerate: async () => ({
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage: USAGE,
+      warnings: [],
+    }),
+    doStream: async () => ({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "text-start", id: "1" });
+          controller.enqueue({ type: "text-delta", id: "1", delta: text });
+          controller.enqueue({ type: "text-end", id: "1" });
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: "stop", raw: undefined },
+            usage: USAGE,
+          });
+          controller.close();
+        },
+      }),
+    }),
+  });
+
+const rows = () => query("SELECT * FROM traces ORDER BY seq");
+
+beforeEach(async () => {
+  await query("DELETE FROM traces");
+});
+
+describe("traced", () => {
+  it("records a call with its tenant, tokens, cached tokens and dollars", async () => {
+    const { text } = await withTrace(CHAT, () =>
+      generateText({ model: traced(answers("Hi")), prompt: "A secret" }),
+    );
+    expect(text).toBe("Hi");
+    const [row, ...more] = await rows();
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({
+      tenant: "visitor-1",
+      name: "chat",
+      prompt: "workbot/system@2",
+      model: HAIKU,
+      input: 1000,
+      output: 200,
+      cached: 800,
+      ok: true,
+      error: null,
+    });
+    expect(row.dollars).toBeCloseTo(DOLLARS, 12);
+    expect(row.ms).toBeGreaterThanOrEqual(0);
+    // Numbers and ids only: neither the question nor the answer is kept.
+    expect(JSON.stringify(row)).not.toMatch(/A secret|Hi/);
+  });
+
+  it("records a stream once it has been read, outside the withTrace", async () => {
+    const result = withTrace(CHAT, () =>
+      streamText({ model: traced(answers("Hello")), prompt: "Hi" }),
+    );
+    expect(await result.text).toBe("Hello");
+    const [row] = await rows();
+    expect(row).toMatchObject({
+      tenant: "visitor-1",
+      input: 1000,
+      output: 200,
+      cached: 800,
+      ok: true,
+    });
+    expect(row.dollars).toBeCloseTo(DOLLARS, 12);
+  });
+
+  it("charges every step of a streamed tool loop to the same tenant", async () => {
+    const result = withTrace(CHAT, () =>
+      streamText({
+        model: traced(
+          mockModel({ tool: "add", input: { a: 1 } }, { text: "Done" }),
+        ),
+        prompt: "Add",
+        tools: {
+          add: tool({
+            inputSchema: z.object({ a: z.number() }),
+            execute: ({ a }) => a + 1,
+          }),
+        },
+        stopWhen: isStepCount(3),
+      }),
+    );
+    expect(await result.text).toBe("Done");
+    expect((await rows()).map((row) => row.tenant)).toEqual([
+      "visitor-1",
+      "visitor-1",
+    ]);
+  });
+
+  it("records a failing call as failed, and still throws", async () => {
+    const failing = new MockLanguageModelV4({
+      modelId: HAIKU,
+      doGenerate: async () => {
+        throw new APICallError({
+          message: "Invalid prompt: A secret",
+          url: "https://example.com",
+          requestBodyValues: {},
+          statusCode: 400,
+        });
+      },
+    });
+    await expect(
+      withTrace(CHAT, () =>
+        generateText({ model: traced(failing), prompt: "A secret" }),
+      ),
+    ).rejects.toThrow("Invalid prompt");
+    expect(await rows()).toMatchObject([
+      { ok: false, error: "AI_APICallError 400", input: 0, dollars: 0 },
+    ]);
+  });
+
+  it("records a stream that breaks in the middle as failed", async () => {
+    const breaking = new MockLanguageModelV4({
+      modelId: HAIKU,
+      doStream: async () => ({
+        stream: new ReadableStream({
+          pull(controller) {
+            controller.error(new TypeError("terminated"));
+          },
+        }),
+      }),
+    });
+    const { stream } = await traceStream(breaking);
+    await expect(stream.getReader().read()).rejects.toThrow("terminated");
+    expect(await rows()).toMatchObject([{ ok: false, error: "TypeError" }]);
+  });
+
+  it("doesn't count a closed page as a failure, but does count a deadline", async () => {
+    for (const [reason, ok] of [
+      [new DOMException("", "AbortError"), true],
+      [new DOMException("", "TimeoutError"), false],
+    ] as const) {
+      await query("DELETE FROM traces");
+      const model = mockAgentModel({ say: "Slow", waitMs: 5_000 });
+      const stop = new AbortController();
+      const call = withTrace(CHAT, () =>
+        generateText({
+          model: traced(model),
+          prompt: "Hi",
+          abortSignal: stop.signal,
+        }),
+      );
+      setTimeout(() => stop.abort(reason), 20);
+      await expect(call).rejects.toThrow();
+      expect(await rows()).toMatchObject([{ ok }]);
+    }
+  });
+
+  it("records a stream its reader gave up on", async () => {
+    const { stream } = await traceStream(answers("Hello"));
+    const reader = stream.getReader();
+    await reader.read();
+    await reader.cancel();
+    expect(await rows()).toMatchObject([{ ok: true, output: 0 }]);
+  });
+
+  it("records nothing outside a withTrace", async () => {
+    await generateText({ model: traced(answers("Hi")), prompt: "Hi" });
+    expect(await rows()).toEqual([]);
+  });
+});
+
+// One stream straight from the traced model, without the SDK's own handling.
+function traceStream(model: MockLanguageModelV4) {
+  return withTrace(CHAT, () => traced(model).doStream({ prompt: [] }));
+}
+
+describe("recordTrace", () => {
+  it("never throws, whatever the database says", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await recordTrace({
+      ...CHAT,
+      model: HAIKU,
+      // Too big for an integer column.
+      usage: { inputTokens: 1e15 },
+    });
+    expect(log).toHaveBeenCalledOnce();
+    expect(await rows()).toEqual([]);
+    log.mockRestore();
+  });
+});
+
+describe("errorName", () => {
+  it("names the error without its message", () => {
+    expect(errorName(new TypeError("a secret"))).toBe("TypeError");
+    expect(errorName("a secret")).toBe("Error");
+  });
+});
+
+describe("traceSummary", () => {
+  it("adds up the last hours: totals, tenants, prompts and the latest", async () => {
+    const usage = { inputTokens: 1_000_000, outputTokens: 0 };
+    const call = { model: HAIKU, usage, name: "chat" };
+    await recordTrace({ ...call, ...CHAT, ms: 100 });
+    await recordTrace({ ...call, ...CHAT, ms: 300 });
+    await recordTrace({ ...call, tenant: "api", name: "intake", ms: 200 });
+    await recordTrace({
+      tenant: "terminal",
+      name: "chat",
+      model: "unlisted",
+      usage: { inputTokens: 5 },
+      error: "Error",
+    });
+    // One from 2 days ago: not in the last 24 hours.
+    await recordTrace({ ...call, tenant: "old", ms: 9000 });
+    await query(
+      "UPDATE traces SET at = at - interval '2 days' WHERE tenant = 'old'",
+    );
+
+    const summary = await traceSummary(24);
+
+    expect(summary.totals).toMatchObject({ calls: 4, errors: 1, cached: 0 });
+    expect(summary.totals.dollars).toBeCloseTo(0.3);
+    expect(summary.totals.p50).toBe(200);
+    expect(summary.totals.p95).toBeCloseTo(290);
+    expect(summary.tenants.map((t) => [t.tenant, t.calls])).toEqual([
+      ["visitor-1", 2],
+      ["api", 1],
+      ["terminal", 1],
+    ]);
+    expect(summary.tenants.reduce((sum, t) => sum + t.dollars, 0)).toBeCloseTo(
+      summary.totals.dollars,
+    );
+    expect(summary.prompts).toMatchObject([
+      { prompt: "workbot/system@2", calls: 2, p50: 200 },
+    ]);
+    expect(summary.latest.map((t) => t.tenant)).toEqual([
+      "terminal",
+      "api",
+      "visitor-1",
+      "visitor-1",
+    ]);
+    expect(summary.latest[0]).toMatchObject({
+      dollars: null,
+      ms: null,
+      ok: false,
+    });
+  });
+
+  it("answers zeros when there are no calls", async () => {
+    expect(await traceSummary(24)).toEqual({
+      totals: {
+        calls: 0,
+        errors: 0,
+        dollars: 0,
+        cached: 0,
+        p50: null,
+        p95: null,
+      },
+      tenants: [],
+      prompts: [],
+      latest: [],
+    });
+  });
+});

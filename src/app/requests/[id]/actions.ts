@@ -23,6 +23,7 @@ import {
   summarize,
 } from "@/lib/video";
 import { chatModel } from "@/lib/web-chat";
+import { withTrace } from "@/lib/tracing";
 import type { UploadState } from "@/components/file-upload";
 
 // The detail page's Server Action: moves a request to another status, then
@@ -92,10 +93,14 @@ export async function investigateRequest(
     ? `${request.title}\n\n${request.details}`
     : request.title;
   try {
-    const result = await investigate(
-      question,
-      { analyst: chatModel(), specialist: chatModel("small") },
-      { braveSearchKey: config.braveSearchKey },
+    const result = await withTrace(
+      { tenant: "admin", name: "investigate" },
+      () =>
+        investigate(
+          question,
+          { analyst: chatModel(), specialist: chatModel("small") },
+          { braveSearchKey: config.braveSearchKey },
+        ),
     );
     await saveReport(request.id, {
       report: result.report,
@@ -173,8 +178,13 @@ export async function attachRecording(
     ]);
     if (frames.length === 0) return "No frames could be read from that video.";
     const model = chatModel("small");
-    const scenes = await describeFrames(frames, model);
-    const summary = await summarize(scenes, model, { seconds });
+    const { scenes, summary } = await withTrace(
+      { tenant: "admin", name: "recording" },
+      async () => {
+        const scenes = await describeFrames(frames, model);
+        return { scenes, summary: await summarize(scenes, model, { seconds }) };
+      },
+    );
     await saveRecording(request.id, { name, seconds, scenes, summary });
     await track("recording_attached", {
       requestId: request.id,
@@ -222,10 +232,9 @@ export async function askAboutRecording(
     };
   }
   try {
-    const answer = await askRecording(
-      recording.scenes,
-      question,
-      chatModel("small"),
+    const answer = await withTrace(
+      { tenant: "admin", name: "recording question" },
+      () => askRecording(recording.scenes, question, chatModel("small")),
     );
     return { question, answer };
   } catch (error) {

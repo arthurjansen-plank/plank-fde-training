@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 
 import { track } from "@/lib/analytics";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { voiceTurn } from "@/lib/voice";
 import { chatModel, chatRetryAfter } from "@/lib/web-chat";
@@ -49,9 +50,11 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let turn;
   try {
-    turn = await voiceTurn(parsed.data.turns, chatModel("small"), {
-      signal: request.signal,
-    });
+    turn = await withTrace({ tenant: "api", name: "voice" }, () =>
+      voiceTurn(parsed.data.turns, chatModel("small"), {
+        signal: request.signal,
+      }),
+    );
   } catch (error) {
     console.error("Voice turn failed:", error);
     const body: FailureResponse = {

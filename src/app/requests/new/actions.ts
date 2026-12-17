@@ -9,6 +9,7 @@ import { fileSource, ingest, INGEST_SECONDS, isTimeout } from "@/lib/documents";
 import { ExtractionError } from "@/lib/extract";
 import { NewRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { chatModel, chatRetryAfter } from "@/lib/web-chat";
 
@@ -70,11 +71,12 @@ export async function submitDocument(
 
   let id: string;
   try {
-    const { request } = await ingest(
-      read.source,
-      file.name,
-      chatModel("small"),
-      { signal: AbortSignal.timeout(INGEST_SECONDS * 1000) },
+    const { request } = await withTrace(
+      { tenant: "api", name: "document" },
+      () =>
+        ingest(read.source, file.name, chatModel("small"), {
+          signal: AbortSignal.timeout(INGEST_SECONDS * 1000),
+        }),
     );
     id = request.id;
     await track("request_submitted", {

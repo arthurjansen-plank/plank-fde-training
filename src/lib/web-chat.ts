@@ -26,6 +26,7 @@ import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { rateLimiter } from "@/lib/rate-limit";
 import { type Tool } from "@/lib/tool";
 import { customerTools } from "@/lib/tools";
+import { traced } from "@/lib/tracing";
 
 // The web chat (/api/chat) on Vercel's AI SDK. The terminal keeps its own
 // loop in src/lib/providers.ts; both use the same model lists, system prompt
@@ -68,7 +69,8 @@ export function smallModelId(provider: ChatProvider): string {
 // The configured model, through its provider's AI SDK adapter; "small" is
 // the same provider's small model. Claude signs in with ANTHROPIC_API_KEY,
 // or, with ANTHROPIC_AUTH=login or no key, with the token of
-// `ant auth login` (on your machine; Vercel needs the key).
+// `ant auth login` (on your machine; Vercel needs the key). Every call it
+// makes inside a withTrace is recorded (src/lib/tracing.ts).
 export function chatModel(
   which: ModelSettings | "small" = config.chat,
   // auth: how Claude signs in, when not ANTHROPIC_AUTH (the terminal's --auth).
@@ -83,16 +85,18 @@ export function chatModel(
       : which;
   const id = chatModelId(settings);
   if (settings.provider === "openai") {
-    return createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(
-      id,
+    return traced(
+      createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(id),
     );
   }
   const key = config.ai.anthropicKey;
   const login = (options.auth ?? config.ai.anthropicAuth) === "login" || !key;
-  return createAnthropic({
-    ...(login ? { authToken: signInToken() } : { apiKey: key }),
-    fetch: options.fetch,
-  })(id);
+  return traced(
+    createAnthropic({
+      ...(login ? { authToken: signInToken() } : { apiKey: key }),
+      fetch: options.fetch,
+    })(id),
+  );
 }
 
 // The tools a public visitor may run: customerTools(), the knowledge base's

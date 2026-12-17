@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { query } from "@/lib/db";
 import { listMemories, remember } from "@/lib/memory";
 import {
   mockModel,
@@ -220,6 +221,20 @@ describe("POST /api/chat memory", () => {
       "The person wants short answers.",
       "The person works on the Finance team.",
     ]);
+  });
+
+  it("charges the reply and the learning to the visitor", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    model.current = chatAndMemoryModel("Done.", "The person is brief.");
+    await query("DELETE FROM traces");
+    await (await ask("Keep it short.", VISITOR)).text();
+    await runAfter();
+    expect(await query("SELECT tenant, name FROM traces ORDER BY seq")).toEqual(
+      [
+        { tenant: VISITOR, name: "chat" },
+        { tenant: VISITOR, name: "memory" },
+      ],
+    );
   });
 
   it("without the visitor cookie, reads and stores nothing", async () => {

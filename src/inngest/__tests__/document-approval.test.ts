@@ -15,6 +15,7 @@ import { listDocuments } from "@/lib/documents";
 import { discard, getItem, receive, updateItem } from "@/lib/inbox";
 import { listNotifications } from "@/lib/notify";
 import { clearRequests, getRequest, listRequests } from "@/lib/requests";
+import { traced } from "@/lib/tracing";
 import { ACME_INVOICE, DAMAGED_DELIVERY, scripted } from "@/test/documents";
 import { mockAgentModel } from "@/test/mock-model";
 
@@ -157,8 +158,8 @@ describe("the document approval workflow", () => {
   });
 
   it("reads the file with the real classify and extract, writing each outcome to the row", async () => {
-    model.current = mockAgentModel(
-      ...scripted("email", DAMAGED_DELIVERY, { urgency: 0.95 }),
+    model.current = traced(
+      mockAgentModel(...scripted("email", DAMAGED_DELIVERY, { urgency: 0.95 })),
     );
     const { id, events } = await received();
     const { result } = await engine().execute({ events });
@@ -172,6 +173,13 @@ describe("the document approval workflow", () => {
     });
     const [request] = await listRequests();
     expect(request).toMatchObject({ team: "support", priority: "high" });
+    // Both model calls are charged to the workflow.
+    expect(await query("SELECT tenant, name FROM traces ORDER BY seq")).toEqual(
+      [
+        { tenant: "workflow", name: "classify" },
+        { tenant: "workflow", name: "extract" },
+      ],
+    );
   });
 
   it("files once when a run's steps run again", async () => {

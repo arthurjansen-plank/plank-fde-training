@@ -1886,11 +1886,11 @@ The workflows run in production: Inngest's Vercel integration connects the deplo
 
 ## WB-82: Trace every model call with its cost
 
-- **Status:** Todo
+- **Status:** In Progress
 - **Size:** L
 - **Day:** 19
 - **Type:** Feature
-- **Due:** 2026-12-18
+- **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-82/trace-every-model-call-with-its-cost
 - **Figma:** none (plan limit); design in [traces-dashboard.html](design/traces-dashboard.html)
 

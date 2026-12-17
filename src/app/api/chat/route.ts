@@ -4,6 +4,7 @@ import { config } from "@/lib/config";
 import { compact, summaryNote } from "@/lib/context";
 import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import {
   chatModel,
@@ -73,26 +74,33 @@ export async function POST(request: NextRequest): Promise<Response> {
     ]);
   }
 
+  // Whom this request's model calls are for, in the traces.
+  const tenant = visitor ?? "anonymous";
+
   // Two reads before the reply, side by side: a long history fitted to the
   // token budget (the first message and the newest that fit word for word,
   // the middle as a summary), and what WorkBot remembers about the visitor.
   const [context, remembered] = await Promise.all([
-    compact(chatModel("small"), messages.data, config.chat.contextTokens, {
-      signal: request.signal,
-      conversationId: parsed.data.id,
-    }),
+    withTrace({ tenant, name: "summary" }, () =>
+      compact(chatModel("small"), messages.data, config.chat.contextTokens, {
+        signal: request.signal,
+        conversationId: parsed.data.id,
+      }),
+    ),
     visitor ? recallNote(visitor) : "",
   ]);
   const earlier = summaryNote(context.summary);
 
   // No visitor (curl, a script): nobody to remember, so no memory at all.
   if (!visitor) {
-    return streamChat({
-      messages: context.messages,
-      notes: [earlier],
-      conversationId: parsed.data.id,
-      signal: request.signal,
-    });
+    return withTrace({ tenant, name: "chat" }, () =>
+      streamChat({
+        messages: context.messages,
+        notes: [earlier],
+        conversationId: parsed.data.id,
+        signal: request.signal,
+      }),
+    );
   }
 
   // Once the reply is sent, a small model reads the exchange and stores
@@ -107,20 +115,24 @@ export async function POST(request: NextRequest): Promise<Response> {
   const question = messageText(
     messages.data.findLast((m) => m.role === "user"),
   );
-  const response = await streamChat({
-    messages: context.messages,
-    notes: [remembered, earlier],
-    onReplyEnd: replyEnded,
-    conversationId: parsed.data.id,
-    signal: request.signal,
-  });
+  const response = await withTrace({ tenant, name: "chat" }, () =>
+    streamChat({
+      messages: context.messages,
+      notes: [remembered, earlier],
+      onReplyEnd: replyEnded,
+      conversationId: parsed.data.id,
+      signal: request.signal,
+    }),
+  );
   after(async () => {
     const end = await ended;
     if (!end || end.aborted) return;
-    await learnFromExchange(
-      visitor,
-      { user: question, assistant: messageText(end.reply) },
-      chatModel("small"),
+    await withTrace({ tenant, name: "memory" }, () =>
+      learnFromExchange(
+        visitor,
+        { user: question, assistant: messageText(end.reply) },
+        chatModel("small"),
+      ),
     );
   });
 

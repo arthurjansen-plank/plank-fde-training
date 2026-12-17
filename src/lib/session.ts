@@ -9,6 +9,7 @@ import {
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { type Tool } from "@/lib/tool";
 import { employeeTools } from "@/lib/tools";
+import { errorName, recordTrace } from "@/lib/tracing";
 
 // A conversation with WorkBot: the history, the settings for the next turn
 // and what each turn cost. It knows nothing about the terminal, so the chat
@@ -48,6 +49,11 @@ export type Cost = {
   models: ModelCost[];
   unpriced: string[];
 };
+
+// The terminal talks to the providers' SDKs itself, not through chatModel(),
+// so the session records its own calls: one trace per turn, tool rounds added
+// up.
+const TURN = { tenant: "terminal", name: "chat" };
 
 export class Session {
   readonly providers: Record<ProviderName, Provider>;
@@ -103,34 +109,55 @@ export class Session {
   async send(text: string, events: StreamEvents): Promise<string> {
     const provider = this.providers[this.#provider];
     const question: Message = { role: "user", content: text };
+    const model = this.#model;
+    const began = performance.now();
     let answer = "";
-    const usage = await provider.stream(
-      {
-        model: this.#model,
-        system: this.system,
-        messages: [...this.#history, question],
-        maxTokens: this.maxTokens,
-        effort: this.effort,
-        temperature: this.temperature,
-        tools: this.tools,
-      },
-      {
-        text: (piece) => {
-          answer += piece;
-          events.text(piece);
+    let usage: Usage;
+    try {
+      usage = await provider.stream(
+        {
+          model,
+          system: this.system,
+          messages: [...this.#history, question],
+          maxTokens: this.maxTokens,
+          effort: this.effort,
+          temperature: this.temperature,
+          tools: this.tools,
         },
-        tool: (call) => events.tool?.(call),
-      },
-    );
+        {
+          text: (piece) => {
+            answer += piece;
+            events.text(piece);
+          },
+          tool: (call) => events.tool?.(call),
+        },
+      );
+    } catch (error) {
+      await recordTrace({
+        ...TURN,
+        model,
+        usage: {},
+        ms: performance.now() - began,
+        error: errorName(error),
+      });
+      throw error;
+    }
     this.#history.push(question, { role: "assistant", content: answer });
-    this.#turns.push({ provider: this.#provider, model: this.#model, usage });
+    await this.record(model, usage, TURN.name, performance.now() - began);
     return answer;
   }
 
-  // Counts a model call made outside send(), such as each step of
-  // /research, so /cost includes it. It adds nothing to the history.
-  record(model: string, usage: Usage, provider = this.#provider): void {
-    this.#turns.push({ provider, model, usage });
+  // Counts model calls, so /cost includes them, and keeps them in the traces
+  // under the terminal: a turn of send(), or calls made outside it, such as
+  // each step of /research. It adds nothing to the history.
+  async record(
+    model: string,
+    usage: Usage,
+    name: string,
+    ms?: number,
+  ): Promise<void> {
+    this.#turns.push({ provider: this.#provider, model, usage });
+    await recordTrace({ ...TURN, name, model, usage, ms });
   }
 
   // Tokens and dollars so far, each turn priced by the model that answered it.
