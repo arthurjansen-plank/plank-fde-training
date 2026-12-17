@@ -1630,6 +1630,33 @@ it for the right team, with **Check** on the doubtful fields.
 
 </details>
 
+<details>
+<summary><b>Day 18</b> · Durable workflows · PRs #143–#145</summary>
+
+Documents go through a **durable workflow** on Inngest: each step is saved, a
+doubtful document waits up to 3 days for a person, and a run goes on after a
+restart. `/admin/inbox` takes a batch and shows each document's progress.
+
+| Ticket | What                                                                         | PR   |
+| ------ | ---------------------------------------------------------------------------- | ---- |
+| WB-78  | Inngest, 3 typed events, `/api/inngest`, `npm run inngest`                   | #143 |
+| WB-79  | The approval workflow: classify, extract, wait for a review, file            | #144 |
+| WB-80  | `/admin/inbox`: upload, approve or reject, the outbox; the morning reminders | #145 |
+| WB-81  | Inngest Cloud on Vercel; reading a document there still needs the AI key     | —    |
+
+- **Result:** 4 documents at once, 3 filed and 1 waiting for a review. The
+  server was killed mid-batch, and all 4 runs went on from the step they were on.
+- **Numbers:** tests 896, up from 852 on Day 17.
+- **Reviews:** a missing key failed open, and a repeated step could file twice;
+  both fixed. Codex had no quota for #145.
+- **Learned:** a step can run twice; start waiting before you ask; test on the
+  deployed app.
+- **Open:** no AI key in production, so documents end as Failed there; no sign-in.
+
+[Full notes, with diagrams and how each piece works →](docs/days/day-18.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press

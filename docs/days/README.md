@@ -23,6 +23,7 @@ record of how it got here. Newest day last.
 | [Day 15](day-15.md) | Dec 15   | The research analyst: specialists, fallback, report  | #123–#126 |
 | [Day 16](day-16.md) | Dec 15   | A voice interpreter and a video interpreter          | #129–#132 |
 | [Day 17](day-17.md) | Dec 16   | A document interpreter                               | #136–#139 |
+| [Day 18](day-18.md) | Dec 17   | Durable workflows                                    | #143–#145 |
 
 Each file follows the same outline:
 
