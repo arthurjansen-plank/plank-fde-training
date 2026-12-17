@@ -586,8 +586,8 @@ how much of the traffic each one gets:
 - **A visitor always gets the same version** while the split stays the same: it
   follows from a hash of their id (`bucketOf`), not from a coin toss.
 - **In production a change asks for `ADMIN_PASSWORD`**, because WorkBot has no
-  login and a prompt reaches every visitor. Without the variable, changes are
-  refused. Under `npm run dev` it isn't asked for.
+  login and a prompt reaches every visitor. Without the variable, or with one
+  under 16 characters, changes are refused. Under `npm run dev` it isn't asked for.
 - If the database fails or takes over 1.5 s, the reply uses the prompt in the
   code, traced as `workbot/system@code`.
 - The prompt goes first and is marked for Anthropic's cache. What changes from

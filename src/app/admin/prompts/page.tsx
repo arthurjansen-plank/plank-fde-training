@@ -45,7 +45,10 @@ async function PromptsData() {
     <>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight">{SYSTEM}</h2>
+        {/* A new form once the saved split changes, so it never shows what was
+            typed before as if it were saved. */}
         <SplitForm
+          key={all.map((v) => `${v.version}:${v.share}`).join()}
           askPassword={askPassword}
           versions={all.map(({ version, note, share, createdAt }) => ({
             version,

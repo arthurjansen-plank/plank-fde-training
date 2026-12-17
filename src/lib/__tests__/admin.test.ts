@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const config = vi.hoisted(() => ({
   isProduction: true,
-  adminPassword: "correct horse" as string | undefined,
+  adminPassword: "correct horse battery" as string | undefined,
 }));
 vi.mock("@/lib/config", () => ({ config }));
 const address = vi.hoisted(() => ({ current: "1.1.1.1" }));
@@ -15,7 +15,10 @@ let refuseAdmin: typeof import("@/lib/admin").refuseAdmin;
 beforeEach(async () => {
   vi.resetModules();
   ({ refuseAdmin } = await import("@/lib/admin"));
-  Object.assign(config, { isProduction: true, adminPassword: "correct horse" });
+  Object.assign(config, {
+    isProduction: true,
+    adminPassword: "correct horse battery",
+  });
 });
 
 describe("refuseAdmin", () => {
@@ -24,16 +27,23 @@ describe("refuseAdmin", () => {
     expect(await refuseAdmin("")).toBeUndefined();
   });
 
-  it("refuses every change in production without a password set", async () => {
-    config.adminPassword = undefined;
-    for (const guess of ["", "undefined"]) {
-      expect(await refuseAdmin(guess)).toMatch(/ADMIN_PASSWORD isn't set/);
+  it("refuses every change in production without a password, or with a short one", async () => {
+    for (const set of [undefined, "", "15-characters-x"]) {
+      config.adminPassword = set;
+      for (const guess of ["", "undefined", "15-characters-x"]) {
+        expect(await refuseAdmin(guess)).toMatch(/Changes are off here/);
+      }
     }
   });
 
   it("takes only the exact password", async () => {
-    expect(await refuseAdmin("correct horse")).toBeUndefined();
-    for (const guess of ["", "correct", "correct horse ", "CORRECT HORSE"]) {
+    expect(await refuseAdmin("correct horse battery")).toBeUndefined();
+    for (const guess of [
+      "",
+      "correct",
+      "correct horse battery ",
+      "CORRECT HORSE BATTERY",
+    ]) {
       expect(await refuseAdmin(guess)).toBe("That isn't the admin password.");
     }
   });
@@ -43,8 +53,10 @@ describe("refuseAdmin", () => {
       Array.from({ length: 10 }, () => refuseAdmin("guess")),
     );
     expect(new Set(tries)).toEqual(new Set(["That isn't the admin password."]));
-    expect(await refuseAdmin("correct horse")).toMatch(/Too many tries/);
+    expect(await refuseAdmin("correct horse battery")).toMatch(
+      /Too many tries/,
+    );
     address.current = "2.2.2.2";
-    expect(await refuseAdmin("correct horse")).toBeUndefined();
+    expect(await refuseAdmin("correct horse battery")).toBeUndefined();
   });
 });
