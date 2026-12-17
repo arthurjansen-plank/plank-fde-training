@@ -192,13 +192,13 @@ matches.
 | [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done   | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
 | [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Done   | M    | none                                                  | [#150](https://github.com/arthurjansen-plank/plank-fde-training/pull/150) |
 
-### Day 20: the midpoint design (0 of 3 done)
+### Day 20: the midpoint design (1 of 3 done)
 
-| ID                                                               | Title                                            | Status | Size | Figma | PRs |
-| ---------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | ----- | --- |
-| [WB-86](#wb-86-write-workbots-architecture-document)             | Write WorkBot's architecture document            | Todo   | M    | none  |     |
-| [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Todo   | M    | none  |     |
-| [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Todo   | M    | none  |     |
+| ID                                                               | Title                                            | Status | Size | Figma | PRs                                                                       |
+| ---------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
+| [WB-86](#wb-86-write-workbots-architecture-document)             | Write WorkBot's architecture document            | Done   | M    | none  | [#152](https://github.com/arthurjansen-plank/plank-fde-training/pull/152) |
+| [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Todo   | M    | none  |                                                                           |
+| [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Todo   | M    | none  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1979,7 +1979,7 @@ WorkBot warns the team when failures or spend run high, limits each visitor, and
 
 ## WB-86: Write WorkBot's architecture document
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 20
 - **Type:** Feature
@@ -1991,10 +1991,10 @@ One document explains how WorkBot fits together, for an engineer who will change
 
 ### Acceptance criteria
 
-- [ ] `docs/architecture.md` is 2 to 3 pages with one Mermaid diagram: the web app, terminal and API, the workflow engine, the database, the models and the outside services.
-- [ ] It has a table of the agents (pattern, model, tools, what ends a run), where the data lives, the path of a chat message and of a document, the technology, and each tradeoff with its alternative and price.
-- [ ] It says what protects WorkBot today, and names what is missing: fallback chain, circuit breaker, response cache, shared rate limit, transcripts and sign-in.
-- [ ] An agent that reads only this document answers the course's 4 questions correctly; the PR shows the answers.
+- [x] `docs/architecture.md` is 2 to 3 pages with one Mermaid diagram: the web app, terminal and API, the workflow engine, the database, the models and the outside services.
+- [x] It has a table of the agents (pattern, model, tools, what ends a run), where the data lives, the path of a chat message and of a document, the technology, and each tradeoff with its alternative and price.
+- [x] It says what protects WorkBot today, and names what is missing: fallback chain, circuit breaker, response cache, shared rate limit, transcripts and sign-in.
+- [x] An agent that reads only this document answers the course's 4 questions correctly; the PR shows the answers.
 
 ## WB-87: Design the support platform for Brief A
 
