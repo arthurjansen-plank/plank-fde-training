@@ -60,29 +60,23 @@ export function Traces({ summary }: { summary: TraceSummary }) {
       <NumberTable
         title="Spend by tenant"
         heads={["Tenant", "Calls", "Spend"]}
-        rows={tenants.map((row) => ({
-          key: row.tenant,
-          cells: [
-            tenantName(row.tenant),
-            count.format(row.calls),
-            dollars(row.dollars),
-          ],
-        }))}
+        rows={tenants.map((row) => [
+          tenantName(row.tenant),
+          count.format(row.calls),
+          dollars(row.dollars),
+        ])}
       />
 
       {prompts.length > 0 && (
         <NumberTable
           title="By prompt version"
           heads={["Prompt", "Calls", "Spend", "p50"]}
-          rows={prompts.map((row) => ({
-            key: row.prompt,
-            cells: [
-              row.prompt,
-              count.format(row.calls),
-              dollars(row.dollars),
-              seconds(row.p50),
-            ],
-          }))}
+          rows={prompts.map((row) => [
+            row.prompt,
+            count.format(row.calls),
+            dollars(row.dollars),
+            seconds(row.p50),
+          ])}
         />
       )}
 
@@ -101,25 +95,22 @@ export function Traces({ summary }: { summary: TraceSummary }) {
           "Time",
           "Result",
         ]}
-        rows={latest.map((call) => ({
-          key: call.seq,
-          cells: [
-            clock.format(call.at),
-            tenantName(call.tenant),
-            call.name,
-            call.model.replace(/^claude-/, ""),
-            count.format(call.input),
-            count.format(call.cached),
-            count.format(call.output),
-            dollars(call.dollars),
-            seconds(call.ms),
-            call.ok ? (
-              "OK"
-            ) : (
-              <Badge variant="destructive">{call.error ?? "Failed"}</Badge>
-            ),
-          ],
-        }))}
+        rows={latest.map((call) => [
+          clock.format(call.at),
+          tenantName(call.tenant),
+          call.name,
+          call.model.replace(/^claude-/, ""),
+          count.format(call.input),
+          count.format(call.cached),
+          count.format(call.output),
+          dollars(call.dollars),
+          seconds(call.ms),
+          call.ok ? (
+            "OK"
+          ) : (
+            <Badge variant="destructive">{call.error ?? "Failed"}</Badge>
+          ),
+        ])}
       />
     </>
   );
@@ -146,7 +137,7 @@ function NumberTable({
 }: {
   title: string;
   heads: string[];
-  rows: { key: string | number; cells: ReactNode[] }[];
+  rows: ReactNode[][];
   text?: number;
 }) {
   const align = (column: number) =>
@@ -165,8 +156,9 @@ function NumberTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ key, cells }) => (
-            <TableRow key={key}>
+          {rows.map((cells, row) => (
+            // Never the tenant: React sends a key to the browser.
+            <TableRow key={row}>
               {cells.map((cell, i) => (
                 <TableCell key={heads[i]} className={align(i)}>
                   {cell}

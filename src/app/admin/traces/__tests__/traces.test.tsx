@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +37,19 @@ const SUMMARY: TraceSummary = {
   ],
 };
 
+// What the server sends: the elements with this page's own components run, and
+// every key, which the browser gets too although no markup shows it.
+function expand(node: ReactNode, keys: unknown[]): unknown {
+  if (Array.isArray(node)) return node.map((child) => expand(child, keys));
+  if (!isValidElement<{ children?: ReactNode }>(node)) return node;
+  keys.push(node.key);
+  if (typeof node.type === "function") {
+    const Component = node.type as (props: object) => ReactNode;
+    return expand(Component(node.props), keys);
+  }
+  return [node.type, expand(node.props.children, keys)];
+}
+
 describe("tenantName", () => {
   it("shortens a visitor's id and keeps WorkBot's own names", () => {
     expect(tenantName(VISITOR)).toBe("Visitor 7f3a");
@@ -61,10 +75,12 @@ describe("Traces", () => {
     }
   });
 
-  it("never shows a visitor's full id", () => {
-    expect(renderToStaticMarkup(<Traces summary={SUMMARY} />)).not.toContain(
-      VISITOR,
-    );
+  it("sends no visitor's full id to the browser, not even as a React key", () => {
+    const keys: unknown[] = [];
+    const seen = JSON.stringify(expand(<Traces summary={SUMMARY} />, keys));
+    expect(seen).toContain("Visitor 7f3a");
+    expect(seen).not.toContain(VISITOR);
+    expect(JSON.stringify(keys)).not.toContain(VISITOR);
   });
 
   it("says a call has no price or time instead of showing zero", () => {
