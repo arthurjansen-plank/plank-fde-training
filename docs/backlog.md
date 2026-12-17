@@ -192,13 +192,13 @@ matches.
 | [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Done   | L    | none                                                  | [#149](https://github.com/arthurjansen-plank/plank-fde-training/pull/149) |
 | [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Done   | M    | none                                                  | [#150](https://github.com/arthurjansen-plank/plank-fde-training/pull/150) |
 
-### Day 20: the midpoint design (2 of 3 done)
+### Day 20: the midpoint design (3 of 3 done)
 
 | ID                                                               | Title                                            | Status | Size | Figma | PRs                                                                       |
 | ---------------------------------------------------------------- | ------------------------------------------------ | ------ | ---- | ----- | ------------------------------------------------------------------------- |
 | [WB-86](#wb-86-write-workbots-architecture-document)             | Write WorkBot's architecture document            | Done   | M    | none  | [#152](https://github.com/arthurjansen-plank/plank-fde-training/pull/152) |
 | [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Done   | M    | none  | [#153](https://github.com/arthurjansen-plank/plank-fde-training/pull/153) |
-| [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Todo   | M    | none  |                                                                           |
+| [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Done   | M    | none  | [#154](https://github.com/arthurjansen-plank/plank-fde-training/pull/154) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2019,7 +2019,7 @@ The architecture for an online store with 10,000 support tickets a day that want
 
 ## WB-88: Write the feature plan and the pitch for Brief A
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 20
 - **Type:** Feature
@@ -2031,9 +2031,9 @@ The design becomes a plan and a 5-minute pitch that a founder can decide on.
 
 ### Acceptance criteria
 
-- [ ] Section 2 ranks 5 features by impact and effort, with the week each lands; the first 3 are the first version. It says what to promise and what to caveat.
-- [ ] Section 3 is a 5-minute pitch in 6 parts with their seconds, ending with the ask, plus the likely questions and answers.
-- [ ] The daily cost shows its assumptions and the math, with the prices in `src/lib/providers.ts` (the course's example is about $96 a day).
-- [ ] An agent that reads only the 3 sections says what the founder gets in week 3, the cost a day, what the system refuses to do alone, and what they must provide.
+- [x] Section 2 ranks 5 features by impact and effort, with the week each lands; the first 3 are the first version. It says what to promise and what to caveat.
+- [x] Section 3 is a 5-minute pitch in 6 parts with their seconds, ending with the ask, plus the likely questions and answers.
+- [x] The daily cost shows its assumptions and the math, with the prices in `src/lib/providers.ts` (the course's example is about $96 a day).
+- [x] An agent that reads only the 3 sections says what the founder gets in week 3, the cost a day, what the system refuses to do alone, and what they must provide.
 
 **Notes:** Depends on "Design the support platform for Brief A". You give the pitch; the ticket writes it.
