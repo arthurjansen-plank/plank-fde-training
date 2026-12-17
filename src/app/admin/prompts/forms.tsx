@@ -53,13 +53,13 @@ export function SplitForm({
                 {note}
               </TableCell>
               <TableCell className="text-muted-foreground">{added}</TableCell>
-              <TableCell>
+              <TableCell className="text-right">
                 <Input
                   name={`share-${version}`}
                   aria-label={`Share of version ${version}, in percent`}
                   inputMode="numeric"
                   defaultValue={state.values?.[version] ?? share}
-                  className="ml-auto w-20 text-right tabular-nums"
+                  className="inline-flex w-20 text-right tabular-nums"
                 />
               </TableCell>
             </TableRow>
