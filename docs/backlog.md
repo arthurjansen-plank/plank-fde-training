@@ -183,14 +183,14 @@ matches.
 | [WB-80](#wb-80-add-the-document-inbox-with-review-and-reminders)  | Add the document inbox with review and reminders  | Done   | L    | [link](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj/WorkBot?node-id=75-2) | [#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) |
 | [WB-81](#wb-81-deploy-the-workflows-on-vercel-with-inngest-cloud) | Deploy the workflows on Vercel with Inngest Cloud | Done   | S    | none                                                                             |                                                                           |
 
-### Day 19: production-ready (0 of 4 done)
+### Day 19: production-ready (1 of 4 done)
 
-| ID                                                                | Title                                              | Status | Size | Figma                                                 | PRs |
-| ----------------------------------------------------------------- | -------------------------------------------------- | ------ | ---- | ----------------------------------------------------- | --- |
-| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Todo   | L    | [traces-dashboard.html](design/traces-dashboard.html) |     |
-| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Todo   | M    | [prompt-versions.html](design/prompt-versions.html)   |     |
-| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Todo   | L    | none                                                  |     |
-| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo   | M    | none                                                  |     |
+| ID                                                                | Title                                              | Status | Size | Figma                                                 | PRs                                                                       |
+| ----------------------------------------------------------------- | -------------------------------------------------- | ------ | ---- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| [WB-82](#wb-82-trace-every-model-call-with-its-cost)              | Trace every model call with its cost               | Done   | L    | [traces-dashboard.html](design/traces-dashboard.html) | [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147) |
+| [WB-83](#wb-83-version-the-system-prompt-and-split-its-traffic)   | Version the system prompt and split its traffic    | Todo   | M    | [prompt-versions.html](design/prompt-versions.html)   |                                                                           |
+| [WB-84](#wb-84-score-the-assistant-on-12-golden-cases)            | Score the assistant on 12 golden cases             | Todo   | L    | none                                                  |                                                                           |
+| [WB-85](#wb-85-add-alerts-a-chat-rate-limit-and-the-deploy-guide) | Add alerts, a chat rate limit and the deploy guide | Todo   | M    | none                                                  |                                                                           |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -1886,32 +1886,33 @@ The workflows run in production: Inngest's Vercel integration connects the deplo
 
 ## WB-82: Trace every model call with its cost
 
-- **Status:** In Progress
+- **Status:** Done
 - **Size:** L
 - **Day:** 19
 - **Type:** Feature
 - **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-82/trace-every-model-call-with-its-cost
 - **Figma:** none (plan limit); design in [traces-dashboard.html](design/traces-dashboard.html)
+- **PRs:** [#147](https://github.com/arthurjansen-plank/plank-fde-training/pull/147)
 
 Every model call is recorded where WorkBot builds the model: what it cost, how long it took, whether it failed and whom it served. A dashboard shows the last 24 hours. The text of a conversation is never stored.
 
 ### Acceptance criteria
 
-- [ ] A `traces` table and `src/lib/tracing.ts` with `withTrace({ tenant, name, prompt }, fn)`, `traced(model)`, `recordTrace` and `traceSummary(hours)`. `chatModel()` returns traced models, and cached tokens are priced at their own rate.
-- [ ] Each call has its tenant: the visitor for the chat, `api` for intake and documents, `admin` for admin actions, `workflow` for the Inngest steps, `terminal` for `npm run chat`.
-- [ ] `/admin/traces` shows calls, errors, dollars, cached tokens, p50 and p95 latency, spend by tenant and by prompt version, and the latest calls. A chat message and a terminal turn both appear there.
-- [ ] Tests with a mock model: a call and a stream are recorded with tenant, tokens, cached tokens and dollars; a failing call is recorded as failed and still throws; the summary adds up.
+- [x] A `traces` table and `src/lib/tracing.ts` with `withTrace({ tenant, name, prompt }, fn)`, `traced(model)`, `recordTrace` and `traceSummary(hours)`. `chatModel()` returns traced models, and cached tokens are priced at their own rate.
+- [x] Each call has its tenant: the visitor for the chat, `api` for intake and documents, `admin` for admin actions, `workflow` for the Inngest steps, `terminal` for `npm run chat`.
+- [x] `/admin/traces` shows calls, errors, dollars, cached tokens, p50 and p95 latency, spend by tenant and by prompt version, and the latest calls. A chat message and a terminal turn both appear there.
+- [x] Tests with a mock model: a call and a stream are recorded with tenant, tokens, cached tokens and dollars; a failing call is recorded as failed and still throws; the summary adds up.
 
 **Notes:** Uses our own table, not Langfuse, as the course allows. The page has no login, so it shows a short label instead of the visitor's full id. `npm run explain` uses the Agent SDK, not `chatModel()`, so it is out of scope.
 
 ## WB-83: Version the system prompt and split its traffic
 
-- **Status:** Todo
+- **Status:** In Progress
 - **Size:** M
 - **Day:** 19
 - **Type:** Feature
-- **Due:** 2026-12-18
+- **Due:** 2026-12-17
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-83/version-the-system-prompt-and-split-its-traffic
 - **Figma:** none (plan limit); design in [prompt-versions.html](design/prompt-versions.html)
 

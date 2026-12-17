@@ -570,6 +570,30 @@ and by prompt version, and the latest calls.
 - One-off scripts (`npm run extract`, `scrape`, `browse`, `video`) and the
   Agent SDK's `npm run explain` aren't recorded; they print their own cost.
 
+### Prompt versions and A/B tests
+
+The web chat's system prompt lives in the `prompts` table, as versions, so it
+changes without a deploy. Version 1 is the one in the code
+(`src/lib/system-prompt.ts`), written there on the first read.
+[`/admin/prompts`](http://localhost:3000/admin/prompts) adds a version and sets
+how much of the traffic each one gets:
+
+1. **Add a version** with a note saying what changed. It starts at 0%.
+2. **Save the split**, such as 50 and 50. The shares must add up to 100.
+3. Compare both under **By prompt version** on `/admin/traces`.
+4. To **roll back**, give the old version 100.
+
+- **A visitor always gets the same version** while the split stays the same: it
+  follows from a hash of their id (`bucketOf`), not from a coin toss.
+- **In production a change asks for `ADMIN_PASSWORD`**, because WorkBot has no
+  login and a prompt reaches every visitor. Without the variable, or with one
+  under 16 characters, changes are refused. Under `npm run dev` it isn't asked for.
+- If the database fails or takes over 1.5 s, the reply uses the prompt in the
+  code, traced as `workbot/system@code`.
+- The prompt goes first and is marked for Anthropic's cache. What changes from
+  turn to turn (the memories, the summary) goes in a second system message.
+- The terminal chat keeps the prompt in the code; `/system` changes it there.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
@@ -1103,6 +1127,7 @@ It stops for me only where it matters:
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
 | `/admin/inbox`        | Page | Document inbox: upload a batch, follow each document, approve or reject the doubtful ones, and read the outbox                               |
 | `/admin/traces`       | Page | Traces: what every model call of the last 24 hours cost, how long it took, whom it served and what failed                                    |
+| `/admin/prompts`      | Page | Prompts: the versions of the system prompt, each one's share of the traffic, and a form to add one                                           |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |
@@ -1195,7 +1220,7 @@ src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
-│   ├── admin/            /admin, /admin/inbox, /admin/traces, /admin/settings
+│   ├── admin/            /admin, /admin/inbox, /admin/traces, /admin/prompts, /admin/settings
 │   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
@@ -1206,6 +1231,7 @@ src/
 │   └── ui/               shadcn/ui components
 └── lib/
     ├── analytics.tsx     track() and <Track>: funnel events sent to PostHog
+    ├── prompts.ts        the system prompt's versions, and which one a visitor gets
     ├── tracing.ts        withTrace() and traced(): what each model call cost, and for whom
     ├── visitor.ts        visitorId(): who is asking, from the visitor cookie
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor

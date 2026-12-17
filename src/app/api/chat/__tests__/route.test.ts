@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { query } from "@/lib/db";
 import { listMemories, remember } from "@/lib/memory";
+import { addVersion, setShares, SYSTEM } from "@/lib/prompts";
 import {
   mockModel,
   mockObjectModel,
@@ -207,7 +208,7 @@ describe("POST /api/chat memory", () => {
 
     const res = await ask("Keep it short from now on, please.", VISITOR);
     await res.text();
-    const system = JSON.stringify(current.doStreamCalls[0].prompt[0]);
+    const system = JSON.stringify(current.doStreamCalls[0].prompt[1]);
     expect(system).toContain("The person works on the Finance team.");
 
     // Nothing is learned until the response has been sent.
@@ -237,6 +238,24 @@ describe("POST /api/chat memory", () => {
     );
   });
 
+  it("answers with the live version of the prompt, and traces which", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    await addVersion(SYSTEM, "End with a source line.", "Sources");
+    await setShares(SYSTEM, { 2: 100 });
+    const current = chatAndMemoryModel("Done.", "The person is brief.");
+    model.current = current;
+    await query("DELETE FROM traces");
+    await (await ask("Who approves a laptop?", VISITOR)).text();
+    expect(current.doStreamCalls[0].prompt[0]).toMatchObject({
+      role: "system",
+      content: "End with a source line.",
+    });
+    expect(await query("SELECT name, prompt FROM traces")).toEqual([
+      { name: "chat", prompt: "workbot/system@2" },
+    ]);
+    await setShares(SYSTEM, { 1: 100 });
+  });
+
   it("without the visitor cookie, reads and stores nothing", async () => {
     const current = chatAndMemoryModel("Hi.", "The person said hi.");
     model.current = current;
@@ -244,7 +263,7 @@ describe("POST /api/chat memory", () => {
     expect(res.status).toBe(200);
     await res.text();
     expect(pending).toHaveLength(0);
-    expect(JSON.stringify(current.doStreamCalls[0].prompt[0])).not.toContain(
+    expect(JSON.stringify(current.doStreamCalls[0].prompt)).not.toContain(
       "REMEMBER",
     );
   });
@@ -286,8 +305,8 @@ describe("POST /api/chat context budget", () => {
     expect(sent).toContain("I need a new laptop");
     expect(sent).toContain("What did I ask for at the start?");
     expect(sent).not.toContain("Policy page one.");
-    expect(JSON.stringify(prompt[0])).toContain("Earlier in this conversation");
-    expect(JSON.stringify(prompt[0])).toContain("three long policy pages");
+    expect(JSON.stringify(prompt[1])).toContain("Earlier in this conversation");
+    expect(JSON.stringify(prompt[1])).toContain("three long policy pages");
     expect(JSON.stringify(summarizer.doGenerateCalls[0].prompt)).toContain(
       "Policy page one.",
     );

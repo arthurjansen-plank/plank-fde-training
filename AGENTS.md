@@ -216,6 +216,13 @@ link)`, a link inside WorkBot, and `listNotifications`.
   workflow step that picks a model wraps the call in `withTrace({ tenant, name, prompt? }, fn)` (a test checks). Outside
   it nothing is recorded, so scripts need no database. `Session.record` does the terminal's. `recordTrace` never throws.
   `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`tenantName`): it is their identity.
+- `src/lib/prompts.ts` keeps each prompt's versions (`prompts` table): `versions(name)` (seeds version 1 from the code),
+  `addVersion` (0% of the traffic), `setShares` (must add up to 100, else a `SplitError`) and `promptOf(name, tenant)`,
+  which picks by `bucketOf` (FNV-1a of who they are, modulo 100) and never throws (the code's prompt, `@code`, after
+  1.5 s). Don't change `bucketOf`: everyone would switch version. Changing `system-prompt.ts` doesn't change a database
+  that has version 1: add a version on `/admin/prompts`.
+- `src/lib/admin.ts`: `refuseAdmin(password)` guards what changes every visitor's WorkBot. A production build asks for
+  `ADMIN_PASSWORD` and refuses without one; call it first in each such action, and never send the password back.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
 - `src/lib/research.ts` runs `/research`: plan (small model), gather, extract and write (large
   model). Check a model's JSON with Zod between steps; every call goes to `spend`.

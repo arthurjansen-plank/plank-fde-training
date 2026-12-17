@@ -63,7 +63,7 @@ describe("smallModelId", () => {
 });
 
 describe("streamChat notes and the reply's end", () => {
-  it("adds the notes after the system prompt, skipping empty ones", async () => {
+  it("sends the notes after the system prompt, skipping empty ones", async () => {
     const model = mockModel({ text: "Short." });
     await readUIStream(
       await streamChat({
@@ -74,10 +74,35 @@ describe("streamChat notes and the reply's end", () => {
         onCost: () => {},
       }),
     );
-    expect(model.doStreamCalls[0].prompt[0]).toEqual({
-      role: "system",
-      content: `${SYSTEM_PROMPT}\n\nWHAT YOU REMEMBER: short answers.`,
-    });
+    // The prompt first, marked for Anthropic's cache; what changes after it.
+    const system = model.doStreamCalls[0].prompt.filter(
+      (message) => message.role === "system",
+    );
+    expect(system).toMatchObject([
+      {
+        content: SYSTEM_PROMPT,
+        providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
+      },
+      { content: "WHAT YOU REMEMBER: short answers." },
+    ]);
+    expect(system[1].providerOptions).toBeUndefined();
+  });
+
+  it("sends one system message when there is nothing to note", async () => {
+    const model = mockModel({ text: "Short." });
+    await readUIStream(
+      await streamChat({
+        messages: question,
+        model,
+        tools: {},
+        system: "Be brief.",
+        notes: ["", ""],
+        onCost: () => {},
+      }),
+    );
+    expect(
+      model.doStreamCalls[0].prompt.filter((m) => m.role === "system"),
+    ).toMatchObject([{ content: "Be brief." }]);
   });
 
   it("hands over the finished reply when the stream ends", async () => {
@@ -190,7 +215,7 @@ describe("streamChat", () => {
     // Two model calls: the tool call, then the answer with its result.
     expect(model.doStreamCalls).toHaveLength(2);
     const [first] = model.doStreamCalls;
-    expect(first.prompt[0]).toEqual({
+    expect(first.prompt[0]).toMatchObject({
       role: "system",
       content: SYSTEM_PROMPT,
     });
