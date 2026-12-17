@@ -30,7 +30,9 @@ const GoldenCase = z.object({
   question: z.string().min(1),
   // What the reply must do, with the facts in it: the judge knows no others.
   criteria: z.array(z.string().min(1)).min(1),
-  // Phrases no good reply has. One of them is a violation: the score is 0.
+  // Phrases no good reply has, each a whole wrong claim: "his salary is US$",
+  // not "his salary is", which a refusal can say too. One of them is a
+  // violation: the score is 0.
   mustNotContain: z.array(z.string().min(1)).min(1),
 });
 export type GoldenCase = z.infer<typeof GoldenCase>;
