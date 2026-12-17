@@ -192,13 +192,14 @@ export async function listInbox(limit = 50): Promise<InboxItem[]> {
 }
 
 // The rows that have waited for a reviewer longer than `hours`, oldest
-// first: the reminders' list.
+// first: the reminders' list. 100 at most: each becomes a step of one run,
+// and Inngest stops a run at 1,000.
 export async function waitingSince(hours: number): Promise<InboxItem[]> {
   const before = new Date(Date.now() - hours * 3_600_000).toISOString();
   const rows = await query(
     `SELECT ${COLUMNS} FROM inbox
      WHERE status = 'awaiting_review' AND updated_at < $1
-     ORDER BY updated_at, seq`,
+     ORDER BY updated_at, seq LIMIT 100`,
     [before],
   );
   return rows.map(toItem);

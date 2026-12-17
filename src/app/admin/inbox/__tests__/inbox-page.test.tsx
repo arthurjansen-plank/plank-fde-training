@@ -49,13 +49,13 @@ describe("InboxTable", () => {
     }
   });
 
-  it("links a filed row to its request, and says why a failed one failed", () => {
+  it("links a filed row to its request, and keeps a failed one's error to itself", () => {
     expect(table({ status: "stored", requestId: ID })).toContain(
       `href="/requests/${ID}"`,
     );
-    expect(
-      table({ status: "failed", error: "<b>The model is down.</b>" }),
-    ).toContain("&lt;b&gt;The model is down.");
+    const failed = table({ status: "failed", error: "connect 10.0.0.1:5432" });
+    expect(failed).toContain("Reading it failed. Upload it again.");
+    expect(failed).not.toContain("10.0.0.1");
   });
 
   it("never shows who uploaded: a visitor's id is their identity", () => {

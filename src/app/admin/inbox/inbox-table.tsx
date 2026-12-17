@@ -34,9 +34,11 @@ const STATUS: Record<
 };
 
 // What the "To check" column says: the doubtful fields with the value that
-// was read, so a reviewer knows what they approve, or why the run failed.
+// was read, so a reviewer knows what they approve. A failed run's own error
+// can name the model or the database, so it stays in the row and the engine's
+// dashboard.
 function ToCheck({ item }: { item: InboxItem }) {
-  if (item.status === "failed") return item.error ?? "—";
+  if (item.status === "failed") return "Reading it failed. Upload it again.";
   if (item.status !== "awaiting_review" || !item.review?.length) return "—";
   return (
     <ul className="space-y-1">

@@ -47,9 +47,14 @@ export async function uploadDocuments(
   if (files.length > MAX_FILES) {
     return `Upload at most ${MAX_FILES} documents at a time.`;
   }
+  const batch: { name: string; data: Uint8Array }[] = [];
   for (const file of files) {
     const read = await fileSource(file);
     if ("error" in read) return `${file.name}: ${read.error}`;
+    batch.push({
+      name: path.basename(file.name).trim().slice(0, 200) || "document",
+      data: read.source.data,
+    });
   }
   const allowed = batches.hit("inbox");
   if (!allowed.ok) {
@@ -59,13 +64,8 @@ export async function uploadDocuments(
   const uploader = (await visitorId()) ?? "anonymous";
   const ids: string[] = [];
   try {
-    for (const file of files) {
-      const item = await receive({
-        name: path.basename(file.name).trim().slice(0, 200) || "document",
-        data: new Uint8Array(await file.arrayBuffer()),
-        uploader,
-      });
-      ids.push(item.id);
+    for (const file of batch) {
+      ids.push((await receive({ ...file, uploader })).id);
     }
     await inngest.send(ids.map((id) => documentReceived.create({ id })));
   } catch (error) {
