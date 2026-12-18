@@ -25,8 +25,8 @@ nothing in them a customer must not see.
 
 - One document per file, named `<slug>.md`: lowercase words joined by hyphens.
   Other names, and files outside a section folder, fail the tests.
-- Every `.md` file in a section folder is a document. Only this `CLAUDE.md`
-  sits at the root.
+- Every `.md` file in a section folder is a document. Only this `AGENTS.md`
+  and its `CLAUDE.md` sit at the root.
 
 ## Front matter
 

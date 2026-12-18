@@ -1209,7 +1209,7 @@ sections: `policies` (also the `/policies` pages), `manuals`, `it`, `faq` and
 `updated` (a date such as `2026-01-31`), and splits into `##` sections whose
 headings make sense on their own, since search returns one section at a time.
 `src/lib/knowledge.ts` reads and checks them, so a missing field fails
-`npm test` and the build. `content/knowledge/CLAUDE.md` has the rules.
+`npm test` and the build. `content/knowledge/AGENTS.md` has the rules.
 
 Search runs on the `chunks` table, one row per `##` section with its
 document's title, built by `npm run knowledge:index` (or by the first search

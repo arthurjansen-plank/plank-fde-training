@@ -75,7 +75,7 @@ Each stage that says **log** posts **one PR comment**
 ## 2. Build, compress, draft PR
 
 - Implementation, tests, boilerplate and refactoring are yours. Follow
-  `AGENTS.md` and the folder's `CLAUDE.md`:
+  `AGENTS.md` and the folder's own `AGENTS.md`:
   - read the matching page in `node_modules/next/dist/docs/` before Next.js
     code;
   - tests in a `__tests__/` folder beside the code; fake the network and the
