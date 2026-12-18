@@ -20,8 +20,8 @@ Run the command once yourself. If the diff is empty, say there is nothing to
 review and stop. Otherwise note which files changed.
 
 **The brief** is the issue the PR closes: `gh pr view <number> --json
-closingIssuesReferences --jq '.closingIssuesReferences[0].number'` (for the
-branch, leave out the number). No issue: there is no brief.
+closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty'` (for the
+branch, leave out the number). Empty output: there is no brief.
 
 ## 2. Run the four agents in parallel
 
@@ -63,9 +63,19 @@ The last line of the review is exactly one of these, with nothing else on it
 (no bold, no period), because `scripts/fleet.mjs` reads it:
 
 - `Verdict: request changes` when any finding is Critical or High, or any
-  criterion is `[not met]` or `[met but untested]`, or a constraint is broken.
+  criterion is `[not met]` or `[met but untested]`, or a constraint is broken,
+  or the PR is labeled `fleet` and has no brief.
 - `Verdict: approve` otherwise. Medium and Low findings stay in the review
   as comments.
+
+Write it as plain text, not in backticks or bold, and put nothing after it
+(no fence, no rule, no sign-off). The review ends like this:
+
+```text
+- `src/lib/a.ts:3` - a Low finding - Fix: one line (bug-hunter)
+
+Verdict: approve
+```
 
 ## Rules
 
