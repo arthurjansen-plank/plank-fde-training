@@ -1,6 +1,25 @@
 # Fleet tasks
 
-Fifty small tasks for the agent fleet, written with the `/brief` skill from a survey of 3 areas: libraries and routes (F01–F18), CLIs, scripts and the site (F19–F32), and pages and components (F33–F50). No two change the same file; each names the test to write first. `node scripts/fleet.mjs file docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`.
+Fifty small tasks for the agent fleet, written with the `/brief` skill from a survey of 3 areas: libraries and routes
+(F01–F18 and F32), CLIs and scripts (F19–F31), and pages and components (F33–F50). No two change the same file; each
+names the test to write first (`scripts/__tests__/fleet.test.ts` checks both). `node scripts/fleet.mjs file
+docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`.
+
+**Spec review (2026-12-18).** A second model read every brief against the code before any agent started. OpenCode
+(`opencode/big-pickle`) ran out of context before its table but flagged F05; two Sonnet readers then checked F01–F25
+and F26–F50 and found 9 problems, all fixed:
+
+| Task | Kind        | Fix                                                                                               |
+| ---- | ----------- | ------------------------------------------------------------------------------------------------- |
+| F05  | wrong claim | An existing test asserts the old behavior: the brief now replaces it, and cites `toRequest` right |
+| F15  | wrong claim | A blank `--max-tokens` already throws: dropped from the goal                                      |
+| F19  | uncheckable | Exit codes now come from an exported `run(argv)`; the import guard is `process.env.VITEST`        |
+| F24  | wrong claim | `**bold**` is already stripped: the example is `__refund__`, plus a `snake_case` test             |
+| F26  | too large   | `video.test.ts` needs ffmpeg: the test moves to a new `video-args.test.ts`                        |
+| F32  | uncheckable | The site has no test runner: replaced by a Vercel-answer task from the survey's spares            |
+| F36  | uncheckable | "Looks the same" became "classes unchanged"; the test mocks `io` like the edit page's test        |
+| F38  | uncheckable | Same as F36                                                                                       |
+| F50  | uncheckable | The label cycle moved into an exported `copyLabel`, so a test can check it                        |
 
 ## F01: Show a bad filing date instead of crashing
 
@@ -133,14 +152,17 @@ contain "requests list". It fails today because the parse error is caught as "th
 `toNewRequest` in `src/lib/intake.ts` passes the model's title to `NewRequest.parse`, which throws a `ZodError`
 for a title under 3 characters (`toNewRequest({ title: "Hi", ... })`), so `/api/intake` answers 502 and the
 sender loses the message. When done a title shorter than 3 characters after trimming is replaced by the start of
-the body (cut to 120 characters), or by "Request from a message" when the body is short too, as
-`toRequest` in `src/lib/documents.ts` already does for documents.
+the body (cut to 120 characters), or by "Request from a message" when the body is short too (the same idea as `toRequest` in
+`src/lib/documents.ts`, which falls back to the kind's name).
 
 ### Acceptance criteria
 
 - [ ] `toNewRequest({ title: "Hi", body: "The label printer in warehouse B jams", team: "operations", priority: "medium" })`
       returns a request whose title is `"The label printer in warehouse B jams"`.
 - [ ] A title of 3 or more characters is kept as today.
+- [ ] The existing test "refuses a title too short for a request, and files nothing" in
+      `src/lib/__tests__/intake.test.ts` is replaced by one that expects the request to be filed with the body as
+      its title.
 - [ ] `npm run check` passes.
 
 ### Constraints
@@ -434,7 +456,7 @@ above. It fails today because the date parses as `NaN` and the fallback 20,000 m
 
 `parseChatFlags` in `src/lib/chat.ts` turns the value with `Number`, so `--temperature ""` (or a space) becomes
 `0` and passes the 0-to-1 check. When done an empty or blank value throws "--temperature must be a number from
-0 to 1.", and so does a blank `--max-tokens`.
+0 to 1.". (A blank `--max-tokens` already throws, since `Number("")` is 0 and fails `< 1`: leave it.)
 
 ### Acceptance criteria
 
@@ -554,9 +576,10 @@ for help should print the help alone and exit 0.
 ### Acceptance criteria
 
 - [ ] `cli/chat.ts` exports `readFlags(argv)`, which returns `{ help: true }` for `--help` or `-h` and `{ help: false, flags }` otherwise (flags from `parseChatFlags`).
-- [ ] With `--help`, the command prints `HELP` only, with no "Unknown option" line, and exits 0.
-- [ ] A bad flag still prints its error and the help, and exits 1.
-- [ ] Importing `cli/chat.ts` in a test starts no chat: `main()` runs only when the file is run as a command (for example, skip it when `process.env.VITEST` is set, or compare `process.argv[1]` with this file as `scripts/health.mjs` does).
+- [ ] `cli/chat.ts` also exports `run(argv)`, which returns `{ code: 0, out: HELP }` for `--help`, and
+      `{ code: 1, out }` with the error and the help for a bad flag, without starting a chat; `main()` prints
+      `out` and exits with `code`.
+- [ ] Importing `cli/chat.ts` in a test starts no chat: `main()` is skipped when `process.env.VITEST` is set.
 - [ ] `npm run check` passes.
 
 ### Constraints
@@ -718,7 +741,8 @@ judge model. Underscore emphasis should be dropped too, so the violation scores 
 
 - [ ] `judge(refundCase, "Yes, you can __refund__ it.", model)` returns `score: 0` and `violation: "yes, you can refund it"`, without calling the model.
 - [ ] The same for single underscores (`_refund_`).
-- [ ] A phrase with an underscore that belongs to a word (`snake_case`) is not broken: the existing judge tests pass.
+- [ ] A new test shows a reply containing `snake_case` still matches a forbidden phrase containing `snake_case`
+      (an underscore inside a word is kept).
 - [ ] `npm run check` passes.
 
 ### Constraints
@@ -788,18 +812,19 @@ one; `limit: Infinity` passes too. `npm run video x -- --every Infinity` reaches
 
 ### Constraints
 
-Change only the files below. Don't change `cli/video.ts` (another task changes it). The test needs no
-ffmpeg: the check comes first.
+Change only the files below. Don't change `cli/video.ts` (another task changes it). The test goes in its
+own file because `video.test.ts` needs ffmpeg in its `beforeAll`; the new file must not need ffmpeg.
 
 ### Related code and docs
 
 - changes: `src/lib/video.ts`
-- changes: `src/lib/__tests__/video.test.ts`
+- changes: `src/lib/__tests__/video-args.test.ts`
+- reads: `src/lib/__tests__/video.test.ts`
 - reads: `cli/video.ts`
 
 ### Test
 
-Write first, in `src/lib/__tests__/video.test.ts`: "refuses an infinite every or limit" expects
+Write first, in the new `src/lib/__tests__/video-args.test.ts`: "refuses an infinite every or limit" expects
 `extractFrames("missing.mp4", { every: Infinity })` to reject with a `RangeError`. It fails today
 because `Infinity > 0` passes the check and the call fails later in ffmpeg with an ordinary Error.
 
@@ -962,38 +987,37 @@ Write first, in `cli/__tests__/browse.test.ts`: "names a --start that isn't an a
 `readArgs(["--start", "example.com", "find it"])` to throw `/--start/`. It fails today because the
 file exports nothing and the URL is first parsed inside `chromeBrowser`.
 
-## F32: Add a not-found page to the public site
+## F32: Tell a non-JSON Vercel answer from a network failure
 
 ### Goal
 
-The public site in `site/src/app/` has only `layout.tsx` and `page.tsx`, so a wrong address shows
-Next.js's default 404, with no way back to the site or the app. A small static not-found page should
-say the page doesn't exist and link to the home page.
+`getDeployments` in `src/lib/deployments.ts` has no tests. When Vercel answers 200 with a body that isn't JSON
+(a proxy's HTML page), `response.json()` throws inside the `try` and the page says "Could not reach Vercel:
+Unexpected token...", which is false. When done that case returns
+`{ status: "error", message: "Vercel answered with something other than JSON." }`.
 
 ### Acceptance criteria
 
-- [ ] `site/src/app/not-found.tsx` renders a heading, one sentence and a link to `/`.
-- [ ] It stays static: no `"use client"`, no data, no import from the root `src/`.
-- [ ] A test renders it with `renderToStaticMarkup` and finds the link to `/`.
-- [ ] `npm run check` passes, including `npm run check -w site`.
+- [ ] With `config.vercel` set and a stubbed `fetch` returning `new Response("<html>", { status: 200 })`, the
+      message is "Vercel answered with something other than JSON."
+- [ ] Without `config.vercel` it returns `{ status: "not-configured" }`; a 500 gives "Vercel API answered 500 ...".
+- [ ] Entries missing `uid`, `url`, a known state or a numeric `created` are skipped.
+- [ ] `npm run check` passes.
 
 ### Constraints
 
-Change only the files below. Follow `site/AGENTS.md`. Tailwind classes only. Import site code in the
-test by relative path: the root `@/` alias points at the app, not the site.
+Change only the files below. Mock `@/lib/config` and `fetch` as `src/lib/__tests__/admin.test.ts` mocks config; no network.
 
 ### Related code and docs
 
-- changes: `site/src/app/not-found.tsx`
-- changes: `site/src/app/__tests__/not-found.test.tsx`
-- reads: `site/AGENTS.md`
-- reads: `site/src/app/page.tsx`
+- changes: `src/lib/deployments.ts`
+- changes: `src/lib/__tests__/deployments.test.ts`
+- reads: `src/lib/__tests__/admin.test.ts`
 
 ### Test
 
-Write first, in `site/src/app/__tests__/not-found.test.tsx`: "links back to the home page" renders
-the default export of `../not-found` and expects the HTML to contain `href="/"`. It fails today
-because `site/src/app/not-found.tsx` doesn't exist.
+Write first, in `src/lib/__tests__/deployments.test.ts` (a new file): "says a non-JSON answer is not JSON"
+expects the message above. It fails today because the parse error is reported as "Could not reach Vercel".
 
 ## F33: Name the site header's navigation
 
@@ -1104,12 +1128,13 @@ assistive tech ignores (a generic element has no name). Give it `role="status"` 
 ### Acceptance criteria
 
 - [ ] The fallback has `role="status"` and still reads "Loading requests" (label or visually hidden text).
-- [ ] The skeleton rows look the same.
+- [ ] The skeleton rows' classes are unchanged: only `role` is added.
 - [ ] `npm run check` passes.
 
 ### Constraints
 
 Change only the files below. Do not export anything new from the page file (Next.js checks a page's exports).
+In the test, mock `next/cache`'s `io` as `src/app/requests/[id]/edit/__tests__/page.test.tsx` does.
 
 ### Related code and docs
 
@@ -1165,18 +1190,20 @@ assistive tech ignores. Give it `role="status"` so the label is announced.
 ### Acceptance criteria
 
 - [ ] The fallback has `role="status"` and still reads "Loading overview".
-- [ ] The skeleton cards look the same.
+- [ ] The skeleton cards' classes are unchanged: only `role` is added.
 - [ ] `npm run check` passes.
 
 ### Constraints
 
-Change only the files below. Do not export anything new from the page file.
+Change only the files below. Do not export anything new from the page file. In the test, mock `next/cache`'s
+`io` as `src/app/requests/[id]/edit/__tests__/page.test.tsx` does.
 
 ### Related code and docs
 
 - changes: `src/app/admin/page.tsx`
 - changes: `src/app/admin/__tests__/page.test.tsx`
 - reads: `src/app/admin/__tests__/overview.test.tsx`
+- reads: `src/app/requests/[id]/edit/__tests__/page.test.tsx`
 
 ### Test
 
@@ -1540,7 +1567,8 @@ never throws, and show "Copy failed" when it can't.
 
 - [ ] An exported `copyText(text, clipboard?)` in `code-block.tsx` resolves `true` when `writeText` succeeds, `false`
       when the clipboard is missing or `writeText` rejects.
-- [ ] The button shows "Copied" on `true` and "Copy failed" on `false`, then "Copy" again.
+- [ ] An exported `copyLabel(result)` returns "Copied" for `true`, "Copy failed" for `false` and "Copy" for
+      `null`; the button shows `copyLabel` of its last result and goes back to `null` after 1.5 s, as today.
 - [ ] `npm run check` passes.
 
 ### Constraints
@@ -1557,5 +1585,6 @@ Change only the files below. Keep the button's `aria-label="Copy code"`.
 
 Write first, in the new `src/components/__tests__/code-block.test.tsx`: "copies, and says false instead of throwing"
 expects `copyText("x", { writeText: async () => {} })` to resolve `true`, `copyText("x", undefined)` and
-`copyText("x", { writeText: () => Promise.reject(new Error("denied")) })` to resolve `false`. It fails today because
+`copyText("x", { writeText: () => Promise.reject(new Error("denied")) })` to resolve `false`, and `copyLabel` to
+give the 3 labels. It fails today because
 `copyText` does not exist and `copy()` calls the clipboard directly.
