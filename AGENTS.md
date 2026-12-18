@@ -27,6 +27,7 @@ This file is the policy for Claude Code, Codex and OpenCode. Each reads it from 
 - A new folder `AGENTS.md` gets a one-line `CLAUDE.md` (`@AGENTS.md`) beside it and an entry in
   `opencode.jsonc`'s `instructions`.
 - A new MCP server goes in all 3 files. A changed skill needs `npm run sync:commands`.
+- `scripts/__tests__/agent-config.test.ts` (in `npm test`) fails when the 3 configs drift, and names the file to fix.
 - Codex reads `.codex/config.toml` only in a project `~/.codex/config.toml` marks as trusted, and reads
   at most 32 KB of `AGENTS.md`: keep this file short, and put module notes in `src/AGENTS.md`.
 - No agent reads `.env` files or runs `rm -rf`; ask the owner for a value instead.

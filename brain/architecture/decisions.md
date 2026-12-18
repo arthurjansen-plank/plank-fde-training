@@ -113,5 +113,5 @@ archived.
 
 - **Decided:** One policy for 3 agents: `AGENTS.md` is the source, each folder's `CLAUDE.md` imports that folder's `AGENTS.md`, and `.claude/`, `.codex/` and `opencode.jsonc` hold the same servers, skills and permissions. (Day 21, 2026-12-18)
 - **Why:** Every agent works from the same rules; Codex reads at most 32 KB, so module notes live in `src/AGENTS.md`.
-- **Costs:** 3 config files to keep in step, by hand until a test checks them.
+- **Costs:** 3 config files to keep in step (`scripts/__tests__/agent-config.test.ts` fails when they drift).
 - **To reverse:** Keep only the agent the team uses and delete the others' files.
