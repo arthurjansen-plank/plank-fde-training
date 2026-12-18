@@ -1291,6 +1291,9 @@ the watch runs there but has no calls to alert about.
 How the parts fit together, with the tradeoffs and what is missing:
 [`docs/architecture.md`](docs/architecture.md).
 
+What stays true from task to task (the product, the decisions, the customer and the house style) is the
+company brain, [`brain/`](brain/README.md): agents read its index first.
+
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
 - **React 19** and **TypeScript** in strict mode
 - **[Zod](https://zod.dev)** to validate API input and output

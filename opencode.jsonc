@@ -7,6 +7,7 @@
     "src/app/api/AGENTS.md",
     "content/knowledge/AGENTS.md",
     "site/AGENTS.md",
+    "brain/README.md",
   ],
   // The same 5 servers as .mcp.json.
   "mcp": {

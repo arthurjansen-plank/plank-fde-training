@@ -1,0 +1,117 @@
+# Decisions
+
+Every decision that shaped WorkBot, numbered. Cite one by its number ("per D7"). A reversed decision is
+marked **Superseded** in place, with the date and the decision that replaced it, and is never deleted or
+archived.
+
+## D1: One Postgres behind one module
+
+- **Decided:** One Postgres, reached only through `src/lib/db.ts`; PGlite when there is no server. (Day 5, 2026-12-08)
+- **Why:** The same SQL runs in tests, on a laptop and on Neon, so tests cover the real queries.
+- **Costs:** One database for everything: work, search, memory, traces.
+- **To reverse:** Swap the driver in `db.ts`; nothing else talks to the database.
+
+## D2: A read-only database MCP server
+
+- **Decided:** The database MCP server only reads, with 2 guards: a subquery and a rolled-back `READ ONLY` transaction. (Day 5, 2026-12-08)
+- **Why:** An agent exploring data must never change it.
+- **Costs:** Agents can't fix data through it; a person writes.
+- **To reverse:** Remove one guard knowingly, in `src/mcp/database.ts` or `mcp/database.ts`.
+
+## D3: Providers behind one interface, priced in code
+
+- **Decided:** Model providers behind one interface, with each model's price in code (`providers.ts`). (Day 6, 2026-12-08)
+- **Why:** Changing provider or model is a setting, and every call can be priced.
+- **Costs:** Prices are kept by hand when a provider changes them.
+- **To reverse:** Delete the price list; costs and the dollar limits stop working.
+
+## D4: An anonymous visitor, no accounts
+
+- **Decided:** An anonymous `visitor` cookie instead of accounts; conversations kept in the browser. (Days 5 and 8, 2026-12-08 and 2026-12-10)
+- **Why:** Shipped without sign-in, and less personal data on the server.
+- **Costs:** No permissions: the admin pages are open; conversations don't follow a person to another device.
+- **To reverse:** Add sign-in, then key memories, traces and admin on the user, not the cookie.
+
+## D5: Generated pages from a fixed catalog
+
+- **Decided:** Generated pages use only a fixed catalog of components, and only the live data. (Day 9, 2026-12-10)
+- **Why:** A model can't draw what we can't render, or invent a figure.
+- **Costs:** Each new kind of block is code and a catalog entry.
+- **To reverse:** Loosen the catalog in `src/lib/catalog.ts`.
+
+## D6: Memory as facts that never fail a reply
+
+- **Decided:** Memory is short facts per visitor in Postgres, read before a reply and learned after it, and never fails a reply. (Day 10, 2026-12-10)
+- **Why:** The chat remembers people without slowing or breaking an answer.
+- **Costs:** A fact can be wrong until the person forgets it on `/settings`.
+- **To reverse:** Drop the `memories` table and the note in `/api/chat`.
+
+## D7: Our own agent loop
+
+- **Decided:** Our own agent loop (`agent.ts`) instead of a framework. (Day 11, 2026-12-11)
+- **Why:** Limits in steps, dollars and seconds, and a failed tool that never crashes a run.
+- **Costs:** We maintain the loop.
+- **To reverse:** Move the analyst to a framework with the same limits.
+
+## D8: Fixed steps are a function, not an agent
+
+- **Decided:** A workflow with fixed steps is a function, not an agent (`intake`); the customer-reply pipeline runs on the Claude Agent SDK. (Day 12, 2026-12-14)
+- **Why:** Autonomy only where a task needs it; hooks check each handoff in the pipeline.
+- **Costs:** Two ways to build multi-step work.
+- **To reverse:** Turn `intake` into an agent if its steps stop being fixed.
+
+## D9: Search in the same Postgres
+
+- **Decided:** Knowledge search in the same Postgres, with pgvector; by words when there are no vectors or the embedder fails. (Day 13, 2026-12-14)
+- **Why:** 52 documents are small, and search keeps working without Voyage AI.
+- **Costs:** Moving the index if the documents become millions.
+- **To reverse:** Point `find` in `knowledge.ts` at a vector database.
+
+## D10: Every outside URL through web.ts
+
+- **Decided:** Every URL a model or a user chose goes through `web.ts`: public addresses only, each redirect checked, 512 KB at most; the browser agent too. (Days 7 and 14, from 2026-12-09)
+- **Why:** No agent can be steered into the private network.
+- **Costs:** Some pages can't be read.
+- **To reverse:** Widen the guards in `web.ts`; never bypass the module.
+
+## D11: Documents as typed records, checked by a person when doubtful
+
+- **Decided:** A document becomes a typed record by filling a Zod schema, with a confidence per field; under 0.7 a person checks it. (Day 17, 2026-12-16)
+- **Why:** Wrong fields are caught where they enter, and only the doubtful ones cost a person time.
+- **Costs:** A person reviews some documents that were right.
+- **To reverse:** Change the threshold in `extract.ts`.
+
+## D12: Durable workflows on Inngest
+
+- **Decided:** Durable workflows on Inngest, every write safe to repeat (ids and message keys). (Day 18, 2026-12-16)
+- **Why:** A 3-day wait survives a deploy or a crash, and a retry never files twice.
+- **Costs:** One more outside service, and its keys.
+- **To reverse:** Rewrite `src/inngest/` on a queue of our own.
+
+## D13: Traces without text, prompts with versions
+
+- **Decided:** Traces keep cost and time, never text; prompts have versions in the database and are scored before they get traffic. (Day 19, 2026-12-17)
+- **Why:** We see cost and failures without storing what people wrote; a bad prompt rolls back without a deploy.
+- **Costs:** A bad reply can't be read afterwards.
+- **To reverse:** Add transcripts, with a retention rule; or drop the `prompts` table.
+
+## D14: No model key in production, no fallback model
+
+- **Decided:** Production has no model key, by the owner's choice; and no fallback model. (Day 19, 2026-12-17)
+- **Why:** No spend or exposure while WorkBot is a course project.
+- **Costs:** The AI features fail on Vercel; testing them is local.
+- **To reverse:** Set `ANTHROPIC_API_KEY` on Vercel; add a fallback chain (missing list in `docs/architecture.md`).
+
+## D15: The small model by default
+
+- **Decided:** The small model (Haiku) by default, a larger one only where writing or judging needs it. (Day 20, 2026-12-17)
+- **Why:** It costs a twentieth and passes our evals.
+- **Costs:** Weaker writing.
+- **To reverse:** Set `CHAT_MODEL`, or the models in `explainer.ts` and `research.ts`.
+
+## D16: One policy for 3 agents
+
+- **Decided:** One policy for 3 agents: `AGENTS.md` is the source, each folder's `CLAUDE.md` imports that folder's `AGENTS.md`, and `.claude/`, `.codex/` and `opencode.jsonc` hold the same servers, skills and permissions. (Day 21, 2026-12-18)
+- **Why:** Every agent works from the same rules; Codex reads at most 32 KB, so module notes live in `src/AGENTS.md`.
+- **Costs:** 3 config files to keep in step, by hand until a test checks them.
+- **To reverse:** Keep only the agent the team uses and delete the others' files.
