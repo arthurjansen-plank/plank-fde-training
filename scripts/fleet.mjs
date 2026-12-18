@@ -3,6 +3,8 @@
 //
 //   node scripts/fleet.mjs file docs/fleet-tasks.md   file one GitHub issue per task, labeled fleet
 //
+// parseVerdict reads the last line of a /pr-review answer, for the merge queue.
+//
 // A task is a `## F<n>: <title>` section written by the /brief skill. Its issue's title starts
 // with `F<n>:`, so filing again skips the tasks that already have one.
 
@@ -81,6 +83,13 @@ export function overlaps(tasks) {
   return [...owners]
     .filter(([, ids]) => ids.length > 1)
     .map(([file, ids]) => ({ file, ids }));
+}
+
+// The verdict on the last line of a /pr-review answer. Anything but an exact approve line, a
+// missing line included, is a request for changes: the queue never merges on a doubt.
+export function parseVerdict(review) {
+  const last = review.trim().split("\n").at(-1)?.trim();
+  return last === "Verdict: approve" ? "approve" : "request changes";
 }
 
 export const issueTitle = (task) => `${task.id}: ${task.title}`;

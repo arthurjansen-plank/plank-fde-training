@@ -1,12 +1,12 @@
 ---
-description: "Review a WorkBot pull request (or the current branch) with the bug-hunter, performance-reviewer and security-reviewer agents in parallel, then merge their findings into one review grouped by severity, with a verdict. Use for /pr-review [number]."
+description: "Review a WorkBot pull request (or the current branch) with the bug-hunter, performance-reviewer, security-reviewer and brief-reviewer agents in parallel, then merge their findings into one review grouped by severity, ending with one line a script reads - Verdict: approve or Verdict: request changes. Use for /pr-review [number]."
 ---
 
 <!-- Written by scripts/sync-commands.mjs from .claude/skills/pr-review/SKILL.md. Edit the skill, then run npm run sync:commands. -->
 
 # /pr-review [number]
 
-Review the changes with the three review agents, then write one review.
+Review the changes with the four review agents, then write one review.
 
 ## 1. Pick the diff command
 
@@ -19,10 +19,15 @@ Review the changes with the three review agents, then write one review.
 Run the command once yourself. If the diff is empty, say there is nothing to
 review and stop. Otherwise note which files changed.
 
-## 2. Run the three agents in parallel
+**The brief** is the issue the PR closes: `gh pr view <number> --json
+closingIssuesReferences --jq '.closingIssuesReferences[0].number // empty'` (for the
+branch, leave out the number). Empty output: there is no brief.
 
-Start `bug-hunter`, `performance-reviewer` and `security-reviewer` at the same
-time, in one message. Give each the same short prompt and **don't paste the
+## 2. Run the four agents in parallel
+
+Start `bug-hunter`, `performance-reviewer`, `security-reviewer` and
+`brief-reviewer` at the same time, in one message. `brief-reviewer` gets one
+more line: `The brief is issue #<n>.` (or `There is no brief.`). Give each the same short prompt and **don't paste the
 diff**: each agent runs the command itself.
 
 ```text
@@ -31,11 +36,12 @@ Read the changed files around each change for context.
 Answer in your format, findings only.
 ```
 
-Wait for all three before writing.
+Wait for all four before writing.
 
 ## 3. Write one review
 
-Merge the three answers:
+Start with **the brief**: `brief-reviewer`'s lines, one per criterion, as it
+wrote them (or "No brief to check."). Then merge the other three answers:
 
 - **Group by severity**: Critical, High, Medium, Low. Leave out an empty
   group.
@@ -53,15 +59,28 @@ Merge the three answers:
 
 ## 4. End with a verdict
 
-One line, the last line of the review:
+The last line of the review is exactly one of these, with nothing else on it
+(no bold, no period), because `scripts/fleet.mjs` reads it:
 
-- **Verdict: approve**: no findings, or only Low ones.
-- **Verdict: approve with comments**: Medium findings, none higher.
-- **Verdict: request changes**: any Critical or High finding.
+- `Verdict: request changes` when any finding is Critical or High, or any
+  criterion is `[not met]` or `[met but untested]`, or a constraint is broken,
+  or the PR is labeled `fleet` and has no brief.
+- `Verdict: approve` otherwise. Medium and Low findings stay in the review
+  as comments.
+
+Write it as plain text, not in backticks or bold, and put nothing after it
+(no fence, no rule, no sign-off). The review ends like this:
+
+```text
+- `src/lib/a.ts:3` - a Low finding - Fix: one line (bug-hunter)
+
+Verdict: approve
+```
 
 ## Rules
 
 - Read only. Don't edit files, commit, push, or post the review to GitHub
   unless the owner asks.
 - If an agent fails or doesn't answer, say which one in the review and judge
-  the verdict on the others.
+  the verdict on the others; if `brief-reviewer` fails on a PR that has a
+  brief, the verdict is `request changes`.

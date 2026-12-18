@@ -10,7 +10,7 @@ Keep it short: one fact per line, under one page.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
 - `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
-  `/pr-review`, `/linear-issue`, `/pr-loop`, `/brief`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
+  `/pr-review`, `/linear-issue`, `/pr-loop`, `/brief`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`, `brief-reviewer`;
   and a hook that runs Prettier on every file it edits.
 
 ## One policy for every agent
@@ -96,7 +96,8 @@ Do not add a pnpm or yarn lockfile.
 - `/component <Name>` (a Claude Code skill) creates a component and its test.
 - `/api-route <name> [methods]` (a Claude Code skill) creates an API endpoint, its Zod schemas and tests.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
-- `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
+- `/pr-review [number]` (a Claude Code skill) runs the 4 review agents and merges their findings; its last line is
+  exactly `Verdict: approve` or `Verdict: request changes` (`parseVerdict` in `scripts/fleet.mjs` reads it).
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
 - `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
@@ -148,7 +149,7 @@ Do not add a pnpm or yarn lockfile.
   `VOYAGE_API_KEY` (`embedder()`). Postgres needs the pgvector extension (`brew install pgvector`);
   PGlite loads it from `@electric-sql/pglite-pgvector`.
 - `.claude/skills/` holds Claude Code skills, one folder each with a `SKILL.md`.
-- `.claude/agents/` holds review subagents, one angle each: bugs, performance, security.
+- `.claude/agents/` holds review subagents, one angle each: bugs, performance, security, and the brief (the issue's criteria).
 - `.claude/settings.json` holds project hooks: Prettier formats each file Claude Code edits.
 - `.mcp.json` holds the Linear, GitHub and Figma MCP servers, and the local
   database and PostHog ones. Never put a token in it: GitHub reads `${GITHUB_PAT}`
