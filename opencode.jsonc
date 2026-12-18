@@ -36,9 +36,17 @@
       ],
     },
   },
-  // Edits go ahead, shell commands ask, env files stay closed. The last matching rule wins.
+  // Edits go ahead (the policy files ask), shell commands ask, env files stay closed. The last matching rule wins.
   "permission": {
-    "edit": "allow",
+    "edit": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "opencode.jsonc": "ask",
+      ".claude/*": "ask",
+      ".codex/*": "ask",
+    },
     "bash": "ask",
     "read": {
       "*": "allow",

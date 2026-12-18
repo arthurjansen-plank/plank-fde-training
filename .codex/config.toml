@@ -14,6 +14,10 @@ extends = ":workspace"
 [permissions.workbot.filesystem.":workspace_roots"]
 "**/.env" = "deny"
 "**/.env.local" = "deny"
+"**/.env.*.local" = "deny"
+"**/.env.production" = "deny"
+"**/.env.development" = "deny"
+"**/.env.test" = "deny"
 
 # The same 5 servers as .mcp.json.
 [mcp_servers.linear]
