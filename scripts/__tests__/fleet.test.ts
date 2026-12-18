@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { overlaps, parseTasks, unfiled } from "../fleet.mjs";
+import { overlaps, parseTasks, parseVerdict, unfiled } from "../fleet.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
@@ -96,6 +96,30 @@ describe("overlaps and unfiled", () => {
     const tasks = parseTasks(task("F01", ["a.ts"]) + task("F02", ["b.ts"]));
     const todo = unfiled(tasks, ["F01: Do a thing", "Unrelated issue"]);
     expect(todo.map((t) => t.id)).toEqual(["F02"]);
+  });
+});
+
+describe("parseVerdict", () => {
+  it("approves only on an exact last line", () => {
+    expect(parseVerdict("## Review\n- [low] x\n\nVerdict: approve\n")).toBe(
+      "approve",
+    );
+    expect(parseVerdict("Findings\nVerdict: request changes")).toBe(
+      "request changes",
+    );
+  });
+
+  it("counts a missing or malformed verdict as a request for changes", () => {
+    for (const review of [
+      "",
+      "No findings.",
+      "**Verdict: approve**",
+      "Verdict: approve.",
+      "Verdict: approve with comments",
+      "Verdict: approve\nP.S. one more thing",
+    ]) {
+      expect(parseVerdict(review), review).toBe("request changes");
+    }
   });
 });
 

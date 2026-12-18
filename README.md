@@ -1002,7 +1002,7 @@ Skills in `.claude/skills/` give Claude Code a fixed recipe for common jobs.
 | `/component <Name>`           | Creates `src/components/<kebab-name>.tsx` from shadcn/ui primitives, with a test in `__tests__/`                                                                                                                                                                                                                                                                                                                               |
 | `/api-route <name> [methods]` | Creates `src/app/api/<name>/` with Zod schemas, one handler per method and tests                                                                                                                                                                                                                                                                                                                                               |
 | `/pre-deploy`                 | Type check, tests, no `console.log` in `src/`, every `.env.example` variable set: a pass/fail table and a verdict                                                                                                                                                                                                                                                                                                              |
-| `/pr-review [number]`         | Runs the 3 review agents on a PR (or this branch) and writes one review by severity, with a verdict                                                                                                                                                                                                                                                                                                                            |
+| `/pr-review [number]`         | Runs the 4 review agents on a PR (or this branch) and writes one review: the brief's criteria, then findings by severity, then `Verdict: approve` or `Verdict: request changes`                                                                                                                                                                                                                                                |
 | `/linear-issue <task>`        | Turns a task into Linear issues: clear title, summary, 2–4 criteria, type, size, day, due date and Figma; asks before creating them                                                                                                                                                                                                                                                                                            |
 | `/pr-loop <WB-n> \| merge`    | Takes a ticket from `main` to an approved PR in 6 stages: lock the outcome with the owner (a five-line plan), build and compress (a draft PR), review rounds (Codex and the 3 agents, at most 3), verify (security, live use, check, CI), ready the PR with a Progress checklist and explain in plain words what was built (with a simple flow), then stop for approval. `merge` merges, cleans the branches and marks it Done |
 | `/brief <gap or area>`        | Writes agent-sized task briefs into `docs/fleet-tasks.md` (goal, checkable criteria, constraints, the files it changes and reads, the test to write first); `node scripts/fleet.mjs file docs/fleet-tasks.md` files each as a GitHub issue labeled `fleet`                                                                                                                                                                     |
@@ -1013,11 +1013,12 @@ Subagents in `.claude/agents/` each review code from one angle and leave the
 others to the rest. They answer with findings only, most severe first, each
 with a file, a line and a one-line fix.
 
-| Agent                  | Looks for                                                       |
-| ---------------------- | --------------------------------------------------------------- |
-| `bug-hunter`           | Wrong results, crashes, edge cases, missed `await`, stale cache |
-| `performance-reviewer` | Needless dynamic routes, client JavaScript, serial requests     |
-| `security-reviewer`    | Leaked secrets, unvalidated input, injection, unsafe redirects  |
+| Agent                  | Looks for                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| `bug-hunter`           | Wrong results, crashes, edge cases, missed `await`, stale cache                         |
+| `performance-reviewer` | Needless dynamic routes, client JavaScript, serial requests                             |
+| `security-reviewer`    | Leaked secrets, unvalidated input, injection, unsafe redirects                          |
+| `brief-reviewer`       | Each criterion of the issue the PR closes: met and tested, met but untested, or not met |
 
 Ask Claude Code, for example: "use the security-reviewer on this branch".
 
