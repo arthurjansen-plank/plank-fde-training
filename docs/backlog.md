@@ -200,15 +200,15 @@ matches.
 | [WB-87](#wb-87-design-the-support-platform-for-brief-a)          | Design the support platform for Brief A          | Done   | M    | none  | [#153](https://github.com/arthurjansen-plank/plank-fde-training/pull/153) |
 | [WB-88](#wb-88-write-the-feature-plan-and-the-pitch-for-brief-a) | Write the feature plan and the pitch for Brief A | Done   | M    | none  | [#154](https://github.com/arthurjansen-plank/plank-fde-training/pull/154) |
 
-### Day 21: one policy for 3 agents (0 of 5 done)
+### Day 21: one policy for 3 agents (5 of 5 done)
 
-| ID                                                                           | Title                                                         | Status | Size | Figma | PRs |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ | ---- | ----- | --- |
-| [WB-89](#wb-89-share-one-agent-policy-across-claude-code-codex-and-opencode) | Share one agent policy across Claude Code, Codex and OpenCode | Todo   | M    | none  |     |
-| [WB-90](#wb-90-write-the-company-brain)                                      | Write the company brain                                       | Todo   | M    | none  |     |
-| [WB-91](#wb-91-add-issue-and-pr-templates-with-a-session-link)               | Add issue and PR templates with a session link                | Todo   | S    | none  |     |
-| [WB-92](#wb-92-check-that-the-3-agents-configs-stay-in-step)                 | Check that the 3 agents' configs stay in step                 | Todo   | S    | none  |     |
-| [WB-93](#wb-93-write-the-agentic-development-guide)                          | Write the agentic development guide                           | Todo   | S    | none  |     |
+| ID                                                                           | Title                                                         | Status | Size | Figma | PRs                                                                       |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------- |
+| [WB-89](#wb-89-share-one-agent-policy-across-claude-code-codex-and-opencode) | Share one agent policy across Claude Code, Codex and OpenCode | Done   | M    | none  | [#156](https://github.com/arthurjansen-plank/plank-fde-training/pull/156) |
+| [WB-90](#wb-90-write-the-company-brain)                                      | Write the company brain                                       | Done   | M    | none  | [#157](https://github.com/arthurjansen-plank/plank-fde-training/pull/157) |
+| [WB-91](#wb-91-add-issue-and-pr-templates-with-a-session-link)               | Add issue and PR templates with a session link                | Done   | S    | none  | [#161](https://github.com/arthurjansen-plank/plank-fde-training/pull/161) |
+| [WB-92](#wb-92-check-that-the-3-agents-configs-stay-in-step)                 | Check that the 3 agents' configs stay in step                 | Done   | S    | none  | [#162](https://github.com/arthurjansen-plank/plank-fde-training/pull/162) |
+| [WB-93](#wb-93-write-the-agentic-development-guide)                          | Write the agentic development guide                           | Done   | S    | none  | [#163](https://github.com/arthurjansen-plank/plank-fde-training/pull/163) |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2050,7 +2050,7 @@ The design becomes a plan and a 5-minute pitch that a founder can decide on.
 
 ## WB-89: Share one agent policy across Claude Code, Codex and OpenCode
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 21
 - **Type:** Feature
@@ -2062,16 +2062,16 @@ All 3 agents read the same rules, servers and skills from files in the repositor
 
 ### Acceptance criteria
 
-- [ ] Each folder with its own instructions (`src/app/api`, `content/knowledge`, `site`) has an `AGENTS.md` and a one-line `CLAUDE.md` with `@AGENTS.md` next to it. The root `AGENTS.md` fits Codex's 32 KB limit and says where each agent reads the policy.
-- [ ] `.claude/settings.json` allows the checks and read-only git commands without asking, and blocks reading `.env.local` and `rm -rf`. `.codex/config.toml` and `opencode.jsonc` list the same 5 servers and the 6 skills, and block reading `.env` files.
-- [ ] `npm run sync:commands` writes OpenCode's `/name` commands from the skills.
-- [ ] Claude Code and OpenCode, asked in read-only mode, name their instruction files, servers and skills; Codex lists its servers offline. OpenCode and Codex's sandbox both refuse to read `.env.local`.
+- [x] Each folder with its own instructions (`src/app/api`, `content/knowledge`, `site`) has an `AGENTS.md` and a one-line `CLAUDE.md` with `@AGENTS.md` next to it. The root `AGENTS.md` fits Codex's 32 KB limit and says where each agent reads the policy.
+- [x] `.claude/settings.json` allows the checks and read-only git commands without asking, and blocks reading `.env.local` and `rm -rf`. `.codex/config.toml` and `opencode.jsonc` list the same 5 servers and the 6 skills, and block reading `.env` files.
+- [x] `npm run sync:commands` writes OpenCode's `/name` commands from the skills.
+- [x] Claude Code and OpenCode, asked in read-only mode, name their instruction files, servers and skills; Codex lists its servers offline. OpenCode and Codex's sandbox both refuse to read `.env.local`.
 
 **Notes:** Done in Claude Code, starting in plan mode. Codex has no quota until 2027-01-02, so its config is checked with offline commands.
 
 ## WB-90: Write the company brain
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 21
 - **Type:** Feature
@@ -2083,16 +2083,16 @@ A `brain/` folder of short notes on the product, the decisions behind it, the cu
 
 ### Acceptance criteria
 
-- [ ] `brain/README.md` lists every note with a Reviewed date, and says how to add one. It also says when a note is archived: after 90 days without a review, except decisions, which are never archived.
-- [ ] There are 5 notes: product, decisions, customer (Fieldstone Supply), writing style and code style.
-- [ ] `brain/architecture/decisions.md` numbers each decision (D1, D2…), with what it costs and what it would take to reverse.
-- [ ] `AGENTS.md` has a "Company brain" section: read the index first, and cite the note you used. All 3 agents load the index.
+- [x] `brain/README.md` lists every note with a Reviewed date, and says how to add one. It also says when a note is archived: after 90 days without a review, except decisions, which are never archived.
+- [x] There are 5 notes: product, decisions, customer (Fieldstone Supply), writing style and code style.
+- [x] `brain/architecture/decisions.md` numbers each decision (D1, D2…), with what it costs and what it would take to reverse.
+- [x] `AGENTS.md` has a "Company brain" section: read the index first, and cite the note you used. All 3 agents load the index.
 
 **Notes:** Done in Claude Code. Depends on "Share one agent policy across Claude Code, Codex and OpenCode".
 
 ## WB-91: Add issue and PR templates with a session link
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 21
 - **Type:** Feature
@@ -2104,16 +2104,16 @@ Each task arrives as a brief with checkable outcomes, and each PR shows the brie
 
 ### Acceptance criteria
 
-- [ ] `.github/ISSUE_TEMPLATE/task.yml` requires a Goal and Acceptance criteria, and has fields for Constraints, Related code and Session link. `config.yml` turns blank issues off.
-- [ ] `.github/pull_request_template.md` has the sections Brief (`Closes #`), Plan, Session (one line per agent) and Checks.
-- [ ] The day's 3 tasks are filed on GitHub as issues with this form.
-- [ ] Each commit names the agent, its version, the model and the time.
+- [x] `.github/ISSUE_TEMPLATE/task.yml` requires a Goal and Acceptance criteria, and has fields for Constraints, Related code and Session link. `config.yml` turns blank issues off.
+- [x] `.github/pull_request_template.md` has the sections Brief (`Closes #`), Plan, Session (one line per agent) and Checks.
+- [x] The day's 3 tasks are filed on GitHub as issues with this form.
+- [x] Each commit names the agent, its version, the model and the time.
 
 **Notes:** The course gives this task to Codex, running alone. Codex has no quota until 2027-01-02, so another agent runs it non-interactively, and the guide records it.
 
 ## WB-92: Check that the 3 agents' configs stay in step
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 21
 - **Type:** Feature
@@ -2125,15 +2125,15 @@ A test fails when the 3 configs drift apart, for example when a server is added 
 
 ### Acceptance criteria
 
-- [ ] `scripts/agent-config.test.ts` checks that `.mcp.json`, `.codex/config.toml` and `opencode.jsonc` name the same servers.
-- [ ] It checks that each nested `AGENTS.md` is in OpenCode's instructions with a `CLAUDE.md` beside it, and that each skill has a Codex entry and an up-to-date OpenCode command.
-- [ ] The test and ESLint on `scripts/` pass, and `npm test` includes the test.
+- [x] `scripts/agent-config.test.ts` checks that `.mcp.json`, `.codex/config.toml` and `opencode.jsonc` name the same servers.
+- [x] It checks that each nested `AGENTS.md` is in OpenCode's instructions with a `CLAUDE.md` beside it, and that each skill has a Codex entry and an up-to-date OpenCode command.
+- [x] The test and ESLint on `scripts/` pass, and `npm test` includes the test.
 
 **Notes:** The course gives this task to OpenCode, on its free models. Depends on "Share one agent policy across Claude Code, Codex and OpenCode".
 
 ## WB-93: Write the agentic development guide
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** S
 - **Day:** 21
 - **Type:** Feature
@@ -2145,8 +2145,8 @@ One page on how the team works with the 3 agents, based on what really happened.
 
 ### Acceptance criteria
 
-- [ ] `docs/agentic-development.md` covers the policy in files, the brain, and the path from issue to merged PR with session links.
-- [ ] A table has a row for each of the 3 tasks: the agent, the time, what happened, and where it was faster or clearer.
-- [ ] It ends with how to check that an agent loads the policy, and the terminal and editor layout.
+- [x] `docs/agentic-development.md` covers the policy in files, the brain, and the path from issue to merged PR with session links.
+- [x] A table has a row for each of the 3 tasks: the agent, the time, what happened, and where it was faster or clearer.
+- [x] It ends with how to check that an agent loads the policy, and the terminal and editor layout.
 
 **Notes:** Depends on the other 4 Day 21 tickets.
