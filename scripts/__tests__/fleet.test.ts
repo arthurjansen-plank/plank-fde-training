@@ -219,6 +219,13 @@ describe("readCloudStart", () => {
     ).toEqual({ ok: true, id: "session_01AbC-x9" });
   });
 
+  it("knows the upload prompt as the terminal really draws it, without spaces", () => {
+    const start = readCloudStart(
+      "^D78\nUploadthisrepositorytoAnthropic?\n\x1b[2CNo,don'tstartthesession",
+    );
+    expect(start.ok || start.error).toMatch(/connect the repo/);
+  });
+
   it("says why when the cloud asks to upload the local repository", () => {
     const start = readCloudStart(
       "Upload this repository to Anthropic?\nNo, don't start the session",

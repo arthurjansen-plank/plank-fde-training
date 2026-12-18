@@ -238,7 +238,8 @@ export function readCloudStart(output) {
   const text = output.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "");
   const url = /https:\/\/claude\.ai\/code\/(session_[\w-]+)/.exec(text);
   if (url) return { ok: true, id: url[1] };
-  if (/Upload this repository to Anthropic\?/.test(text))
+  // The terminal draws this prompt with cursor moves, not spaces: match it with the spaces gone.
+  if (/Uploadthisrepository/i.test(text.replace(/\s+/g, "")))
     return {
       ok: false,
       error:
