@@ -45,6 +45,10 @@ path = ".claude/skills/api-route/SKILL.md"
 enabled = true
 
 [[skills.config]]
+path = ".claude/skills/brief/SKILL.md"
+enabled = true
+
+[[skills.config]]
 path = ".claude/skills/component/SKILL.md"
 enabled = true
 
