@@ -114,10 +114,10 @@ export function parseDocument(
   };
 }
 
-// Every .md file in a section folder is a document, except CLAUDE.md: the
-// instructions for writing them.
+// Every .md file in a section folder is a document, except AGENTS.md and
+// CLAUDE.md: the instructions for writing them.
 export function isDocumentFile(name: string): boolean {
-  return name.endsWith(".md") && name !== "CLAUDE.md";
+  return name.endsWith(".md") && name !== "AGENTS.md" && name !== "CLAUDE.md";
 }
 
 async function readDocument(docPath: string): Promise<KnowledgeDocument> {

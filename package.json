@@ -28,7 +28,8 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "scrape": "tsx --env-file-if-exists=.env.local cli/scrape.ts",
     "video": "tsx --env-file-if-exists=.env.local cli/video.ts",
-    "browse": "tsx --env-file-if-exists=.env.local cli/browse.ts"
+    "browse": "tsx --env-file-if-exists=.env.local cli/browse.ts",
+    "sync:commands": "node scripts/sync-commands.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",

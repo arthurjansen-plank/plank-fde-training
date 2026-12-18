@@ -13,7 +13,7 @@ import { listPolicies } from "@/lib/policies";
 import { TEAM_LABELS } from "@/lib/request-model";
 import { appRoutes, routeFor } from "@/test/app-routes";
 
-// The rules in content/knowledge/CLAUDE.md, checked on every real document,
+// The rules in content/knowledge/AGENTS.md, checked on every real document,
 // so a new document that breaks one fails here instead of in a search.
 
 async function allDocuments(): Promise<KnowledgeDocument[]> {
@@ -44,9 +44,9 @@ describe("the knowledge base in content/knowledge/", () => {
     expect(await listPolicies()).toHaveLength(9);
   });
 
-  it("keeps only section folders and CLAUDE.md at the root", () => {
+  it("keeps only section folders and its instructions at the root", () => {
     expect(readdirSync("content/knowledge").sort()).toEqual(
-      ["CLAUDE.md", ...SECTIONS].sort(),
+      ["AGENTS.md", "CLAUDE.md", ...SECTIONS].sort(),
     );
   });
 

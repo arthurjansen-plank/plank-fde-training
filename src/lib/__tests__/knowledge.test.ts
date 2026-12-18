@@ -79,8 +79,9 @@ describe("parseDocument", () => {
 });
 
 describe("isDocumentFile", () => {
-  it("takes Markdown files but not CLAUDE.md", () => {
+  it("takes Markdown files but not the instructions", () => {
     expect(isDocumentFile("vpn.md")).toBe(true);
+    expect(isDocumentFile("AGENTS.md")).toBe(false);
     expect(isDocumentFile("CLAUDE.md")).toBe(false);
     expect(isDocumentFile("notes.txt")).toBe(false);
   });

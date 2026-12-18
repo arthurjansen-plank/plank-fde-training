@@ -1,0 +1,58 @@
+// OpenCode's half of the shared agent policy (AGENTS.md, "One policy for every agent").
+// OpenCode reads the root AGENTS.md by itself; the nested ones are listed here.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "src/AGENTS.md",
+    "src/app/api/AGENTS.md",
+    "content/knowledge/AGENTS.md",
+    "site/AGENTS.md",
+  ],
+  // The same 5 servers as .mcp.json.
+  "mcp": {
+    "linear": { "type": "remote", "url": "https://mcp.linear.app/mcp" },
+    "github": {
+      "type": "remote",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer {env:GITHUB_PAT}" },
+    },
+    "figma": { "type": "remote", "url": "https://mcp.figma.com/mcp" },
+    "database": {
+      "type": "local",
+      "command": [
+        "npx",
+        "tsx",
+        "--env-file-if-exists=.env.local",
+        "mcp/database.ts",
+      ],
+    },
+    "posthog": {
+      "type": "local",
+      "command": [
+        "npx",
+        "tsx",
+        "--env-file-if-exists=.env.local",
+        "mcp/posthog.ts",
+      ],
+    },
+  },
+  // Edits go ahead (the policy files ask), shell commands ask, env files stay closed. The last matching rule wins.
+  "permission": {
+    "edit": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "opencode.jsonc": "ask",
+      ".claude/*": "ask",
+      ".codex/*": "ask",
+    },
+    "bash": "ask",
+    "read": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+    },
+  },
+}
