@@ -28,6 +28,18 @@ describe("rateLimiter", () => {
     time = 1_001;
     expect(limiter.hit("a").ok).toBe(true);
   });
+
+  it("refuses a limit below 1", () => {
+    const make = () => rateLimiter({ limit: 0, windowMs: 1_000 });
+    expect(make).toThrow(RangeError);
+    expect(make).toThrow(/limit/);
+  });
+
+  it("refuses a window of 0", () => {
+    const make = () => rateLimiter({ limit: 5, windowMs: 0 });
+    expect(make).toThrow(RangeError);
+    expect(make).toThrow(/windowMs/);
+  });
 });
 
 describe("allow", () => {
