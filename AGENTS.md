@@ -161,6 +161,8 @@ Do not add a pnpm or yarn lockfile.
 - `site/` is the public site, a second Next.js app and npm workspace (`workbot-site`).
   Read `site/AGENTS.md` before changing it; the root tsconfig and ESLint skip it.
 - `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
+- `docs/agentic-development.md` is how we work with the 3 agents: the policy, the brain, issue to PR, and how
+  to check each agent loads the policy.
 - `docs/architecture.md` explains the system in 3 pages: the agents, data, tradeoffs and what is missing. Update it
   when one of those changes (a new agent, table, model or outside service).
 - `docs/days/` holds the course journal, one `day-<n>.md` per day: what was
