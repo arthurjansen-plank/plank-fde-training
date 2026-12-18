@@ -210,6 +210,16 @@ matches.
 | [WB-92](#wb-92-check-that-the-3-agents-configs-stay-in-step)                 | Check that the 3 agents' configs stay in step                 | Done   | S    | none  | [#162](https://github.com/arthurjansen-plank/plank-fde-training/pull/162) |
 | [WB-93](#wb-93-write-the-agentic-development-guide)                          | Write the agentic development guide                           | Done   | S    | none  | [#163](https://github.com/arthurjansen-plank/plank-fde-training/pull/163) |
 
+### Day 22: a fleet of coding agents (0 of 5 done)
+
+| ID                                                                   | Title                                                 | Status | Size | Figma | PRs |
+| -------------------------------------------------------------------- | ----------------------------------------------------- | ------ | ---- | ----- | --- |
+| [WB-94](#wb-94-specify-50-fleet-tasks-and-file-them-as-issues)       | Specify 50 fleet tasks and file them as issues        | Todo   | L    | none  |     |
+| [WB-95](#wb-95-add-a-brief-reviewer-and-a-verdict-line-to-pr-review) | Add a brief reviewer and a verdict line to /pr-review | Todo   | M    | none  |     |
+| [WB-96](#wb-96-dispatch-fleet-tasks-to-worktrees-and-cloud-sessions) | Dispatch fleet tasks to worktrees and cloud sessions  | Todo   | L    | none  |     |
+| [WB-97](#wb-97-merge-fleet-prs-in-batches-with-a-revert-loop)        | Merge fleet PRs in batches with a revert loop         | Todo   | L    | none  |     |
+| [WB-98](#wb-98-run-the-fleet-and-report-its-numbers)                 | Run the fleet and report its numbers                  | Todo   | L    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -2155,3 +2165,103 @@ One page on how the team works with the 3 agents, based on what really happened.
 - [x] It ends with how to check that an agent loads the policy, and the terminal and editor layout.
 
 **Notes:** Depends on the other 4 Day 21 tickets.
+
+## WB-94: Specify 50 fleet tasks and file them as issues
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 22
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-94/specify-50-fleet-tasks-and-file-them-as-issues
+- **Figma:** none
+
+Write 50 small, independent tasks from a survey of 3 areas of the code, have a second model review them, and file one GitHub issue per task. With 50 agents, the quality of the briefs limits the day.
+
+### Acceptance criteria
+
+- [ ] `docs/fleet-tasks.md` has 50 `##` sections, each with Goal, Acceptance criteria, Constraints, Related code and docs, and Test.
+- [ ] No two tasks change the same file. A test or script checks this from the "Related code" lists.
+- [ ] A second model's review is recorded (overlaps, wrong claims, criteria an agent can't check, tasks too large), and each finding is fixed or answered.
+- [ ] `node scripts/fleet.mjs file docs/fleet-tasks.md` files 50 issues labeled `fleet` and doesn't file the same one twice when run again.
+
+**Notes:** The run starts with a pilot of 10 of the 50 tasks (owner's choice); the rest follow if the pilot works.
+
+## WB-95: Add a brief reviewer and a verdict line to /pr-review
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 22
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-95/add-a-brief-reviewer-and-a-verdict-line-to-pr-review
+- **Figma:** none
+
+A 4th reviewer checks each PR against its issue's criteria, and `/pr-review` ends with one line a script can read.
+
+### Acceptance criteria
+
+- [ ] `.claude/agents/brief-reviewer.md` reports each criterion as met and tested, met but untested, or not met.
+- [ ] `/pr-review` runs the 4 reviewers and ends with exactly `Verdict: approve` or `Verdict: request changes`.
+- [ ] A test parses the verdict line, and a missing or malformed line counts as request changes.
+
+## WB-96: Dispatch fleet tasks to worktrees and cloud sessions
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 22
+- **Type:** Feature
+- **Due:** 2026-12-18
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-96/dispatch-fleet-tasks-to-worktrees-and-cloud-sessions
+- **Figma:** none
+
+`scripts/fleet.mjs dispatch` gives each issue its own agent. Locally, that is a git worktree with a headless `claude -p` session on Sonnet with no MCP servers. In the cloud, it is a `claude --cloud` session. `status` shows the board.
+
+### Acceptance criteria
+
+- [ ] `dispatch --local 6 --cloud 12` fills the local slots first, then the cloud ones. A start that fails is logged and retried in the next round.
+- [ ] `.fleet.json` (ignored by git) holds one entry per task: its process id or cloud id, and later the head commit the queue reviewed.
+- [ ] The brief each agent gets names the issue, the branch, "write the test first and see it fail", `npm run check`, and one commit with `Closes #n`.
+- [ ] `fleet.mjs status` prints one row per task: queued, local or cloud with its minutes, a PR with its CI state, merged or failed.
+
+**Notes:** npm, not pnpm (`npm ci` in each worktree). Cloud sessions can't open PRs, so the dispatcher opens one when the branch appears. Depends on Specify 50 fleet tasks.
+
+## WB-97: Merge fleet PRs in batches with a revert loop
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 22
+- **Type:** Feature
+- **Due:** 2026-12-21
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-97/merge-fleet-prs-in-batches-with-a-revert-loop
+- **Figma:** none
+
+GitHub's merge queue needs an organization repo, so `fleet.mjs merge` is our own: it reviews, squash-merges in batches, checks `main`, and reverts what breaks it.
+
+### Acceptance criteria
+
+- [ ] `merge --batch 6` reviews up to 6 ready PRs (open, CI green, head not yet reviewed), posts each review as a comment and squash-merges the approved ones.
+- [ ] After each batch it runs `npm run check` and the eval smoke (`npm run eval -- --only answer`). On a failure it reverts the last merge, checks again, and reopens the issue with the failing lines.
+- [ ] A request for changes or a failed check starts one retry session on the branch. A second failure leaves the PR for a person.
+- [ ] `fleet.mjs run` runs dispatch, merge and status every 2 minutes until all tasks are merged, then prints the report.
+
+**Notes:** Owner's decision (2026-12-18): the fleet merges fleet PRs by itself on `Verdict: approve` plus green checks, with the revert loop as the safety net; this applies only to PRs labeled fleet. Depends on the dispatch ticket and the brief reviewer. The eval smoke needs a Claude key or `ANTHROPIC_AUTH=login` on this machine.
+
+## WB-98: Run the fleet and report its numbers
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 22
+- **Type:** Feature
+- **Due:** 2026-12-21
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-98/run-the-fleet-and-report-its-numbers
+- **Figma:** none
+
+Run the fleet on the tasks, then measure it and write down which task shapes worked.
+
+### Acceptance criteria
+
+- [ ] `fleet.mjs report` prints merges per hour, reverts, and the median and p90 of the time from brief to merge.
+- [ ] `docs/fleet.md` has the numbers, the task shapes that worked and those that didn't (each with its issue), and what the next 50 tasks should look like.
+
+**Notes:** A pilot of 10 tasks (4 local, 6 cloud) runs first; the other 40 run only if the pilot works (owner's choice). Depends on all 4 Day 22 tickets above. The Day 22 journal comes after it.

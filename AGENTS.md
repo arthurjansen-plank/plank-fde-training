@@ -10,7 +10,7 @@ Keep it short: one fact per line, under one page.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
 - `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
-  `/pr-review`, `/linear-issue`, `/pr-loop`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
+  `/pr-review`, `/linear-issue`, `/pr-loop`, `/brief`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`;
   and a hook that runs Prettier on every file it edits.
 
 ## One policy for every agent
@@ -98,6 +98,10 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 3 review agents and merges their findings.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
+- `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
+  checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
+- `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
+  task missing a field and 2 tasks that change one file, and skips tasks already filed.
 - `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
   outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
   in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
