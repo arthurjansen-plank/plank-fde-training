@@ -70,6 +70,10 @@ Rules for the fields:
   in a `__tests__/` folder beside the code). `reads:` lines are context only.
 - The **Test** names the file, the test's name, what it expects, and why it
   fails today.
+- Never copy a secret, a token, a value from a `.env` file or customer data into a brief: the brief
+  becomes a GitHub issue. Name the variable or the file instead.
+- A fleet task never changes `.env*`, `.github/`, `.claude/`, `.codex/`, `.opencode/`, `.mcp.json`,
+  `opencode.jsonc` or `package.json`: the fleet script refuses it.
 - Plain words, short sentences, house style (`brain/style/writing.md`).
   No ticket ids in code.
 

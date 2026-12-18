@@ -8,6 +8,7 @@
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const LABEL = "fleet";
@@ -19,10 +20,15 @@ export const FIELDS = [
   "Test",
 ];
 
+// Files no fleet task may change: secrets, CI, and the agents' own policy and tools.
+const PROTECTED =
+  /^(\.env|\.github\/|\.claude\/|\.codex\/|\.opencode\/|opencode\.jsonc$|\.mcp\.json$|package(-lock)?\.json$)/;
+
 // Every task in the file, in order. A task missing a field, a criterion or a file it changes is
 // refused with its id, so a half-written brief never reaches an agent.
 export function parseTasks(markdown) {
   const sections = markdown
+    .replace(/\r\n/g, "\n")
     .split(/^(?=## )/m)
     .filter((s) => s.startsWith("## "));
   return sections.map((section) => {
@@ -35,10 +41,17 @@ export function parseTasks(markdown) {
       if (!new RegExp(`^### ${field}$`, "m").test(body))
         throw new Error(`${id}: missing "### ${field}"`);
     }
-    const files = (kind) =>
-      [...body.matchAll(new RegExp(`^- ${kind}: \`([^\`]+)\``, "gm"))].map(
-        (m) => m[1],
-      );
+    // One path per line, exactly: a line with a second path would hide it from the overlap check.
+    const files = (kind) => [
+      ...new Set(
+        [...body.matchAll(new RegExp(`^- ${kind}:(.*)$`, "gm"))].map((m) => {
+          const path = /^ `([^`]+)`$/.exec(m[1])?.[1];
+          if (!path)
+            throw new Error(`${id}: write one \`path\` per "- ${kind}:" line`);
+          return posix.normalize(path);
+        }),
+      ),
+    ];
     const task = {
       id,
       title: title.trim(),
@@ -48,6 +61,8 @@ export function parseTasks(markdown) {
     };
     if (task.changes.length === 0)
       throw new Error(`${id}: no "- changes:" file`);
+    const locked = task.changes.find((f) => PROTECTED.test(f));
+    if (locked) throw new Error(`${id}: a fleet task may not change ${locked}`);
     if (!/^- \[ \] /m.test(body))
       throw new Error(`${id}: no acceptance criterion`);
     return task;
@@ -103,14 +118,15 @@ function file(path) {
     "--description",
     "A task for the agent fleet",
   ]);
-  // Every issue's title, open or closed, from the REST API: `gh issue list --label` goes through
-  // search, which lags behind issues filed seconds ago, and filing twice made duplicates.
+  // The fleet issues' titles, open or closed, from the REST API: `gh issue list --label` goes
+  // through search, which lags behind issues filed seconds ago, and filing twice made duplicates.
+  // Pull requests come back from this endpoint too; they don't count.
   const existing = gh([
     "api",
     "--paginate",
-    "repos/{owner}/{repo}/issues?state=all&per_page=100",
+    `repos/{owner}/{repo}/issues?state=all&labels=${LABEL}&per_page=100`,
     "--jq",
-    ".[].title",
+    ".[] | select(.pull_request == null) | .title",
   ]).split("\n");
   const todo = unfiled(tasks, existing);
   for (const task of todo) {

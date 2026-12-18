@@ -54,6 +54,36 @@ describe("parseTasks", () => {
   });
 });
 
+describe("parseTasks, strict on files", () => {
+  it("refuses a changes line with 2 paths, which would hide one from the overlap check", () => {
+    const md = task("F01", ["a.ts"]).replace(
+      "- changes: `a.ts`",
+      "- changes: `a.ts`, `b.ts`",
+    );
+    expect(() => parseTasks(md)).toThrow("F01: write one `path`");
+  });
+
+  it("refuses a task that changes secrets, CI or the agents' policy", () => {
+    for (const file of [
+      ".env.local",
+      ".github/workflows/ci.yml",
+      ".claude/settings.json",
+      "package.json",
+    ]) {
+      expect(() => parseTasks(task("F01", [file]))).toThrow(
+        `F01: a fleet task may not change ${file}`,
+      );
+    }
+  });
+
+  it("reads CRLF files, and counts ./a.ts and a.ts as one file", () => {
+    const tasks = parseTasks(
+      (task("F01", ["./a.ts"]) + task("F02", ["a.ts"])).replace(/\n/g, "\r\n"),
+    );
+    expect(overlaps(tasks)).toEqual([{ file: "a.ts", ids: ["F01", "F02"] }]);
+  });
+});
+
 describe("overlaps and unfiled", () => {
   it("names a file 2 tasks change, with both ids", () => {
     const tasks = parseTasks(
@@ -92,7 +122,7 @@ describe("docs/fleet-tasks.md", () => {
       const tests = t.changes.filter((f) => /\/__tests__\//.test(f));
       expect(tests, t.id).not.toEqual([]);
       expect(
-        tests.some((f) => t.body.split("### Test")[1].includes(f)),
+        tests.some((f) => t.body.split(/^### Test$/m)[1].includes(f)),
         t.id,
       ).toBe(true);
     }
