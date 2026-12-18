@@ -1294,6 +1294,9 @@ How the parts fit together, with the tradeoffs and what is missing:
 What stays true from task to task (the product, the decisions, the customer and the house style) is the
 company brain, [`brain/`](brain/README.md): agents read its index first.
 
+How we work with Claude Code, Codex and OpenCode, from issue to merged PR:
+[`docs/agentic-development.md`](docs/agentic-development.md).
+
 - **[Next.js 16](https://nextjs.org)** with the App Router and Cache Components
 - **React 19** and **TypeScript** in strict mode
 - **[Zod](https://zod.dev)** to validate API input and output
