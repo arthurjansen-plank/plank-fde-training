@@ -1875,6 +1875,31 @@ tickets a day.
 
 </details>
 
+<details>
+<summary><b>Day 21</b> · One policy for 3 agents · PRs #156–#163</summary>
+
+Claude Code, Codex and OpenCode work from the same rules, servers and skills, written in the
+repository, and each of the day's tasks went to a different agent.
+
+| Ticket | What                                                                         | PR   |
+| ------ | ---------------------------------------------------------------------------- | ---- |
+| WB-89  | One policy: `AGENTS.md`, `.claude/`, `.codex/`, `opencode.jsonc`             | #156 |
+| WB-90  | [The company brain](brain/README.md): product, 16 decisions, customer, style | #157 |
+| WB-91  | The issue form and PR template, written by Claude Code headless              | #161 |
+| WB-92  | A test that the 3 configs stay in step, written by OpenCode                  | #162 |
+| WB-93  | [The agentic development guide](docs/agentic-development.md)                 | #163 |
+
+- **Result:** an agent answered from the brain alone and cited the decision; the config
+  test found the Codex file wasn't valid TOML.
+- **Numbers:** templates in 30 s ($0.42), the test in 234 s (free model). Tests 993.
+- **Reviews:** `.env.production` was readable; 5 claims in the brain were wrong; all fixed.
+- **Learned:** a config nobody checks is broken; a closed brief runs alone.
+- **Open:** Codex needs the project trusted to prove it loads the config.
+
+[Full notes →](docs/days/day-21.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
