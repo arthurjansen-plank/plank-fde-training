@@ -176,7 +176,13 @@ export const MAX_STARTS = 3;
 export const branchFor = (issue) => `fleet/${issue}`;
 
 // What one agent is told. The issue holds the brief itself; this says how to work and finish.
-export function briefFor({ issue, title, lane, sessionId }) {
+export function briefFor({
+  issue,
+  title,
+  lane,
+  sessionId,
+  version = "unknown",
+}) {
   const branch = branchFor(issue);
   const finish =
     lane === "local"
@@ -186,7 +192,7 @@ export function briefFor({ issue, title, lane, sessionId }) {
           "   with the body in the shape of .github/pull_request_template.md: Closes #" +
             issue +
             " under Brief, your plan, and one Session row:",
-          `   | Claude Code | (claude --version) | sonnet | ${sessionId} |`,
+          `   | Claude Code | ${version} | sonnet | ${sessionId} |`,
         ]
       : [
           `5. Push the branch ${branch} to origin. Don't open a pull request: the dispatcher opens it when the branch appears.`,
@@ -357,7 +363,10 @@ function startLocal(task, entry) {
   mkdirSync(".fleet/logs", { recursive: true });
   const log = openSync(`.fleet/logs/${task.issue}.log`, "a");
   const sessionId = randomUUID();
-  const brief = briefFor({ ...task, lane: "local", sessionId });
+  const version = spawnSync("claude", ["--version"], { encoding: "utf8" })
+    .stdout?.split(" ")[0]
+    .trim();
+  const brief = briefFor({ ...task, lane: "local", sessionId, version });
   const tools = [
     "Read",
     "Edit",

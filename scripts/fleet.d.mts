@@ -41,6 +41,7 @@ export function briefFor(task: {
   title: string;
   lane: Lane;
   sessionId?: string;
+  version?: string;
 }): string;
 export function plan(
   tasks: FleetTask[],

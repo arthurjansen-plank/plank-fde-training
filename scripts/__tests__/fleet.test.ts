@@ -150,11 +150,14 @@ describe("briefFor", () => {
   });
 
   it("asks a local agent for the PR with its session id, and a cloud agent only for the branch", () => {
-    const local = briefFor({ ...task, lane: "local", sessionId: "abc" });
+    const local = briefFor({
+      ...task,
+      lane: "local",
+      sessionId: "abc",
+      version: "2.1.352",
+    });
     expect(local).toContain("gh pr create");
-    expect(local).toContain(
-      "| Claude Code | (claude --version) | sonnet | abc |",
-    );
+    expect(local).toContain("| Claude Code | 2.1.352 | sonnet | abc |");
     const cloud = briefFor({ ...task, lane: "cloud" });
     expect(cloud).not.toContain("gh pr create");
     expect(cloud).toContain("Don't open a pull request");
