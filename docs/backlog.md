@@ -2065,9 +2065,14 @@ All 3 agents read the same rules, servers and skills from files in the repositor
 - [x] Each folder with its own instructions (`src/app/api`, `content/knowledge`, `site`) has an `AGENTS.md` and a one-line `CLAUDE.md` with `@AGENTS.md` next to it. The root `AGENTS.md` fits Codex's 32 KB limit and says where each agent reads the policy.
 - [x] `.claude/settings.json` allows the checks and read-only git commands without asking, and blocks reading `.env.local` and `rm -rf`. `.codex/config.toml` and `opencode.jsonc` list the same 5 servers and the 6 skills, and block reading `.env` files.
 - [x] `npm run sync:commands` writes OpenCode's `/name` commands from the skills.
-- [x] Claude Code and OpenCode, asked in read-only mode, name their instruction files, servers and skills; Codex lists its servers offline. OpenCode and Codex's sandbox both refuse to read `.env.local`.
+- [ ] Claude Code and OpenCode, asked in read-only mode, name their instruction files, servers and skills; Codex lists its servers offline. OpenCode and Codex's sandbox both refuse to read `.env.local`.
 
-**Notes:** Done in Claude Code, starting in plan mode. Codex has no quota until 2027-01-02, so its config is checked with offline commands.
+**Notes:** Done in Claude Code, interactively, with a short plan posted first (not Claude Code's plan mode). Codex has no quota until
+2027-01-02, so its config is checked with offline commands.
+
+**Not proven (last criterion):** Claude Code and OpenCode named their files, servers and skills. Codex didn't: it reads the project
+config only once the project is trusted in `~/.codex/config.toml`. OpenCode refused `.env.local` by quoting `AGENTS.md`, not through
+its permission engine. Codex's sandbox refusal wasn't run.
 
 ## WB-90: Write the company brain
 
