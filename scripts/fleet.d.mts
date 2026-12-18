@@ -15,3 +15,53 @@ export function overlaps(tasks: Task[]): { file: string; ids: string[] }[];
 export function issueTitle(task: Task): string;
 export function unfiled(tasks: Task[], existingTitles: string[]): Task[];
 export function parseVerdict(review: string): "approve" | "request changes";
+
+export type Lane = "local" | "cloud";
+export type Entry = {
+  id: string;
+  issue: number;
+  lane: Lane;
+  starts: number;
+  startedAt: number;
+  running?: boolean;
+  done?: boolean;
+  exited?: boolean;
+  pid?: number;
+  sessionId?: string;
+  cloudId?: string;
+  error?: string;
+};
+export type FleetTask = { issue: number; id: string; title: string };
+
+export const STATE_FILE: string;
+export const MAX_STARTS: number;
+export function branchFor(issue: number | string): string;
+export function briefFor(task: {
+  issue: number;
+  title: string;
+  lane: Lane;
+  sessionId?: string;
+  version?: string;
+}): string;
+export function plan(
+  tasks: FleetTask[],
+  state: Record<string, Entry>,
+  slots: { local: number; cloud: number },
+): { issue: number; lane: Lane }[];
+export function readCloudStart(
+  output: string,
+): { ok: true; id: string } | { ok: false; error: string };
+export function stateOf(
+  entry: Entry | undefined,
+  pr: { number: number; state: string; ci: string } | undefined,
+  now?: number,
+): string;
+export function ciOf(
+  checks?: { conclusion?: string; state?: string; status?: string }[],
+): string;
+export function dispatch(options: {
+  local: number;
+  cloud: number;
+  only?: string[];
+}): void;
+export function status(): void;
