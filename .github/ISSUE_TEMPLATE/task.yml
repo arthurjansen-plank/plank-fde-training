@@ -1,0 +1,49 @@
+name: Task
+description: A brief for one task, with outcomes a reviewer can check one by one.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lead with the outcome. Use plain words, short sentences and concrete examples: a command, a file path, a number.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true when this task is done, and why it matters. One or two sentences.
+      placeholder: You upload `invoice.pdf` and a Finance request appears, so nobody types invoices by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: One checkable outcome per line. Each one passes or fails; none says "works well".
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: What the work must not do or change, and the limits it must keep (files, cost, time).
+      placeholder: Write only `src/lib/extract.ts` and its test. Keep each run under $0.01.
+    validations:
+      required: false
+  - type: textarea
+    id: related
+    attributes:
+      label: Related code and docs
+      description: File paths, brain notes, decisions and links that give the context, one per line.
+      placeholder: |
+        src/lib/extract.ts
+        brain/style/writing.md
+    validations:
+      required: false
+  - type: input
+    id: session-link
+    attributes:
+      label: Session link
+      description: A cloud session's link or a local session's id, one per agent.
+      placeholder: "Claude Code: https://claude.ai/code/… ; Codex: <session id>"
+    validations:
+      required: false
