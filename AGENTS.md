@@ -31,6 +31,16 @@ This file is the policy for Claude Code, Codex and OpenCode. Each reads it from 
   at most 32 KB of `AGENTS.md`: keep this file short, and put module notes in `src/AGENTS.md`.
 - No agent reads `.env` files or runs `rm -rf`; ask the owner for a value instead.
 
+## Company brain
+
+`brain/` holds what stays true from task to task: the product, the decisions (D1…), the customer and the
+house style. It is not the knowledge base (`content/knowledge/`), which holds the customer's own documents.
+
+- Read `brain/README.md` first, then only the note the task needs, by path.
+- Cite the note you relied on, in the plan or the PR ("per `brain/style/writing.md`", "per D7").
+- When a change makes a note untrue, update the note and its Reviewed date in the same PR. A new decision
+  gets the next number in `brain/architecture/decisions.md`.
+
 ## Commands
 
 Use npm and Node 24 (set in `package.json` `engines`; CI and Vercel read it).
