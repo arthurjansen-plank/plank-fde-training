@@ -41,10 +41,25 @@ args = ["tsx", "--env-file-if-exists=.env.local", "mcp/posthog.ts"]
 # The skills in .claude/skills, one entry each.
 
 [[skills.config]]
-path = ".claude/skills/api-route
-component
-linear-issue
-pr-loop
-pr-review
-pre-deploy/SKILL.md"
+path = ".claude/skills/api-route/SKILL.md"
+enabled = true
+
+[[skills.config]]
+path = ".claude/skills/component/SKILL.md"
+enabled = true
+
+[[skills.config]]
+path = ".claude/skills/linear-issue/SKILL.md"
+enabled = true
+
+[[skills.config]]
+path = ".claude/skills/pr-loop/SKILL.md"
+enabled = true
+
+[[skills.config]]
+path = ".claude/skills/pr-review/SKILL.md"
+enabled = true
+
+[[skills.config]]
+path = ".claude/skills/pre-deploy/SKILL.md"
 enabled = true
