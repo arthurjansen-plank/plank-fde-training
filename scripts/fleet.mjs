@@ -103,20 +103,15 @@ function file(path) {
     "--description",
     "A task for the agent fleet",
   ]);
-  const existing = JSON.parse(
-    gh([
-      "issue",
-      "list",
-      "--label",
-      LABEL,
-      "--state",
-      "all",
-      "--limit",
-      "1000",
-      "--json",
-      "title",
-    ]),
-  ).map((issue) => issue.title);
+  // Every issue's title, open or closed, from the REST API: `gh issue list --label` goes through
+  // search, which lags behind issues filed seconds ago, and filing twice made duplicates.
+  const existing = gh([
+    "api",
+    "--paginate",
+    "repos/{owner}/{repo}/issues?state=all&per_page=100",
+    "--jq",
+    ".[].title",
+  ]).split("\n");
   const todo = unfiled(tasks, existing);
   for (const task of todo) {
     const url = gh(
