@@ -103,6 +103,11 @@ Do not add a pnpm or yarn lockfile.
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
 - `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
   task missing a field and 2 tasks that change one file, and skips tasks already filed.
+- `node scripts/fleet.mjs dispatch --local 6 --cloud 12 [--only F01,F07]` starts an agent per open fleet issue on the
+  branch `fleet/<issue>`: a worktree in `../workbot-fleet/<issue>` with a headless `claude -p` on Sonnet and no MCP
+  servers, then `claude --cloud` sessions. A failed start is retried next round (3 at most); state is in `.fleet.json`.
+- `node scripts/fleet.mjs status` prints the board: one row per task, queued, running (lane, minutes), PR with CI,
+  merged or failed.
 - `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
   outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
   in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
