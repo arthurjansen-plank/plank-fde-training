@@ -53,6 +53,10 @@ path = ".claude/skills/component/SKILL.md"
 enabled = true
 
 [[skills.config]]
+path = ".claude/skills/linear-fleet/SKILL.md"
+enabled = true
+
+[[skills.config]]
 path = ".claude/skills/linear-issue/SKILL.md"
 enabled = true
 
