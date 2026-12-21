@@ -17,6 +17,8 @@ describe("/requests", () => {
       />,
     );
     expect(html).toContain('role="status"');
-    expect(html).toContain("Loading requests");
+    expect(html).toContain('<span class="sr-only">Loading requests</span>');
+    const row = '<div class="h-10 animate-pulse rounded-md bg-muted"></div>';
+    expect(html.split(row)).toHaveLength(6);
   });
 });

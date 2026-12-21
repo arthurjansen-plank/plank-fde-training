@@ -65,6 +65,7 @@ async function Requests({
 function RequestsFallback() {
   return (
     <div className="space-y-2" role="status" aria-label="Loading requests">
+      <span className="sr-only">Loading requests</span>
       {[0, 1, 2, 3, 4].map((row) => (
         <div key={row} className="h-10 animate-pulse rounded-md bg-muted" />
       ))}
