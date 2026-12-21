@@ -67,6 +67,16 @@ describe("parseChatFlags", () => {
     expect(() => parseChatFlags(["--auth", "oauth"])).toThrow("--auth");
     expect(() => parseChatFlags(["--verbose"])).toThrow();
   });
+
+  it("refuses an empty temperature", () => {
+    expect(() => parseChatFlags(["--temperature", ""])).toThrow(
+      /--temperature/,
+    );
+    expect(() => parseChatFlags(["--temperature", " "])).toThrow(
+      /--temperature/,
+    );
+    expect(parseChatFlags(["--temperature", "0"])).toEqual({ temperature: 0 });
+  });
 });
 
 describe("runCommand", () => {

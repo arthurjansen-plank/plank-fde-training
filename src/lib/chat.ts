@@ -86,7 +86,10 @@ export function parseChatFlags(args: string[]): ChatFlags {
     flags.effort = values.effort;
   }
   if (values.temperature !== undefined) {
-    const temperature = Number(values.temperature);
+    // Number("") is 0, which would pass the range check.
+    const temperature = values.temperature.trim()
+      ? Number(values.temperature)
+      : NaN;
     if (!(temperature >= 0 && temperature <= 1)) {
       throw new Error("--temperature must be a number from 0 to 1.");
     }
