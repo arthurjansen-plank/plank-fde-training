@@ -57,6 +57,10 @@ export function SplitForm({
                 <Input
                   name={`share-${version}`}
                   aria-label={`Share of version ${version}, in percent`}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
                   inputMode="numeric"
                   defaultValue={state.values?.[version] ?? share}
                   className="inline-flex w-20 text-right tabular-nums"
