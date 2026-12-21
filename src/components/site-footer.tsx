@@ -10,9 +10,9 @@ export function SiteFooter() {
     <footer className="border-t">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-sm text-muted-foreground">
         <p>{config.app.name}, built in Plank&apos;s AI FDE Course.</p>
-        <nav className="flex gap-6">
+        <nav aria-label="Footer" className="flex gap-6">
           <Link href="/admin/settings" className={LINK_CLASS}>
-            Settings
+            Admin settings
           </Link>
           <Link href="/health" className={LINK_CLASS}>
             Health
