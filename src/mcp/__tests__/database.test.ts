@@ -1,11 +1,16 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { query } from "@/lib/db";
 import { createRequest, listRequests } from "@/lib/requests";
 
-import { asSubquery, databaseServer, ROW_LIMIT } from "../database";
+import {
+  asSubquery,
+  databaseServer,
+  readOnlyQuery,
+  ROW_LIMIT,
+} from "../database";
 
 // The server and an SDK Client talk over a linked pair of in-memory
 // transports: the same MCP messages Claude Code sends, without a process.
@@ -98,6 +103,16 @@ describe("database MCP server", () => {
       expect(await listRequests()).toHaveLength(1);
     });
 
+    it("refuses a payload that would leave the transaction and write", async () => {
+      const count = () => query("SELECT count(*) FROM requests");
+      const before = await count();
+      const answer = await call("query", {
+        sql: "SELECT 1) a; COMMIT; BEGIN READ WRITE; DELETE FROM requests; COMMIT; SELECT * FROM (SELECT 1",
+      });
+      expect(answer.isError).toBe(true);
+      expect(await count()).toEqual(before);
+    });
+
     it("answers a bad query with Postgres's message", async () => {
       const answer = await call("query", { sql: "SELECT nope FROM requests" });
       expect(answer.isError).toBe(true);
@@ -177,6 +192,37 @@ describe("database MCP server", () => {
         "traces",
       ],
     });
+  });
+});
+
+describe("readOnlyQuery", () => {
+  // Records each unsafe call, and fails the statement when told to.
+  function fakeSql(failure?: Error) {
+    const unsafe = vi.fn(async (text: string) => {
+      if (failure && text === "SELECT 1") throw failure;
+      return [{ n: 1 }];
+    });
+    const release = vi.fn();
+    return { unsafe, release, reserve: async () => ({ unsafe, release }) };
+  }
+
+  it("runs the statement alone, in a rolled-back read-only transaction", async () => {
+    const sql = fakeSql();
+    expect(await readOnlyQuery(sql)("SELECT 1")).toEqual([{ n: 1 }]);
+    expect(sql.unsafe.mock.calls).toEqual([
+      ["BEGIN READ ONLY"],
+      ["SELECT 1", [], { simple: false }],
+      ["ROLLBACK"],
+    ]);
+    expect(sql.release).toHaveBeenCalledOnce();
+  });
+
+  it("rolls back, releases and passes the error on when the statement fails", async () => {
+    const failure = new Error("syntax error");
+    const sql = fakeSql(failure);
+    await expect(readOnlyQuery(sql)("SELECT 1")).rejects.toBe(failure);
+    expect(sql.unsafe.mock.calls.at(-1)).toEqual(["ROLLBACK"]);
+    expect(sql.release).toHaveBeenCalledOnce();
   });
 });
 
