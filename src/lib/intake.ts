@@ -18,7 +18,8 @@ import { logCost, type ReplyCost } from "@/lib/web-chat";
 export const MIN_MESSAGE_CHARS = 10;
 export const MAX_MESSAGE_CHARS = 10_000;
 // A request's title and details limits (NewRequest): the triage is held to
-// them, and toNewRequest cuts anything longer.
+// them, toNewRequest cuts anything longer and replaces a title too short.
+const MIN_TITLE_CHARS = 3;
 const MAX_TITLE_CHARS = 120;
 const MAX_BODY_CHARS = 2_000;
 
@@ -77,13 +78,19 @@ export async function triage(
 // The triage as a request: checked against the same schema as the form and
 // the API (NewRequest), so a request from a message can't be anything a
 // person couldn't file. A title or body the model made too long is cut, not
-// refused: the sender shouldn't lose the message over a length.
+// refused: the sender shouldn't lose the message over a length. A title too
+// short to file gives way to the start of the body, for the same reason.
 export function toNewRequest(result: Triage) {
   const cut = (text: string, max: number) =>
     text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+  const body = result.body.trim();
+  const title =
+    [result.title.trim(), body].find(
+      (text) => text.length >= MIN_TITLE_CHARS,
+    ) ?? "Request from a message";
   return NewRequest.parse({
-    title: cut(result.title.trim(), MAX_TITLE_CHARS),
-    details: cut(result.body.trim(), MAX_BODY_CHARS),
+    title: cut(title, MAX_TITLE_CHARS),
+    details: cut(body, MAX_BODY_CHARS),
     team: result.team,
     priority: result.priority,
   });
