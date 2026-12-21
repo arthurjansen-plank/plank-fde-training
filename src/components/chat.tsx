@@ -3,7 +3,9 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 
+import { ErrorResponse, RateLimitResponse } from "@/app/api/chat/types";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +14,43 @@ import { isNearBottom, shouldSend } from "@/lib/chat-ui";
 // Every chat on the page talks to the same route; the id keeps conversations
 // apart (the console's assistant uses its own).
 const transport = new DefaultChatTransport({ api: "/api/chat" });
+
+const ErrorBody = z.object({ error: z.string() });
+
+// The one 400 issue a person can act on: the route's own words for a question
+// too long. Other issues (a malformed message) stay out of sight.
+const TOO_LONG = /^The question is longer than \d+ characters\.$/;
+
+// What to say when a reply fails. The AI SDK makes a refused request's whole
+// body the error's message, so a JSON body from /api/chat is read back here.
+export function replyError(error: Error | undefined): string {
+  if (!error?.message) return "The reply failed.";
+
+  let body: unknown;
+  try {
+    body = JSON.parse(error.message);
+  } catch {
+    return `The reply failed: ${error.message}`;
+  }
+
+  const limited = RateLimitResponse.safeParse(body);
+  if (limited.success) {
+    const { retryAfter } = limited.data;
+    const unit = retryAfter === 1 ? "second" : "seconds";
+    return `Too many messages for now. Try again in ${retryAfter} ${unit}.`;
+  }
+
+  const invalid = ErrorResponse.safeParse(body);
+  const tooLong = invalid.success
+    ? invalid.data.issues.find((issue) => TOO_LONG.test(issue.message))
+    : undefined;
+  if (tooLong) return `The reply failed: ${tooLong.message}`;
+
+  const refused = ErrorBody.safeParse(body);
+  return refused.success
+    ? `The reply failed: ${refused.data.error}.`
+    : `The reply failed: ${error.message}`;
+}
 
 // The web chat: the conversation, streaming as WorkBot writes, and a box to
 // write in. It follows the stream while the reader is at the bottom. A saved
@@ -84,9 +123,7 @@ export function Chat({
         )}
         {status === "error" && (
           <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <span>
-              The reply failed{error?.message ? `: ${error.message}` : "."}
-            </span>
+            <span>{replyError(error)}</span>
             <Button size="xs" variant="outline" onClick={() => regenerate()}>
               Try again
             </Button>
