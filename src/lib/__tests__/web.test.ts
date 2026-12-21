@@ -236,6 +236,12 @@ describe("htmlToText", () => {
       ),
     ).toBe("One\nTwo <3>\nA €5 ✓");
   });
+
+  it("decodes surrogate code points as U+FFFD", () => {
+    expect(htmlToText("a&#xD800;b")).toBe("a\uFFFDb");
+    expect(htmlToText("a&#57343;b")).toBe("a\uFFFDb");
+    expect(htmlToText("&#x1F600;")).toBe("😀");
+  });
 });
 
 describe("searchWeb", () => {

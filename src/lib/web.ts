@@ -338,6 +338,8 @@ function decodeEntities(text: string): string {
           code[1].toLowerCase() === "x"
             ? parseInt(code.slice(2), 16)
             : parseInt(code.slice(1), 10);
+        // A surrogate alone isn't text; HTML reads it as U+FFFD.
+        if (point >= 0xd800 && point <= 0xdfff) return "\uFFFD";
         return point > 0 && point <= 0x10ffff
           ? String.fromCodePoint(point)
           : "";
