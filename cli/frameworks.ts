@@ -69,9 +69,17 @@ async function main() {
       // A failed run is reported and the others still run.
       try {
         const run = await runners[framework](topic.question, topic.id);
-        checkRun(run);
         // The row and the file name use the topic's id, not its question.
         const result = { ...run, topic: topic.id };
+        try {
+          checkRun(run);
+        } catch (error) {
+          // Its tokens were spent: the totals count them.
+          results.push(result);
+          throw new Error(
+            `${error instanceof Error ? error.message : String(error)} ($${run.dollars.toFixed(4)} spent)`,
+          );
+        }
         const file = reportPath(result);
         await mkdir(path.dirname(file), { recursive: true });
         await writeFile(file, report(result));
