@@ -66,5 +66,16 @@ export function isNearBottom(box: {
 export function formatValue(value: unknown): string {
   if (value === undefined) return "";
   if (typeof value === "string") return value;
-  return JSON.stringify(value, null, 2);
+  // JSON throws on a circular object or a bigint, and gives undefined for a
+  // function or a symbol: show those as String() writes them.
+  try {
+    return JSON.stringify(value, null, 2) ?? String(value);
+  } catch {
+    try {
+      return String(value);
+    } catch {
+      // An object without a prototype has no toString of its own.
+      return Object.prototype.toString.call(value);
+    }
+  }
 }
