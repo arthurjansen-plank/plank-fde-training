@@ -91,6 +91,23 @@ describe("toRequest", () => {
       "Email from a document",
     );
   });
+
+  it("never cuts an emoji in half", () => {
+    const { title } = toRequest({
+      kind: "letter",
+      data: {
+        from: "Kingsbridge Property Management",
+        to: "WorkBot Inc.",
+        date: "2026-11-27",
+        subject: "Renewal",
+        summary: "Renewal offered.",
+        fields: [],
+        requested: "a".repeat(118) + "😀😀",
+      },
+    });
+    expect(title).not.toMatch(/[\uD800-\uDBFF]…$/);
+    expect(title.endsWith("a…")).toBe(true);
+  });
 });
 
 describe("ingest", () => {
