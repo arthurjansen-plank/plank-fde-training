@@ -116,8 +116,11 @@ export function metrics(
   merged: { briefAt: number; startedAt: number; mergedAt: number }[],
   reverts: number,
 ): Metrics;
+export function aliveFrom(stat: string): boolean;
+export function onlyTimeouts(output: string): boolean;
 export function blameOf(failure: {
   step: string;
+  output?: string;
   lines: string;
 }): "code" | "infra";
 export function waiting(

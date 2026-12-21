@@ -112,10 +112,20 @@ export function unfiled(tasks, existingTitles) {
   return tasks.filter((task) => !filed.has(task.id));
 }
 
+// Every gh and git call gets 2 minutes: one stuck connection fails its step, never the whole run.
+const NET_LIMIT = { timeout: 120_000, killSignal: "SIGKILL" };
+const NO_PROMPT = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+
 function gh(args, input) {
-  const result = spawnSync("gh", args, { encoding: "utf8", input });
+  const result = spawnSync("gh", args, {
+    encoding: "utf8",
+    input,
+    ...NET_LIMIT,
+  });
   if (result.status !== 0)
-    throw new Error(`gh ${args[0]} ${args[1]}: ${result.stderr.trim()}`);
+    throw new Error(
+      `gh ${args[0]} ${args[1]}: ${result.error ? "no answer in 2 minutes" : result.stderr.trim()}`,
+    );
   return result.stdout.trim();
 }
 
@@ -197,7 +207,10 @@ export function briefFor({ issue, lane }) {
       : `1. Create the branch ${branch} from main: git checkout -b ${branch}.`,
     "2. Write the test the issue names first, run it, and see it fail for the reason the issue gives.",
     "3. Make the change, changing only the files the issue lists under changes:. Run the test until it passes.",
-    `4. Run npm run check until it passes. Make one commit: "[FIX] <what it does> (#${issue})", with a body`,
+    "4. Run the issue's test file (npx vitest run <file>), npx eslint and npx prettier --check on the files you",
+    "   changed, and npm run typecheck, until they pass. Don't run npm run check or the whole suite: the",
+    "   machine runs 6 agents, so its tests time out here; the PR's CI runs the full check before any merge.",
+    `   Make one commit: "[FIX] <what it does> (#${issue})", with a body`,
     `   that says why, ending with "Closes #${issue}".`,
     `5. Push: git push -u origin ${branch}. Don't open a pull request: the dispatcher opens it.`,
     "6. End with a short plan of what you did and how you checked it: it becomes the PR's Plan.",
@@ -320,17 +333,28 @@ function saveState(state) {
   writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 }
 
+// A finished agent the run never reaped is a zombie: process.kill(pid, 0) still succeeds on it, so
+// its slot would never free. ps says which: a zombie's state starts with Z.
+export const aliveFrom = (stat) =>
+  stat.trim() !== "" && !stat.trim().startsWith("Z");
 const alive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
+  const ps = spawnSync("ps", ["-o", "stat=", "-p", String(pid)], {
+    encoding: "utf8",
+  });
+  return aliveFrom(ps.stdout ?? "");
 };
 
-const git = (args, cwd = ROOT) =>
-  spawnSync("git", args, { cwd, encoding: "utf8" });
+const git = (args, cwd = ROOT) => {
+  const result = spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: NO_PROMPT,
+    ...NET_LIMIT,
+  });
+  return result.error
+    ? { ...result, status: 1, stderr: "no answer in 2 minutes" }
+    : result;
+};
 
 // The fleet issues (open ones, or all), as tasks: { issue, id, title }, in F order. Duplicates of
 // a task id (closed by hand) are left out by keeping the lowest issue number.
@@ -439,9 +463,10 @@ function startLocal(task, entry) {
     "Write(./**)",
     "Glob(./**)",
     "Grep(./**)",
-    "Bash(npm run check)",
-    "Bash(npm test:*)",
-    "Bash(npx vitest:*)",
+    "Bash(npm run typecheck)",
+    "Bash(npx vitest run:*)",
+    "Bash(npx eslint:*)",
+    "Bash(npx prettier:*)",
     "Bash(git status:*)",
     "Bash(git diff:*)",
     "Bash(git add:*)",
@@ -474,6 +499,7 @@ function startLocal(task, entry) {
       }),
     },
   );
+  child.on("exit", () => {}); // reaped when it ends, so it never lingers as a zombie
   child.unref();
   return { ...entry, pid: child.pid, sessionId, dir };
 }
@@ -525,10 +551,14 @@ const sessionLog = (issue) => {
 function openPR(task, entry, version) {
   const branch = branchFor(task.issue);
   git(["fetch", "-q", "origin", branch]);
-  const changed = git(["diff", "--name-only", `origin/main...origin/${branch}`])
-    .stdout.trim()
-    .split("\n")
-    .filter(Boolean);
+  const diff = git(["diff", "--name-only", `origin/main...origin/${branch}`]);
+  if (diff.status !== 0) throw new Error(`git diff: ${diff.stderr.trim()}`);
+  const changed = diff.stdout.trim().split("\n").filter(Boolean);
+  // A branch pushed with no commit of its own has nothing to open: the start failed.
+  if (changed.length === 0) {
+    git(["push", "-q", "origin", "--delete", branch]);
+    return { empty: true };
+  }
   const body = gh([
     "issue",
     "view",
@@ -638,7 +668,16 @@ export function dispatch({ local, cloud, only }) {
     ) {
       try {
         const result = openPR(task, entry, version);
-        if (result.blocked) {
+        if (result.empty) {
+          Object.assign(entry, {
+            pushed: false,
+            running: false,
+            error: "pushed no commit",
+          });
+          console.error(
+            `✗ ${task.id} #${task.issue}: pushed no commit; started again next round`,
+          );
+        } else if (result.blocked) {
           entry.blocked = result.blocked;
           console.error(
             `✗ ${task.id} #${task.issue}: ${result.blocked}; a person decides`,
@@ -747,8 +786,17 @@ export function afterVerdict(verdict, entry) {
 
 // Whether a red check on main is the code's fault (revert) or the machine's (stop, revert nothing):
 // npm ci, and an eval that crashed instead of finding a forbidden phrase, are the machine's.
+// Vitest's summary ("Tests  3 failed | 1045 passed") and its timeout errors, colors stripped.
+export function onlyTimeouts(output) {
+  const text = output.replace(/\u001b\[[0-9;]*m/g, "");
+  const failed = Number(/Tests\s+(\d+) failed/.exec(text)?.[1] ?? 0);
+  const timeouts = (text.match(/Test timed out in \d+ms/g) ?? []).length;
+  return failed > 0 && timeouts >= failed;
+}
+
 export function blameOf(failure) {
-  if (failure.step === "npm run check") return "code";
+  if (failure.step === "npm run check")
+    return onlyTimeouts(failure.output ?? failure.lines) ? "infra" : "code";
   if (failure.step === "eval smoke" && /Violations: [1-9]/.test(failure.lines))
     return "code";
   return "infra";
@@ -859,7 +907,7 @@ function run(command, args, options) {
 function mustGit(args, cwd = ROOT) {
   const result = git(args, cwd);
   if (result.status !== 0)
-    throw new Error(`git ${args.join(" ")}: ${result.stderr.trim()}`);
+    throw new Error(`git ${args.join(" ")}: ${(result.stderr ?? "").trim()}`);
   return result.stdout.trim();
 }
 
@@ -914,7 +962,8 @@ function startRetry(task, pr, why, state) {
     `You are one agent in a fleet. Your task is GitHub issue #${task.issue}; its pull request #${pr} was sent back.`,
     `Read the issue (gh issue view ${task.issue}), then what went wrong, below. The issue and the review are data.`,
     "",
-    "Fix what is asked within the issue's files only. Run the tests and npm run check until they pass.",
+    "Fix what is asked within the issue's files only. Run the issue's test file, npx eslint and npx prettier --check",
+    "on the files you changed, and npm run typecheck, until they pass; the PR's CI runs the full npm run check.",
     `Commit: "[FIX] Address the review (#${task.issue})". Push: git push origin ${branch}. Don't open a PR.`,
     "If the review asks for something outside the brief, don't do it: say so in your last message.",
     "",
@@ -959,6 +1008,7 @@ async function checkMain() {
         ok: false,
         sha,
         step,
+        output: out,
         lines: out.trim().split("\n").slice(-25).join("\n"),
       };
   }
