@@ -77,16 +77,25 @@ export function RecordingsSection({
                   </span>
                 </p>
               </div>
-              <ol className="space-y-2 text-sm leading-6" aria-label="Timeline">
-                {recording.summary.map((span, i) => (
-                  <li key={i} className="grid grid-cols-[6.5rem_1fr] gap-3">
-                    <span className="font-mono text-muted-foreground">
-                      {clock(span.from)}–{clock(span.to)}
-                    </span>
-                    <span>{span.text}</span>
-                  </li>
-                ))}
-              </ol>
+              {recording.summary.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No timeline: nothing was described.
+                </p>
+              ) : (
+                <ol
+                  className="space-y-2 text-sm leading-6"
+                  aria-label="Timeline"
+                >
+                  {recording.summary.map((span, i) => (
+                    <li key={i} className="grid grid-cols-[6.5rem_1fr] gap-3">
+                      <span className="font-mono text-muted-foreground">
+                        {clock(span.from)}–{clock(span.to)}
+                      </span>
+                      <span>{span.text}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
               <RecordingQuestion
                 action={askAboutRecording.bind(null, recording.id)}
               />

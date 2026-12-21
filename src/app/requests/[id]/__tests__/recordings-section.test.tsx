@@ -64,6 +64,12 @@ describe("RecordingsSection", () => {
     expect(html).toContain("Amount over your limit");
     expect(html).toContain('aria-label="Ask about the recording"');
   });
+
+  it("says when a recording has no timeline", () => {
+    const html = render([{ ...RECORDING, summary: [] }]);
+    expect(html).toContain("No timeline: nothing was described.");
+    expect(html).not.toContain('aria-label="Timeline"');
+  });
 });
 
 describe("RecordingQuestion", () => {
