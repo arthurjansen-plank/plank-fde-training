@@ -40,8 +40,32 @@ describe("ResearchSection", () => {
     // The report is Markdown, rendered as HTML.
     expect(html).toMatch(/<h2[^>]*>Summary<\/h2>/);
     expect(html).toContain("[policies/refunds#who-can-refund-what]");
-    expect(html).toContain("[https://example.com]");
+    expect(html).toMatch(/\[<a [^>]*>https:\/\/example\.com<\/a>\]/);
     expect(html).toContain("Investigate again");
+  });
+
+  it("links a web source and leaves a knowledge source as text", () => {
+    const findings = [
+      ...report.findings,
+      { text: "An insecure page", source: "http://example.org" },
+      { text: "Not a web page", source: "javascript:alert(1)" },
+    ];
+    const html = renderToStaticMarkup(
+      <ResearchSection
+        requestId={requestId}
+        report={{ ...report, findings }}
+      />,
+    );
+    const links = html.match(/<a [^>]*>/g) ?? [];
+    expect(links).toHaveLength(2);
+    expect(links[0]).toContain('href="https://example.com"');
+    expect(links[1]).toContain('href="http://example.org"');
+    for (const link of links) {
+      expect(link).toContain('rel="noreferrer"');
+      expect(link).toContain('target="_blank"');
+    }
+    expect(html).toContain("[policies/refunds#who-can-refund-what]");
+    expect(html).toContain("[javascript:alert(1)]");
   });
 
   it("says there is no report yet, and offers Investigate", () => {
