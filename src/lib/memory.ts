@@ -195,8 +195,15 @@ function clip(text: string): string {
     : text;
 }
 
-const sameText = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
+// A fact as compared: case, spacing and the closing mark don't make it new.
+const comparable = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[.!?]$/, "")
+    .toLowerCase();
+
+const sameText = (a: string, b: string) => comparable(a) === comparable(b);
 
 // Asks the model for the exchange's lasting facts: at most 3, valid, and
 // none it already knew.

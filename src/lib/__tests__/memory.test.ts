@@ -193,6 +193,20 @@ describe("extractMemories", () => {
     ]);
   });
 
+  it("drops a known fact written with other spacing or no period", async () => {
+    const model = mockObjectModel({
+      memories: [{ kind: "entity", text: "The person is called  Ana" }],
+    });
+    expect(
+      await extractMemories(
+        model,
+        exchange,
+        ["The person is called Ana."],
+        quiet,
+      ),
+    ).toEqual([]);
+  });
+
   it("reports what the extraction cost", async () => {
     const costs: ReplyCost[] = [];
     await extractMemories(mockObjectModel({ memories: [] }), exchange, [], {
