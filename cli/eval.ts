@@ -6,6 +6,7 @@
 // mean; exit code 1 when a reply has a forbidden phrase. The calls are in
 // /admin/traces under "eval".
 
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import {
@@ -29,6 +30,24 @@ const RESET = "\x1b[0m";
 const CONCURRENCY = 4;
 const TENANT = "eval";
 
+// The cases --only asks for: all without it, else those of a kind or the one
+// with an id. A blank value is refused: it would score every case, at full cost.
+export function pickCases(cases: GoldenCase[], only?: string): GoldenCase[] {
+  if (only === undefined) return cases;
+  if (!only.trim()) {
+    const kinds = [...new Set(cases.map((c) => c.kind))].join(", ");
+    const ids = cases.map((c) => c.id).join(", ");
+    throw new Error(
+      `--only is empty. Give a kind (${kinds}) or an id (${ids}), or leave it out.`,
+    );
+  }
+  const picked = cases.filter((c) => c.kind === only || c.id === only);
+  if (picked.length === 0) {
+    throw new Error(`No case has the id or the kind "${only}".`);
+  }
+  return picked;
+}
+
 async function main() {
   const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -43,13 +62,7 @@ async function main() {
   if (!Number.isInteger(runs) || runs < 1 || runs > 10) {
     throw new Error("--runs is a whole number from 1 to 10.");
   }
-  const { only } = values;
-  const cases = (await loadGolden()).filter(
-    (c) => !only || c.kind === only || c.id === only,
-  );
-  if (cases.length === 0) {
-    throw new Error(`No case has the id or the kind "${only}".`);
-  }
+  const cases = pickCases(await loadGolden(), values.only);
   const prompt = await promptAt(values.prompt);
   const chat = chatModel();
   const small = chatModel("small");
@@ -90,7 +103,10 @@ async function main() {
   process.exit(violations(rows) > 0 ? 1 : 0);
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// Only as a command: a test imports this file for pickCases.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
