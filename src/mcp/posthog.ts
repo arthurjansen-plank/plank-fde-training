@@ -226,14 +226,12 @@ export function posthogServer(
             `${event} was not captured in the last ${minutes} minutes.`,
           );
         }
-        const at = Date.parse(latest.timestamp);
-        let when = "at an unknown time";
-        if (!Number.isNaN(at)) {
-          const ago = Math.max(0, Math.round((now().getTime() - at) / 60_000));
-          when = `${ago} minute${ago === 1 ? "" : "s"} ago (${latest.timestamp})`;
-        }
+        const ago = Math.max(
+          0,
+          Math.round((now().getTime() - Date.parse(latest.timestamp)) / 60_000),
+        );
         return text(
-          `${event} was captured in the last ${minutes} minutes: the latest, ${when}.`,
+          `${event} was captured in the last ${minutes} minutes: the latest, ${ago} minute${ago === 1 ? "" : "s"} ago (${latest.timestamp}).`,
         );
       } catch (error) {
         return failure(error);
