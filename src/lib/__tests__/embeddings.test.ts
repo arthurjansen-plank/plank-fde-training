@@ -4,6 +4,7 @@ import {
   batchesOf,
   EMBEDDING_DIMENSIONS,
   RETRY_BASE_MS,
+  retryDelay,
   VOYAGE_BATCH,
   VOYAGE_BATCH_TOKENS,
   VOYAGE_MODEL,
@@ -101,6 +102,35 @@ describe("batchesOf", () => {
     expect(batchesOf(["x".repeat(30_000), "y"]).map((b) => b.length)).toEqual([
       1, 1,
     ]);
+  });
+});
+
+describe("retryDelay", () => {
+  const delay = (retryAfter?: string, now?: number) => {
+    const headers = new Headers();
+    if (retryAfter !== undefined) headers.set("retry-after", retryAfter);
+    return retryDelay(new Response(null, { status: 429, headers }), 2, now);
+  };
+  const now = Date.parse("2026-01-05T12:00:00.500Z");
+
+  it("waits until a Retry-After date", () => {
+    const ms = delay(new Date(Date.now() + 30_000).toUTCString());
+    expect(ms).toBeGreaterThanOrEqual(29_000);
+    expect(ms).toBeLessThanOrEqual(30_000);
+  });
+
+  it("reads each HTTP date format as UTC, never below 0", () => {
+    expect(delay("Mon, 05 Jan 2026 12:00:30 GMT", now)).toBe(29_500);
+    expect(delay("Monday, 05-Jan-26 12:00:30 GMT", now)).toBe(29_500);
+    expect(delay("Mon Jan  5 12:00:30 2026", now)).toBe(29_500);
+    expect(delay("Mon, 05 Jan 2026 11:59:00 GMT", now)).toBe(0);
+  });
+
+  it("keeps seconds, and falls back without a usable header", () => {
+    expect(delay("5")).toBe(5_000);
+    for (const value of [undefined, "0", "-5", "soon", "7 seconds"]) {
+      expect(delay(value)).toBe(RETRY_BASE_MS * 2);
+    }
   });
 });
 
