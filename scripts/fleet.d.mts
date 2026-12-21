@@ -16,7 +16,7 @@ export function issueTitle(task: Task): string;
 export function unfiled(tasks: Task[], existingTitles: string[]): Task[];
 export function parseVerdict(review: string): "approve" | "request changes";
 
-export type Lane = "local" | "cloud";
+export type Lane = "local" | "cloud" | "adopted";
 export type Entry = {
   id: string;
   issue: number;
@@ -25,7 +25,8 @@ export type Entry = {
   startedAt: number;
   running?: boolean;
   done?: boolean;
-  exited?: boolean;
+  pushed?: boolean;
+  blocked?: string;
   pid?: number;
   sessionId?: string;
   cloudId?: string;
@@ -33,16 +34,13 @@ export type Entry = {
 };
 export type FleetTask = { issue: number; id: string; title: string };
 
+export const ROOT: string;
 export const STATE_FILE: string;
 export const MAX_STARTS: number;
+export const CLOUD_HOURS: number;
+export const PROTECTED: RegExp;
 export function branchFor(issue: number | string): string;
-export function briefFor(task: {
-  issue: number;
-  title: string;
-  lane: Lane;
-  sessionId?: string;
-  version?: string;
-}): string;
+export function briefFor(task: { issue: number; lane: Lane }): string;
 export function plan(
   tasks: FleetTask[],
   state: Record<string, Entry>,
@@ -50,7 +48,9 @@ export function plan(
 ): { issue: number; lane: Lane }[];
 export function readCloudStart(
   output: string,
-): { ok: true; id: string } | { ok: false; error: string };
+): { ok: true; id: string } | { ok: false; retry: boolean; error: string };
+export function strayFiles(changed: string[], allowed: string[]): string[];
+export function changesIn(body: string): string[];
 export function stateOf(
   entry: Entry | undefined,
   pr: { number: number; state: string; ci: string } | undefined,
