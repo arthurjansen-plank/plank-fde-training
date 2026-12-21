@@ -104,4 +104,13 @@ describe("submitRequest", () => {
     expect(result.ok).toBe(false);
     expect(result.message).toContain("did not answer");
   });
+
+  it("says the answer was unreadable when a 201 body is not a request", async () => {
+    const result = await submitRequest(
+      { title: "Fix the printer", team: "support" },
+      async () => Response.json({}, { status: 201 }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("requests list");
+  });
 });
