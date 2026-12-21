@@ -108,6 +108,13 @@ Do not add a pnpm or yarn lockfile.
   servers, then `claude --cloud` sessions. A failed start is retried next round (3 at most); state is in `.fleet.json`.
 - `node scripts/fleet.mjs status` prints the board: one row per task, queued, running (lane, minutes), PR with CI,
   merged or failed.
+- `node scripts/fleet.mjs merge --batch 6` is the fleet's merge queue: it reviews up to 6 open `fleet` PRs with green CI
+  (`/pr-review` in headless Claude Code), comments each review, squash-merges the approved ones, then checks `main` in
+  `../workbot-fleet/_queue` (`npm run check` and `npm run eval -- --only answer`, signed in with `ant auth login`). A
+  failure reverts the last merge through a PR and reopens its issue. A rejected PR gets one retry session; a second
+  rejection labels it `needs-person`. Only PRs labeled `fleet` merge without the owner (owner's decision, Day 22).
+- `node scripts/fleet.mjs run [--local 6 --cloud 12 --only … --batch 6]` repeats dispatch, merge and status every 2
+  minutes until no task is waiting, then `report`: merges per hour, reverts, and brief-to-merge median and p90.
 - `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
   outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
   in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.

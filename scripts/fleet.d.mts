@@ -31,6 +31,11 @@ export type Entry = {
   sessionId?: string;
   cloudId?: string;
   error?: string;
+  retries?: number;
+  reviewedHead?: string;
+  headAtRetry?: string;
+  merged?: boolean;
+  reverted?: boolean;
 };
 export type FleetTask = { issue: number; id: string; title: string };
 
@@ -73,3 +78,45 @@ export function dispatch(options: {
   only?: string[];
 }): void;
 export function status(): void;
+
+export type QueuePR = {
+  number: number;
+  issue: number;
+  state: string;
+  head: string;
+  ci: string;
+  labels: string[];
+};
+export const PERSON: string;
+export function pickReady(
+  prs: QueuePR[],
+  state: Record<string, Entry>,
+  batch: number,
+): QueuePR[];
+export function afterVerdict(
+  verdict: "approve" | "request changes",
+  entry: Entry | undefined,
+): "merge" | "retry" | "person";
+export function percentiles(values: number[]): {
+  median: number | null;
+  p90: number | null;
+};
+export type Metrics = {
+  merged: number;
+  perHour: number;
+  reverts: number;
+  briefToMerge: { median: number | null; p90: number | null };
+  startToMerge: { median: number | null; p90: number | null };
+};
+export function metrics(
+  merged: { briefAt: number; startedAt: number; mergedAt: number }[],
+  reverts: number,
+): Metrics;
+export function merge(options: { batch: number }): Promise<void>;
+export function report(): Metrics;
+export function runFleet(options: {
+  local: number;
+  cloud: number;
+  only?: string[];
+  batch: number;
+}): Promise<void>;
