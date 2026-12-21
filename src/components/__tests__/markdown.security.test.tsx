@@ -67,6 +67,29 @@ describe("Markdown, against XSS", () => {
     if (leaves) expect(tag, url).toContain('rel="noreferrer"');
   });
 
+  it("never loads an image from a reply", () => {
+    const markup = render("![chart](https://example.com/chart.png)");
+    expect(markup).not.toContain("<img");
+    expect(markup).toContain('href="https://example.com/chart.png"');
+    expect(markup).toContain('rel="noreferrer"');
+    expect(markup).toContain(">chart</a>");
+  });
+
+  it('labels an image without alt text "image"', () => {
+    const markup = render("![](https://example.com/chart.png)");
+    expect(markup).not.toContain("<img");
+    expect(markup).toContain(">image</a>");
+  });
+
+  it("keeps one link around a linked image, not two nested ones", () => {
+    const markup = render(
+      "[![chart](https://example.com/chart.png)](https://example.com/report)",
+    );
+    expect(markup).not.toContain("<img");
+    expect(urls(markup)).toEqual(["https://example.com/report"]);
+    expect(markup).toContain(">chart</a>");
+  });
+
   it("keeps real links working: in-app paths and https", () => {
     const markup = render(
       "[travel](/policies/travel) and [docs](https://nextjs.org)",
