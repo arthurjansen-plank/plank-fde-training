@@ -13,8 +13,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import postgres from "postgres";
 
 import { config } from "@/lib/config";
-import type { Row } from "@/lib/db";
-import { databaseServer, type Query } from "@/mcp/database";
+import { databaseServer, readOnlyQuery } from "@/mcp/database";
 
 if (config.database.driver !== "postgres") {
   console.error(
@@ -36,28 +35,10 @@ const sql = postgres(config.database.url, {
   },
 });
 
-// Every statement runs in a READ ONLY transaction that is always rolled
-// back, so even a statement that got past the query tool's subquery can't
-// change anything. reserve() keeps BEGIN, the statement and ROLLBACK on one
-// connection.
-const readOnlyQuery: Query = async (text, params = []) => {
-  const connection = await sql.reserve();
-  try {
-    await connection.unsafe("BEGIN READ ONLY");
-    return (await connection.unsafe(
-      text,
-      params as never[],
-    )) as unknown as Row[];
-  } finally {
-    await connection.unsafe("ROLLBACK").catch(() => {});
-    connection.release();
-  }
-};
-
 // tsx runs this file as CommonJS (package.json has no "type": "module"),
 // which has no top-level await, hence main().
 async function main() {
-  await databaseServer(readOnlyQuery).connect(new StdioServerTransport());
+  await databaseServer(readOnlyQuery(sql)).connect(new StdioServerTransport());
   console.error("WorkBot database MCP server ready (read-only).");
 
   // Claude Code closes stdin when it stops the server.

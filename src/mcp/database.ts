@@ -11,11 +11,44 @@ import type { Row } from "@/lib/db";
 // 1. Here: the query tool runs the SQL as a subquery,
 //    `SELECT * FROM (<sql>) AS result LIMIT 101`. Postgres refuses a second
 //    statement or an INSERT, UPDATE or DELETE there, and stops at 101 rows.
-// 2. In mcp/database.ts: every statement runs in a READ ONLY transaction
-//    that is rolled back, on a connection whose transactions default to
-//    read only.
+// 2. readOnlyQuery: every statement runs alone, in a READ ONLY transaction
+//    that is rolled back. mcp/database.ts gives it a connection whose
+//    transactions default to read only.
 
 export type Query = (text: string, params?: unknown[]) => Promise<Row[]>;
+
+// The part of a postgres.js client that readOnlyQuery uses.
+type ReservableSql = {
+  reserve(): Promise<{
+    unsafe(
+      text: string,
+      params?: never[],
+      options?: { simple: boolean },
+    ): PromiseLike<unknown>;
+    release(): void;
+  }>;
+};
+
+// Every statement runs in a READ ONLY transaction that is always rolled
+// back, so even a statement that got past the query tool's subquery can't
+// change anything. `simple: false` makes Postgres refuse several statements:
+// without params, postgres.js would otherwise run them all, and one could
+// COMMIT its way out of the transaction. reserve() keeps BEGIN, the statement
+// and ROLLBACK on one connection.
+export function readOnlyQuery(sql: ReservableSql): Query {
+  return async (text, params = []) => {
+    const connection = await sql.reserve();
+    try {
+      await connection.unsafe("BEGIN READ ONLY");
+      return (await connection.unsafe(text, params as never[], {
+        simple: false,
+      })) as Row[];
+    } finally {
+      await connection.unsafe("ROLLBACK").then(undefined, () => {});
+      connection.release();
+    }
+  };
+}
 
 // The most rows the query tool returns. It asks for one more, to know
 // whether the answer was cut.

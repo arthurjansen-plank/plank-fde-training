@@ -180,7 +180,7 @@ Do not add a pnpm or yarn lockfile.
 - `cli/` holds terminal programs run with `tsx`, such as `cli/chat.ts`; keep them thin
   loops over code in `src/lib/` (`session.ts`, `chat.ts`), which the tests cover.
 - The database MCP server reads only. Keep both guards: the subquery in
-  `src/mcp/database.ts` and the rolled-back `READ ONLY` transaction in `mcp/database.ts`.
+  `asSubquery` and the rolled-back `READ ONLY` transaction in `readOnlyQuery`, both in `src/mcp/database.ts`.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `site/` is the public site, a second Next.js app and npm workspace (`workbot-site`).
   Read `site/AGENTS.md` before changing it; the root tsconfig and ESLint skip it.

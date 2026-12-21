@@ -1,11 +1,20 @@
+import { createServer, type AddressInfo } from "node:net";
+
+import { PGlite } from "@electric-sql/pglite";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { query } from "@/lib/db";
 import { createRequest, listRequests } from "@/lib/requests";
 
-import { asSubquery, databaseServer, ROW_LIMIT } from "../database";
+import {
+  asSubquery,
+  databaseServer,
+  readOnlyQuery,
+  ROW_LIMIT,
+} from "../database";
 
 // The server and an SDK Client talk over a linked pair of in-memory
 // transports: the same MCP messages Claude Code sends, without a process.
@@ -177,6 +186,120 @@ describe("database MCP server", () => {
         "traces",
       ],
     });
+  });
+});
+
+describe("readOnlyQuery", () => {
+  // Records each unsafe call, and fails the statement when told to.
+  function fakeSql(failure?: Error) {
+    const unsafe = vi.fn(async (text: string) => {
+      if (failure && text === "SELECT 1") throw failure;
+      return [{ n: 1 }];
+    });
+    const release = vi.fn();
+    return { unsafe, release, reserve: async () => ({ unsafe, release }) };
+  }
+
+  it("runs the statement alone, in a rolled-back read-only transaction", async () => {
+    const sql = fakeSql();
+    expect(await readOnlyQuery(sql)("SELECT 1")).toEqual([{ n: 1 }]);
+    expect(sql.unsafe.mock.calls).toEqual([
+      ["BEGIN READ ONLY"],
+      ["SELECT 1", [], { simple: false }],
+      ["ROLLBACK"],
+    ]);
+    expect(sql.release).toHaveBeenCalledOnce();
+  });
+
+  it("rolls back, releases and passes the error on when the statement fails", async () => {
+    const failure = new Error("syntax error");
+    const sql = fakeSql(failure);
+    await expect(readOnlyQuery(sql)("SELECT 1")).rejects.toBe(failure);
+    expect(sql.unsafe.mock.calls.at(-1)).toEqual(["ROLLBACK"]);
+    expect(sql.release).toHaveBeenCalledOnce();
+  });
+});
+
+// PGlite behind a TCP port, so the real postgres.js client talks to a real
+// Postgres in its wire protocol, which decides how many statements may run.
+async function serve(database: PGlite) {
+  // AuthenticationOk, then ReadyForQuery.
+  const welcome = Buffer.from([82, 0, 0, 0, 8, 0, 0, 0, 0, 90, 0, 0, 0, 5, 73]);
+  const server = createServer((socket) => {
+    let buffer = Buffer.alloc(0);
+    let started = false;
+    let queue = Promise.resolve();
+    socket.on("data", (data) => {
+      buffer = Buffer.concat([buffer, data]);
+      // The startup message has no type byte; every later one does.
+      for (;;) {
+        const head = started ? 1 : 0;
+        if (buffer.length < head + 4) return;
+        const length = head + buffer.readInt32BE(head);
+        if (buffer.length < length) return;
+        const message = new Uint8Array(buffer.subarray(0, length));
+        buffer = buffer.subarray(length);
+        if (!started) {
+          started = true;
+          socket.write(welcome);
+        } else if (message[0] === "X".charCodeAt(0)) {
+          socket.end();
+        } else {
+          queue = queue.then(async () => {
+            socket.write(await database.execProtocolRaw(message));
+          });
+        }
+      }
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return server;
+}
+
+describe("the query tool over postgres.js", () => {
+  const client = new Client({ name: "test", version: "1.0.0" });
+  let database: PGlite;
+  let server: Awaited<ReturnType<typeof serve>>;
+  let sql: postgres.Sql;
+
+  beforeAll(async () => {
+    database = await PGlite.create();
+    await database.exec(
+      "CREATE TABLE requests (id int); INSERT INTO requests VALUES (1)",
+    );
+    server = await serve(database);
+    const { port } = server.address() as AddressInfo;
+    sql = postgres({
+      host: "127.0.0.1",
+      port,
+      max: 1,
+      ssl: false,
+      fetch_types: false,
+    });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await databaseServer(readOnlyQuery(sql)).connect(serverSide);
+    await client.connect(clientSide);
+  });
+
+  afterAll(async () => {
+    await client.close();
+    await sql.end();
+    server.close();
+    await database.close();
+  });
+
+  it("refuses a payload that would leave the transaction and write", async () => {
+    const count = async () =>
+      (await database.query("SELECT count(*)::int AS n FROM requests")).rows;
+    const before = await count();
+    const answer = await client.callTool({
+      name: "query",
+      arguments: {
+        sql: "SELECT 1) a; COMMIT; BEGIN READ WRITE; DELETE FROM requests; COMMIT; SELECT * FROM (SELECT 1",
+      },
+    });
+    expect(answer.isError).toBe(true);
+    expect(await count()).toEqual(before);
   });
 });
 
