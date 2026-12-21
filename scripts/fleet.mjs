@@ -277,12 +277,16 @@ export function stateOf(entry, pr, now = Date.now()) {
   return "queued (retry)";
 }
 
-// A CI rollup as one word.
-export function ciOf(checks = []) {
+// A CI rollup as one word. Until the required job has reported, CI is pending, even when
+// other checks (a preview deploy) already passed.
+export function ciOf(checks = [], required = ["check"]) {
+  const name = (c) => c.name ?? c.context;
   if (checks.length === 0) return "no CI";
   const states = checks.map((c) => c.conclusion || c.state || c.status);
   if (states.some((s) => /FAIL|ERROR|CANCEL|TIMED_OUT/.test(s)))
     return "CI fail";
+  if (required.some((r) => !checks.some((c) => name(c) === r)))
+    return "CI pending";
   if (states.every((s) => /SUCCESS|NEUTRAL|SKIPPED/.test(s))) return "CI pass";
   return "CI pending";
 }
@@ -479,18 +483,20 @@ function startCloud(task, entry) {
   return { ...entry, cloudId: start.id };
 }
 
-// The agent's last message, from a local session's JSON log: the PR's Plan.
-function lastMessage(issue) {
-  const file = path.join(LOGS, `${issue}.log`);
-  if (!existsSync(file)) return "";
-  const text = readFileSync(file, "utf8");
-  const json = text.slice(text.lastIndexOf('\n{"type":"result"') + 1);
+// The agent's last message, from a local session's log: npm's output, then one JSON line.
+export function lastMessage(log) {
+  const line = log.trim().split("\n").at(-1) ?? "";
   try {
-    return String(JSON.parse(json).result ?? "");
+    return String(JSON.parse(line).result ?? "");
   } catch {
     return "";
   }
 }
+
+const sessionLog = (issue) => {
+  const file = path.join(LOGS, `${issue}.log`);
+  return existsSync(file) ? readFileSync(file, "utf8") : "";
+};
 
 // Opens the PR for a pushed branch, if it changed only its brief's files.
 function openPR(task, entry, version) {
@@ -522,7 +528,8 @@ function openPR(task, entry, version) {
     "",
     "## Plan",
     "",
-    lastMessage(task.issue) || "(the agent's plan is in its session)",
+    lastMessage(sessionLog(task.issue)) ||
+      "(the agent's plan is in its session)",
     "",
     "## Session",
     "",

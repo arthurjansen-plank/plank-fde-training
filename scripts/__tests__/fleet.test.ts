@@ -7,6 +7,7 @@ import {
   briefFor,
   changesIn,
   ciOf,
+  lastMessage,
   type Entry,
   MAX_STARTS,
   overlaps,
@@ -301,17 +302,25 @@ describe("stateOf and ciOf", () => {
     expect(stateOf({ ...base, error: "x" }, undefined)).toBe("queued (retry)");
   });
 
-  it("sums a CI rollup in one word", () => {
+  it("sums a CI rollup in one word, pending until the check job reports", () => {
+    const check = (conclusion: string) => ({ name: "check", conclusion });
+    const vercel = { context: "Vercel", state: "SUCCESS" };
     expect(ciOf([])).toBe("no CI");
-    expect(ciOf([{ conclusion: "SUCCESS" }, { state: "SUCCESS" }])).toBe(
-      "CI pass",
-    );
-    expect(ciOf([{ conclusion: "SUCCESS" }, { status: "IN_PROGRESS" }])).toBe(
+    expect(ciOf([vercel])).toBe("CI pending");
+    expect(ciOf([vercel, check("SUCCESS")])).toBe("CI pass");
+    expect(ciOf([vercel, { name: "check", status: "IN_PROGRESS" }])).toBe(
       "CI pending",
     );
-    expect(ciOf([{ conclusion: "FAILURE" }, { status: "IN_PROGRESS" }])).toBe(
-      "CI fail",
-    );
+    expect(ciOf([vercel, check("FAILURE")])).toBe("CI fail");
+  });
+});
+
+describe("lastMessage", () => {
+  it("reads the agent's result from the JSON line after npm's output", () => {
+    const log =
+      'added 900 packages\nnpm warn x\n{"subtype":"success","type":"result","result":"Did it."}\n';
+    expect(lastMessage(log)).toBe("Did it.");
+    expect(lastMessage("npm ERR! boom\n")).toBe("");
   });
 });
 

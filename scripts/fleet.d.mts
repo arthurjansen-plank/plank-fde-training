@@ -57,8 +57,16 @@ export function stateOf(
   now?: number,
 ): string;
 export function ciOf(
-  checks?: { conclusion?: string; state?: string; status?: string }[],
+  checks?: {
+    name?: string;
+    context?: string;
+    conclusion?: string;
+    state?: string;
+    status?: string;
+  }[],
+  required?: string[],
 ): string;
+export function lastMessage(log: string): string;
 export function dispatch(options: {
   local: number;
   cloud: number;
