@@ -12,6 +12,22 @@ import { InvestigateForm } from "./investigate-form";
 // new investigation. The form is bound to the investigateRequest Server
 // Action, so it sends no fields, and shows its message when no report was made.
 
+// A web source opens in a new tab. Anything else, a knowledge-base path or
+// another scheme (javascript:), stays text.
+function Source({ source }: { source: string }) {
+  if (!/^https?:\/\//.test(source)) return source;
+  return (
+    <a
+      href={source}
+      className="text-primary underline underline-offset-4 hover:no-underline"
+      rel="noreferrer"
+      target="_blank"
+    >
+      {source}
+    </a>
+  );
+}
+
 export function ResearchSection({
   requestId,
   report,
@@ -60,7 +76,7 @@ export function ResearchSection({
                     <li key={i} className="break-words">
                       {finding.text}{" "}
                       <span className="font-mono text-xs text-muted-foreground">
-                        [{finding.source}]
+                        [<Source source={finding.source} />]
                       </span>
                     </li>
                   ))}
