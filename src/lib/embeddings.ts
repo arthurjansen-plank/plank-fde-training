@@ -58,17 +58,30 @@ export function batchesOf(texts: string[]): string[][] {
 }
 
 // When Voyage answers 429 (too many requests or tokens this minute), wait
-// and ask again: Retry-After's seconds when it sends them, otherwise 20
-// seconds more on each try. Indexing tries up to 6 times; a search's
-// question only once more, since someone is waiting for the answer.
+// and ask again: after Retry-After's seconds or at its date when it sends
+// one, otherwise 20 seconds more on each try. Indexing tries up to 6 times;
+// a search's question only once more, since someone is waiting for the answer.
 export const RETRIES = { document: 6, query: 1 } as const;
 export const RETRY_BASE_MS = 20_000;
 
-export function retryDelay(response: Response, attempt: number): number {
-  const seconds = Number(response.headers.get("retry-after"));
-  return Number.isFinite(seconds) && seconds > 0
-    ? seconds * 1000
-    : RETRY_BASE_MS * attempt;
+// An HTTP date (RFC 9110) starts with the day's name and is always UTC; its
+// old asctime form doesn't say so. NaN for anything else, since Date.parse
+// alone reads text like "7 seconds" as a date long past.
+function httpDate(value: string): number {
+  if (!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(value)) return NaN;
+  return Date.parse(value.endsWith("GMT") ? value : `${value} GMT`);
+}
+
+export function retryDelay(
+  response: Response,
+  attempt: number,
+  now = Date.now(),
+): number {
+  const header = response.headers.get("retry-after") ?? "";
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+  const date = httpDate(header);
+  return Number.isNaN(date) ? RETRY_BASE_MS * attempt : Math.max(0, date - now);
 }
 
 const VoyageResponse = z.object({
