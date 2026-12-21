@@ -35,7 +35,11 @@ async function OverviewData() {
 
 function OverviewFallback() {
   return (
-    <div className="grid gap-4 sm:grid-cols-3" aria-label="Loading overview">
+    <div
+      role="status"
+      className="grid gap-4 sm:grid-cols-3"
+      aria-label="Loading overview"
+    >
       {[0, 1, 2].map((card) => (
         <div key={card} className="h-24 animate-pulse rounded-xl bg-muted" />
       ))}
