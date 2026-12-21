@@ -131,7 +131,12 @@ export function Generator() {
       {error && (
         <Alert variant="destructive">
           <AlertTitle>The page could not be generated</AlertTitle>
-          <AlertDescription>{error.message}</AlertDescription>
+          <AlertDescription>
+            {/* useUIStream keeps only the status of a body with no message. */}
+            {error.message === "HTTP error: 429"
+              ? "Too many pages for now. Try again in a minute."
+              : error.message}
+          </AlertDescription>
         </Alert>
       )}
 
