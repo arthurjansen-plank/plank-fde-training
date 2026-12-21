@@ -12,6 +12,8 @@ describe("/admin", () => {
   it("announces that the overview is loading", () => {
     const html = renderToStaticMarkup(<AdminOverviewPage />);
     expect(html).toContain('role="status"');
-    expect(html).toContain("Loading overview");
+    // As text inside the region, which a screen reader announces, not only
+    // as its label, which it doesn't.
+    expect(html).toContain('<span class="sr-only">Loading overview</span>');
   });
 });
