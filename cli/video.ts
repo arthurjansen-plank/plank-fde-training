@@ -6,6 +6,7 @@
 // tokens and dollars. Needs ffmpeg (brew install ffmpeg) and the model's key.
 // Thin wrapper around src/lib/video.ts.
 
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import {
@@ -25,28 +26,49 @@ import { chatModel } from "@/lib/web-chat";
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
 
-async function main() {
-  const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
-    allowPositionals: true,
-    options: {
-      every: { type: "string", default: String(EVERY_SECONDS) },
-      limit: { type: "string", default: String(MAX_FRAMES) },
-      ask: { type: "string" },
-      model: { type: "string", default: "claude-haiku-5-5" },
-    },
-  });
-  const file = positionals[0];
+const USAGE =
+  'Usage: npm run video <file> [-- --every seconds] [--limit n] [--ask "<question>"] [--model id]';
+
+// The command line as checked values, or an Error that holds the usage line.
+export function readArgs(argv: string[]) {
+  const refuse = (why?: string) => new Error(why ? `${why}\n${USAGE}` : USAGE);
+  const parse = () => {
+    try {
+      return parseArgs({
+        args: argv,
+        allowPositionals: true,
+        options: {
+          every: { type: "string", default: String(EVERY_SECONDS) },
+          limit: { type: "string", default: String(MAX_FRAMES) },
+          ask: { type: "string" },
+          model: { type: "string", default: "claude-haiku-5-5" },
+        },
+      });
+    } catch (error) {
+      throw refuse(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const { values, positionals } = parse();
+  const [file, extra] = positionals;
   const every = Number(values.every);
   const limit = Number(values.limit);
-  if (!file || !(every > 0) || !(Number.isInteger(limit) && limit >= 1)) {
-    console.error(
-      'Usage: npm run video <file> [-- --every seconds] [--limit n] [--ask "<question>"] [--model id]',
-    );
-    process.exit(1);
+  if (extra !== undefined) {
+    throw refuse(`Unexpected "${extra}": put the question after --ask.`);
   }
+  if (values.ask !== undefined && !values.ask.trim()) {
+    throw refuse("--ask needs a question.");
+  }
+  if (!file || !(every > 0) || !(Number.isInteger(limit) && limit >= 1)) {
+    throw refuse();
+  }
+  return { file, every, limit, ask: values.ask, model: values.model };
+}
 
-  const model = chatModel({ provider: "anthropic", model: values.model });
+async function main() {
+  const args = readArgs(process.argv.slice(2));
+  const { file, every, limit, ask } = args;
+
+  const model = chatModel({ provider: "anthropic", model: args.model });
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0, unknown: false };
   const onUse = (u: ModelUse) => {
     use.inputTokens += u.inputTokens;
@@ -65,18 +87,18 @@ async function main() {
   const scenes = await describeFrames(frames, model, { onUse });
   const spans = await summarize(scenes, model, { seconds, onUse });
   console.log(`\n${formatTimeline(spans)}`);
-  if (values.ask) {
-    console.log(`\nQ: ${values.ask}`);
-    console.log(
-      `A: ${await askRecording(scenes, values.ask, model, { onUse })}`,
-    );
+  if (ask) {
+    console.log(`\nQ: ${ask}`);
+    console.log(`A: ${await askRecording(scenes, ask, model, { onUse })}`);
   }
   console.error(
     `\n${DIM}${use.inputTokens} in / ${use.outputTokens} out, ${use.unknown ? "cost unknown" : `$${use.dollars.toFixed(4)}`}${RESET}`,
   );
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
