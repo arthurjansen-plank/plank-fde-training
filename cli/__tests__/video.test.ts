@@ -6,7 +6,9 @@ import { readArgs } from "../video";
 
 describe("readArgs", () => {
   it("a question without --ask is refused", () => {
-    expect(() => readArgs(["clip.mp4", "What happened?"])).toThrow(/--ask/);
+    expect(() => readArgs(["clip.mp4", "What happened?"])).toThrow(
+      /put the question after --ask/,
+    );
     expect(() => readArgs(["clip.mp4", "What happened?"])).toThrow(/Usage:/);
   });
 
