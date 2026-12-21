@@ -7,6 +7,7 @@ import { formatValue, isRunning, toolLabel } from "@/lib/chat-ui";
 export function ToolCall({ part }: { part: ToolUIPart | DynamicToolUIPart }) {
   const name = getToolName(part);
   const failed = part.state === "output-error";
+  const denied = part.state === "output-denied";
   return (
     <details
       className={`group rounded-lg border text-sm ${failed ? "border-red-200" : ""}`}
@@ -21,7 +22,7 @@ export function ToolCall({ part }: { part: ToolUIPart | DynamicToolUIPart }) {
             className="size-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-900"
           />
         ) : (
-          <span aria-hidden>{failed ? "✕" : "✓"}</span>
+          <span aria-hidden>{failed ? "✕" : denied ? "–" : "✓"}</span>
         )}
         <span className="font-mono font-medium">{name}</span>
         <span className="ml-auto text-muted-foreground">
