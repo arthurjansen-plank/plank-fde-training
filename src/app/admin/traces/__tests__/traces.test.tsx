@@ -53,6 +53,26 @@ describe("Traces", () => {
     }
   });
 
+  it("names each table by its heading", () => {
+    const markup = renderToStaticMarkup(<Traces summary={SUMMARY} />);
+    const ids = ["Spend by tenant", "By prompt version", "Latest calls"].map(
+      (title) => {
+        const id = markup.match(
+          new RegExp(`<h2[^>]*\\sid="([^"]+)"[^>]*>${title}</h2>`),
+        )?.[1];
+        expect(id, title).toBeDefined();
+        expect(markup).toMatch(
+          new RegExp(
+            `>${title}</h2>.*?<table[^>]*\\saria-labelledby="${id}"`,
+            "s",
+          ),
+        );
+        return id;
+      },
+    );
+    expect(new Set(ids).size).toBe(3);
+  });
+
   it("says a call has no price or time instead of showing zero", () => {
     const markup = renderToStaticMarkup(<Traces summary={SUMMARY} />);
     expect(markup.match(/>—</g)).toHaveLength(2);
