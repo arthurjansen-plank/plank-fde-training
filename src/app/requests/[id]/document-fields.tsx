@@ -44,6 +44,12 @@ export function DocumentFields({
   confidence: Record<string, number>;
   review: string[];
 }) {
+  if (Object.keys(data).length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">No fields were read.</p>
+    );
+  }
+
   return (
     <dl className="divide-y text-sm">
       {Object.entries(data).map(([key, value]) => {

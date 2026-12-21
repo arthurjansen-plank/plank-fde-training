@@ -59,6 +59,14 @@ describe("DocumentFields", () => {
     expect(html.match(/>Check</g)).toHaveLength(2);
   });
 
+  it("says when no fields were read", () => {
+    const empty = renderToStaticMarkup(
+      <DocumentFields data={{}} confidence={{}} review={[]} />,
+    );
+    expect(empty).toContain("No fields were read.");
+    expect(empty).not.toContain("<dl");
+  });
+
   it("escapes what the document said", () => {
     const evil = renderToStaticMarkup(
       <DocumentFields
