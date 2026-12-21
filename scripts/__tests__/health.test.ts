@@ -87,6 +87,23 @@ describe("checkHealth", () => {
     });
     expect(slow).toMatchObject({ ok: false, reason: "timed out" });
   });
+
+  it("a 200 that isn't the health JSON is not ok", async () => {
+    const html = await checkHealth(
+      "http://x",
+      async () => new Response("<html></html>", { status: 200 }),
+    );
+    expect(html.ok).toBe(false);
+  });
+
+  it("a 200 is ok only with the health JSON's database field", async () => {
+    const answer = (body: unknown) =>
+      checkHealth("http://x", async () => Response.json(body));
+
+    expect((await answer({ status: "ok" })).ok).toBe(false);
+    expect((await answer(null)).ok).toBe(false);
+    expect((await answer({ status: "ok", database: "ok" })).ok).toBe(true);
+  });
 });
 
 // The real command, run as `node scripts/health.mjs`, against a tiny server.
