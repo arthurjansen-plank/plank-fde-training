@@ -98,14 +98,21 @@ const BY_EXTENSION: Record<string, MediaType> = {
 };
 
 // A file on disk as a source: a PDF or an image whole, HTML as its text,
-// anything else as plain text.
+// anything else as plain text, unless it holds a NUL byte: that is a binary
+// file, refused before a model is paid to read garbage.
 export async function fromPath(file: string): Promise<Source> {
   const extension = path.extname(file).toLowerCase();
   const mediaType = BY_EXTENSION[extension];
   if (mediaType) {
     return { kind: "file", data: await readFile(file), mediaType };
   }
-  const text = await readFile(file, "utf8");
+  const bytes = await readFile(file);
+  if (bytes.includes(0)) {
+    throw new Error(
+      `Can't read ${path.basename(file)}: it isn't text. Use .pdf, .png, .jpg, .webp, .html or plain text.`,
+    );
+  }
+  const text = bytes.toString("utf8");
   if (extension === ".html" || extension === ".htm") {
     return { kind: "text", text: htmlToText(text) };
   }
