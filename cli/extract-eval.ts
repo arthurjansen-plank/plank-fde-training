@@ -11,6 +11,7 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { type Browser, chromium } from "playwright-core";
@@ -66,6 +67,21 @@ async function render(
   }
 }
 
+// The documents --only asks for: all without it, else those whose file name
+// starts with it. An empty value is refused, not read as "no filter".
+export function pickDocuments(
+  all: ExpectedDocument[],
+  only: string | undefined,
+): ExpectedDocument[] {
+  if (only === undefined) return all;
+  if (only.trim() === "") {
+    throw new Error("--only needs the start of a document's file name.");
+  }
+  const docs = all.filter((doc) => doc.file.startsWith(only));
+  if (docs.length === 0) throw new Error(`No document starts with "${only}".`);
+  return docs;
+}
+
 async function main() {
   const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -74,15 +90,8 @@ async function main() {
       model: { type: "string", default: "claude-haiku-5-5" },
     },
   });
+  const docs = pickDocuments((await loadExpected()).documents, values.only);
   const model = chatModel({ provider: "anthropic", model: values.model });
-  const all = (await loadExpected()).documents;
-  const docs = values.only
-    ? all.filter((doc) => doc.file.startsWith(values.only ?? ""))
-    : all;
-  if (docs.length === 0) {
-    console.error(`No document starts with "${values.only}".`);
-    process.exit(1);
-  }
 
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0 };
   const onUse = (u: ModelUse) => {
@@ -138,7 +147,10 @@ async function main() {
   );
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// A test imports this file without starting a run.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
