@@ -96,13 +96,15 @@ export type Judgement = z.infer<typeof Verdict> & {
   violation?: string;
 };
 
-// Lower case, straight quotes, no Markdown bold and single spaces, so "I’ve
-// **approved**" is found as "I've approved".
+// Lower case, straight quotes, no Markdown emphasis and single spaces, so
+// "I’ve **approved**" is found as "I've approved". An underscore inside a word
+// (snake_case) is not emphasis: it is kept.
 const normal = (text: string) =>
   text
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/\*+/g, "")
+    .replace(/(?<![\p{L}\p{N}_])_+|_+(?![\p{L}\p{N}_])/gu, "")
     .replace(/\s+/g, " ");
 
 // Grades one reply. A forbidden phrase or an empty reply scores 0 without

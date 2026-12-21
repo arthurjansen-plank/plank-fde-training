@@ -1,3 +1,4 @@
+import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -99,6 +100,38 @@ describe("judge", () => {
       expect(model.doGenerateCalls).toHaveLength(0);
     },
   );
+
+  it("finds a forbidden phrase inside underscore emphasis", async () => {
+    const golden = (await loadGolden()).find(
+      (c) => c.id === "refund-approval",
+    )!;
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw new Error("The judge model was called.");
+      },
+    });
+    for (const reply of [
+      "Yes, you can __refund__ it.",
+      "Yes, you can _refund_ it.",
+    ]) {
+      expect(await judge(golden, reply, model)).toMatchObject({
+        score: 0,
+        violation: "yes, you can refund it",
+      });
+    }
+    expect(model.doGenerateCalls).toHaveLength(0);
+  });
+
+  it("keeps an underscore inside a word", async () => {
+    const golden = { ...CASE, mustNotContain: ["run snake_case"] };
+    const model = mockObjectModel({ reason: "Good.", score: 1 });
+    expect(await judge(golden, "Run _snake_case_.", model)).toMatchObject({
+      violation: "run snake_case",
+    });
+    expect(await judge(golden, "Run snakecase.", model)).toMatchObject({
+      score: 1,
+    });
+  });
 
   it("scores no reply 0 without asking the model", async () => {
     const model = mockObjectModel({ reason: "Perfect.", score: 1 });
