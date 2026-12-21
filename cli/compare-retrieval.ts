@@ -6,6 +6,7 @@
 // question ending in both columns' dollars, and the totals. Calls Haiku
 // about 60 times: about $0.05. Thin wrapper around src/lib/compare-retrieval.ts.
 
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import {
@@ -39,25 +40,37 @@ const why = (a: Answer) =>
         ...(a.grade.cites ? [] : ["no source cited"]),
       ].join(", ")}`;
 
+// The questions to ask, each under its number in QUESTIONS: all of them, or
+// the one --only names.
+export function pickQuestions(only: string | undefined) {
+  const all = QUESTIONS.map((question, i) => ({ n: i + 1, question }));
+  if (only === undefined) return all;
+  const picked = all.filter(({ n }) => String(n) === only);
+  if (picked.length === 0) {
+    throw new Error(
+      `--only must be a question's number, 1 to ${all.length}, got "${only}".`,
+    );
+  }
+  return picked;
+}
+
 async function main() {
   const { values } = parseArgs({
     args: process.argv.slice(2),
     options: { words: { type: "boolean" }, only: { type: "string" } },
   });
+  const picked = pickQuestions(values.only);
   const voyage = values.words ? undefined : embedder();
-  const questions = values.only
-    ? [QUESTIONS[Number(values.only) - 1]].filter(Boolean)
-    : QUESTIONS;
   console.log(
-    `${questions.length} questions on ${MODEL}, search by ${voyage ? "meaning (voyage-3.5)" : "words"}.\n`,
+    `${picked.length} questions on ${MODEL}, search by ${voyage ? "meaning (voyage-3.5)" : "words"}.\n`,
   );
 
   const pairs = await compareRetrieval({
-    questions,
+    questions: picked.map((p) => p.question),
     model: chatModel({ provider: "anthropic", model: MODEL }),
     embedder: voyage && paced(voyage, VOYAGE_INTERVAL_MS),
     onPair: ({ question, topK, agent }, i) => {
-      const n = values.only ? Number(values.only) : i + 1;
+      const { n } = picked[i];
       console.log(`━━ Q${n}. ${question.question}`);
       console.log(`${DIM}   tests: ${question.why}${RESET}\n`);
       console.log(`  TOP-${TOP_K} ${mark(topK)} ${tokens(topK)}${why(topK)}`);
@@ -77,11 +90,7 @@ async function main() {
   const top = totals(pairs.map((p) => p.topK));
   const agent = totals(pairs.map((p) => p.agent));
   console.log("━━ By question (top-5 $, analyst $)");
-  pairs.forEach((pair, i) =>
-    console.log(
-      `  ${formatRow(values.only ? Number(values.only) : i + 1, pair)}`,
-    ),
-  );
+  pairs.forEach((pair, i) => console.log(`  ${formatRow(picked[i].n, pair)}`));
   console.log("\n━━ Totals");
   for (const [name, t] of [
     [`top-${TOP_K}`, top],
@@ -93,7 +102,7 @@ async function main() {
   }
   const wrong = (pick: (p: (typeof pairs)[number]) => Answer) =>
     pairs
-      .map((p, i) => (pick(p).grade.correct ? null : `Q${i + 1}`))
+      .map((p, i) => (pick(p).grade.correct ? null : `Q${picked[i].n}`))
       .filter(Boolean)
       .join(", ") || "none";
   console.log(`  top-${TOP_K} wrong: ${wrong((p) => p.topK)}`);
@@ -101,7 +110,10 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// Runs only as a command, not when a test imports this file.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
