@@ -323,6 +323,13 @@ describe("stateOf and ciOf", () => {
     );
     expect(ciOf([vercel, check("FAILURE")])).toBe("CI fail");
   });
+
+  it("ignores a failed preview deploy: only the check job is CI", () => {
+    const limited = { context: "Vercel", state: "FAILURE" };
+    const check = { name: "check", conclusion: "SUCCESS" };
+    expect(ciOf([limited, check])).toBe("CI pass");
+    expect(ciOf([limited])).toBe("CI pending");
+  });
 });
 
 describe("lastMessage", () => {
