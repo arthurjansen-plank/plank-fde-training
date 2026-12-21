@@ -6,5 +6,8 @@ const filedAt = new Intl.DateTimeFormat("en", {
 });
 
 export function formatFiledAt(iso: string): string {
-  return filedAt.format(new Date(iso));
+  const date = new Date(iso);
+  // format() throws on an invalid date; one bad value must not break the page.
+  if (Number.isNaN(date.getTime())) return iso;
+  return filedAt.format(date);
 }
