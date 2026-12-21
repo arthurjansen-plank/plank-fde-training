@@ -926,6 +926,8 @@ async function review(pr) {
     "Task",
     `Bash(gh pr diff ${pr})`,
     `Bash(gh pr view ${pr}:*)`,
+    // The brief-reviewer reads CI's result for "npm run check passes".
+    `Bash(gh pr checks ${pr}:*)`,
     "Bash(gh issue view:*)",
     "Bash(git diff:*)",
     "Bash(git log:*)",

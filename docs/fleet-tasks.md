@@ -160,3 +160,153 @@ Write first, in `src/mcp/__tests__/database.test.ts`: "runs the statement alone,
 transaction" calls `readOnlyQuery` with a fake `sql` and expects the 3 `unsafe` calls in order, the middle one with
 `{ simple: false }`. It fails today because `readOnlyQuery` lives in `mcp/database.ts`, which can't be imported (it
 connects and exits at load).
+
+## F55: Run the research agent as a LangGraph graph with checkpoints
+
+### Goal
+
+The same research agent as an explicit graph, so the loop can be drawn and a killed run continues where it stopped.
+When done, `src/lib/frameworks/langgraph.ts` exports `researchGraph({ model, tools, checkpointer })` and
+`runLangGraph({ topic, model, threadId, checkpointer, notebook })`. The graph is a `StateGraph` from
+`@langchain/langgraph`. Its state is an `Annotation.Root` with reducers: messages and findings append, and usage adds.
+It has 4 nodes:
+
+- **plan** runs once;
+- **research** calls the model with `generateText` from `ai`, with the 4 tools of `researchTools` declared without
+  `execute`, as `declare` in `src/lib/agent.ts` does;
+- **tools** runs the calls the model made, against its own notebook, and returns what they saved as state;
+- **write** has only `write_report`, with `toolChoice` set to it.
+
+A conditional edge goes from research to tools while the model calls a tool, and to write when it stops. The graph
+compiles with the checkpointer it is given. `checkpointerFor(databaseUrl)` returns `PostgresSaver` from
+`@langchain/langgraph-checkpoint-postgres` for a `postgres://` URL, and `MemorySaver` otherwise. Part of WB-100:
+Rebuild the research agent as a LangGraph graph.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/__tests__/langgraph.test.ts`: "resumes a killed run without redoing its findings". With
+      `mockAgentModel` and a `MemorySaver`, the second research call throws. `graph.getState({ configurable: { thread_id } })`
+      then holds the finding saved before it, and `invoke(null, config)` finishes with a report and that finding once.
+- [ ] `src/lib/frameworks/__tests__/langgraph.test.ts`: "goes from research to the tools and back, then to write"
+      checks the node order of a scripted run (plan, research, tools, research, write).
+- [ ] `src/lib/frameworks/__tests__/langgraph.test.ts`: "picks the checkpointer from the database URL" expects
+      `MemorySaver` for `""` and `"pglite://.data/pg"`, and `PostgresSaver` for `"postgres://localhost/x"`. The test
+      doesn't connect.
+- [ ] `runLangGraph` returns a `ResearchResult` from `toResult` (`src/lib/frameworks/researcher.ts`), with
+      `framework: "langgraph"`.
+
+### Constraints
+
+Change only the files below. Use `RESEARCH_INSTRUCTIONS`, `MAX_STEPS`, `toResult` and `researchTools` as they are. No
+network, no real model and no database in the tests. Don't import `config` or `env`: the caller passes the model, the
+URL and the checkpointer.
+
+### Related code and docs
+
+- changes: `src/lib/frameworks/langgraph.ts`
+- changes: `src/lib/frameworks/__tests__/langgraph.test.ts`
+- reads: `src/lib/frameworks/tools.ts`
+- reads: `src/lib/frameworks/researcher.ts`
+- reads: `src/lib/agent.ts`
+- reads: `src/test/mock-model.ts`
+- reads: `node_modules/@langchain/langgraph/dist/index.d.ts`
+
+### Test
+
+Write first, in `src/lib/frameworks/__tests__/langgraph.test.ts`: "resumes a killed run without redoing its findings",
+as in the first criterion. It fails today because `src/lib/frameworks/langgraph.ts` doesn't exist.
+
+## F56: Run the research agent on the Claude Agent SDK, counting tool calls
+
+### Goal
+
+The same agent on the loop Claude Code runs on. When done, `src/lib/frameworks/claude.ts` exports these:
+
+- `claudeResearchOptions({ notebook, counter, model })` builds the options for `query()` from
+  `@anthropic-ai/claude-agent-sdk`:
+  - the 4 tools of `researchTools` as an in-process MCP server (`createSdkMcpServer`, each tool through `sdkToolFrom`
+    in `src/lib/explainer.ts`);
+  - `systemPrompt: RESEARCH_INSTRUCTIONS`, `tools: []` (no built-in tool), `allowedTools` naming the server's 4 tools;
+  - `permissionMode: "bypassPermissions"`, `maxTurns: 20`;
+  - a `PreToolUse` hook that logs each call to stderr and adds it to `counter`.
+- `runClaude({ topic, model })` calls `query()` with those options and returns `toResult` from the result message's
+  usage and cost.
+
+Part of WB-101: Rebuild the research agent on the Claude Agent SDK.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/__tests__/claude.test.ts`: "offers only the 4 research tools, with no permission prompts"
+      checks `tools`, `allowedTools`, `permissionMode`, `maxTurns` and `systemPrompt` in the options.
+- [ ] `src/lib/frameworks/__tests__/claude.test.ts`: "counts every tool call in the PreToolUse hook" calls the hook 3
+      times with `hook_event_name: "PreToolUse"` and expects `counter.calls` to be 3. A `PostToolUse` input doesn't
+      count.
+- [ ] `src/lib/frameworks/__tests__/claude.test.ts`: "builds its result from the result message" maps a fake
+      `{ type: "result", usage, total_cost_usd }` message to a `ResearchResult` with `framework: "claude"`.
+
+### Constraints
+
+Change only the files below. Don't change `src/lib/explainer.ts`. Only import from it. The tests never call `query()`:
+it starts Claude Code. Keep `runClaude` thin, so the tested parts hold the logic.
+
+### Related code and docs
+
+- changes: `src/lib/frameworks/claude.ts`
+- changes: `src/lib/frameworks/__tests__/claude.test.ts`
+- reads: `src/lib/explainer.ts`
+- reads: `src/lib/frameworks/tools.ts`
+- reads: `src/lib/frameworks/researcher.ts`
+- reads: `node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts`
+
+### Test
+
+Write first, in `src/lib/frameworks/__tests__/claude.test.ts`: "counts every tool call in the PreToolUse hook", as
+above. It fails today because `src/lib/frameworks/claude.ts` doesn't exist.
+
+## F57: Run the research agent on the OpenAI Agents SDK, with a remit guardrail
+
+### Goal
+
+The same agent as 2 agents with a guardrail. When done, `src/lib/frameworks/openai.ts` exports `REMIT`, a list of 20
+subjects the research desk covers (order, shipping, refund, invoice, vendor, return, warranty, payment, account,
+expense, travel, time off, equipment, laptop, VPN, password, security, purchasing, policy, support). It also exports
+`remitGuardrail`, an input guardrail that trips when the topic names none of them, and `researchAgents(model)`:
+
+- a **Researcher** `Agent` with web_search, read_url and save_finding, which hands off to a **Writer** with
+  write_report;
+- the model is an AI SDK model through `aisdk` from `@openai/agents-extensions/ai-sdk`;
+- the guardrail runs before the model (`runInParallel: false`).
+
+`runOpenAI({ topic, model })` calls `run()` with `maxTurns: 20` and returns `toResult` with `framework: "openai"`.
+Tracing is off (`setTracingDisabled(true)`), so nothing goes to OpenAI. Part of WB-102: Rebuild the research agent on
+the OpenAI Agents SDK.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/__tests__/openai.test.ts`: "refuses a topic outside the remit with no model call". With a
+      `mockAgentModel`, "What is the capital of France?" rejects with `InputGuardrailTripwireTriggered`, and the
+      model's `doGenerateCalls` is empty.
+- [ ] `src/lib/frameworks/__tests__/openai.test.ts`: "lets a topic in the remit through" expects the guardrail not to
+      trip for "How do refunds work for a damaged order?".
+- [ ] `src/lib/frameworks/__tests__/openai.test.ts`: "hands off from the Researcher to the Writer" checks that the
+      Researcher's `handoffs` hold the Writer, and that only the Writer has write_report.
+- [ ] `REMIT` has 20 subjects.
+
+### Constraints
+
+Change only the files below. The remit match is plain code: whole words, case ignored, and no model call. Tracing
+stays off. No network in the tests.
+
+### Related code and docs
+
+- changes: `src/lib/frameworks/openai.ts`
+- changes: `src/lib/frameworks/__tests__/openai.test.ts`
+- reads: `src/lib/frameworks/tools.ts`
+- reads: `src/lib/frameworks/researcher.ts`
+- reads: `src/test/mock-model.ts`
+- reads: `node_modules/@openai/agents-extensions/dist/ai-sdk/index.d.ts`
+
+### Test
+
+Write first, in `src/lib/frameworks/__tests__/openai.test.ts`: "refuses a topic outside the remit with no model
+call", as above. It fails today because `src/lib/frameworks/openai.ts` doesn't exist.
