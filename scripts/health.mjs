@@ -1,6 +1,7 @@
 // npm run health: calls /api/health and prints one line, such as
 //   ✓ app up · ✓ database ok · commit ec18923 · 200 in 18 ms
-// It exits with code 1 when the answer is not 200, so scripts and CI can use it.
+// It exits with code 1 unless the answer is a 200 with the health JSON saying the
+// database is ok, so scripts and CI can use it.
 //
 //   npm run health                       checks http://localhost:3000
 //   npm run health -- --url <base>       checks another deployment
@@ -38,7 +39,9 @@ export async function checkHealth(base, fetchImpl = fetch) {
     });
     const ms = Math.round(performance.now() - started);
     const body = await res.json().catch(() => null);
-    return { ok: res.status === 200, status: res.status, ms, body };
+    // A 200 alone isn't enough: a wrong --url or a proxy can answer 200 too.
+    const ok = res.status === 200 && body?.database === "ok";
+    return { ok, status: res.status, ms, body };
   } catch (error) {
     const ms = Math.round(performance.now() - started);
     const reason = error?.name === "TimeoutError" ? "timed out" : "unreachable";
