@@ -36,6 +36,8 @@ export type Entry = {
   headAtRetry?: string;
   merged?: boolean;
   reverted?: boolean;
+  approvedHead?: string;
+  ciRetriedHead?: string;
 };
 export type FleetTask = { issue: number; id: string; title: string };
 
@@ -112,6 +114,15 @@ export function metrics(
   merged: { briefAt: number; startedAt: number; mergedAt: number }[],
   reverts: number,
 ): Metrics;
+export function blameOf(failure: {
+  step: string;
+  lines: string;
+}): "code" | "infra";
+export function waiting(
+  tasks: FleetTask[],
+  state: Record<string, Entry>,
+  prs: QueuePR[],
+): FleetTask[];
 export function merge(options: { batch: number }): Promise<void>;
 export function report(): Metrics;
 export function runFleet(options: {
@@ -119,4 +130,5 @@ export function runFleet(options: {
   cloud: number;
   only?: string[];
   batch: number;
+  rounds?: number;
 }): Promise<void>;

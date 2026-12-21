@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterVerdict,
+  blameOf,
   briefFor,
   changesIn,
   ciOf,
@@ -22,6 +23,7 @@ import {
   stateOf,
   strayFiles,
   unfiled,
+  waiting,
 } from "../fleet.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -367,6 +369,43 @@ describe("the merge queue", () => {
     expect(afterVerdict("request changes", { ...entry, retries: 1 })).toBe(
       "person",
     );
+  });
+
+  it("reverts only for the code's failures, never the machine's", () => {
+    expect(blameOf({ step: "npm run check", lines: "1 failed" })).toBe("code");
+    expect(
+      blameOf({ step: "eval smoke", lines: "Overall: 0.6. Violations: 1." }),
+    ).toBe("code");
+    expect(blameOf({ step: "eval smoke", lines: "Error: not signed in" })).toBe(
+      "infra",
+    );
+    expect(blameOf({ step: "npm ci", lines: "ETIMEDOUT" })).toBe("infra");
+  });
+
+  it("waits on queued, running, pushed and open work, not on what a person holds", () => {
+    const tasks = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+      issue: n,
+      id: `F0${n}`,
+      title: "t",
+    }));
+    const e = (issue: number, more: Partial<Entry>): Entry => ({
+      id: "F",
+      issue,
+      lane: "local",
+      starts: 1,
+      startedAt: 0,
+      ...more,
+    });
+    const state = {
+      2: e(2, { running: true }),
+      3: e(3, { pushed: true }),
+      4: e(4, { reverted: true, pushed: true, done: true }),
+      5: e(5, { blocked: "x", pushed: true }),
+      6: e(6, { starts: MAX_STARTS, error: "x" }),
+      7: e(7, { pushed: true, done: true }),
+    };
+    const prs = [pr(7, { issue: 7, labels: ["fleet", "needs-person"] })];
+    expect(waiting(tasks, state, prs).map((t) => t.issue)).toEqual([1, 2, 3]);
   });
 
   it("gives the median and p90", () => {
