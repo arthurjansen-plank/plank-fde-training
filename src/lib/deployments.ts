@@ -108,6 +108,13 @@ export async function getDeployments(limit = 20): Promise<DeploymentsResult> {
       .filter((d): d is Deployment => d !== null);
     return { status: "ok", deployments, fetchedAt: Date.now() };
   } catch (error) {
+    // Only response.json() throws this: Vercel was reached, its body wasn't JSON.
+    if (error instanceof SyntaxError) {
+      return {
+        status: "error",
+        message: "Vercel answered with something other than JSON.",
+      };
+    }
     const message = error instanceof Error ? error.message : "Unknown error";
     return { status: "error", message: `Could not reach Vercel: ${message}` };
   }
