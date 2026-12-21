@@ -198,6 +198,15 @@ describe("the guardrail checks", () => {
     ).toEqual(["Support agents refund up to US$200 per order."]);
   });
 
+  it("ignores separators and empty bullets", () => {
+    expect(
+      unsourcedFacts("- Refunds take 5 days [policies/refunds#x]\n---\n***\n-"),
+    ).toEqual([]);
+    expect(unsourcedFacts("Refunds take 5 days")).toEqual([
+      "Refunds take 5 days",
+    ]);
+  });
+
   it("accepts APPROVED alone, or REVISE with numbered edits", () => {
     expect(editorProblem(" APPROVED \n")).toBeUndefined();
     expect(editorProblem("REVISE\n1. Fix the amount.")).toBeUndefined();
