@@ -20,6 +20,21 @@ describe("the prompts page's forms", () => {
     expect(markup).toMatch(/name="share-1"[^>]*value="50"/);
   });
 
+  it("takes only a whole number from 0 to 100 as a share", () => {
+    const markup = renderToStaticMarkup(
+      <SplitForm versions={VERSIONS} askPassword={false} />,
+    );
+    for (const { version } of VERSIONS) {
+      const input = markup.match(
+        new RegExp(`<input[^>]*name="share-${version}"[^>]*>`),
+      )?.[0];
+      expect(input).toContain('type="number"');
+      expect(input).toContain('min="0"');
+      expect(input).toContain('max="100"');
+      expect(input).toContain('step="1"');
+    }
+  });
+
   it("starts a new version from the newest text", () => {
     expect(
       renderToStaticMarkup(
