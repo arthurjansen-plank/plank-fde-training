@@ -7,6 +7,7 @@
 // then the result. The `--` after `browse` matters: without it, npm takes
 // --start for itself. Thin wrapper around browse() in src/lib/browse.ts.
 
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { browse, MAX_STEPS, type Step } from "@/lib/browse";
@@ -16,6 +17,34 @@ import { chatModel } from "@/lib/web-chat";
 const DIM = "\x1b[2m";
 const RED = "\x1b[31m";
 const RESET = "\x1b[0m";
+
+const USAGE =
+  'Usage: npm run browse -- --start <url> "<task>" [--model id] [--max-steps n] [--show]';
+
+export function readArgs(argv: string[]) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      start: { type: "string" },
+      model: { type: "string", default: "claude-haiku-5-5" },
+      "max-steps": { type: "string", default: String(MAX_STEPS) },
+      show: { type: "boolean", default: false },
+    },
+  });
+  const { start, model, show } = values;
+  const task = positionals.join(" ").trim();
+  const maxSteps = Number(values["max-steps"]);
+  if (!start || !task || !Number.isInteger(maxSteps) || maxSteps < 1) {
+    throw new Error(USAGE);
+  }
+  if (!/^(https?|file):\/\//i.test(start) || !URL.canParse(start)) {
+    throw new Error(
+      `--start ${JSON.stringify(start)} isn't an address: give an http://, https:// or file:// one.\n${USAGE}`,
+    );
+  }
+  return { start, task, model, maxSteps, show };
+}
 
 function line(step: Step, index: number): string {
   const { action } = step;
@@ -38,36 +67,21 @@ function line(step: Step, index: number): string {
 }
 
 async function main() {
-  const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
-    allowPositionals: true,
-    options: {
-      start: { type: "string" },
-      model: { type: "string", default: "claude-haiku-5-5" },
-      "max-steps": { type: "string", default: String(MAX_STEPS) },
-      show: { type: "boolean", default: false },
-    },
-  });
-  const task = positionals.join(" ").trim();
-  const maxSteps = Number(values["max-steps"]);
-  if (!values.start || !task || !Number.isInteger(maxSteps) || maxSteps < 1) {
-    console.error(
-      'Usage: npm run browse -- --start <url> "<task>" [--model id] [--max-steps n] [--show]',
-    );
-    process.exit(1);
-  }
+  const { start, task, model, maxSteps, show } = readArgs(
+    process.argv.slice(2),
+  );
 
   const blocked: string[] = [];
-  const browser = await chromeBrowser(values.start, {
-    headless: !values.show,
+  const browser = await chromeBrowser(start, {
+    headless: !show,
     onBlocked: (url) => blocked.push(url),
   });
   try {
-    console.log(`${DIM}${values.start}${RESET}\n${task}\n`);
+    console.log(`${DIM}${start}${RESET}\n${task}\n`);
     const result = await browse(
       task,
-      values.start,
-      chatModel({ provider: "anthropic", model: values.model }),
+      start,
+      chatModel({ provider: "anthropic", model }),
       browser,
       { maxSteps, on: { step: (step, i) => console.log(line(step, i)) } },
     );
@@ -90,7 +104,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// Only when run as a command: a test imports readArgs.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
