@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+
 import { describe, expect, it } from "vitest";
 
 import { readArgs } from "../scrape";
@@ -27,5 +29,25 @@ describe("readArgs", () => {
     [["https://a.test", "--nope"]],
   ])("refuses %j with the usage line", (argv) => {
     expect(() => readArgs(argv)).toThrow(USAGE);
+  });
+});
+
+// Each case starts a new Node process, slow on a loaded machine.
+describe("cli/scrape.ts", { timeout: 30_000 }, () => {
+  const tsx = (...args: string[]) =>
+    spawnSync("node_modules/.bin/tsx", args, { encoding: "utf8" });
+
+  it("runs main() when run as a command", () => {
+    const run = tsx("cli/scrape.ts");
+
+    expect(run.stderr).toMatch(USAGE);
+    expect(run.status).toBe(1);
+  });
+
+  it("does not run main() when imported", () => {
+    const run = tsx("-e", 'import("./cli/scrape.ts")');
+
+    expect(run.stderr).toBe("");
+    expect(run.status).toBe(0);
   });
 });
