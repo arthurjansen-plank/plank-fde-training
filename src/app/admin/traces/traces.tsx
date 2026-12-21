@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -132,12 +132,15 @@ function NumberTable({
   rows: ReactNode[][];
   text?: number;
 }) {
+  const headingId = useId();
   const align = (column: number) =>
     column < text ? undefined : "text-right tabular-nums";
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      <Table>
+      <h2 id={headingId} className="text-lg font-semibold tracking-tight">
+        {title}
+      </h2>
+      <Table aria-labelledby={headingId}>
         <TableHeader>
           <TableRow>
             {heads.map((head, i) => (
