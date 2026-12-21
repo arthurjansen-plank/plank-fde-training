@@ -220,6 +220,17 @@ matches.
 | [WB-97](#wb-97-merge-fleet-prs-in-batches-with-a-revert-loop)        | Merge fleet PRs in batches with a revert loop         | Todo   | L    | none  |     |
 | [WB-98](#wb-98-run-the-fleet-and-report-its-numbers)                 | Run the fleet and report its numbers                  | Todo   | L    | none  |     |
 
+### Day 23: agent frameworks compared (0 of 6 done)
+
+| ID                                                                              | Title                                                         | Status | Size | Figma | PRs |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ | ---- | ----- | --- |
+| [WB-99](#wb-99-share-one-tool-set-and-5-topics-for-the-framework-comparison)    | Share one tool set and 5 topics for the framework comparison  | Todo   | M    | none  |     |
+| [WB-100](#wb-100-rebuild-the-research-agent-as-a-langgraph-graph)               | Rebuild the research agent as a LangGraph graph               | Todo   | L    | none  |     |
+| [WB-101](#wb-101-rebuild-the-research-agent-on-the-claude-agent-sdk)            | Rebuild the research agent on the Claude Agent SDK            | Todo   | M    | none  |     |
+| [WB-102](#wb-102-rebuild-the-research-agent-on-the-openai-agents-sdk)           | Rebuild the research agent on the OpenAI Agents SDK           | Todo   | M    | none  |     |
+| [WB-103](#wb-103-compare-the-3-frameworks-and-record-which-workbot-uses)        | Compare the 3 frameworks and record which WorkBot uses        | Todo   | M    | none  |     |
+| [WB-104](#wb-104-refuse-more-than-one-statement-in-the-database-mcp-query-tool) | Refuse more than one statement in the database MCP query tool | Todo   | M    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -2265,3 +2276,129 @@ Run the fleet on the tasks, then measure it and write down which task shapes wor
 - [ ] `docs/fleet.md` has the numbers, the task shapes that worked and those that didn't (each with its issue), and what the next 50 tasks should look like.
 
 **Notes:** A pilot of 10 tasks (4 local, 6 cloud) runs first; the other 40 run only if the pilot works (owner's choice). Depends on all 4 Day 22 tickets above. The Day 22 journal comes after it.
+
+## WB-99: Share one tool set and 5 topics for the framework comparison
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 23
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-99/share-one-tool-set-and-5-topics-for-the-framework-comparison
+- **Figma:** none
+
+The Day 11 research agent's 4 tools (web_search, read_url, save_finding, write_report) and its prompt are written once, as plain functions, so the 3 frameworks differ only in the loop around them. Without `BRAVE_SEARCH_KEY`, web_search searches the knowledge base.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/tools.ts` builds the 4 tools with Day 12's `tool()` helper and a Notebook that holds the findings and the report. A document's address is `knowledge://section/slug`.
+- [ ] With no search key, a test shows that a search finds a document, that read_url reads its address, and that a finding and a report land in the notebook.
+- [ ] `src/lib/frameworks/researcher.ts` holds the instructions, the step limit and the result shape: report, findings, tool calls, usage, dollars and milliseconds.
+- [ ] `content/eval/topics.json` has 5 questions, each answered by the knowledge base.
+
+## WB-100: Rebuild the research agent as a LangGraph graph
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 23
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-100/rebuild-the-research-agent-as-a-langgraph-graph
+- **Figma:** none
+
+The same agent as a LangGraph.js graph with typed state, so you can draw the loop, and a checkpointer, so a killed run continues where it stopped.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/langgraph.ts` has these parts:
+  - a state with reducers;
+  - the nodes plan, research, tools and write;
+  - a conditional edge from research to the tools or to write;
+  - `compile({ checkpointer })`, with `PostgresSaver` when `DATABASE_URL` is Postgres and `MemorySaver` otherwise.
+- [ ] A test with a scripted model whose second research call throws: `getState` shows the findings saved before the throw, and `invoke(null)` finishes without redoing them.
+- [ ] `npm run frameworks -- --only langgraph --topic refunds` writes a sourced report. Killed midway and started again with the same `--thread <id>`, it continues from the last saved node.
+
+**Notes:** Depends on "Share one tool set and 5 topics for the framework comparison".
+
+## WB-101: Rebuild the research agent on the Claude Agent SDK
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 23
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-101/rebuild-the-research-agent-on-the-claude-agent-sdk
+- **Figma:** none
+
+The same agent on Claude Code's loop as a library: the tools become an in-process MCP server, and a hook sees every tool call.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/claude.ts` builds the server with `createSdkMcpServer` and calls `query()` with:
+  - the instructions as the system prompt;
+  - `tools: []`, `allowedTools` for the server, and `permissionMode: "bypassPermissions"`;
+  - `maxTurns: 20`.
+- [ ] A `PreToolUse` hook logs and counts every tool call, and the run returns the count.
+- [ ] `npm run frameworks -- --only claude` writes a sourced report, with the usage and cost from the result message.
+
+**Notes:** Depends on "Share one tool set and 5 topics for the framework comparison".
+
+## WB-102: Rebuild the research agent on the OpenAI Agents SDK
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 23
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-102/rebuild-the-research-agent-on-the-openai-agents-sdk
+- **Figma:** none
+
+The same agent as 2 agents, a Researcher that hands off to a Writer, with a guardrail that keeps the research desk to its remit as code. It runs on the same Anthropic model through the AI SDK adapter.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/openai.ts` has a Researcher (search, read, save) that hands off to a Writer (write_report).
+- [ ] An input guardrail runs before the model, with a remit of 20 subjects (order, shipping, refund, invoice, vendor…). A test shows that "What is the capital of France?" throws the guardrail's error with no model call.
+- [ ] `npm run frameworks -- --only openai` writes a sourced report.
+
+**Notes:** Depends on "Share one tool set and 5 topics for the framework comparison". The SDK's built-in tracing must not send traces to OpenAI.
+
+## WB-103: Compare the 3 frameworks and record which WorkBot uses
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 23
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-103/compare-the-3-frameworks-and-record-which-workbot-uses
+- **Figma:** none
+
+The 3 versions run on the same 5 topics, and the numbers decide which framework WorkBot uses, with the 2 reasons written down.
+
+### Acceptance criteria
+
+- [ ] `npm run frameworks` prints 15 rows (time, tool calls, tokens in and out, cost, findings), plus totals per framework, and saves the reports under `.data/frameworks/`.
+- [ ] `docs/frameworks.md` has the table, plus what each framework made easier and harder.
+- [ ] The choice and its 2 reasons are recorded as the next decision in `brain/architecture/decisions.md`, and in `docs/architecture.md`.
+
+**Notes:** Depends on the 3 framework tickets. The live run costs real tokens (Haiku), and `.data/` stays out of git.
+
+## WB-104: Refuse more than one statement in the database MCP query tool
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 23
+- **Type:** Bug
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-104/refuse-more-than-one-statement-in-the-database-mcp-query-tool
+- **Figma:** none
+
+`mcp/database.ts` runs the query tool's SQL with `unsafe(text, [])`, which takes the simple protocol and accepts several statements. A prompt-injected agent could send `SELECT 1) a; COMMIT; BEGIN READ WRITE; DELETE FROM requests; COMMIT; SELECT * FROM (SELECT 1` and get past both read-only guards that AGENTS.md requires.
+
+### Acceptance criteria
+
+- [ ] The query tool runs its SQL through the extended protocol (one statement only), and a test sends the payload above and gets an error, with the `requests` table unchanged.
+- [ ] Both guards stay: the subquery in `src/mcp/database.ts` and the rolled-back `READ ONLY` transaction in `mcp/database.ts`.
+- [ ] `npm run check` passes.
+
+**Notes:** Found by the fleet's security reviewer on PR #243 (F11); the flaw is older than that PR. A SELECT-only database role would be a third guard, which is out of scope here.

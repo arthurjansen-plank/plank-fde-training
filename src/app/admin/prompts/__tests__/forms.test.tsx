@@ -32,6 +32,9 @@ describe("the prompts page's forms", () => {
       expect(input).toContain('min="0"');
       expect(input).toContain('max="100"');
       expect(input).toContain('step="1"');
+      expect(input).toContain(
+        `aria-label="Share of version ${version}, in percent"`,
+      );
     }
   });
 
