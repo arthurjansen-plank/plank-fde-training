@@ -10,4 +10,11 @@ describe("SiteFooter", () => {
     expect(markup).toMatch(/<nav[^>]*aria-label="Footer"/);
     expect(markup).toMatch(/href="\/admin\/settings"[^>]*>Admin settings</);
   });
+
+  it("keeps the Health and GitHub links", () => {
+    expect(markup).toMatch(/href="\/health"[^>]*>Health</);
+    expect(markup).toMatch(
+      /href="https:\/\/github\.com\/arthurjansen-plank\/plank-fde-training"[^>]*>GitHub</,
+    );
+  });
 });
