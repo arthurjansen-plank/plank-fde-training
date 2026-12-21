@@ -1,7 +1,15 @@
+import { useActionState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { RequestForm } from "../request-form";
+
+// A static render never submits, so a test hands the form the state the
+// action would have returned.
+vi.mock("react", async (importOriginal) => {
+  const react = await importOriginal<typeof import("react")>();
+  return { ...react, useActionState: vi.fn(react.useActionState) };
+});
 
 describe("RequestForm", () => {
   const markup = renderToStaticMarkup(
@@ -37,6 +45,21 @@ describe("RequestForm", () => {
 
     expect(title).toMatch(/maxlength="120"/i);
     expect(details).toMatch(/maxlength="2000"/i);
+  });
+
+  it("leaves validation to the server and shows the errors it returns", () => {
+    vi.mocked(useActionState).mockReturnValueOnce([
+      { errors: { title: ["Title needs at least 3 characters"] } },
+      () => {},
+      false,
+    ]);
+    const returned = renderToStaticMarkup(
+      <RequestForm teams={[]} priorities={[]} />,
+    );
+
+    expect(returned).toMatch(/<form[^>]*novalidate/i);
+    expect(returned).toContain("Title needs at least 3 characters");
+    expect(returned).toMatch(/<input[^>]*aria-invalid="true"/);
   });
 
   it("shows no errors before the first submit", () => {
