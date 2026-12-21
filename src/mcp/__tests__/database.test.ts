@@ -187,4 +187,34 @@ describe("asSubquery", () => {
     );
     expect(asSubquery("SELECT 1 -- note")).toContain("-- note\n)");
   });
+
+  it("drops repeated semicolons and one before a comment", () => {
+    expect(asSubquery("SELECT 1;;")).toContain("\nSELECT 1\n)");
+    expect(asSubquery("SELECT 1; ; \n")).toContain("\nSELECT 1\n)");
+    const commented = asSubquery("SELECT 1; -- end");
+    expect(commented).not.toContain(";");
+    expect(commented).toContain("\nSELECT 1\n-- end\n)");
+    expect(asSubquery("SELECT 1; -- it's done")).not.toContain(";");
+  });
+
+  it("drops a semicolon before a block comment", () => {
+    expect(asSubquery("SELECT 1; /* end */")).toContain(
+      "\nSELECT 1\n/* end */\n)",
+    );
+    expect(asSubquery("SELECT 1; /* a; */ ; -- b")).toContain(
+      "\nSELECT 1\n/* a; */\n-- b\n)",
+    );
+  });
+
+  it.each([
+    "SELECT 1 /* done; */",
+    "SELECT ';--'",
+    "SELECT 'a\n; -- b'",
+    "SELECT E'it\\'s; -- b'",
+    'SELECT 1 AS ";--"',
+    "SELECT $$;--$$",
+    "SELECT 1 -- done;",
+  ])("leaves a semicolon that isn't a terminator: %j", (sql) => {
+    expect(asSubquery(sql)).toContain(`\n${sql}\n)`);
+  });
 });
