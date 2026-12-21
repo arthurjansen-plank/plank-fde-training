@@ -40,6 +40,22 @@ describe("evaluate", () => {
     expect(() => evaluate(expression)).toThrow(CalculatorError);
     expect(() => evaluate(expression)).toThrow(message);
   });
+
+  const nest = (levels: number) =>
+    "(".repeat(levels) + "1" + ")".repeat(levels);
+
+  it("refuses an expression nested too deeply", () => {
+    expect(() => evaluate(nest(20000))).toThrow(CalculatorError);
+    expect(() => evaluate(nest(101))).toThrow("nested too deeply");
+    expect(() => evaluate("-".repeat(20000) + "1")).toThrow(CalculatorError);
+  });
+
+  it("allows nesting up to 100 levels", () => {
+    expect(evaluate(nest(50))).toBe(1);
+    expect(evaluate(nest(100))).toBe(1);
+    expect(evaluate("-".repeat(100) + "1")).toBe(1);
+    expect(evaluate(Array(200).fill("(-1)").join("+"))).toBe(-200);
+  });
 });
 
 describe("formatNumber", () => {

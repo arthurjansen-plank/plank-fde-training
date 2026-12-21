@@ -12,6 +12,10 @@
 
 export class CalculatorError extends Error {}
 
+// The parser recurses once per parenthesis or sign; without a limit a long
+// enough run of them overflows the stack.
+const MAX_DEPTH = 100;
+
 type Token = { kind: "number"; value: number } | { kind: "op"; value: string };
 
 const OPERATORS = new Set(["+", "-", "*", "/", "%", "^", "(", ")"]);
@@ -46,12 +50,27 @@ export function evaluate(expression: string): number {
     throw new CalculatorError("The expression is empty.");
   }
   let position = 0;
+  let depth = 0;
 
   const peek = () => tokens[position];
   const isOp = (value: string) => {
     const token = peek();
     return token?.kind === "op" && token.value === value;
   };
+
+  // Parses one level further in. A throw ends the whole evaluation, so the
+  // count needs no repair then.
+  function nested(parse: () => number): number {
+    if (depth === MAX_DEPTH) {
+      throw new CalculatorError(
+        `The expression is nested too deeply (more than ${MAX_DEPTH} levels of parentheses or signs).`,
+      );
+    }
+    depth += 1;
+    const value = parse();
+    depth -= 1;
+    return value;
+  }
 
   function parseExpression(): number {
     let value = parseTerm();
@@ -77,11 +96,11 @@ export function evaluate(expression: string): number {
   function parseUnary(): number {
     if (isOp("-")) {
       position += 1;
-      return -parseUnary();
+      return -nested(parseUnary);
     }
     if (isOp("+")) {
       position += 1;
-      return parseUnary();
+      return nested(parseUnary);
     }
     return parsePower();
   }
@@ -106,7 +125,7 @@ export function evaluate(expression: string): number {
     }
     if (token.value === "(") {
       position += 1;
-      const value = parseExpression();
+      const value = nested(parseExpression);
       if (!isOp(")")) {
         throw new CalculatorError("A parenthesis is never closed.");
       }
