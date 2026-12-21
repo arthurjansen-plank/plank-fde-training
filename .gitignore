@@ -24,3 +24,7 @@ next-env.d.ts
 
 # embedded Postgres (PGlite) used when DATABASE_URL is empty
 /.data/
+
+# the agent fleet (scripts/fleet.mjs): its state and session logs
+.fleet.json
+.fleet/

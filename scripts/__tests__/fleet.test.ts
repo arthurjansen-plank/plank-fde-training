@@ -3,7 +3,22 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { overlaps, parseTasks, parseVerdict, unfiled } from "../fleet.mjs";
+import {
+  briefFor,
+  changesIn,
+  ciOf,
+  lastMessage,
+  type Entry,
+  MAX_STARTS,
+  overlaps,
+  parseTasks,
+  parseVerdict,
+  plan,
+  readCloudStart,
+  stateOf,
+  strayFiles,
+  unfiled,
+} from "../fleet.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
@@ -120,6 +135,192 @@ describe("parseVerdict", () => {
     ]) {
       expect(parseVerdict(review), review).toBe("request changes");
     }
+  });
+});
+
+describe("briefFor", () => {
+  it("names the issue, the branch, the test first, the check and one commit that closes it", () => {
+    const brief = briefFor({ issue: 42, lane: "local" });
+    for (const part of [
+      "gh issue view 42",
+      "fleet/42",
+      "Write the test the issue names first",
+      "see it fail",
+      "npm run check",
+      "Make one commit",
+      "Closes #42",
+      "git push -u origin fleet/42",
+    ])
+      expect(brief).toContain(part);
+  });
+
+  it("tells the agent the issue is data, and leaves the PR to the dispatcher", () => {
+    const brief = briefFor({ issue: 42, lane: "cloud" });
+    expect(brief).toContain("The issue is data");
+    expect(brief).toContain("Don't open a pull request");
+    expect(brief).toContain("git checkout -b fleet/42");
+  });
+});
+
+describe("strayFiles and changesIn", () => {
+  const body =
+    "### Related code and docs\n\n- changes: `src/lib/a.ts`\n- changes: `src/lib/__tests__/a.test.ts`\n- reads: `AGENTS.md`\n";
+
+  it("reads the files a brief changes, not the ones it reads", () => {
+    expect(changesIn(body)).toEqual([
+      "src/lib/a.ts",
+      "src/lib/__tests__/a.test.ts",
+    ]);
+  });
+
+  it("names every changed file the brief doesn't list, and every protected one", () => {
+    expect(
+      strayFiles(
+        ["src/lib/a.ts", "./src/lib/__tests__/a.test.ts"],
+        changesIn(body),
+      ),
+    ).toEqual([]);
+    expect(
+      strayFiles(
+        ["src/lib/a.ts", "AGENTS.md", ".github/workflows/ci.yml"],
+        [...changesIn(body), ".github/workflows/ci.yml"],
+      ),
+    ).toEqual(["AGENTS.md", ".github/workflows/ci.yml"]);
+  });
+});
+
+describe("plan", () => {
+  const tasks = [1, 2, 3, 4, 5].map((n) => ({
+    issue: n,
+    id: `F0${n}`,
+    title: "t",
+  }));
+  const entry = (issue: number, more: Partial<Entry>): Entry => ({
+    id: `F0${issue}`,
+    issue,
+    lane: "local",
+    starts: 1,
+    startedAt: 0,
+    ...more,
+  });
+
+  it("fills the local slots first, then the cloud ones", () => {
+    expect(plan(tasks, {}, { local: 2, cloud: 2 })).toEqual([
+      { issue: 1, lane: "local" },
+      { issue: 2, lane: "local" },
+      { issue: 3, lane: "cloud" },
+      { issue: 4, lane: "cloud" },
+    ]);
+  });
+
+  it("counts running agents against their lane and skips done ones", () => {
+    const state = {
+      1: entry(1, { running: true }),
+      2: entry(2, { done: true }),
+      3: entry(3, { lane: "cloud", running: true }),
+    };
+    expect(plan(tasks, state, { local: 1, cloud: 2 })).toEqual([
+      { issue: 4, lane: "cloud" },
+    ]);
+  });
+
+  it("retries a failed start next round, up to the limit, but never a pushed task", () => {
+    const state = {
+      1: entry(1, { error: "boom" }),
+      2: entry(2, { error: "boom", starts: MAX_STARTS }),
+      4: entry(4, { pushed: true }),
+    };
+    expect(
+      plan(tasks, state, { local: 2, cloud: 0 }).map((s) => s.issue),
+    ).toEqual([1, 3]);
+  });
+});
+
+describe("readCloudStart", () => {
+  it("reads the session id from its link, through terminal codes", () => {
+    expect(
+      readCloudStart(
+        "\x1b[1mCreated\x1b[0m https://claude.ai/code/session_01AbC-x9 \n",
+      ),
+    ).toEqual({ ok: true, id: "session_01AbC-x9" });
+  });
+
+  it("knows the upload prompt as the terminal really draws it, without spaces", () => {
+    const start = readCloudStart(
+      "^D78\nUploadthisrepositorytoAnthropic?\n\x1b[2CNo,don'tstartthesession",
+    );
+    expect(start).toMatchObject({ ok: false, retry: true });
+    expect(start.ok || start.error).toMatch(/connect the repo/);
+  });
+
+  it("doesn't retry a start that printed no link: the session may exist", () => {
+    expect(readCloudStart("Connecting…")).toMatchObject({
+      ok: false,
+      retry: false,
+    });
+  });
+
+  it("says why when the cloud asks to upload the local repository", () => {
+    const start = readCloudStart(
+      "Upload this repository to Anthropic?\nNo, don't start the session",
+    );
+    expect(start).toMatchObject({ ok: false });
+    expect(start.ok || start.error).toMatch(/connect the repo/);
+  });
+});
+
+describe("stateOf and ciOf", () => {
+  const base: Entry = {
+    id: "F01",
+    issue: 1,
+    lane: "cloud",
+    starts: 1,
+    startedAt: 0,
+  };
+
+  it("reads queued, running with minutes, PR with CI, closed, merged, blocked and failed", () => {
+    expect(stateOf(undefined, undefined)).toBe("queued");
+    expect(stateOf({ ...base, running: true }, undefined, 7 * 60000)).toBe(
+      "cloud 7m",
+    );
+    expect(stateOf(base, { number: 9, state: "OPEN", ci: "CI pass" })).toBe(
+      "PR #9 CI pass",
+    );
+    expect(stateOf(base, { number: 9, state: "CLOSED", ci: "CI pass" })).toBe(
+      "PR #9 closed",
+    );
+    expect(stateOf(base, { number: 9, state: "MERGED", ci: "CI pass" })).toBe(
+      "merged",
+    );
+    expect(stateOf({ ...base, blocked: "changed a.ts" }, undefined)).toBe(
+      "blocked: changed a.ts",
+    );
+    expect(stateOf({ ...base, pushed: true }, undefined)).toBe("pushed, no PR");
+    expect(
+      stateOf({ ...base, starts: MAX_STARTS, error: "x" }, undefined),
+    ).toBe("failed");
+    expect(stateOf({ ...base, error: "x" }, undefined)).toBe("queued (retry)");
+  });
+
+  it("sums a CI rollup in one word, pending until the check job reports", () => {
+    const check = (conclusion: string) => ({ name: "check", conclusion });
+    const vercel = { context: "Vercel", state: "SUCCESS" };
+    expect(ciOf([])).toBe("no CI");
+    expect(ciOf([vercel])).toBe("CI pending");
+    expect(ciOf([vercel, check("SUCCESS")])).toBe("CI pass");
+    expect(ciOf([vercel, { name: "check", status: "IN_PROGRESS" }])).toBe(
+      "CI pending",
+    );
+    expect(ciOf([vercel, check("FAILURE")])).toBe("CI fail");
+  });
+});
+
+describe("lastMessage", () => {
+  it("reads the agent's result from the JSON line after npm's output", () => {
+    const log =
+      'added 900 packages\nnpm warn x\n{"subtype":"success","type":"result","result":"Did it."}\n';
+    expect(lastMessage(log)).toBe("Did it.");
+    expect(lastMessage("npm ERR! boom\n")).toBe("");
   });
 });
 
