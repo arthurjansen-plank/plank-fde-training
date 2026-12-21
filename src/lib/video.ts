@@ -131,6 +131,8 @@ export async function extractFrames(
   file: string,
   { every = EVERY_SECONDS, limit = MAX_FRAMES } = {},
 ): Promise<Frame[]> {
+  if (!Number.isFinite(every) || !Number.isFinite(limit))
+    throw new RangeError("every and limit must be finite");
   if (!(every > 0) || !(limit >= 1))
     throw new RangeError("every > 0, limit ≥ 1");
   const stream = await run("ffmpeg", [
