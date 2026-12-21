@@ -37,10 +37,10 @@ const SQL_TOKEN =
 function withoutSemicolons(sql: string): string {
   const tokens: string[] = sql.match(SQL_TOKEN) ?? [];
   let end = tokens.length;
-  while (end > 0 && /^(;$|\s|--)/.test(tokens[end - 1])) end--;
+  while (end > 0 && /^(;$|\s|--|\/\*)/.test(tokens[end - 1])) end--;
   const tail = tokens.slice(end);
   if (!tail.includes(";")) return sql;
-  const comments = tail.filter((token) => token.startsWith("--"));
+  const comments = tail.filter((token) => /^(--|\/\*)/.test(token));
   return [tokens.slice(0, end).join(""), ...comments].join("\n");
 }
 

@@ -197,7 +197,17 @@ describe("asSubquery", () => {
     expect(asSubquery("SELECT 1; -- it's done")).not.toContain(";");
   });
 
+  it("drops a semicolon before a block comment", () => {
+    expect(asSubquery("SELECT 1; /* end */")).toContain(
+      "\nSELECT 1\n/* end */\n)",
+    );
+    expect(asSubquery("SELECT 1; /* a; */ ; -- b")).toContain(
+      "\nSELECT 1\n/* a; */\n-- b\n)",
+    );
+  });
+
   it.each([
+    "SELECT 1 /* done; */",
     "SELECT ';--'",
     "SELECT 'a\n; -- b'",
     "SELECT E'it\\'s; -- b'",
