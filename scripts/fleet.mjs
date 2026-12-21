@@ -263,6 +263,25 @@ export function strayFiles(changed, allowed) {
 export const changesIn = (body) =>
   [...body.matchAll(/^- changes: `([^`]+)`$/gm)].map((m) => m[1]);
 
+// A task's PR, unless it is one the task was requeued away from (closed for a better brief).
+export const livePR = (pr, entry) =>
+  pr && !(entry?.ignorePRs ?? []).includes(pr.number) ? pr : undefined;
+
+// A task's entry after a person closed its PR to try again with a better brief: queued again, with
+// its old PRs ignored, and its history kept for the report.
+export function requeued(entry, oldPRs) {
+  return {
+    id: entry.id,
+    issue: entry.issue,
+    lane: entry.lane,
+    starts: 0,
+    startedAt: entry.startedAt,
+    requeues: (entry.requeues ?? 0) + 1,
+    ignorePRs: [...new Set([...(entry.ignorePRs ?? []), ...oldPRs])],
+    ...(entry.reverted ? { reverted: true } : {}),
+  };
+}
+
 // One status row's state for a task, from its fleet entry and its pull request (if any).
 export function stateOf(entry, pr, now = Date.now()) {
   if (pr?.state === "MERGED") return "merged";
@@ -605,7 +624,7 @@ export function dispatch({ local, cloud, only }) {
     )
       entry.running = false;
     if (pushed.has(branch)) entry.pushed = true;
-    if (prs.has(branch)) {
+    if (livePR(prs.get(branch), entry)) {
       if (!(entry.lane === "local" && entry.running))
         Object.assign(entry, { running: false, done: true });
       continue;
@@ -677,7 +696,7 @@ export function status() {
   const prs = fleetPRs();
   const rows = fleetTasks("all").map((t) => {
     const entry = state[t.issue];
-    const pr = prs.get(branchFor(t.issue));
+    const pr = livePR(prs.get(branchFor(t.issue)), entry);
     return [
       t.id,
       `#${t.issue}`,
@@ -1044,7 +1063,22 @@ function mergeApproved(pr, entry, task) {
 }
 
 // Labels a PR for a person, with why.
+let personLabel = false;
 function toPerson(pr, why) {
+  // gh can't add a label the repository doesn't have: make sure it exists, once per run.
+  if (!personLabel) {
+    gh([
+      "label",
+      "create",
+      PERSON,
+      "--force",
+      "--color",
+      "d93f0b",
+      "--description",
+      "The fleet's queue left this PR to a person",
+    ]);
+    personLabel = true;
+  }
   gh(["pr", "edit", String(pr.number), "--add-label", PERSON]);
   gh(
     ["pr", "comment", String(pr.number), "--body-file", "-"],
@@ -1308,6 +1342,63 @@ export async function runFleet({ local, cloud, only, batch, rounds = 90 }) {
   report();
 }
 
+// "Close with a better brief": once a person has rewritten the task's issue, close its open PR,
+// delete its branch and worktree, reopen the issue, and queue it again for dispatch.
+export function requeue(id) {
+  const task = fleetTasks("all").find((t) => t.id === id);
+  if (!task) throw new Error(`No fleet issue for ${id}.`);
+  const state = loadState();
+  const entry = state[task.issue] ?? {
+    id,
+    issue: task.issue,
+    lane: "adopted",
+    starts: 0,
+  };
+  if (entry.running && entry.pid && alive(entry.pid))
+    throw new Error(`${id}'s agent is still running (pid ${entry.pid}).`);
+  const branch = branchFor(task.issue);
+  const prs = JSON.parse(
+    gh([
+      "pr",
+      "list",
+      "--head",
+      branch,
+      "--state",
+      "all",
+      "--json",
+      "number,state",
+    ]),
+  );
+  if (prs.some((p) => p.state === "MERGED"))
+    throw new Error(`${id} is merged already: file a new task instead.`);
+  for (const pr of prs.filter((p) => p.state === "OPEN"))
+    gh([
+      "pr",
+      "close",
+      String(pr.number),
+      "--comment",
+      `Closed to requeue ${id} with a better brief (#${task.issue}).`,
+    ]);
+  if (pushedBranches().has(branch))
+    mustGit(["push", "-q", "origin", "--delete", branch]);
+  const dir = path.join(WORKTREES, String(task.issue));
+  if (existsSync(dir)) git(["worktree", "remove", "--force", dir]);
+  git(["branch", "-D", branch]);
+  if (
+    JSON.parse(gh(["issue", "view", String(task.issue), "--json", "state"]))
+      .state === "CLOSED"
+  )
+    gh(["issue", "reopen", String(task.issue)]);
+  state[task.issue] = requeued(
+    entry,
+    prs.map((p) => p.number),
+  );
+  saveState(state);
+  console.log(
+    `↺ ${id} #${task.issue}: queued again; the next dispatch starts it with the issue's brief`,
+  );
+}
+
 function flag(args, name) {
   const i = args.indexOf(`--${name}`);
   return i === -1 ? undefined : args[i + 1];
@@ -1333,6 +1424,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (command === "merge")
     await merge({ batch: Number(flag(args, "batch") ?? 6) });
   else if (command === "report") report();
+  else if (command === "requeue" && /^F\d+$/.test(args[0] ?? ""))
+    requeue(args[0]);
   else if (command === "run")
     await runFleet({
       local: Number(flag(args, "local") ?? 6),
@@ -1342,7 +1435,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     });
   else {
     console.error(
-      "Usage: node scripts/fleet.mjs file <tasks.md> | dispatch [--local 6 --cloud 12 --only F01,F02] | status | merge [--batch 6] | run [same flags] | report",
+      "Usage: node scripts/fleet.mjs file <tasks.md> | dispatch [--local 6 --cloud 12 --only F01,F02] | status | merge [--batch 6] | run [same flags] | report | requeue F07",
     );
     process.exit(1);
   }

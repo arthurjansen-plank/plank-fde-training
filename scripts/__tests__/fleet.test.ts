@@ -10,6 +10,7 @@ import {
   changesIn,
   ciOf,
   lastMessage,
+  livePR,
   type Entry,
   MAX_STARTS,
   metrics,
@@ -20,6 +21,7 @@ import {
   pickReady,
   plan,
   readCloudStart,
+  requeued,
   stateOf,
   strayFiles,
   unfiled,
@@ -429,6 +431,55 @@ describe("the merge queue", () => {
     expect(m).toMatchObject({ merged: 3, perHour: 1.5, reverts: 1 });
     expect(m.briefToMerge).toEqual({ median: 11, p90: 12 });
     expect(m.startToMerge).toEqual({ median: 60, p90: 90 });
+  });
+});
+
+describe("requeue", () => {
+  const entry: Entry = {
+    id: "F36",
+    issue: 201,
+    lane: "local",
+    starts: 1,
+    startedAt: 5,
+    pushed: true,
+    done: true,
+    retries: 1,
+    reviewedHead: "abc",
+    headAtRetry: "abc",
+  };
+
+  it("queues the task again, ignoring its old PRs and keeping its history", () => {
+    const again = requeued(entry, [227]);
+    expect(again).toEqual({
+      id: "F36",
+      issue: 201,
+      lane: "local",
+      starts: 0,
+      startedAt: 5,
+      requeues: 1,
+      ignorePRs: [227],
+    });
+    expect(
+      plan(
+        [{ issue: 201, id: "F36", title: "t" }],
+        { 201: again },
+        { local: 1, cloud: 0 },
+      ),
+    ).toEqual([{ issue: 201, lane: "local" }]);
+    expect(requeued({ ...again, reverted: true }, [240])).toMatchObject({
+      requeues: 2,
+      ignorePRs: [227, 240],
+      reverted: true,
+    });
+  });
+
+  it("hides a requeued task's old PR, so it doesn't count as its PR", () => {
+    const pr = { number: 227, state: "CLOSED", ci: "CI pass" };
+    expect(livePR(pr, requeued(entry, [227]))).toBeUndefined();
+    expect(livePR(pr, entry)).toBe(pr);
+    expect(
+      stateOf(requeued(entry, [227]), livePR(pr, requeued(entry, [227]))),
+    ).toBe("queued (retry)");
   });
 });
 

@@ -37,6 +37,8 @@ export type Entry = {
   merged?: boolean;
   reverted?: boolean;
   approvedHead?: string;
+  requeues?: number;
+  ignorePRs?: number[];
   ciRetriedHead?: string;
 };
 export type FleetTask = { issue: number; id: string; title: string };
@@ -132,3 +134,9 @@ export function runFleet(options: {
   batch: number;
   rounds?: number;
 }): Promise<void>;
+export function livePR<P extends { number: number }>(
+  pr: P | undefined,
+  entry: Entry | undefined,
+): P | undefined;
+export function requeued(entry: Entry, oldPRs: number[]): Entry;
+export function requeue(id: string): void;
