@@ -6,6 +6,7 @@
 import { createInterface } from "node:readline/promises";
 
 import {
+  type ChatFlags,
   formatToolCall,
   HELP,
   parseChatFlags,
@@ -18,17 +19,36 @@ import { anthropic, LOGIN_PROFILE, openai } from "@/lib/providers";
 import { Session } from "@/lib/session";
 import { chatModel, smallModelId } from "@/lib/web-chat";
 
-async function main() {
-  let flags;
+export function readFlags(
+  argv: string[],
+): { help: true } | { help: false; flags: ChatFlags } {
+  if (argv.includes("--help") || argv.includes("-h")) return { help: true };
+  return { help: false, flags: parseChatFlags(argv) };
+}
+
+// What to do with the command line: print `out` and exit with `code`, or
+// start a chat with `flags`.
+export function run(
+  argv: string[],
+): { code: number; out: string } | { flags: ChatFlags } {
   try {
-    flags = parseChatFlags(process.argv.slice(2));
+    const read = readFlags(argv);
+    return read.help ? { code: 0, out: HELP } : { flags: read.flags };
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    console.error(HELP);
-    process.exit(1);
+    const message = error instanceof Error ? error.message : String(error);
+    return { code: 1, out: `${message}\n${HELP}` };
+  }
+}
+
+async function main() {
+  const start = run(process.argv.slice(2));
+  if ("code" in start) {
+    const print = start.code === 0 ? console.log : console.error;
+    print(start.out);
+    process.exit(start.code);
   }
 
-  const { auth = config.ai.anthropicAuth, ...options } = flags;
+  const { auth = config.ai.anthropicAuth, ...options } = start.flags;
   const session = new Session({
     providers: { anthropic: anthropic({ auth }), openai: openai() },
     ...options,
@@ -116,4 +136,5 @@ async function main() {
   }
 }
 
-main();
+// A test imports this file without starting a chat.
+if (!process.env.VITEST) main();
