@@ -15,6 +15,16 @@ export function rateLimiter(options: {
   windowMs: number;
   now?: () => number;
 }) {
+  // Checked here so that a wrong setting fails at start-up, not as a
+  // Retry-After of NaN on the first hit.
+  for (const name of ["limit", "windowMs"] as const) {
+    const value = options[name];
+    if (!Number.isInteger(value) || value <= 0) {
+      throw new RangeError(
+        `rateLimiter: ${name} must be a whole number above 0, got ${value}`,
+      );
+    }
+  }
   const now = options.now ?? Date.now;
   const hits = new Map<string, number[]>();
 
