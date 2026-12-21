@@ -30,6 +30,18 @@ describe("same", () => {
     expect(same("INV-4471", 4471)).toBe(false);
   });
 
+  it("matches whole words, not parts of them", () => {
+    expect(same("88", "1880")).toBe(false);
+    expect(same("INV-12", "INV-123")).toBe(false);
+    expect(same("Acme Supplies", "Acme Supplies Co.")).toBe(true);
+    expect(same("order 88213 arrived", "Order  88213 Arrived!")).toBe(true);
+  });
+
+  it("matches an expected text with no letters or digits only to another", () => {
+    expect(same("—", "anything")).toBe(false);
+    expect(same("—", "")).toBe(true);
+  });
+
   it("wants a number equal to the cent, and null only for null", () => {
     expect(same(1551.35, 1551.35)).toBe(true);
     expect(same(1551.35, 1551.3)).toBe(false);

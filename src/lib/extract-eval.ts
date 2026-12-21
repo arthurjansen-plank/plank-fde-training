@@ -39,8 +39,9 @@ const normal = (text: string) =>
     .trim();
 
 // Whether the engine's value says what was expected:
-// - a string is right when the expected text appears in it, ignoring case,
-//   spacing and punctuation ("Acme Supplies" in "Acme Supplies Co.");
+// - a string is right when the expected words appear in it as whole words,
+//   ignoring case, spacing and punctuation ("Acme Supplies" in "Acme Supplies
+//   Co.", but not "88" in "1880"); an empty expected text only by an empty one;
 // - a number when it is equal (to the cent);
 // - a list when every expected item matches one of its items;
 // - a record when every expected key matches;
@@ -51,9 +52,12 @@ export function same(expected: unknown, actual: unknown): boolean {
     return typeof actual === "number" && Math.abs(actual - expected) < 0.005;
   }
   if (typeof expected === "string") {
-    return (
-      typeof actual === "string" && normal(actual).includes(normal(expected))
-    );
+    if (typeof actual !== "string") return false;
+    const words = normal(expected);
+    // Spaces around both keep a word from matching part of a longer one.
+    return words === ""
+      ? normal(actual) === ""
+      : ` ${normal(actual)} `.includes(` ${words} `);
   }
   if (typeof expected === "boolean") return actual === expected;
   if (Array.isArray(expected)) {
