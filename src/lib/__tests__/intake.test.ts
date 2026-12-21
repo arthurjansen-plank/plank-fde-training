@@ -93,12 +93,35 @@ describe("intake", () => {
     expect(toNewRequest({ ...TRIAGED, title: fits }).title).toBe(fits);
   });
 
-  it("refuses a title too short for a request, and files nothing", async () => {
-    await expect(
-      intake(MESSAGE, mockObjectModel({ ...TRIAGED, title: "x" }), {
-        onCost: noCost,
-      }),
-    ).rejects.toThrow(/at least 3 characters/);
-    expect(await listRequests()).toEqual([]);
+  it("uses the body when the model's title is too short", () => {
+    const request = toNewRequest({
+      title: "Hi",
+      body: "The label printer in warehouse B jams",
+      team: "operations",
+      priority: "medium",
+    });
+    expect(request.title).toBe("The label printer in warehouse B jams");
+  });
+
+  it("cuts a long body used as the title, and names one too short to use", () => {
+    const short = { ...TRIAGED, title: "  x  " };
+    const long = toNewRequest({ ...short, body: "y".repeat(300) }).title;
+    expect(long).toHaveLength(120);
+    expect(long.endsWith("…")).toBe(true);
+    expect(toNewRequest({ ...short, body: " no " }).title).toBe(
+      "Request from a message",
+    );
+    expect(toNewRequest({ ...TRIAGED, title: "Fax" }).title).toBe("Fax");
+  });
+
+  it("files a request with the body as its title when the title is too short", async () => {
+    const request = await intake(
+      MESSAGE,
+      mockObjectModel({ ...TRIAGED, title: "x" }),
+      { onCost: noCost },
+    );
+    // The body is over 120 characters, so the title is its cut start.
+    expect(request.title).toBe(`${TRIAGED.body.slice(0, 119).trimEnd()}…`);
+    expect((await listRequests()).map((r) => r.id)).toEqual([request.id]);
   });
 });
