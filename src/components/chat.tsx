@@ -5,7 +5,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
-import { RateLimitResponse } from "@/app/api/chat/types";
+import { ErrorResponse, RateLimitResponse } from "@/app/api/chat/types";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +16,10 @@ import { isNearBottom, shouldSend } from "@/lib/chat-ui";
 const transport = new DefaultChatTransport({ api: "/api/chat" });
 
 const ErrorBody = z.object({ error: z.string() });
+
+// The one 400 issue a person can act on: the route's own words for a question
+// too long. Other issues (a malformed message) stay out of sight.
+const TOO_LONG = /^The question is longer than \d+ characters\.$/;
 
 // What to say when a reply fails. The AI SDK makes a refused request's whole
 // body the error's message, so a JSON body from /api/chat is read back here.
@@ -35,6 +39,12 @@ export function replyError(error: Error | undefined): string {
     const unit = retryAfter === 1 ? "second" : "seconds";
     return `Too many messages for now. Try again in ${retryAfter} ${unit}.`;
   }
+
+  const invalid = ErrorResponse.safeParse(body);
+  const tooLong = invalid.success
+    ? invalid.data.issues.find((issue) => TOO_LONG.test(issue.message))
+    : undefined;
+  if (tooLong) return `The reply failed: ${tooLong.message}`;
 
   const refused = ErrorBody.safeParse(body);
   return refused.success
