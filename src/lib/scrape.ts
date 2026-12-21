@@ -73,6 +73,8 @@ function resolve(href: string | undefined, base: string): string | null {
   if (!decoded || decoded.startsWith("#")) return null;
   try {
     const url = new URL(decoded, base);
+    // A fragment names a place on a page, not another page.
+    url.hash = "";
     return url.protocol === "http:" || url.protocol === "https:"
       ? url.toString()
       : null;
