@@ -2,6 +2,7 @@ import { useUIStream } from "@json-render/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { RATE_LIMITED } from "@/app/api/generate/types";
 import { EXAMPLES, Generator } from "@/components/generator";
 
 // An error only reaches useUIStream from a real request, so the test sets what
@@ -44,9 +45,10 @@ describe("Generator", () => {
   });
 
   it("says plainly when it is rate limited", () => {
-    const alert = failedWith("HTTP error: 429");
+    // The message useUIStream builds from the route's real 429 body.
+    const alert = failedWith(RATE_LIMITED);
     expect(alert).toContain("Too many pages for now. Try again in a minute.");
-    expect(alert).not.toContain("HTTP error");
+    expect(alert).not.toContain(RATE_LIMITED);
   });
 
   it("shows any other error's message", () => {
