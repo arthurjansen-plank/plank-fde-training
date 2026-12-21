@@ -71,6 +71,14 @@ describe("setShares", () => {
     expect(await shares()).toEqual({ 1: 100, 2: 0 });
   });
 
+  it("refuses a split that names a version twice", async () => {
+    const split = { "1": 50, "01": 50 };
+    const saving = setShares(SYSTEM, split);
+    await expect(saving).rejects.toThrow(SplitError);
+    await expect(saving).rejects.toThrow("Version 1 is named twice.");
+    expect(await shares()).toEqual({ 1: 100, 2: 0 });
+  });
+
   it.each([
     ["add up to 90", { 1: 50, 2: 40 }, "add up to 90"],
     ["add up to 110", { 1: 60, 2: 50 }, "add up to 110"],

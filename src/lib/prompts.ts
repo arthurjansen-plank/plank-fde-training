@@ -97,6 +97,12 @@ export async function setShares(
   if (!entries.every(([, s]) => Number.isInteger(s) && s >= 0 && s <= 100)) {
     throw new SplitError("Each share is a whole number from 0 to 100.");
   }
+  // "1" and "01" are two keys but one version: two VALUES rows would make
+  // the UPDATE fail.
+  const twice = entries.find(
+    ([version], i) => entries.findIndex(([v]) => v === version) !== i,
+  );
+  if (twice) throw new SplitError(`Version ${twice[0]} is named twice.`);
   const total = entries.reduce((sum, [, share]) => sum + share, 0);
   if (total !== 100) {
     throw new SplitError(`The shares add up to ${total}, not 100.`);
