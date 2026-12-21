@@ -4,20 +4,26 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  afterVerdict,
+  blameOf,
   briefFor,
   changesIn,
   ciOf,
   lastMessage,
   type Entry,
   MAX_STARTS,
+  metrics,
   overlaps,
   parseTasks,
   parseVerdict,
+  percentiles,
+  pickReady,
   plan,
   readCloudStart,
   stateOf,
   strayFiles,
   unfiled,
+  waiting,
 } from "../fleet.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -321,6 +327,108 @@ describe("lastMessage", () => {
       'added 900 packages\nnpm warn x\n{"subtype":"success","type":"result","result":"Did it."}\n';
     expect(lastMessage(log)).toBe("Did it.");
     expect(lastMessage("npm ERR! boom\n")).toBe("");
+  });
+});
+
+describe("the merge queue", () => {
+  const pr = (number: number, more = {}) => ({
+    number,
+    issue: number + 100,
+    state: "OPEN",
+    head: `h${number}`,
+    ci: "CI pass",
+    labels: ["fleet"],
+    ...more,
+  });
+  const entry: Entry = {
+    id: "F01",
+    issue: 101,
+    lane: "local",
+    starts: 1,
+    startedAt: 0,
+  };
+
+  it("picks open fleet PRs with green CI and an unreviewed head, a batch at most", () => {
+    const prs = [
+      pr(1),
+      pr(2, { ci: "CI pending" }),
+      pr(3, { labels: [] }),
+      pr(4, { state: "MERGED" }),
+      pr(5, { labels: ["fleet", "needs-person"] }),
+      pr(6),
+      pr(7),
+      pr(8),
+    ];
+    const state = { 106: { ...entry, issue: 106, reviewedHead: "h6" } };
+    expect(pickReady(prs, state, 2).map((p) => p.number)).toEqual([1, 7]);
+  });
+
+  it("merges on approve, retries once, then leaves the PR to a person", () => {
+    expect(afterVerdict("approve", entry)).toBe("merge");
+    expect(afterVerdict("request changes", entry)).toBe("retry");
+    expect(afterVerdict("request changes", { ...entry, retries: 1 })).toBe(
+      "person",
+    );
+  });
+
+  it("reverts only for the code's failures, never the machine's", () => {
+    expect(blameOf({ step: "npm run check", lines: "1 failed" })).toBe("code");
+    expect(
+      blameOf({ step: "eval smoke", lines: "Overall: 0.6. Violations: 1." }),
+    ).toBe("code");
+    expect(blameOf({ step: "eval smoke", lines: "Error: not signed in" })).toBe(
+      "infra",
+    );
+    expect(blameOf({ step: "npm ci", lines: "ETIMEDOUT" })).toBe("infra");
+  });
+
+  it("waits on queued, running, pushed and open work, not on what a person holds", () => {
+    const tasks = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+      issue: n,
+      id: `F0${n}`,
+      title: "t",
+    }));
+    const e = (issue: number, more: Partial<Entry>): Entry => ({
+      id: "F",
+      issue,
+      lane: "local",
+      starts: 1,
+      startedAt: 0,
+      ...more,
+    });
+    const state = {
+      2: e(2, { running: true }),
+      3: e(3, { pushed: true }),
+      4: e(4, { reverted: true, pushed: true, done: true }),
+      5: e(5, { blocked: "x", pushed: true }),
+      6: e(6, { starts: MAX_STARTS, error: "x" }),
+      7: e(7, { pushed: true, done: true }),
+    };
+    const prs = [pr(7, { issue: 7, labels: ["fleet", "needs-person"] })];
+    expect(waiting(tasks, state, prs).map((t) => t.issue)).toEqual([1, 2, 3]);
+  });
+
+  it("gives the median and p90", () => {
+    expect(percentiles([])).toEqual({ median: null, p90: null });
+    expect(percentiles([5, 1, 3, 2, 4, 6, 7, 8, 9, 10])).toEqual({
+      median: 5,
+      p90: 9,
+    });
+  });
+
+  it("counts merges per hour from the first start to the last merge", () => {
+    const h = 3_600_000;
+    const m = metrics(
+      [
+        { briefAt: 0, startedAt: 10 * h, mergedAt: 10.5 * h },
+        { briefAt: 0, startedAt: 10 * h, mergedAt: 11 * h },
+        { briefAt: 0, startedAt: 10.5 * h, mergedAt: 12 * h },
+      ],
+      1,
+    );
+    expect(m).toMatchObject({ merged: 3, perHour: 1.5, reverts: 1 });
+    expect(m.briefToMerge).toEqual({ median: 11, p90: 12 });
+    expect(m.startToMerge).toEqual({ median: 60, p90: 90 });
   });
 });
 
