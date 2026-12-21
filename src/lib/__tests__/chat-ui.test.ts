@@ -54,4 +54,18 @@ describe("formatValue", () => {
     );
     expect(formatValue(undefined)).toBe("");
   });
+
+  it("never throws on a value JSON can't write", () => {
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    const bare: Record<string, unknown> = Object.create(null);
+    bare.self = bare;
+
+    expect(formatValue(BigInt(10))).toBe("10");
+    expect(formatValue(circular)).toBe("[object Object]");
+    // No prototype, so String() throws on it too.
+    expect(formatValue(bare)).toBe("[object Object]");
+    // JSON.stringify returns undefined here instead of throwing.
+    expect(formatValue(Symbol("id"))).toBe("Symbol(id)");
+  });
 });
