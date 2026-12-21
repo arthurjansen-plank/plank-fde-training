@@ -311,10 +311,14 @@ export function stateOf(entry, pr, now = Date.now()) {
 
 // A CI rollup as one word. Until the required job has reported, CI is pending, even when
 // other checks (a preview deploy) already passed.
+// Only the required jobs are CI: a preview deploy (Vercel) can fail for reasons that aren't the
+// code's, such as the plan's daily deploy limit, and must not send a PR back.
 export function ciOf(checks = [], required = ["check"]) {
   const name = (c) => c.name ?? c.context;
   if (checks.length === 0) return "no CI";
-  const states = checks.map((c) => c.conclusion || c.state || c.status);
+  const states = checks
+    .filter((c) => required.includes(name(c)))
+    .map((c) => c.conclusion || c.state || c.status);
   if (states.some((s) => /FAIL|ERROR|CANCEL|TIMED_OUT/.test(s)))
     return "CI fail";
   if (required.some((r) => !checks.some((c) => name(c) === r)))
