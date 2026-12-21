@@ -4,6 +4,27 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
+// Copies the text and says whether it worked. The clipboard is missing on a
+// plain http page, and writeText may be refused: neither one throws here.
+export async function copyText(
+  text: string,
+  clipboard?: Pick<Clipboard, "writeText">,
+): Promise<boolean> {
+  if (!clipboard) return false;
+  try {
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The button's label for the last copy's result: null before any copy.
+export function copyLabel(result: boolean | null): string {
+  if (result === null) return "Copy";
+  return result ? "Copied" : "Copy failed";
+}
+
 // A code block in a chat reply or a policy: the highlighted code, its
 // language, and a button that copies the code as plain text.
 export function CodeBlock({
@@ -14,12 +35,12 @@ export function CodeBlock({
   children: React.ReactNode;
 }) {
   const pre = useRef<HTMLPreElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
 
   async function copy() {
-    await navigator.clipboard.writeText(pre.current?.textContent ?? "");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    const text = pre.current?.textContent ?? "";
+    setResult(await copyText(text, navigator.clipboard));
+    setTimeout(() => setResult(null), 1500);
   }
 
   return (
@@ -33,7 +54,7 @@ export function CodeBlock({
           onClick={copy}
           aria-label="Copy code"
         >
-          {copied ? "Copied" : "Copy"}
+          {copyLabel(result)}
         </Button>
       </div>
       <pre
