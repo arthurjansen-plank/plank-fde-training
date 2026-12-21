@@ -16,7 +16,7 @@ export function SiteHeader() {
         <Link href="/" className="text-lg font-semibold tracking-tight">
           {config.app.name}
         </Link>
-        <nav className="flex items-center gap-6">
+        <nav aria-label="Main" className="flex items-center gap-6">
           <Link href="/chat" className={NAV_LINK}>
             Chat
           </Link>
