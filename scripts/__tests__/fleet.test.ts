@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterVerdict,
+  aliveFrom,
   blameOf,
+  onlyTimeouts,
   briefFor,
   changesIn,
   ciOf,
@@ -431,6 +433,42 @@ describe("the merge queue", () => {
     expect(m).toMatchObject({ merged: 3, perHour: 1.5, reverts: 1 });
     expect(m.briefToMerge).toEqual({ median: 11, p90: 12 });
     expect(m.startToMerge).toEqual({ median: 60, p90: 90 });
+  });
+});
+
+describe("a stuck fleet", () => {
+  it("counts a zombie or a gone process as finished", () => {
+    expect(aliveFrom("S+\n")).toBe(true);
+    expect(aliveFrom("R")).toBe(true);
+    expect(aliveFrom("Z\n")).toBe(false);
+    expect(aliveFrom("")).toBe(false);
+  });
+
+  const timedOut = [
+    "\u001b[41m FAIL \u001b[49m src/app/api/health/__tests__/database.test.ts > answers 200",
+    "\u001b[31mTestTimeoutError\u001b[39m: Test timed out in 5000ms.",
+    "FAIL src/lib/__tests__/memory.test.ts > stores a fact",
+    "TestTimeoutError: Test timed out in 5000ms.",
+    "      Tests  \u001b[1m2 failed\u001b[22m | 1046 passed (1048)",
+  ].join("\n");
+
+  it("blames the machine when every failed test only timed out", () => {
+    expect(onlyTimeouts(timedOut.replace(/\u001b\[[0-9;]*m/g, ""))).toBe(true);
+    expect(
+      blameOf({ step: "npm run check", lines: "tail", output: timedOut }),
+    ).toBe("infra");
+  });
+
+  it("blames the code when one failure is more than a timeout", () => {
+    const real =
+      timedOut.replace("2 failed", "3 failed") +
+      "\nAssertionError: expected 1 to be 2";
+    expect(blameOf({ step: "npm run check", lines: "", output: real })).toBe(
+      "code",
+    );
+    expect(blameOf({ step: "npm run check", lines: "Type error: x" })).toBe(
+      "code",
+    );
   });
 });
 

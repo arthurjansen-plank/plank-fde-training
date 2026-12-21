@@ -194,6 +194,22 @@ describe("the PostHog MCP server", () => {
       });
     });
 
+    it.each([undefined, "not a date"])(
+      "says the time is unknown when the event has none (%s)",
+      async (timestamp) => {
+        answers["/api/projects/4242/events/"] = {
+          results: [{ ...rawEvent("request_edited", 3), timestamp }],
+        };
+        const { text } = await call("check-event-fired", {
+          event: "request_edited",
+        });
+        expect(text).not.toContain("NaN");
+        expect(text).toBe(
+          "request_edited was captured in the last 15 minutes: the latest, at an unknown time.",
+        );
+      },
+    );
+
     it("says plainly when it did not fire", async () => {
       const { text } = await call("check-event-fired", {
         event: "request_edited",
