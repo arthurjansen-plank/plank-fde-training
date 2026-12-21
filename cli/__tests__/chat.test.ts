@@ -1,10 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { HELP } from "@/lib/chat";
 
 import { readFlags, run } from "../chat";
 
+const { createInterface } = vi.hoisted(() => ({
+  createInterface: vi.fn(() => ({
+    on: vi.fn(),
+    question: () => new Promise<string>(() => {}),
+  })),
+}));
+vi.mock("node:readline/promises", () => ({
+  createInterface,
+  default: { createInterface },
+}));
+
 describe("chat flags", () => {
+  it("starts no chat when a test imports it", async () => {
+    // With no flags, a main() that ran would reach createInterface.
+    const argv = process.argv;
+    process.argv = ["node", "cli/chat.ts"];
+    try {
+      vi.resetModules();
+      await import("../chat");
+      expect(createInterface).not.toHaveBeenCalled();
+    } finally {
+      process.argv = argv;
+    }
+  });
+
   it("--help asks for the help, not a chat", () => {
     expect(readFlags(["--help"])).toEqual({ help: true });
     expect(readFlags(["--model", "x"])).toEqual({
