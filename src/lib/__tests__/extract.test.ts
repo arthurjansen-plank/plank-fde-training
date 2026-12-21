@@ -234,6 +234,14 @@ describe("fromPath and classify", () => {
     });
   });
 
+  it("refuses a binary file it can't read as text", async () => {
+    const file = path.join(dir, "scan.tiff");
+    writeFileSync(file, Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x00]));
+    await expect(fromPath(file)).rejects.toThrow(
+      /\.pdf, \.png, \.jpg, \.webp, \.html.*plain text/,
+    );
+  });
+
   it("names the kind with one field", async () => {
     const model = mockAgentModel(json({ kind: "email" }));
     expect(await classify(TEXT, model)).toBe("email");
