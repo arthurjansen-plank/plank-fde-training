@@ -1903,6 +1903,30 @@ repository, and each of the day's tasks went to a different agent.
 
 </details>
 
+<details>
+<summary><b>Day 22</b> · A fleet of coding agents · PRs #219–#278</summary>
+
+50 small tasks became 50 GitHub issues; agents in their own worktrees opened a PR each, and a merge queue
+reviewed them with 4 reviewers, merged the approved ones and checked `main`.
+
+| Ticket | What                                                                       | PR                           |
+| ------ | -------------------------------------------------------------------------- | ---------------------------- |
+| WB-94  | `/brief`, [50 briefs](docs/fleet/batch-1.md) and `fleet.mjs file`          | #219                         |
+| WB-95  | The `brief-reviewer`; `/pr-review` ends with `Verdict:`                    | #220                         |
+| WB-96  | `fleet.mjs dispatch` and `status`: an agent per issue, in its own worktree | #222                         |
+| WB-97  | `fleet.mjs merge` and `run`, then `requeue` and `/linear-fleet`            | #224, #235, #239, #276, #278 |
+| WB-98  | The run on 50 tasks, and [what it taught us](docs/fleet.md)                | 50 fleet PRs, #277           |
+
+- **Result:** 50 of 50 merged, 43 by the fleet alone; start to merge median 48 min, p90 107 min.
+- **Numbers:** 78 agent sessions for $22.17; 1 revert (a false one); 18 retries. Tests 1,175.
+- **Reviews:** caught 3 real bugs CI let through, and an older flaw in the database MCP (WB-104).
+- **Learned:** the brief is the contract and can be wrong; one laptop is not 6 CI runners.
+- **Open:** the cloud lane needs the repo connected to Claude Code on the web.
+
+[Full notes →](docs/days/day-22.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
