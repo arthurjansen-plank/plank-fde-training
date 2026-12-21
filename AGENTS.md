@@ -115,6 +115,9 @@ Do not add a pnpm or yarn lockfile.
   rejection labels it `needs-person`. Only PRs labeled `fleet` merge without the owner (owner's decision, Day 22).
 - `node scripts/fleet.mjs run [--local 6 --cloud 12 --only … --batch 6]` repeats dispatch, merge and status every 2
   minutes until no task is waiting, then `report`: merges per hour, reverts, and brief-to-merge median and p90.
+- A PR labeled `needs-person` is the owner's: merge it, or request changes by pushing to its `fleet/<issue>` branch and
+  removing the label, or close it with a better brief: rewrite the issue, then `node scripts/fleet.mjs requeue F07`
+  closes the PR, deletes the branch, reopens the issue and queues the task again for dispatch.
 - `/pr-loop <WB-n> | merge` (a Claude Code skill) takes a ticket from `main` to an approved PR in 6 stages: lock the
   outcome, build and compress, review rounds, verify, ready with a Progress checklist and a plain-words explanation
   in the terminal; it stops for approval, and `merge` (on the owner's own approval) merges, cleans up and marks it Done.
