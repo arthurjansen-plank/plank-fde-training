@@ -49,6 +49,7 @@ export function RequestForm({
         <Input
           id="title"
           name="title"
+          maxLength={120}
           defaultValue={values.title}
           placeholder="Renew the office lease"
           aria-invalid={errors.title ? true : undefined}
@@ -61,6 +62,7 @@ export function RequestForm({
           id="details"
           name="details"
           rows={5}
+          maxLength={2000}
           defaultValue={values.details}
           placeholder="What is needed, and by when"
           aria-invalid={errors.details ? true : undefined}
