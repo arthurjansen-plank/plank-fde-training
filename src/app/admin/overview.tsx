@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { requestsHref } from "@/app/requests/request-filters";
 import { RequestsTable } from "@/app/requests/requests-table";
 import {
   Card,
@@ -24,12 +27,18 @@ export function Overview({ requests }: { requests: WorkRequest[] }) {
     <div className="space-y-8">
       <div className="grid gap-4 sm:grid-cols-3">
         {countByStatus(requests).map(({ status, count }) => (
-          <Card key={status} data-status={status}>
-            <CardHeader>
-              <CardDescription>{STATUS_LABELS[status]}</CardDescription>
-              <CardTitle className="text-3xl tabular-nums">{count}</CardTitle>
-            </CardHeader>
-          </Card>
+          <Link
+            key={status}
+            href={requestsHref({ status })}
+            className="block rounded-xl transition-colors hover:bg-muted/50"
+          >
+            <Card data-status={status} className="h-full bg-transparent">
+              <CardHeader>
+                <CardDescription>{STATUS_LABELS[status]}</CardDescription>
+                <CardTitle className="text-3xl tabular-nums">{count}</CardTitle>
+              </CardHeader>
+            </Card>
+          </Link>
         ))}
       </div>
 

@@ -42,6 +42,13 @@ describe("Overview", () => {
     expect(markup).toMatch(/data-status="done"[\s\S]*?>Done<[\s\S]*?>0</);
   });
 
+  it("links each status card to the list filtered by it", () => {
+    const markup = renderToStaticMarkup(<Overview requests={[]} />);
+    expect(markup).toContain('href="/requests?status=open"');
+    expect(markup).toContain('href="/requests?status=in_progress"');
+    expect(markup).toContain('href="/requests?status=done"');
+  });
+
   it("lists only the 5 latest requests", () => {
     const requests = [7, 6, 5, 4, 3, 2, 1].map((n) => request(n));
     const markup = renderToStaticMarkup(<Overview requests={requests} />);
