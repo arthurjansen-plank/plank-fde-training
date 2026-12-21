@@ -35,6 +35,9 @@ export type PostRequest = z.infer<typeof PostRequest>;
 
 // 429: this visitor asked too often; retry after the seconds given (also in
 // the Retry-After header). Shared with /api/chat: one budget per visitor.
+// The 429's error: useUIStream shows it as the error's message, and the generator matches it.
+export const RATE_LIMITED = "Too many requests";
+
 export const RateLimitResponse = z.object({
   error: z.string(),
   retryAfter: z.number().int().positive(),

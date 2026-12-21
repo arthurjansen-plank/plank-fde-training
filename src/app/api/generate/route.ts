@@ -11,6 +11,7 @@ import { chatRetryAfter } from "@/lib/web-chat";
 import {
   type ErrorResponse,
   PostRequest,
+  RATE_LIMITED,
   type RateLimitResponse,
 } from "./types";
 
@@ -27,7 +28,7 @@ function badRequest(issues: ErrorResponse["issues"]): Response {
 }
 
 function tooManyRequests(retryAfter: number): Response {
-  const body: RateLimitResponse = { error: "Too many requests", retryAfter };
+  const body: RateLimitResponse = { error: RATE_LIMITED, retryAfter };
   return Response.json(body, {
     status: 429,
     headers: { "Retry-After": String(retryAfter) },

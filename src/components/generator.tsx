@@ -131,7 +131,13 @@ export function Generator() {
       {error && (
         <Alert variant="destructive">
           <AlertTitle>The page could not be generated</AlertTitle>
-          <AlertDescription>{error.message}</AlertDescription>
+          <AlertDescription>
+            {/* useUIStream shows a failed body's error: the 429's is RATE_LIMITED
+                in api/generate/types.ts (the test holds the two together). */}
+            {error.message === "Too many requests"
+              ? "Too many pages for now. Try again in a minute."
+              : error.message}
+          </AlertDescription>
         </Alert>
       )}
 
