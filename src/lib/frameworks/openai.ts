@@ -1,5 +1,7 @@
 import {
   Agent,
+  handoff,
+  type HandoffInputData,
   type InputGuardrail,
   run,
   setTracingDisabled,
@@ -42,7 +44,7 @@ export const REMIT = [
   "security",
   "purchasing",
   "policy",
-  "support",
+  "vacation",
 ];
 
 const IN_REMIT = new RegExp(
@@ -68,6 +70,22 @@ export const remitGuardrail: InputGuardrail = {
 };
 
 type AiSdkModel = Parameters<typeof aisdk>[0];
+
+// The history the Writer gets, without the Researcher's thinking blocks:
+// Claude refuses one replayed under another system prompt and other tools.
+export function withoutReasoning(data: HandoffInputData): HandoffInputData {
+  return {
+    ...data,
+    inputHistory:
+      typeof data.inputHistory === "string"
+        ? data.inputHistory
+        : data.inputHistory.filter((item) => item.type !== "reasoning"),
+    preHandoffItems: data.preHandoffItems.filter(
+      (item) => item.type !== "reasoning_item",
+    ),
+    newItems: data.newItems.filter((item) => item.type !== "reasoning_item"),
+  };
+}
 
 // Our tool as the SDK's. The schema isn't strict: run() parses the input.
 function agentTool(ours: Tool) {
@@ -109,7 +127,7 @@ You are the Writer: the research is done and you have only write_report. Write t
 You are the Researcher: you don't have write_report. When your findings are saved, hand off to the Writer.`,
     model: wrapped,
     tools: tools.filter((t) => !writing.includes(t)).map(agentTool),
-    handoffs: [writer],
+    handoffs: [handoff(writer, { inputFilter: withoutReasoning })],
     inputGuardrails: [remitGuardrail],
   });
 

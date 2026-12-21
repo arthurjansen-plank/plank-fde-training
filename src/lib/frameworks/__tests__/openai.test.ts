@@ -6,7 +6,9 @@ import {
   remitGuardrail,
   researchAgents,
   runOpenAI,
+  withoutReasoning,
 } from "@/lib/frameworks/openai";
+import { loadTopics } from "@/lib/frameworks/topics";
 import { mockAgentModel } from "@/test/mock-model";
 
 const trips = (input: string) =>
@@ -45,6 +47,14 @@ describe("the remit guardrail", () => {
     });
   });
 
+  it("lets every comparison topic through", async () => {
+    for (const { id, question } of await loadTopics()) {
+      expect(await trips(question), id).toMatchObject({
+        tripwireTriggered: false,
+      });
+    }
+  });
+
   it("has 20 subjects", () => {
     expect(new Set(REMIT).size).toBe(20);
   });
@@ -54,7 +64,9 @@ describe("the research agents", () => {
   it("hands off from the Researcher to the Writer", () => {
     const { researcher, writer } = researchAgents(mockAgentModel());
 
-    expect(researcher.handoffs).toContain(writer);
+    expect(
+      researcher.handoffs.map((h) => ("agent" in h ? h.agent : h)),
+    ).toEqual([writer]);
     expect(names(researcher)).toEqual([
       "web_search",
       "read_url",
@@ -86,5 +98,41 @@ describe("the research agents", () => {
       usage: { inputTokens: 40, outputTokens: 20 },
     });
     expect(result.dollars).toBeGreaterThan(0);
+  });
+});
+
+describe("the handoff to the Writer", () => {
+  // Claude refuses a thinking block replayed under another system prompt and
+  // other tools, which the Writer has: the live run failed on it.
+  it("drops the Researcher's thinking blocks and keeps the rest", () => {
+    const reasoning = { type: "reasoning", content: [] };
+    const message = { type: "message", role: "user", content: "refunds" };
+    const item = (type: string) => ({ type, rawItem: {} });
+    const filtered = withoutReasoning({
+      inputHistory: [message, reasoning] as never,
+      preHandoffItems: [
+        item("reasoning_item"),
+        item("tool_call_item"),
+      ] as never,
+      newItems: [item("message_output_item"), item("reasoning_item")] as never,
+    });
+
+    expect(filtered.inputHistory).toEqual([message]);
+    expect(filtered.preHandoffItems.map((i) => i.type)).toEqual([
+      "tool_call_item",
+    ]);
+    expect(filtered.newItems.map((i) => i.type)).toEqual([
+      "message_output_item",
+    ]);
+  });
+
+  it("keeps a plain-text history as it is", () => {
+    expect(
+      withoutReasoning({
+        inputHistory: "refunds",
+        preHandoffItems: [],
+        newItems: [],
+      }).inputHistory,
+    ).toBe("refunds");
   });
 });
