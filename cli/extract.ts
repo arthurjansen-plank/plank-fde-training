@@ -6,8 +6,10 @@
 // text; anything else as plain text. Without --as, the document is
 // classified first. Prints the kind, the record as JSON, each field's
 // confidence (⚠ under 0.7), the fields to check, then attempts and cost.
+// One file or url: a kind goes in --as, a second argument is refused.
 // Thin wrapper around src/lib/extract.ts.
 
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { z } from "zod";
@@ -30,24 +32,42 @@ const RESET = "\x1b[0m";
 const isKind = (value: string | undefined): value is DocumentKind =>
   KINDS.some((kind) => kind === value);
 
-async function main() {
-  const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
-    allowPositionals: true,
-    options: {
-      as: { type: "string" },
-      model: { type: "string", default: "claude-haiku-5-5" },
-    },
-  });
-  const target = positionals[0];
-  if (!target || (values.as !== undefined && !isKind(values.as))) {
-    console.error(
-      `Usage: npm run extract <file or url> [-- --as ${KINDS.join("|")}] [--model id]`,
-    );
-    process.exit(1);
-  }
+const USAGE = `Usage: npm run extract <file or url> [-- --as ${KINDS.join("|")}] [--model id]`;
 
-  const model = chatModel({ provider: "anthropic", model: values.model });
+function parse(argv: string[]) {
+  try {
+    return parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        as: { type: "string" },
+        model: { type: "string", default: "claude-haiku-5-5" },
+      },
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`${reason}\n${USAGE}`);
+  }
+}
+
+export function readArgs(argv: string[]) {
+  const { values, positionals } = parse(argv);
+  const [target, extra] = positionals;
+  if (extra !== undefined) {
+    const hint = isKind(extra)
+      ? `Give the kind with --as ${extra}.`
+      : `One file or url at a time: "${extra}" is extra.`;
+    throw new Error(`${hint}\n${USAGE}`);
+  }
+  const { as, model } = values;
+  if (!target || (as !== undefined && !isKind(as))) throw new Error(USAGE);
+  return { target, as, model };
+}
+
+async function main() {
+  const { target, as, model: modelId } = readArgs(process.argv.slice(2));
+
+  const model = chatModel({ provider: "anthropic", model: modelId });
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0, unknown: false };
   const onUse = (u: ModelUse) => {
     use.inputTokens += u.inputTokens;
@@ -60,10 +80,8 @@ async function main() {
   const source = /^https?:\/\//i.test(target)
     ? await prepare({ kind: "url", url: target })
     : await fromPath(target);
-  const kind = isKind(values.as)
-    ? values.as
-    : await classify(source, model, { onUse });
-  console.log(`${kind} (${values.as ? "given" : "classified"})\n`);
+  const kind = as ?? (await classify(source, model, { onUse }));
+  console.log(`${kind} (${as ? "given" : "classified"})\n`);
 
   // Any of the 4: the record is printed, not used by its type.
   const schema: z.ZodObject = schemas[kind];
@@ -87,7 +105,10 @@ async function main() {
   );
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+// Only as a command: a test imports readArgs.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
