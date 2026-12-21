@@ -1,5 +1,5 @@
 import { MockLanguageModelV4 } from "ai/test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { type Action, browse, browsePrompt } from "@/lib/browse";
 import { type Browser, BrowserError } from "@/lib/browser-agent";
@@ -145,6 +145,20 @@ describe("browse", () => {
     expect(result.status).toBe("stopped");
     expect(result.text).toBe("Stopped after 3 steps");
     expect(calls).toEqual(["scroll 500", "scroll 500", "scroll 500"]);
+  });
+
+  it("refuses a step limit below 1", async () => {
+    for (const maxSteps of [0, -1, 1.5, NaN]) {
+      const { browser } = fakeBrowser();
+      const screenshot = vi.spyOn(browser, "screenshot");
+      const { model } = scriptedModel(...LOOKUP);
+
+      const run = browse("Find INV-4411.", START, model, browser, { maxSteps });
+
+      await expect(run).rejects.toThrow(RangeError);
+      await expect(run).rejects.toThrow("maxSteps");
+      expect(screenshot).not.toHaveBeenCalled();
+    }
   });
 
   it("hands a failed action back to the model as an error, and goes on", async () => {

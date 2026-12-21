@@ -184,6 +184,13 @@ export async function browse(
   options: BrowseOptions = {},
 ): Promise<BrowseResult> {
   const maxSteps = options.maxSteps ?? MAX_STEPS;
+  // A bad number would end the loop before the first step, and look like a
+  // task that ran out of steps.
+  if (!Number.isInteger(maxSteps) || maxSteps < 1) {
+    throw new RangeError(
+      `maxSteps must be a whole number from 1, not ${maxSteps}.`,
+    );
+  }
   const modelId = typeof model === "string" ? model : model.modelId;
   const steps: Step[] = [];
   let inputTokens = 0;
