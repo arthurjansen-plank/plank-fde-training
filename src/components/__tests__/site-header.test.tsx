@@ -14,6 +14,23 @@ describe("SiteHeader", () => {
     expect(markup).toMatch(/<nav[^>]*aria-label="Main"/);
   });
 
+  it("keeps every link in order", () => {
+    const hrefs = [...markup.matchAll(/href="([^"]*)"/g)].map(
+      ([, href]) => href,
+    );
+
+    expect(hrefs).toEqual([
+      "/",
+      "/chat",
+      "/voice",
+      "/dashboards",
+      "/requests",
+      "/policies",
+      "/admin",
+      "/settings",
+    ]);
+  });
+
   it("links to the home page", () => {
     expect(markup).toContain('href="/"');
   });
