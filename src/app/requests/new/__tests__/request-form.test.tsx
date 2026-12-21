@@ -31,6 +31,14 @@ describe("RequestForm", () => {
     expect(markup).toContain('value="medium"');
   });
 
+  it("stops typing at the schema's limits", () => {
+    const title = markup.match(/<input[^>]*name="title"[^>]*>/)?.[0];
+    const details = markup.match(/<textarea[^>]*name="details"[^>]*>/)?.[0];
+
+    expect(title).toMatch(/maxlength="120"/i);
+    expect(details).toMatch(/maxlength="2000"/i);
+  });
+
   it("shows no errors before the first submit", () => {
     expect(markup).not.toContain("text-destructive");
   });
