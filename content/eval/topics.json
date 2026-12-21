@@ -1,0 +1,27 @@
+[
+  {
+    "id": "refunds",
+    "question": "How much can a support agent refund per order without approval, and who approves a larger refund?",
+    "source": "policies/refunds"
+  },
+  {
+    "id": "shipping",
+    "question": "How long does standard delivery take, and when is shipping free?",
+    "source": "faq/shipping"
+  },
+  {
+    "id": "time-off",
+    "question": "How many vacation days do I get a year, and how many unused days carry over?",
+    "source": "policies/time-off"
+  },
+  {
+    "id": "expenses",
+    "question": "How do I claim an expense I paid myself, and by when do I have to submit the receipt?",
+    "source": "policies/expenses"
+  },
+  {
+    "id": "vpn",
+    "question": "When is the VPN required, and what should I try when FieldLink will not connect?",
+    "source": "it/vpn"
+  }
+]
