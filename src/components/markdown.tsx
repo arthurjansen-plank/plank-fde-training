@@ -1,3 +1,4 @@
+import type { Element, Root } from "hast";
 import Link from "next/link";
 import { isValidElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -62,13 +63,41 @@ const components: Components = {
   },
 };
 
+// An image would make the browser load an outside address on its own, which can
+// leak a conversation through the URL. Each becomes a link labelled with its alt
+// text, or only that text inside a link, since links can't nest.
+function imagesAsLinks() {
+  const walk = (node: Root | Element, inLink: boolean) => {
+    node.children = node.children.map((child) => {
+      if (child.type !== "element") return child;
+      if (child.tagName !== "img") {
+        walk(child, inLink || child.tagName === "a");
+        return child;
+      }
+      const { src, alt } = child.properties;
+      const label = { type: "text" as const, value: String(alt || "image") };
+      if (inLink) return label;
+      return {
+        type: "element" as const,
+        tagName: "a",
+        properties: { href: src },
+        children: [label],
+      };
+    });
+  };
+  return (tree: Root) => walk(tree, false);
+}
+
 // Renders Markdown as React elements, on the server (policies) or in the
 // browser (chat replies, which may be half-written while they stream). Raw
 // HTML in the source is not rendered, so text cannot inject scripts.
 export function Markdown({ children }: { children: string }) {
   return (
     <div className="space-y-4">
-      <ReactMarkdown components={components} rehypePlugins={[rehypeHighlight]}>
+      <ReactMarkdown
+        components={components}
+        rehypePlugins={[imagesAsLinks, rehypeHighlight]}
+      >
         {children}
       </ReactMarkdown>
     </div>
