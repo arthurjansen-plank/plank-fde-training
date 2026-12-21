@@ -27,10 +27,27 @@ export const SAMPLE_ROWS = 5;
 // Only the app's own tables: Postgres keeps its catalogs in other schemas.
 const SCHEMA_NAME = "public";
 
-// A trailing semicolon is fine to type, but would break the subquery.
+// The pieces of SQL that may hold a ";" that ends nothing (strings, quoted
+// names, comments), then ";", spaces and any other character.
+const SQL_TOKEN =
+  /\b[eE]'(?:\\[\s\S]|''|[^'\\])*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|(\$(?:[A-Za-z_]\w*)?\$)[\s\S]*?\1|\/\*[\s\S]*?\*\/|--[^\n]*|;|\s+|[\s\S]/g;
+
+// Drops the semicolons that end the statement, keeping any comment after
+// them on a line of its own.
+function withoutSemicolons(sql: string): string {
+  const tokens: string[] = sql.match(SQL_TOKEN) ?? [];
+  let end = tokens.length;
+  while (end > 0 && /^(;$|\s|--)/.test(tokens[end - 1])) end--;
+  const tail = tokens.slice(end);
+  if (!tail.includes(";")) return sql;
+  const comments = tail.filter((token) => token.startsWith("--"));
+  return [tokens.slice(0, end).join(""), ...comments].join("\n");
+}
+
+// Trailing semicolons are fine to type, but would break the subquery.
 // The SQL goes on its own lines, so a trailing -- comment stays closed.
 export function asSubquery(sql: string): string {
-  const statement = sql.trim().replace(/;\s*$/, "");
+  const statement = withoutSemicolons(sql.trim());
   return `SELECT * FROM (\n${statement}\n) AS result LIMIT ${ROW_LIMIT + 1}`;
 }
 
