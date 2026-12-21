@@ -13,12 +13,18 @@ const Element = z.looseObject({
 });
 
 // useUIStream sends { root: "", elements: {} } for a new page: an empty root
-// means "no page yet", and the route treats it as no currentSpec.
-export const Spec = z.object({
-  root: z.string(),
-  elements: z.record(z.string(), Element),
-  state: z.record(z.string(), z.unknown()).optional(),
-});
+// means "no page yet", and the route treats it as no currentSpec. Any other
+// root has to name one of the elements.
+export const Spec = z
+  .object({
+    root: z.string(),
+    elements: z.record(z.string(), Element),
+    state: z.record(z.string(), z.unknown()).optional(),
+  })
+  .refine(
+    ({ root, elements }) => root === "" || Object.hasOwn(elements, root),
+    { path: ["root"], message: "root must be a key of elements" },
+  );
 export type Spec = z.infer<typeof Spec>;
 
 export const PostRequest = z.object({

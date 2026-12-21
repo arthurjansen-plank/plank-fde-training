@@ -106,6 +106,15 @@ describe("POST /api/generate", () => {
     expect(body.issues[0].path[0]).toBe("currentSpec");
   });
 
+  it("answers 400 when the spec's root is not one of its elements", async () => {
+    const res = await POST(
+      post({ prompt: "Edit it", currentSpec: { root: "main", elements: {} } }),
+    );
+    expect(res.status).toBe(400);
+    const body = ErrorResponse.parse(await res.json());
+    expect(body.issues[0].path).toEqual(["currentSpec", "root"]);
+  });
+
   it("answers 400 to broken JSON", async () => {
     const res = await POST(post("{not json"));
     expect(res.status).toBe(400);
