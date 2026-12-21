@@ -79,7 +79,11 @@ describe("toRequest", () => {
       title: "Confirm in writing by January 15, 2027 whether to renew",
       team: "operations",
     });
-    expect(request.details).toContain("Kingsbridge");
+    // Under the limit, the details are kept whole.
+    expect(request.details).toBe(
+      "From Kingsbridge Property Management, 2026-11-27.\n" +
+        "The lease ends on 28 February 2027; renewal offered at $9,850 a month.",
+    );
   });
 
   it("keeps the title within the request's 120 characters", () => {
