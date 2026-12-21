@@ -116,6 +116,13 @@ describe("nextLink", () => {
     expect(nextLink(html, BASE)).toBeNull();
   });
 
+  it("drops the fragment from the next link", () => {
+    const html = '<a href="/list?page=2#results">Next</a>';
+    expect(nextLink(html, BASE)).toBe(
+      "https://suppliers.example.com/list?page=2",
+    );
+  });
+
   it("prefers rel=next to a link's text", () => {
     const html = '<a href="/a">Next</a><a rel="next" href="/b">2</a>';
     expect(nextLink(html, BASE)).toBe("https://suppliers.example.com/b");
@@ -237,6 +244,16 @@ describe("scrape", () => {
     const loop = { [BASE]: `<p>Acme</p><a href="${BASE}">Next</a>` };
     const result = await scrape(BASE, Supplier, modelByPage(answers).model, {
       fetch: site(loop),
+      lookup,
+      pages: 5,
+    });
+    expect(result.pages).toHaveLength(1);
+  });
+
+  it("doesn't read a page again for a next link to its own #top", async () => {
+    const top = `<p>Acme</p><a href="${BASE}#top">Next</a>`;
+    const result = await scrape(BASE, Supplier, modelByPage(answers).model, {
+      fetch: site({ [BASE]: top, [`${BASE}#top`]: top }),
       lookup,
       pages: 5,
     });
