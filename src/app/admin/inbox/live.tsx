@@ -31,8 +31,10 @@ export function EventButton({
   label,
   busy,
   variant,
+  "aria-label": ariaLabel,
 }: {
   action: () => Promise<string | undefined>;
+  "aria-label"?: string;
   label: string;
   busy: string;
   variant?: "default" | "outline";
@@ -47,7 +49,13 @@ export function EventButton({
   }, undefined);
   return (
     <form action={formAction} className="flex flex-col items-start gap-1">
-      <PendingButton label={label} busy={busy} variant={variant} size="sm" />
+      <PendingButton
+        label={label}
+        busy={busy}
+        variant={variant}
+        size="sm"
+        aria-label={ariaLabel}
+      />
       {message && (
         <p
           role="alert"

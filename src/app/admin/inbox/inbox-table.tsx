@@ -79,7 +79,10 @@ export function InboxTable({ items }: { items: InboxItem[] }) {
           const [label, variant] = STATUS[item.status];
           return (
             <TableRow key={item.id} data-status={item.status}>
-              <TableCell className="max-w-48 truncate font-medium">
+              <TableCell
+                className="max-w-48 truncate font-medium"
+                title={item.name}
+              >
                 {item.name}
               </TableCell>
               <TableCell>{item.kind ? KIND_NAMES[item.kind] : "—"}</TableCell>
@@ -98,11 +101,13 @@ export function InboxTable({ items }: { items: InboxItem[] }) {
                     <EventButton
                       action={review.bind(null, item.id, "approve")}
                       label="Approve"
+                      aria-label={`Approve ${item.name}`}
                       busy="Approving…"
                     />
                     <EventButton
                       action={review.bind(null, item.id, "reject")}
                       label="Reject"
+                      aria-label={`Reject ${item.name}`}
                       busy="Rejecting…"
                       variant="outline"
                     />
