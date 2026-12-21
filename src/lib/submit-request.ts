@@ -44,7 +44,15 @@ export async function submitRequest(
     });
     const json: unknown = await res.json().catch(() => null);
     if (res.status === 201) {
-      const { request } = RequestResponse.parse(json);
+      const body = RequestResponse.safeParse(json);
+      if (!body.success) {
+        return {
+          ok: false,
+          message:
+            "The request was sent, but the server's answer could not be read. Check the requests list.",
+        };
+      }
+      const { request } = body.data;
       return {
         ok: true,
         id: request.id,
