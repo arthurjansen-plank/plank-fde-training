@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -528,26 +528,30 @@ describe("requeue", () => {
   });
 });
 
-describe("docs/fleet-tasks.md", () => {
-  const tasks = parseTasks(
-    readFileSync(path.join(ROOT, "docs/fleet-tasks.md"), "utf8"),
-  );
+// The open batch is docs/fleet-tasks.md; finished batches live in docs/fleet/.
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+const doneBatches = readdirSync(path.join(ROOT, "docs/fleet"))
+  .filter((f) => /^batch-\d+\.md$/.test(f))
+  .sort((a, b) => Number(a.match(/\d+/)?.[0]) - Number(b.match(/\d+/)?.[0]))
+  .map((f) => parseTasks(read(`docs/fleet/${f}`)));
+const openBatch = parseTasks(read("docs/fleet-tasks.md"));
+const everyTask = [...doneBatches.flat(), ...openBatch];
 
-  it("has 50 tasks, numbered F01 to F50", () => {
-    expect(tasks.map((t) => t.id)).toEqual(
-      Array.from(
-        { length: 50 },
-        (_, i) => `F${String(i + 1).padStart(2, "0")}`,
-      ),
+describe("the fleet's task batches", () => {
+  it("numbers every task once, in order, so no title repeats a filed one", () => {
+    expect(everyTask.map((t) => t.id)).toEqual(
+      everyTask.map((_, i) => `F${String(i + 1).padStart(2, "0")}`),
     );
+    expect(doneBatches[0]).toHaveLength(50);
   });
 
-  it("has no file that 2 tasks change", () => {
-    expect(overlaps(tasks)).toEqual([]);
+  it("has no file that 2 tasks of one batch change", () => {
+    for (const batch of [...doneBatches, openBatch])
+      expect(overlaps(batch)).toEqual([]);
   });
 
   it("names a test file to write first in every task, among the files it changes", () => {
-    for (const t of tasks) {
+    for (const t of everyTask) {
       const tests = t.changes.filter((f) => /\/__tests__\//.test(f));
       expect(tests, t.id).not.toEqual([]);
       expect(
@@ -557,16 +561,18 @@ describe("docs/fleet-tasks.md", () => {
     }
   });
 
-  it("reads files that exist, and changes files whose folder exists", () => {
-    for (const t of tasks) {
-      for (const file of t.reads) {
+  it("opens tasks that read files that exist, and create at most one new folder", () => {
+    for (const t of openBatch) {
+      for (const file of t.reads)
         expect(existsSync(path.join(ROOT, file)), `${t.id}: ${file}`).toBe(
           true,
         );
-      }
       for (const file of t.changes) {
         const folder = path.dirname(file).replace(/\/__tests__$/, "");
-        expect(existsSync(path.join(ROOT, folder)), `${t.id}: ${file}`).toBe(
+        const parent = existsSync(path.join(ROOT, folder))
+          ? folder
+          : path.dirname(folder);
+        expect(existsSync(path.join(ROOT, parent)), `${t.id}: ${file}`).toBe(
           true,
         );
       }

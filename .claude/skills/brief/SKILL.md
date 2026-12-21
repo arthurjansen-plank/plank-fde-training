@@ -9,7 +9,8 @@ argument-hint: <a gap, a file or an area of the code>
 Turn `$ARGUMENTS` into one or more briefs in `docs/fleet-tasks.md`. If it is
 empty, ask what the task is about.
 
-The last task in the file: !`grep -o "^## F[0-9]*" docs/fleet-tasks.md 2>/dev/null | tail -1`.
+The last task number, across the open batch and the finished ones in `docs/fleet/`:
+!`cat docs/fleet/batch-*.md docs/fleet-tasks.md 2>/dev/null | grep -o "^## F[0-9]*" | sort -t F -k2 -n | tail -1`.
 
 ## 1. Find a real gap
 
@@ -17,7 +18,7 @@ The last task in the file: !`grep -o "^## F[0-9]*" docs/fleet-tasks.md 2>/dev/nu
   one you guessed: "`parseDate` in `src/lib/dates.ts` accepts `31/02`".
 - A gap is a missing check, a missing test, an unhandled case, a wrong or
   missing doc line, a small rough edge in a page. Not a redesign.
-- Check `docs/fleet-tasks.md`: a file another task already **changes** is taken.
+- Check `docs/fleet-tasks.md` (the open batch): a file another task there already **changes** is taken.
 
 ## 2. Keep it agent-sized
 

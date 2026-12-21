@@ -10,7 +10,7 @@ Keep it short: one fact per line, under one page.
 - From Week 6 it becomes a monorepo (`apps/`, `packages/`). Keep code easy to move.
 - The course grades each day by reading the commits, so the git history matters.
 - `.claude/` sets up Claude Code: skills `/component`, `/api-route`, `/pre-deploy`,
-  `/pr-review`, `/linear-issue`, `/pr-loop`, `/brief`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`, `brief-reviewer`;
+  `/pr-review`, `/linear-issue`, `/pr-loop`, `/brief`, `/linear-fleet`; reviewers `bug-hunter`, `performance-reviewer`, `security-reviewer`, `brief-reviewer`;
   and a hook that runs Prettier on every file it edits.
 
 ## One policy for every agent
@@ -101,6 +101,10 @@ Do not add a pnpm or yarn lockfile.
 - `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
 - `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
+- `/linear-fleet [WB-n ...]` (a Claude Code skill) splits open, unblocked Linear tickets into briefs in
+  `docs/fleet-tasks.md`, does the setup a fleet task may not (`package.json`, env), files the issues, links them on
+  the ticket, runs the fleet, and closes the ticket once its issues are merged. A blocked ticket waits for the next wave.
+- `docs/fleet-tasks.md` is the open batch; a finished batch moves to `docs/fleet/batch-<n>.md`, and numbers go on.
 - `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
   task missing a field and 2 tasks that change one file, and skips tasks already filed.
 - `node scripts/fleet.mjs dispatch --local 6 --cloud 12 [--only F01,F07]` starts an agent per open fleet issue on the
