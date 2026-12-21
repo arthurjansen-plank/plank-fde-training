@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  checkRun,
   formatRunRow,
   parseFrameworkArgs,
   reportPath,
@@ -28,6 +29,15 @@ describe("formatRunRow", () => {
     expect(formatRunRow(result("langgraph", "refunds"))).toBe(
       "| langgraph | refunds | 12.3 | 7 | 1200 | 340 | $0.0029 | 2 |",
     );
+  });
+});
+
+describe("checkRun", () => {
+  it("fails a run that ended without a report", () => {
+    const run = result("claude", "refunds");
+
+    expect(() => checkRun(run)).not.toThrow();
+    expect(() => checkRun({ ...run, report: "" })).toThrow("without a report");
   });
 });
 
@@ -70,6 +80,12 @@ describe("parseFrameworkArgs", () => {
         "t1",
       ]),
     ).resolves.toEqual({ only: "claude", topic: topic.id, thread: "t1" });
+  });
+
+  it("refuses a thread without a topic", async () => {
+    await expect(parseFrameworkArgs(["--thread", "t1"])).rejects.toThrow(
+      "--thread needs --topic",
+    );
   });
 
   it("refuses an unknown framework or topic", async () => {

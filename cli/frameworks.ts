@@ -13,6 +13,7 @@ import path from "node:path";
 import { config } from "@/lib/config";
 import { runClaude } from "@/lib/frameworks/claude";
 import {
+  checkRun,
   formatRunRow,
   FRAMEWORKS,
   parseFrameworkArgs,
@@ -68,6 +69,7 @@ async function main() {
       // A failed run is reported and the others still run.
       try {
         const run = await runners[framework](topic.question, topic.id);
+        checkRun(run);
         // The row and the file name use the topic's id, not its question.
         const result = { ...run, topic: topic.id };
         const file = reportPath(result);

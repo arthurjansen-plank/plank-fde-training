@@ -38,6 +38,10 @@ export async function parseFrameworkArgs(
       thread: { type: "string" },
     },
   });
+  // A LangGraph thread holds one topic.
+  if (values.thread !== undefined && values.topic === undefined) {
+    throw new Error("--thread needs --topic: a thread holds one topic.");
+  }
   const ids = (await loadTopics()).map((t) => t.id);
   return {
     only:
@@ -50,6 +54,12 @@ export async function parseFrameworkArgs(
         : oneOf("--topic", values.topic, ids),
     thread: values.thread,
   };
+}
+
+// The Claude Agent SDK can end on an error, such as a refused API key, and
+// return an empty report instead of throwing: that run failed.
+export function checkRun({ report }: ResearchResult): void {
+  if (!report) throw new Error("The run ended without a report.");
 }
 
 // The columns: framework, topic, seconds, tool calls, tokens in, tokens out,
