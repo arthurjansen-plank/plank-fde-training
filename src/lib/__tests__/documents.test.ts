@@ -79,7 +79,11 @@ describe("toRequest", () => {
       title: "Confirm in writing by January 15, 2027 whether to renew",
       team: "operations",
     });
-    expect(request.details).toContain("Kingsbridge");
+    // Under the limit, the details are kept whole.
+    expect(request.details).toBe(
+      "From Kingsbridge Property Management, 2026-11-27.\n" +
+        "The lease ends on 28 February 2027; renewal offered at $9,850 a month.",
+    );
   });
 
   it("keeps the title within the request's 120 characters", () => {
@@ -90,6 +94,23 @@ describe("toRequest", () => {
     expect(toRequest({ kind: "email", data: short }).title).toBe(
       "Email from a document",
     );
+  });
+
+  it("never cuts an emoji in half", () => {
+    const { title } = toRequest({
+      kind: "letter",
+      data: {
+        from: "Kingsbridge Property Management",
+        to: "WorkBot Inc.",
+        date: "2026-11-27",
+        subject: "Renewal",
+        summary: "Renewal offered.",
+        fields: [],
+        requested: "a".repeat(118) + "😀😀",
+      },
+    });
+    expect(title).not.toMatch(/[\uD800-\uDBFF]…$/);
+    expect(title.endsWith("a…")).toBe(true);
   });
 });
 

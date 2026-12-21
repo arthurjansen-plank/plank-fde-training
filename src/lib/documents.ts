@@ -53,8 +53,12 @@ export const KIND_NAMES: Record<DocumentKind, string> = {
   job: "Job posting",
 };
 const MAX_DETAILS = 2000;
-const clip = (text: string, max: number) =>
-  text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+// The cut never splits an emoji (a surrogate pair) in two.
+const clip = (text: string, max: number) => {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, "");
+  return `${cut.trimEnd()}…`;
+};
 
 // 1551.35 → "1,551.35"
 const money = (amount: number) =>
