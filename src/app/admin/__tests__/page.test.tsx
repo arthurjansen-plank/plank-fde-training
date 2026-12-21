@@ -16,4 +16,10 @@ describe("/admin", () => {
     // as its label, which it doesn't.
     expect(html).toContain('<span class="sr-only">Loading overview</span>');
   });
+
+  it("keeps the three skeleton cards as they were", () => {
+    const html = renderToStaticMarkup(<AdminOverviewPage />);
+    const card = '<div class="h-24 animate-pulse rounded-xl bg-muted"></div>';
+    expect(html.split(card)).toHaveLength(4);
+  });
 });
