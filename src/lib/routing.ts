@@ -51,7 +51,7 @@ export const routes: Record<Task, readonly Route[]> = {
   extract: ["anthropic/small", "anthropic/large"],
   triage: ["anthropic/large", "anthropic/small"],
   read: ["anthropic/small", "anthropic/large"],
-  judge: ["anthropic/small", "anthropic/large"],
+  judge: ["anthropic/large"],
 };
 
 const isTask = (value: string): value is Task =>

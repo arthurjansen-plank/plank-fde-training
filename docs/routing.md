@@ -73,7 +73,7 @@ The 6 OpenAI rows read "no key".
 | research  | large, small     | Not measured: the analyst's report is writing, and its limits are in dollars.                                                                                      |
 | summarize | small, large     | Not measured: a summary that misses something only shortens the context, and a failed one is skipped.                                                              |
 | read      | small, large     | Not measured: the specialists read and quote documents, which extraction shows Haiku does as well.                                                                 |
-| judge     | small, large     | Fixed for every measurement, so scores stay comparable. It sits outside what the visitor sees.                                                                     |
+| judge     | **large**        | A model doesn't grade its own replies, and the chat runs on Haiku. No fallback, so every score stays comparable: a run fails rather than change judge (D19).       |
 
 ## What an OpenAI key would change
 

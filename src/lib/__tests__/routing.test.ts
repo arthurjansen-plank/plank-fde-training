@@ -52,6 +52,12 @@ describe("the measured choices (D18)", () => {
   });
 });
 
+describe("the judge (D19)", () => {
+  it("judges on the large model only (D19)", () => {
+    expect(routes.judge).toEqual(["anthropic/large"]);
+  });
+});
+
 describe("ROUTES", () => {
   it("puts an override first and keeps the task's other routes behind it", () => {
     const overrides = parseRoutes("chat=anthropic/large");
