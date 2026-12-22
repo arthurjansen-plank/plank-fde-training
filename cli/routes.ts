@@ -1,6 +1,7 @@
 // Measures each task on both sizes of each provider:
 //   npm run routes -- --runs 2
 //   npm run routes -- --task triage --provider anthropic
+//   npm run routes -- --smoke   (only the cases marked smoke)
 // Prints a Markdown row per task and route: the score (0 to 1), its spread
 // over the runs, the cost per case and the p95 time, read back from the
 // traces. A provider without a key gets "no key" rows. The calls are in
@@ -10,12 +11,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { config } from "@/lib/config";
-import { loadGolden, loadIntake } from "@/lib/eval";
-import { loadExpected } from "@/lib/extract-eval";
+import { type Suite, suiteFor } from "@/lib/eval-suite";
 import { promptAt, SYSTEM } from "@/lib/prompts";
 import {
   chatRun,
-  type EvalTask,
   EVAL_TASKS,
   extractRun,
   formatCell,
@@ -51,15 +50,34 @@ export function pick<T extends string>(
   return [value as T];
 }
 
-async function main() {
+// The run for a suite: the same cases the other evals load.
+export async function runOf(suite: Suite): Promise<Run> {
+  if (suite.task === "chat") {
+    return chatRun(
+      suite.cases,
+      (await promptAt(`${SYSTEM}@1`)).text,
+      modelFor("judge"),
+    );
+  }
+  if (suite.task === "triage") return triageRun(suite.cases);
+  return extractRun(suite.cases);
+}
+
+export function parseFlags(args: string[]) {
   const { values } = parseArgs({
-    args: process.argv.slice(2),
+    args,
     options: {
       task: { type: "string" },
       provider: { type: "string" },
       runs: { type: "string", default: "1" },
+      smoke: { type: "boolean", default: false },
     },
   });
+  return values;
+}
+
+async function main() {
+  const values = parseFlags(process.argv.slice(2));
   const runs = Number(values.runs);
   if (!Number.isInteger(runs) || runs < 1 || runs > 5) {
     throw new Error("--runs is a whole number from 1 to 5.");
@@ -70,22 +88,11 @@ async function main() {
     providers.includes(r.split("/")[0] as Provider),
   );
 
-  const evals: Record<EvalTask, () => Promise<Run>> = {
-    chat: async () =>
-      chatRun(
-        await loadGolden(),
-        (await promptAt(`${SYSTEM}@1`)).text,
-        modelFor("judge"),
-      ),
-    triage: async () => triageRun(await loadIntake()),
-    extract: async () => extractRun((await loadExpected()).documents),
-  };
-
   const started = new Date();
   console.log(HEADER);
   let failed = 0;
   for (const task of tasks) {
-    const run = await evals[task]();
+    const run = await runOf(await suiteFor(task, { smoke: values.smoke }));
     for (const route of routes as Route[]) {
       console.error(`${DIM}${task} on ${route}…${RESET}`);
       const cell = await measure(task, route, run, () => modelOf(route), runs);
