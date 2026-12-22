@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { loadGolden } from "@/lib/eval";
 
-import { pickCases } from "../eval";
+import { pickCases, tasksOf } from "../eval";
 
 describe("pickCases", () => {
   it("an empty --only is refused", async () => {
@@ -26,5 +26,16 @@ describe("pickCases", () => {
     expect(() => pickCases(cases, "nope")).toThrow(
       'No case has the id or the kind "nope".',
     );
+  });
+});
+
+describe("tasksOf", () => {
+  it("gives one task, or all 3", () => {
+    expect(tasksOf("triage")).toEqual(["triage"]);
+    expect(tasksOf("all")).toEqual(["chat", "triage", "extract"]);
+  });
+
+  it("refuses any other name", () => {
+    expect(() => tasksOf("judge")).toThrow(/--task/);
   });
 });
