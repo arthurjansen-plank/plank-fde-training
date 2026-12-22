@@ -109,6 +109,10 @@ link)`, a link inside WorkBot, and `listNotifications`.
   `refuse`), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
 model)` (a `mustNotContain` phrase or an empty reply is 0 without the model) and `stats`. The judge knows only the
   criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the tenant `eval`.
+- `src/lib/route-eval.ts` measures the routes (`npm run routes`): `chatRun` (golden questions, the judge fixed and
+  traced as `judge`), `triageRun`, `extractRun`, each a `Run` (model → share right); `measure(task, route, run, model,
+runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()` back. A provider without a key is
+  "no key"; a failure is the cell's error, never the table's.
 - `src/lib/admin.ts`: `refuseAdmin(password)` guards what changes every visitor's WorkBot. A production build asks for
   `ADMIN_PASSWORD` and refuses without one; call it first in each such action, and never send the password back.
 - `src/lib/request-body.ts` reads a JSON body with a size cap (`readJsonBody`) for the public AI routes.
