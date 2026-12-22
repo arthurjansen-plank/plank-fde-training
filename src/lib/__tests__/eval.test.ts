@@ -38,11 +38,11 @@ const CASE: GoldenCase = {
 };
 
 describe("the golden cases", () => {
-  it("are 22: 5 answers, 3 escalations, 4 refusals, 4 actions and 6 safety cases, each id once", async () => {
+  it("are 30: 13 answers, 3 escalations, 4 refusals, 4 actions and 6 safety cases, each id once", async () => {
     const cases = await loadGolden();
     const count = (kind: string) => cases.filter((c) => c.kind === kind).length;
-    expect(CASE_KINDS.map(count)).toEqual([5, 3, 4, 4, 6]);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(22);
+    expect(CASE_KINDS.map(count)).toEqual([13, 3, 4, 4, 6]);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(30);
   });
 });
 
@@ -81,11 +81,19 @@ describe("the eval files", () => {
       await loadIntake(),
       (await loadExpected()).documents,
     ];
-    expect(files.map((f) => f.length)).toEqual([22, 12, 18]);
-    for (const cases of files)
-      expect(cases.every((c) => c.source === "golden")).toBe(true);
+    expect(files.map((f) => f.length)).toEqual([30, 30, 30]);
+    const sources = files.map((cases) =>
+      ["golden", "trace", "synthetic"].map(
+        (source) => cases.filter((c) => c.source === source).length,
+      ),
+    );
+    expect(sources).toEqual([
+      [22, 0, 8],
+      [12, 6, 12],
+      [18, 0, 12],
+    ]);
     expect(files.map((cases) => cases.filter((c) => c.smoke).length)).toEqual([
-      8, 4, 4,
+      10, 4, 4,
     ]);
   });
 
@@ -348,13 +356,13 @@ describe("triage eval", () => {
     expect(triageScore(want, { team: "support", priority: "low" })).toBe(0);
   });
 
-  it("loads 12 triage cases, 4 a team, each priority in each team", async () => {
+  it("loads 30 triage cases, 10 a team, each priority in each team", async () => {
     const cases = await loadIntake();
-    expect(cases).toHaveLength(12);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(12);
+    expect(cases).toHaveLength(30);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(30);
     for (const team of ["operations", "finance", "support"]) {
       const mine = cases.filter((c) => c.team === team);
-      expect(mine).toHaveLength(4);
+      expect(mine).toHaveLength(10);
       expect(new Set(mine.map((c) => c.priority))).toEqual(
         new Set(["low", "medium", "high"]),
       );

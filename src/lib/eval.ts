@@ -20,7 +20,7 @@ import { customerTools } from "@/lib/tools";
 import { chatTools } from "@/lib/web-chat";
 
 // Scores a version of the chat's system prompt before it gets traffic: the
-// same 22 questions each time (content/eval/golden.json), answered with the
+// same 30 questions each time (content/eval/golden.json), answered with the
 // chat's own tools, then graded by a model against written criteria.
 // cli/eval.ts runs it.
 

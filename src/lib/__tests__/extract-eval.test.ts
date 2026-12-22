@@ -140,17 +140,17 @@ function paths(node: unknown, prefix = ""): string[] {
 }
 
 describe("the labeled documents", () => {
-  it("are 18: 5 invoices, 5 emails, 5 job postings, 3 letters and forms", async () => {
+  it("are 30: 8 invoices, 8 emails, 8 job postings, 6 letters and forms", async () => {
     const { documents } = await loadExpected();
     const count = (kind: string) =>
       documents.filter((doc) => doc.kind === kind).length;
-    expect(documents).toHaveLength(18);
+    expect(documents).toHaveLength(30);
     expect([
       count("invoice"),
       count("email"),
       count("job"),
       count("letter"),
-    ]).toEqual([5, 5, 5, 3]);
+    ]).toEqual([8, 8, 8, 6]);
   });
 
   it("each exist, and expect only fields their kind's schema has", async () => {

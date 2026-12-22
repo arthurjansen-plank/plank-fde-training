@@ -1,4 +1,4 @@
-// Measures the extraction engine on the 18 labeled documents in
+// Measures the extraction engine on the 30 labeled documents in
 // content/eval/documents:
 //   npm run extract:eval
 //   npm run extract:eval -- --only invoice-2 --model claude-haiku-5-5
