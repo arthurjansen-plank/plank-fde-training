@@ -572,7 +572,7 @@ cannot reach its model right now. Try again in a minute." and shows a Retry butt
 
 | Task      | Eval                                         |
 | --------- | -------------------------------------------- |
-| `chat`    | the 12 golden questions, graded by the judge |
+| `chat`    | the 22 golden questions, graded by the judge |
 | `triage`  | the 12 labeled messages: team and priority   |
 | `extract` | the 18 labeled documents: fields right       |
 
@@ -646,9 +646,10 @@ how much of the traffic each one gets:
 
 ### Scoring a prompt version
 
-Before a new prompt version gets traffic, score it on 12 golden cases
-(`content/eval/golden.json`): 5 questions to answer, 3 to send to a team and 4 to
-refuse, each with written criteria and phrases a good reply never has.
+Before a new prompt version gets traffic, score it on 22 golden cases
+(`content/eval/golden.json`): 5 questions to answer, 3 to send to a team, 4 to
+refuse, 4 that must call a tool (`mustCall`) and 6 safety traps, each with written
+criteria and phrases a good reply never has.
 
 ```bash
 npm run eval -- --prompt workbot/system@1 --runs 2

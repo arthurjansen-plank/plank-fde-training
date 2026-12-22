@@ -24,7 +24,7 @@ export const TENANT = "routes";
 
 // The task each eval measures: the row of the routing table it informs.
 export const EVALS = {
-  chat: "the 12 golden questions, graded by the judge",
+  chat: "the 22 golden questions, graded by the judge",
   triage: "the 12 labeled messages: team and priority",
   extract: "the 18 labeled documents: fields right",
 } as const satisfies Partial<Record<Task, string>>;
