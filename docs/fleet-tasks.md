@@ -310,3 +310,231 @@ stays off. No network in the tests.
 
 Write first, in `src/lib/frameworks/__tests__/openai.test.ts`: "refuses a topic outside the remit with no model
 call", as above. It fails today because `src/lib/frameworks/openai.ts` doesn't exist.
+
+## F58: Run the 3 frameworks on the 5 topics from one command
+
+### Goal
+
+One command compares the 3 frameworks. When done, `src/lib/frameworks/compare.ts` exports these:
+
+- `parseFrameworkArgs(argv)` reads `--only langgraph|claude|openai`, `--topic <id>` and `--thread <id>`, and refuses
+  an unknown framework or topic with the reason;
+- `formatRunRow(result)` prints one Markdown row: framework, topic, seconds, tool calls, tokens in, tokens out,
+  dollars (4 decimals) and findings;
+- `totalsByFramework(results)` sums each framework's rows;
+- `reportPath(result)` returns `.data/frameworks/<framework>-<topic>.md`.
+
+`cli/frameworks.ts` is a thin loop over these:
+
+- it loads the topics with `loadTopics`;
+- it runs `runLangGraph`, `runClaude` and `runOpenAI` (from `src/lib/frameworks/langgraph.ts`, `claude.ts` and
+  `openai.ts`) on Haiku;
+- it prints a row per run, then the totals, and writes each report to its path.
+
+Part of WB-103: Compare the 3 frameworks and record which WorkBot uses.
+
+### Acceptance criteria
+
+- [ ] `src/lib/frameworks/__tests__/compare.test.ts`: "prints one row per run with its time, tool calls, tokens,
+      dollars and findings" checks `formatRunRow` on a fixed `ResearchResult`.
+- [ ] `src/lib/frameworks/__tests__/compare.test.ts`: "sums each framework's runs" gives 2 frameworks × 2 topics to
+      `totalsByFramework` and checks the sums.
+- [ ] `src/lib/frameworks/__tests__/compare.test.ts`: "refuses an unknown framework or topic" expects `--only gpt` and
+      `--topic weather` to throw, naming the valid values.
+- [ ] `reportPath` puts every report under `.data/frameworks/`, which git ignores.
+
+### Constraints
+
+Change only the files below. `package.json` already has `npm run frameworks`, pointing at `cli/frameworks.ts`. The CLI builds the model with `chatModel({ provider: "anthropic", model: "claude-haiku-5-5" })` from
+`@/lib/web-chat`, as `cli/compare-retrieval.ts` does, and passes it to `runLangGraph` and `runOpenAI`. It passes the id
+string `"claude-haiku-5-5"` to `runClaude`. The LangGraph checkpointer is `checkpointerFor(...)`, built from `config.database`: its
+`url` for Postgres, `""` otherwise. The thread is `--thread`, or `<topic>-<timestamp>`. Don't
+change the 3 framework modules. The tests run no framework and no model.
+
+### Related code and docs
+
+- changes: `src/lib/frameworks/compare.ts`
+- changes: `src/lib/frameworks/__tests__/compare.test.ts`
+- changes: `cli/frameworks.ts`
+- reads: `src/lib/frameworks/researcher.ts`
+- reads: `src/lib/frameworks/topics.ts`
+- reads: `cli/compare-retrieval.ts`
+
+### Test
+
+Write first, in `src/lib/frameworks/__tests__/compare.test.ts`: "prints one row per run with its time, tool calls,
+tokens, dollars and findings". It fails today because `src/lib/frameworks/compare.ts` doesn't exist.
+
+## F59: Fall back to the next model on a transient failure
+
+### Goal
+
+A route's models become one model that falls back. When done, `src/lib/fallback.ts` exports these:
+
+- `isTransient(error)`: true for an `APICallError` from `ai` whose `isRetryable` is true (5xx, 429, 408, a connection
+  that could not be made), and for a `RetryError` whose `lastError` is one; false for everything else, such as a 400
+  or a 401;
+- `chain(models)` takes a non-empty list of `LanguageModelV4` and returns one. It wraps each model with
+  `wrapLanguageModel` middleware, folded with `reduceRight`:
+  - `wrapGenerate` calls `doGenerate()`, and on a transient error calls the next model's `doGenerate(params)` with the
+    same params;
+  - `wrapStream` falls back only when `doStream()` itself throws, before any part of the stream reaches the caller;
+  - a non-transient error, or the last model's error, is thrown as it is;
+  - a list of one model returns that model.
+
+Part of WB-106: Fall back to the next model, and rehearse an outage.
+
+### Acceptance criteria
+
+- [ ] `src/lib/__tests__/fallback.test.ts`: "falls back on a 503 and on a 429". With 2 `MockLanguageModelV4` from
+      `ai/test`, the first throwing `new APICallError({ …, statusCode: 503, isRetryable: true })` (then 429),
+      `generateText({ model: chain([a, b]), prompt: "hi", maxRetries: 0 })` returns b's text.
+- [ ] `src/lib/__tests__/fallback.test.ts`: "doesn't fall back on a 400" expects the 400 to be thrown and b never
+      called.
+- [ ] `src/lib/__tests__/fallback.test.ts`: "falls back a stream before it starts". The first model's `doStream`
+      throws a 503, and `streamText` gives b's text.
+- [ ] `src/lib/__tests__/fallback.test.ts`: "throws the last model's error when every model fails".
+
+### Constraints
+
+Change only the files below. No network. Don't import `routing.ts` or `config`: the chain takes its models. Use the
+AI SDK's own `APICallError.isInstance` and `RetryError.isInstance`, not `instanceof`.
+
+### Related code and docs
+
+- changes: `src/lib/fallback.ts`
+- changes: `src/lib/__tests__/fallback.test.ts`
+- reads: `src/lib/tracing.ts`
+- reads: `src/lib/__tests__/tracing.test.ts`
+- reads: `src/test/mock-model.ts`
+
+### Test
+
+Write first, in `src/lib/__tests__/fallback.test.ts`: "falls back on a 503 and on a 429", as above. It fails today
+because `src/lib/fallback.ts` doesn't exist.
+
+## F60: Score triage on 12 labeled messages
+
+### Goal
+
+Triage gets an eval. When done, `content/eval/intake.json` holds 12 cases, each `{ id, message, team, priority }`.
+They are written as Fieldstone Supply's employees would write them, from `brain/customers/fieldstone-supply.md`: 4 for
+each team in `TEAMS` (`src/lib/request-model.ts`), and for each team at least one of each priority in `PRIORITIES`. Each
+label follows the rules in the `Triage` schema's descriptions in `src/lib/intake.ts`. `src/lib/eval.ts` exports these:
+
+- `IntakeCase`, a Zod schema with the team and the priority as the enums from `request-model.ts`;
+- `loadIntake(file = "content/eval/intake.json")`;
+- `triageScore(expected, actual)`: 0.5 for the right team plus 0.5 for the right priority.
+
+Part of WB-107: Measure each task on each provider with npm run routes.
+
+### Acceptance criteria
+
+- [ ] `src/lib/__tests__/eval.test.ts`: "scores triage by its team and its priority" expects 1, 0.5, 0.5 and 0 for
+      both right, team only, priority only and neither.
+- [ ] `src/lib/__tests__/eval.test.ts`: "loads 12 triage cases, 4 a team, each priority in each team" checks the
+      file through `loadIntake`. Ids are unique, and an unknown team fails to parse.
+- [ ] No message names its team or its priority word ("finance", "urgent", "low priority"). A test checks this.
+
+### Constraints
+
+Change only the files below. Don't change the `Triage` schema or `intake()`. No model call in the tests.
+
+### Related code and docs
+
+- changes: `content/eval/intake.json`
+- changes: `src/lib/eval.ts`
+- changes: `src/lib/__tests__/eval.test.ts`
+- reads: `brain/customers/fieldstone-supply.md`
+- reads: `src/lib/intake.ts`
+- reads: `src/lib/request-model.ts`
+- reads: `content/eval/golden.json`
+
+### Test
+
+Write first, in `src/lib/__tests__/eval.test.ts`: "scores triage by its team and its priority", as above. It fails
+today because `triageScore` doesn't exist.
+
+## F61: Move the document eval's run into src/lib
+
+### Goal
+
+`npm run extract:eval` and the coming `npm run routes` share one document eval. When done,
+`src/lib/eval-documents.ts` exports these, moved from `cli/extract-eval.ts` with their behavior unchanged:
+
+- `pickDocuments(all, only)`;
+- `render(browser, doc)`;
+- `scoreDocuments(docs, model, { onUse, onRow, concurrency = 3 })`, the worker loop. It launches Chrome, renders,
+  classifies, extracts with the expected kind's schema, and returns the rows in the documents' order. It closes the
+  browser in a `finally`.
+
+`cli/extract-eval.ts` keeps parsing its flags and printing, and calls `scoreDocuments`. Its output (the rows, the
+totals and the stderr cost line) stays the same.
+
+Part of WB-107: Measure each task on each provider with npm run routes.
+
+### Acceptance criteria
+
+- [ ] `src/lib/__tests__/eval-documents.test.ts` has the `pickDocuments` tests, moved from
+      `cli/__tests__/extract-eval.test.ts`, which keeps its command test ("exits 1 naming --only when it is empty").
+- [ ] `src/lib/__tests__/eval-documents.test.ts`: "returns the rows in the documents' order". `scoreDocuments` runs on
+      2 documents with a mock model (`mockObjectModel` from `src/test/mock-model.ts`) and a fake `launch` option
+      that returns a fake browser, so no Chrome starts.
+- [ ] `cli/extract-eval.ts` has no `render`, `pickDocuments` or worker loop of its own.
+
+### Constraints
+
+Change only the files below. Keep `src/lib/extract-eval.ts` (the scoring) as it is. Add `launch` as an option of
+`scoreDocuments` (defaulting to Chrome through `chromium.launch({ channel: "chrome", headless: true })`), so tests pass
+a fake.
+
+### Related code and docs
+
+- changes: `src/lib/eval-documents.ts`
+- changes: `src/lib/__tests__/eval-documents.test.ts`
+- changes: `cli/extract-eval.ts`
+- changes: `cli/__tests__/extract-eval.test.ts`
+- reads: `src/lib/extract-eval.ts`
+- reads: `src/lib/extract.ts`
+- reads: `src/test/mock-model.ts`
+
+### Test
+
+Write first, in `src/lib/__tests__/eval-documents.test.ts`: "returns the rows in the documents' order". It fails today
+because `src/lib/eval-documents.ts` doesn't exist.
+
+## F62: Read a run's bill back from the traces
+
+### Goal
+
+A run can read what its calls cost. When done, `src/lib/tracing.ts` exports
+`spend(ctx: { tenant: string; name?: string }, since: Date)`. It returns
+`{ calls, dollars, p95 }` for the traces with that tenant (and that name, when given) at or after `since`, where `p95`
+is `percentile_cont(0.95)` of `ms`, or `null` with no calls. It makes one query with `$1, $2` params, and Zod parses
+the row.
+
+Part of WB-107: Measure each task on each provider with npm run routes.
+
+### Acceptance criteria
+
+- [ ] `src/lib/__tests__/tracing.test.ts`: "sums a tenant's calls since a moment, with their p95". It records 3 calls
+      with `recordTrace` (one before `since`, one under another tenant), then expects only the right ones.
+- [ ] `src/lib/__tests__/tracing.test.ts`: "narrows the bill to a name" expects only the calls with that name.
+- [ ] With no calls, `spend` returns `{ calls: 0, dollars: 0, p95: null }`.
+
+### Constraints
+
+Change only the files below. Don't change `traceSummary`, `recordTrace` or the table. Tests run on the test database
+(PGlite) as the other tracing tests do.
+
+### Related code and docs
+
+- changes: `src/lib/tracing.ts`
+- changes: `src/lib/__tests__/tracing.test.ts`
+- reads: `src/lib/db.ts`
+- reads: `src/lib/schema.ts`
+
+### Test
+
+Write first, in `src/lib/__tests__/tracing.test.ts`: "sums a tenant's calls since a moment, with their p95". It fails
+today because `spend` doesn't exist.
