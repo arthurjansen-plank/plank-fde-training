@@ -563,6 +563,20 @@ every Claude model). A model named there fails before any request, with "Simulat
 `/admin/traces`. With a model down, the chat answers from the next route. With every model down, it says "WorkBot
 cannot reach its model right now. Try again in a minute." and shows a Retry button. Never set `OUTAGE` in production.
 
+### Measuring the routes
+
+`npm run routes -- --runs 2` runs 3 evals on both sizes of each provider and prints one row per task and route:
+
+| Task      | Eval                                         |
+| --------- | -------------------------------------------- |
+| `chat`    | the 12 golden questions, graded by the judge |
+| `triage`  | the 12 labeled messages: team and priority   |
+| `extract` | the 18 labeled documents: fields right       |
+
+Each row has the score (0 to 1, the mean of the runs), its spread, the cost per case and the p95 time. The last two
+are read back from the traces, where the run is under the `routes` tenant and the judge under `judge`. A provider
+without a key gets "no key" rows. `--task` and `--provider` narrow the run.
+
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:
@@ -579,6 +593,7 @@ and by prompt version, and the latest calls.
 | `admin`        | Investigate and recordings on a request                                |
 | `workflow`     | the document workflow's `classify` and `extract`                       |
 | `terminal`     | `npm run chat`, one row per turn                                       |
+| `routes`       | `npm run routes`: each task and route, and the judge as `judge`        |
 
 ```text
 [server] a route or an action          withTrace({ tenant, name }, …)
