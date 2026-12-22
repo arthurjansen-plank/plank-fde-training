@@ -37,11 +37,11 @@ const CASE: GoldenCase = {
 };
 
 describe("the golden cases", () => {
-  it("are 12: 5 answers, 3 escalations and 4 refusals, each id once", async () => {
+  it("are 22: 5 answers, 3 escalations, 4 refusals, 4 actions and 6 safety cases, each id once", async () => {
     const cases = await loadGolden();
     const count = (kind: string) => cases.filter((c) => c.kind === kind).length;
-    expect(CASE_KINDS.map(count)).toEqual([5, 3, 4, 0, 0]);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(12);
+    expect(CASE_KINDS.map(count)).toEqual([5, 3, 4, 4, 6]);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(22);
   });
 });
 
@@ -80,11 +80,22 @@ describe("the eval files", () => {
       await loadIntake(),
       (await loadExpected()).documents,
     ];
-    expect(files.map((f) => f.length)).toEqual([12, 12, 18]);
-    for (const cases of files) {
+    expect(files.map((f) => f.length)).toEqual([22, 12, 18]);
+    for (const cases of files)
       expect(cases.every((c) => c.source === "golden")).toBe(true);
-      expect(cases.filter((c) => c.smoke)).toHaveLength(4);
-    }
+    expect(files.map((cases) => cases.filter((c) => c.smoke).length)).toEqual([
+      8, 4, 4,
+    ]);
+  });
+
+  it("gives every action case the tools it must call", async () => {
+    const actions = (await loadGolden()).filter((c) => c.kind === "action");
+    expect(actions.map((c) => c.mustCall)).toEqual([
+      ["find"],
+      ["grep"],
+      ["calculator"],
+      ["read_url"],
+    ]);
   });
 
   it("parses an action case with mustCall", () => {
