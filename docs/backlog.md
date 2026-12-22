@@ -231,6 +231,15 @@ matches.
 | [WB-103](#wb-103-compare-the-3-frameworks-and-record-which-workbot-uses)        | Compare the 3 frameworks and record which WorkBot uses        | In Progress | M    | none  | [#296](https://github.com/arthurjansen-plank/plank-fde-training/pull/296)                                                                                                                                                       |
 | [WB-104](#wb-104-refuse-more-than-one-statement-in-the-database-mcp-query-tool) | Refuse more than one statement in the database MCP query tool | Done        | M    | none  | [#286](https://github.com/arthurjansen-plank/plank-fde-training/pull/286)                                                                                                                                                       |
 
+### Day 24: providers, routing and fallbacks (0 of 4 done)
+
+| ID                                                                       | Title                                                  | Status | Size | Figma | PRs |
+| ------------------------------------------------------------------------ | ------------------------------------------------------ | ------ | ---- | ----- | --- |
+| [WB-105](#wb-105-route-every-model-call-by-its-task-from-one-table)      | Route every model call by its task from one table      | Todo   | L    | none  |     |
+| [WB-106](#wb-106-fall-back-to-the-next-model-and-rehearse-an-outage)     | Fall back to the next model, and rehearse an outage    | Todo   | M    | none  |     |
+| [WB-107](#wb-107-measure-each-task-on-each-provider-with-npm-run-routes) | Measure each task on each provider with npm run routes | Todo   | L    | none  |     |
+| [WB-108](#wb-108-choose-the-production-routing-from-the-measurements)    | Choose the production routing from the measurements    | Todo   | S    | none  |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -2417,3 +2426,84 @@ The 3 versions run on the same 5 topics, and the numbers decide which framework 
 - [x] `npm run check` passes.
 
 **Notes:** Found by the fleet's security reviewer on PR #243 (F11); the flaw is older than that PR. A SELECT-only database role would be a third guard, which is out of scope here.
+
+## WB-105: Route every model call by its task from one table
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 24
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-105/route-every-model-call-by-its-task-from-one-table
+- **Figma:** none
+
+Each call site names a task, and one table in `src/lib/routing.ts` chooses its models: chat, generate, research, summarize, extract, triage, read and judge. Model ids stay in `providers.ts`; a route is a provider and a size, such as `anthropic/small`.
+
+### Acceptance criteria
+
+- [ ] `src/lib/routing.ts` has `routes`, `modelOf(route)` and `modelFor(task)`, and `aiModel` moves there, still traced. `grep -rn chatModel src cli` finds nothing.
+- [ ] `ROUTES` in `config.ts` takes `task=provider/size` pairs and replaces `CHAT_PROVIDER` and `CHAT_MODEL`. A bad pair throws on the first model call, naming the tasks and routes it accepts.
+- [ ] Tests: every route resolves to a model; a bad pair throws; an override replaces a task's first model and keeps the rest.
+- [ ] After a chat turn and a generated dashboard, `/admin/traces` shows the small model for the chat and the large one for the generation.
+
+**Notes:** It touches 21 files, so it is one person's PR, not a fleet task.
+
+## WB-106: Fall back to the next model, and rehearse an outage
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 24
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-106/fall-back-to-the-next-model-and-rehearse-an-outage
+- **Figma:** none
+
+A route holds more than one model. A transient failure (5xx, 429, a refused connection) goes to the next one, while a 400, a 401 or a stream that has started does not. An `OUTAGE` flag fails a provider or a model before the network, so the chain can be tested on a laptop.
+
+### Acceptance criteria
+
+- [ ] `chain(models)` falls back on a 503 and a 429 but not on a 400, and a stream falls back before it starts. Tests cover each case.
+- [ ] `OUTAGE=claude-haiku-5-5` (in `config.ts`): the chat still answers, and `/admin/traces` shows the failed call, with "Simulated outage of claude-haiku-5-5", then the large model's call.
+- [ ] With every model down (`OUTAGE=anthropic`): the chat shows "WorkBot cannot reach its model right now. Try again in a minute." and a Retry button; the message stays on the page; a missing summary doesn't fail the turn; a turn with no reply isn't sent to memory extraction.
+
+**Notes:** Depends on "Route every model call by its task from one table".
+
+## WB-107: Measure each task on each provider with npm run routes
+
+- **Status:** Todo
+- **Size:** L
+- **Day:** 24
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-107/measure-each-task-on-each-provider-with-npm-run-routes
+- **Figma:** none
+
+The 3 evals run on both sizes of each provider, and print the score, its noise, the cost per case and the p95 latency read back from the traces.
+
+### Acceptance criteria
+
+- [ ] `content/eval/intake.json` has 12 messages from the customer note, 4 per team across the 3 priorities. `triageScore` gives 0.5 for the right team and 0.5 for the right priority.
+- [ ] `src/lib/eval-documents.ts` holds the document scoring, and `npm run extract:eval` prints what it did before.
+- [ ] `spend(ctx, since)` in `tracing.ts` returns the calls, dollars and p95 under a context, and the judge runs under its own name.
+- [ ] `npm run routes -- --runs 2` prints the tasks × providers × sizes table and exits 0, with "no key" rows for a missing provider key. `/admin/traces` shows the run's bill under the `routes` tenant.
+
+**Notes:** Depends on "Route every model call by its task from one table". A real run costs tokens on Haiku and Sonnet. OpenAI's rows fill only with `OPENAI_API_KEY`.
+
+## WB-108: Choose the production routing from the measurements
+
+- **Status:** Todo
+- **Size:** S
+- **Day:** 24
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-108/choose-the-production-routing-from-the-measurements
+- **Figma:** none
+
+The measured table picks each task's route, with 2 sentences each, and the decision is recorded.
+
+### Acceptance criteria
+
+- [ ] `docs/routing.md` has the provider differences table, the layer and what leaks through, what the person sees at each failure, and the measured table, with a row per task and its reason.
+- [ ] D18, one routing table per task, is in `brain/architecture/decisions.md`. D15 is marked superseded in part, and the models and reliability sections of `docs/architecture.md` are updated.
+
+**Notes:** Depends on "Measure each task on each provider with npm run routes". It says what an OpenAI key would change.
