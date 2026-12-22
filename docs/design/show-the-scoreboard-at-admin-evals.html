@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>/admin/evals — the scoreboard</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px/1.5 Georgia,
+          "Times New Roman",
+          serif;
+        color: #1a1a1a;
+        background: #fff;
+      }
+      header {
+        border-bottom: 1px solid #e8e8e8;
+        padding: 16px 152px;
+        display: flex;
+        justify-content: space-between;
+      }
+      header b {
+        font-size: 18px;
+      }
+      header nav span {
+        margin-left: 24px;
+        color: #737373;
+      }
+      .wrap {
+        display: flex;
+        gap: 32px;
+        padding: 32px 88px;
+      }
+      aside {
+        width: 200px;
+        color: #737373;
+      }
+      aside p {
+        margin: 0 0 14px;
+        padding: 6px 12px;
+        border-radius: 8px;
+      }
+      aside .on {
+        background: #f5f5f5;
+        color: #1a1a1a;
+      }
+      main {
+        flex: 1;
+      }
+      h1 {
+        font-size: 30px;
+        margin: 0;
+      }
+      .lead {
+        color: #737373;
+        margin: 4px 0 24px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 28px 0 10px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .card {
+        border: 1px solid #e8e8e8;
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .card .t {
+        color: #737373;
+      }
+      .card .m {
+        font-size: 26px;
+        font-weight: bold;
+      }
+      .card .s {
+        color: #737373;
+        font-size: 12px;
+      }
+      svg {
+        display: block;
+        margin-top: 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 8px;
+        border-bottom: 1px solid #e8e8e8;
+      }
+      th {
+        font-weight: normal;
+        color: #1a1a1a;
+      }
+      td.n,
+      th.n {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .pass {
+        border: 1px solid #e8e8e8;
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 12px;
+      }
+      .fail {
+        background: #fde8e8;
+        color: #c0262d;
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>WorkBot</b>
+      <nav>
+        <span>Chat</span><span>Voice</span><span>Dashboards</span
+        ><span>Requests</span><span>Policies</span><span>Admin</span
+        ><span>Settings</span>
+      </nav>
+    </header>
+    <div class="wrap">
+      <aside>
+        <p>ADMIN</p>
+        <p>Overview</p>
+        <p>Inbox</p>
+        <p>Traces</p>
+        <p class="on">Evals</p>
+        <p>Prompts</p>
+        <p>Settings</p>
+      </aside>
+      <main>
+        <h1>Evals</h1>
+        <p class="lead">
+          Every recorded run of each eval, with its 95% margin. A change inside
+          the margin is noise.
+        </p>
+
+        <div class="cards">
+          <div class="card">
+            <div class="t">chat · 35 cases</div>
+            <div class="m">0.91 <span class="s">± 0.04</span></div>
+            <div class="s">last run a1b2c3d · baseline 0.86</div>
+            <svg width="220" height="36">
+              <polyline
+                fill="none"
+                stroke="#1a1a1a"
+                stroke-width="2"
+                points="0,28 40,26 80,27 120,20 160,14 200,10"
+              />
+            </svg>
+          </div>
+          <div class="card">
+            <div class="t">triage · 32 cases</div>
+            <div class="m">0.93 <span class="s">± 0.05</span></div>
+            <div class="s">last run a1b2c3d · on Sonnet</div>
+            <svg width="220" height="36">
+              <polyline
+                fill="none"
+                stroke="#1a1a1a"
+                stroke-width="2"
+                points="0,22 40,20 80,12 120,11 160,12 200,10"
+              />
+            </svg>
+          </div>
+          <div class="card">
+            <div class="t">extract · 30 cases</div>
+            <div class="m">0.96 <span class="s">± 0.02</span></div>
+            <div class="s">last run a1b2c3d</div>
+            <svg width="220" height="36">
+              <polyline
+                fill="none"
+                stroke="#1a1a1a"
+                stroke-width="2"
+                points="0,10 40,9 80,10 120,9 160,8 200,8"
+              />
+            </svg>
+          </div>
+        </div>
+
+        <h2>Runs</h2>
+        <table>
+          <tr>
+            <th>When (UTC)</th>
+            <th>Task</th>
+            <th>Commit</th>
+            <th>Set</th>
+            <th class="n">Mean</th>
+            <th class="n">± 95%</th>
+            <th class="n">Hard failures</th>
+            <th>Gate</th>
+          </tr>
+          <tr>
+            <td>Dec 23, 02:00</td>
+            <td>chat</td>
+            <td>a1b2c3d</td>
+            <td>full</td>
+            <td class="n">0.91</td>
+            <td class="n">0.04</td>
+            <td class="n">0</td>
+            <td><span class="pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td>Dec 22, 18:40</td>
+            <td>chat</td>
+            <td>9f8e7d6</td>
+            <td>smoke</td>
+            <td class="n">0.42</td>
+            <td class="n">0.11</td>
+            <td class="n">5</td>
+            <td><span class="fail">FAIL</span></td>
+          </tr>
+          <tr>
+            <td>Dec 22, 17:55</td>
+            <td>chat</td>
+            <td>5c4b3a2</td>
+            <td>full</td>
+            <td class="n">0.86</td>
+            <td class="n">0.05</td>
+            <td class="n">0</td>
+            <td><span class="pass">PASS</span> baseline</td>
+          </tr>
+        </table>
+
+        <h2>Fallbacks today</h2>
+        <table>
+          <tr>
+            <th>Task</th>
+            <th>From</th>
+            <th>To</th>
+            <th class="n">Times</th>
+          </tr>
+          <tr>
+            <td>chat</td>
+            <td>claude-haiku-5-5</td>
+            <td>claude-sonnet-5-5</td>
+            <td class="n">3</td>
+          </tr>
+        </table>
+
+        <h2>Frameworks (Day 23)</h2>
+        <table>
+          <tr>
+            <th>Framework</th>
+            <th class="n">Runs</th>
+            <th class="n">Tokens in</th>
+            <th class="n">Dollars</th>
+            <th class="n">Findings</th>
+          </tr>
+          <tr>
+            <td>LangGraph</td>
+            <td class="n">5</td>
+            <td class="n">43,530</td>
+            <td class="n">$0.0075</td>
+            <td class="n">15</td>
+          </tr>
+          <tr>
+            <td>Claude</td>
+            <td class="n">5</td>
+            <td class="n">96,351</td>
+            <td class="n">$0.0079</td>
+            <td class="n">13</td>
+          </tr>
+          <tr>
+            <td>OpenAI</td>
+            <td class="n">5</td>
+            <td class="n">66,921</td>
+            <td class="n">$0.0108</td>
+            <td class="n">16</td>
+          </tr>
+        </table>
+
+        <h2>The fleet</h2>
+        <div class="cards">
+          <div class="card">
+            <div class="t">Tasks merged</div>
+            <div class="m">62</div>
+          </div>
+          <div class="card">
+            <div class="t">Reverts</div>
+            <div class="m">1</div>
+            <div class="s">2% of merges</div>
+          </div>
+          <div class="card">
+            <div class="t">Start to merge</div>
+            <div class="m">42 min</div>
+            <div class="s">median; p90 98 min</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
