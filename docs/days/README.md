@@ -29,6 +29,7 @@ record of how it got here. Newest day last.
 | [Day 21](day-21.md) | Dec 18    | One policy for 3 agents: the brain, templates, config test                        | #156–#163 |
 | [Day 22](day-22.md) | Dec 18–21 | A fleet of coding agents: 50 tasks, a merge queue, a report                       | #219–#278 |
 | [Day 23](day-23.md) | Dec 21–22 | Agent frameworks compared: one agent on LangGraph, the Claude and the OpenAI SDKs | #283–#297 |
+| [Day 24](day-24.md) | Dec 22    | Providers, routing and fallbacks: one table per task, chosen by measurements      | #299–#312 |
 
 Each file follows the same outline:
 

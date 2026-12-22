@@ -1991,6 +1991,28 @@ fleet built it from the Linear tickets with `/linear-fleet`, in 3 waves.
 
 </details>
 
+<details>
+<summary><b>Day 24</b> · Providers, routing and fallbacks · PRs #299–#312</summary>
+
+Every model call names its task, and one table chooses the model. A failed model hands the call to the task's next
+route, and `OUTAGE` rehearses it. `npm run routes` measured each task on both sizes, and the numbers chose the table.
+
+| Ticket | What                                                                   | PR                     |
+| ------ | ---------------------------------------------------------------------- | ---------------------- |
+| WB-105 | `modelFor(task)` and one routing table; `ROUTES`                       | #299                   |
+| WB-106 | The fallback chain, `OUTAGE`, and the chat's outage message with Retry | #305, #310             |
+| WB-107 | The triage eval, `spend()` and `npm run routes`                        | #304, #306, #309, #311 |
+| WB-108 | Triage on Sonnet, [`docs/routing.md`](docs/routing.md) and D18         | #312                   |
+
+- **Measured:** triage scored 0.77 on Haiku and 0.94 on Sonnet, so it moved; the chat (0.98 against 1.00) and
+  extraction (0.97 both) stay on Haiku, at a seventeenth of the cost.
+- **Fleet:** F59 to F62, all merged; 2 agents couldn't commit until the brief gave the exact command (#307).
+- **Learned:** after a fallback, anything priced by the model asked is wrong: price by the model that answered.
+
+[Full notes →](docs/days/day-24.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
