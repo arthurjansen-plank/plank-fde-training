@@ -28,3 +28,6 @@ next-env.d.ts
 # the agent fleet (scripts/fleet.mjs): its state and session logs
 .fleet.json
 .fleet/
+
+# Candidate eval cases waiting for review (npm run eval:generate)
+content/eval/candidates/
