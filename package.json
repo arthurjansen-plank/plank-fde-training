@@ -22,6 +22,7 @@
     "extract": "tsx --env-file-if-exists=.env.local cli/extract.ts",
     "extract:eval": "tsx --env-file-if-exists=.env.local cli/extract-eval.ts",
     "eval": "tsx --env-file-if-exists=.env.local cli/eval.ts",
+    "eval:calibrate": "tsx --env-file-if-exists=.env.local cli/eval-calibrate.ts",
     "routes": "tsx --env-file-if-exists=.env.local cli/routes.ts",
     "knowledge:index": "tsx --env-file-if-exists=.env.local cli/knowledge-index.ts",
     "compare:retrieval": "tsx --env-file-if-exists=.env.local cli/compare-retrieval.ts",

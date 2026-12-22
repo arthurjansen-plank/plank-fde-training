@@ -672,6 +672,23 @@ npm run eval -- --prompt workbot/system@2 --only refuse --show   # with the repl
 - The score tells a worse version from a good one. It doesn't say which of two
   good ones people prefer: that is what the split is for.
 
+#### How far to trust the judge
+
+The judge is a model too, so a person checks it. `--collect` writes replies to
+`content/eval/labels.json`, taking the kinds in turn; the person gives each a
+`human` score from 0 to 1 against its criteria, with a `note` where it isn't 1.
+Then the judge scores the same replies, and the two are compared.
+
+```bash
+npm run eval:calibrate -- --collect 20   # 20 replies to score by hand
+npm run eval:calibrate                   # the judge scores them too
+```
+
+It prints a row per reply, the ones where the two are more than 0.25 apart (with
+the judge's reason), then `Agreement k of n` and the judge's average offset: above
+0 it is kinder than the person, below it is harsher. It refuses to write over a
+labels file, and to compare while a reply has no `human` score.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a

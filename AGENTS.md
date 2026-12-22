@@ -88,6 +88,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run eval -- --prompt workbot/system@<n> [--runs <n> --only <kind or id> --show]` scores a version of the system
   prompt on the 22 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
   and 17 s a run; exit code 1 on a forbidden phrase). Run it before giving a version traffic.
+- `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
+  kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
+  "Agreement k of n" and the judge's average offset (`src/lib/calibrate.ts`; Sonnet judges, about $0.05).
 - `npm run routes [-- --task chat|triage|extract --provider anthropic|openai --runs <n>]` measures each task's eval on
   both sizes of each provider: a Markdown row each (score, spread, $/case, p95 from the traces), "no key" for a provider
   without one (`src/lib/route-eval.ts`; tenant `routes`; Haiku and Sonnet, about $1 for `--runs 2`).
