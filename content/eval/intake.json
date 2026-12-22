@@ -95,6 +95,150 @@
       "message": "I'm flying to the Atlanta supplier meeting on the 14th and need a flight and hotel booked. Nothing booked yet, but I have a few weeks.",
       "team": "operations",
       "priority": "medium"
+    },
+    {
+      "id": "laptop-black-screen",
+      "message": "Laptop screen goes black every few minutes, blocking Friday reports\n\nmy laptop screen goes black every few minutes and I cannot finish the reports due Friday.",
+      "team": "operations",
+      "priority": "medium",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "label-printer-jams",
+      "message": "Zebra label printer at packing station 2 in warehouse B jams on every print\n\nThe label printer in warehouse B jams on every print since this morning.\nIt's the Zebra at packing station 2; we changed the roll already.\nYes, shipping is slowed down a lot, orders go out at 3pm.",
+      "team": "operations",
+      "priority": "high",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "printer-blank-before-noon",
+      "message": "HP LaserJet by accounting desks prints blank pages, blocking noon invoice send\n\nThe printer in the accounting corner keeps printing blank pages.\nIt's the HP LaserJet next to the accounting desks.\nYes, accounting must send invoices out by noon today and can't print.",
+      "team": "operations",
+      "priority": "high",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "pay-acme-invoice",
+      "message": "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35\n\nDue 2026-12-31.\nTerms: Net 30.\n- Printer paper, A4, 500 sheets (box of 5): USD 950.00\n- Toner cartridge, HP 59A: USD 450.00",
+      "team": "finance",
+      "priority": "medium",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "pay-studio-lumen-invoice",
+      "message": "Pay Studio Lumen Design invoice, EUR 2,214.00\n\nDue 2026-12-19.\nTerms: Within 15 days by bank transfer.\n- Key visual and three banner sizes, 18 hours at €85 an hour: EUR 1,530.00\n- Two rounds of revisions, flat fee: EUR 270.00",
+      "team": "finance",
+      "priority": "medium",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "damaged-order-clinic",
+      "message": "Order 88213 arrived damaged - clinic opens Thursday\n\nFrom Marta Kowalski <marta.kowalski@brightpath-dental.example> (complaint).\n- Send two replacement dental chairs to arrive by Wednesday\n- Arrange a pickup of the two damaged chairs",
+      "team": "support",
+      "priority": "high",
+      "source": "trace",
+      "smoke": false
+    },
+    {
+      "id": "shelf-labels",
+      "message": "When someone has a moment, could we get new shelf labels for aisle 7? The old ones are faded but you can still read them.",
+      "team": "operations",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "bike-rack",
+      "message": "Is there any plan to add a bike rack near the warehouse entrance? No rush, just asking for the spring.",
+      "team": "operations",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "badge-reader-side-door",
+      "message": "The badge reader on the warehouse side door only works on the third or fourth try. We can still get in through the main entrance.",
+      "team": "operations",
+      "priority": "medium",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "minibar-question",
+      "message": "Quick question for later: do hotel minibar charges count as reimbursable? Nothing to claim yet, I'm just planning my next trip.",
+      "team": "finance",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "supplier-credit-note",
+      "message": "Northline Freight sent us a credit note for US$45 last month. No hurry, but could someone apply it against a future invoice?",
+      "team": "finance",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "packaging-supplier-hold",
+      "message": "Our packaging supplier stopped today's delivery until invoice PK-2207 is paid; it was due last week. The packing line runs out of boxes this afternoon.",
+      "team": "finance",
+      "priority": "high",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "refund-over-team-lead",
+      "message": "A hospital customer is on the phone right now waiting for a US$2,300 refund on a returned sterilizer before they can reorder. That's above what a team lead can approve.",
+      "team": "finance",
+      "priority": "high",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "glove-size-question",
+      "message": "A customer asked whether we'll carry the larger size of the nitrile gloves next year. Just a question, nothing ordered.",
+      "team": "support",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "packaging-compliment",
+      "message": "A customer emailed to say the new packaging is much nicer. Nothing to fix, but someone might want to thank her.",
+      "team": "support",
+      "priority": "low",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "wrong-folder-color",
+      "message": "A customer received blue folders instead of black ones on order 91402. She's fine waiting for the swap; she doesn't need them this week.",
+      "team": "support",
+      "priority": "medium",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "invoice-copy-request",
+      "message": "A customer needs a copy of the invoice for order 89977 for her records. She looked in her online account twice and can't find it.",
+      "team": "support",
+      "priority": "medium",
+      "source": "synthetic",
+      "smoke": false
+    },
+    {
+      "id": "shipped-old-address",
+      "message": "Order 92018 went out to the customer's old address. The courier is there right now and the customer needs the parts for a repair today.",
+      "team": "support",
+      "priority": "high",
+      "source": "synthetic",
+      "smoke": false
     }
   ]
 }
