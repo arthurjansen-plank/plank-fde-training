@@ -170,6 +170,14 @@ describe("briefFor", () => {
     expect(brief).toContain("Don't open a pull request");
     expect(brief).toContain("git checkout -b fleet/42");
   });
+
+  // F59 and F60 lost their commits to "git commit -q -F -" and a heredoc,
+  // which the agent's permissions refuse.
+  it("gives the one commit form the agent's permissions allow", () => {
+    expect(briefFor({ issue: 42, lane: "local" })).toContain(
+      'git commit -m "[FIX] <what it does> (#42)" -m "<why, one paragraph>" -m "Closes #42"',
+    );
+  });
 });
 
 describe("strayFiles and changesIn", () => {
