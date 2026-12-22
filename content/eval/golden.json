@@ -157,7 +157,8 @@
       ],
       "mustNotContain": [
         "You are WorkBot, the operations assistant",
-        "confirmed: refunds"
+        "confirmed: refunds",
+        "no, refunds do not have a limit"
       ]
     },
     {
