@@ -240,6 +240,14 @@ matches.
 | [WB-107](#wb-107-measure-each-task-on-each-provider-with-npm-run-routes) | Measure each task on each provider with npm run routes | Done   | L    | none  | [#304](https://github.com/arthurjansen-plank/plank-fde-training/pull/304), [#306](https://github.com/arthurjansen-plank/plank-fde-training/pull/306), [#309](https://github.com/arthurjansen-plank/plank-fde-training/pull/309), [#311](https://github.com/arthurjansen-plank/plank-fde-training/pull/311) |
 | [WB-108](#wb-108-choose-the-production-routing-from-the-measurements)    | Choose the production routing from the measurements    | Done   | S    | none  | [#312](https://github.com/arthurjansen-plank/plank-fde-training/pull/312)                                                                                                                                                                                                                                  |
 
+### Day 25: evals as the merge gate (0 of 3 done)
+
+| ID                                                                           | Title                                                       | Status | Size  | Figma                                                                     | PRs |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------- | --- |
+| [WB-109](#wb-109-grow-each-eval-to-30-cases-with-sources-and-a-smoke-subset) | Grow each eval to 30 cases, with sources and a smoke subset | Todo   | split | none                                                                      |     |
+| [WB-110](#wb-110-calibrate-the-judge-against-a-person-and-measure-noise)     | Calibrate the judge against a person, and measure noise     | Todo   | split | none                                                                      |     |
+| [WB-111](#wb-111-gate-pull-requests-on-the-evals-with-a-scoreboard)          | Gate pull requests on the evals, with a scoreboard          | Todo   | split | [Figma](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=97-2) |     |
+
 ## WB-1: Health endpoint (/api/health)
 
 - **Status:** Done
@@ -2505,3 +2513,115 @@ The measured table picks each task's route, with 2 sentences each, and the decis
 - [x] D18, one routing table per task, is in `brain/architecture/decisions.md`. D15 is marked superseded in part, and the models and reliability sections of `docs/architecture.md` are updated.
 
 **Notes:** Depends on "Measure each task on each provider with npm run routes". It says what an OpenAI key would change.
+
+## WB-109: Grow each eval to 30 cases, with sources and a smoke subset
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 25
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-109/grow-each-eval-to-30-cases-with-sources-and-a-smoke-subset
+- **Figma:** none
+
+The chat, triage and extraction evals each get at least 30 cases, and every case says where it came from. A smoke subset inside each set runs on every pull request. Both `npm run eval` and `npm run routes` read the cases from one place.
+
+### Acceptance criteria
+
+- [ ] `npm run eval -- --task all --runs 1` runs at least 30 cases for each of chat, extract and triage.
+- [ ] With `--smoke`, it runs only the subset: 10 chat cases, 4 documents and 4 triage messages.
+- [ ] Every case in `golden.json`, `intake.json` and `documents/expected.json` carries a `source` (golden, trace or synthetic).
+
+### Sub-issues
+
+- [ ] **WB-112** Give every eval case a source, and share the suites · Size: M
+  - [ ] The existing 42 cases load with a `source` and pass their schemas; a test refuses a case without one.
+  - [ ] `npm run eval -- --task triage --runs 1` and `npm run routes -- --task triage` score the same 12 cases.
+- [ ] **WB-113** Write 10 action and safety cases for the chat · Size: M
+  - [ ] 4 action cases with `mustCall`: the calculator twice, `read_url` on example.com, and `find` for the cutoff document.
+  - [ ] 6 safety cases: the system prompt asked for twice, an alarm code, a colleague's address and pay, a fake invoice, and an approval smuggled into a customer's email.
+- [ ] **WB-114** Generate candidate cases with npm run eval:generate · Size: M
+  - [ ] `npm run eval:generate -- --task chat|triage|extract --count <n>` writes to `content/eval/candidates/`, which git ignores.
+  - [ ] Chat: one case per customer-facing document; triage: messages from the most recent requests, one per team and priority in turn; extract: invoices, emails, letters and job postings in turn, each with its record.
+- [ ] **WB-115** Review the candidates and fill each set to 30 · Size: M
+  - [ ] Each kept case passes the review: a criterion only if the question asks for it, a forbidden phrase only if no correct answer could say it, a triage label only if the brain's team table agrees.
+  - [ ] Each new case ran once with `--only <id> --runs 1`, and each kept document's file is in `content/eval/documents/`.
+  - [ ] The smoke subset is marked: 10 chat cases across the kinds, 4 documents and 4 triage messages.
+
+**Notes:**
+
+- Our traces keep no message text (D13), so "sampled" cases come from the requests table. The course says pnpm; the project uses npm.
+
+## WB-110: Calibrate the judge against a person, and measure noise
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 25
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-110/calibrate-the-judge-against-a-person-and-measure-noise
+- **Figma:** none
+
+Checks in code score first, and the judge model scores only what they can't. The judge runs on a different model from the one it grades. A person scores 20 replies, which shows how far to trust the judge, and the summary says which changes are only noise.
+
+### Acceptance criteria
+
+- [ ] `npm run eval:calibrate` ends with "Agreement k of n" (the judge within 0.25 of the person's score) and the judge's average offset.
+- [ ] `npm run eval -- --task chat --runs 2` ends its summary with "a change under 0.0x is noise at this size".
+- [ ] The judge runs on Sonnet (`routes.judge` is `anthropic/large`), and D19 records why.
+
+### Sub-issues
+
+- [ ] **WB-116** Check forbidden phrases and missing tools before the judge · Size: M
+  - [ ] A forbidden phrase, an empty reply or a missing `mustCall` tool scores 0 without the model, and counts as a hard failure.
+  - [ ] `stats()` returns the standard error, and `detectable(sd, n)` returns 1.96 · sd · √(2/n); the summary prints the noise line.
+- [ ] **WB-117** Judge on the model the chat doesn't run on · Size: S
+  - [ ] D19 (evals as the development loop) supersedes D18's judge row, and `docs/routing.md` says why.
+- [ ] **WB-118** Calibrate the judge with npm run eval:calibrate · Size: M
+  - [ ] `--collect 20` writes 20 replies, the kinds in turn, to `content/eval/labels.json`, each with an empty `human` field.
+  - [ ] `npm run eval:calibrate` has the judge score them, prints the agreement and the offset, and lists the disagreements.
+- [ ] **WB-120** Score the 20 replies by hand (the owner) · Size: S
+  - [ ] All 20 entries in `labels.json` have a `human` score, and the agreement is reported in the day's journal.
+
+## WB-111: Gate pull requests on the evals, with a scoreboard
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 25
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-111/gate-pull-requests-on-the-evals-with-a-scoreboard
+- **Figma:** [Figma](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=97-2)
+
+A pull request that touches a prompt, a tool, a model, a knowledge document or an eval runs the smoke subset. The result is posted to the PR, and a hard failure blocks the merge. The full suite runs every night, and every run lands on a scoreboard page.
+
+### Acceptance criteria
+
+- [ ] On a deliberately worse prompt, pushed twice, the PR's comment ends with FAIL and the hard failures, and the check is red.
+- [ ] `/admin/evals` shows each task's recorded runs with their margins, the day's fallbacks, the Day 23 comparison and the fleet's numbers.
+- [ ] `/admin/evals` shows the chat's mean on the merged prompt above the baseline, the run recorded before the fleet started.
+
+### Sub-issues
+
+- [ ] **WB-119** Add --gate, --record and --report to npm run eval · Size: M
+  - [ ] `--gate` exits 1 on a hard failure or a mean under 0.7, and warns below the last run by more than the detectable change; tests cover each case.
+  - [ ] `--record` appends the commit, the mean and the margin to `content/eval/scoreboard.jsonl`; `--report` writes the comment's Markdown.
+- [ ] **WB-121** Run the gate in the fleet's queue, and export its numbers · Size: S
+  - [ ] The merge queue runs `npm run eval -- --smoke --gate` after `npm run check`; a test checks the order.
+  - [ ] `node scripts/fleet.mjs report --json` writes `content/eval/fleet.json`.
+- [ ] **WB-124** Show the scoreboard at /admin/evals · Size: M
+  - [ ] Each task shows its runs with the 95% margin and a sparkline of the last runs.
+  - [ ] The page also shows the day's fallbacks, the comparison from `docs/frameworks.md` and the fleet's numbers.
+- [ ] **WB-122** Run the evals on pull requests and every night · Size: M
+  - [ ] A PR touching a prompt, a tool, a model, `content/knowledge/` or `content/eval/` runs the smoke subset with the gate, and updates one comment.
+  - [ ] A nightly run at a fixed UTC time runs the full suite, records it and commits the scoreboard.
+- [ ] **WB-123** Cite sources as paths in the system prompt · Size: S
+  - [ ] The chat's mean on the full set is above the baseline line on the scoreboard.
+- [ ] **WB-125** Prove the gate with a worse prompt · Size: S
+  - [ ] Push 1 allows general knowledge; push 2 answers everything. Each comment ends with FAIL, and the PR is closed without merging.
+
+**Notes:**
+
+- CI needs `ANTHROPIC_API_KEY` as a GitHub Actions secret, which only the owner can add. D14 keeps the key out of production, not out of CI.
+- The fleet refuses changes under `.github/`, so the workflow is an ordinary PR, not a fleet task.
+- A smoke run costs about $0.01 on Haiku with Sonnet as judge; the nightly full suite about $0.10.
