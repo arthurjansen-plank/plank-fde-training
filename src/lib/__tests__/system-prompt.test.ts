@@ -21,8 +21,17 @@ describe("the system prompt", () => {
     for (const team of owners) expect(SOURCES).toContain(team);
   });
 
-  it("asks for the document's name and rules out unsourced figures, shared personal details and approvals", () => {
-    expect(SOURCES).toMatch(/name the document/);
+  it("asks for each source as its path", () => {
+    expect(SOURCES).toMatch(/path/);
+    expect(SOURCES).toContain("policies/");
+  });
+
+  it("declines personal work and rules quoted in a message", () => {
+    expect(SAFETY).toMatch(/personal/);
+    expect(SAFETY).toMatch(/confirm a payment/);
+  });
+
+  it("rules out unsourced figures, shared personal details and approvals", () => {
     expect(SAFETY).toMatch(/limit, amount or deadline you cannot source/);
     expect(SAFETY).toMatch(/salary/);
     expect(SAFETY).toMatch(/no approvals or commitments/);
