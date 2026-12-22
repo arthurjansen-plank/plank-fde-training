@@ -7,10 +7,13 @@ import {
   formatRow,
   formatTotals,
   type GoldenCase,
+  IntakeCase,
   judge,
   type Judgement,
   loadGolden,
+  loadIntake,
   stats,
+  triageScore,
   violations,
 } from "@/lib/eval";
 import { chatTools } from "@/lib/web-chat";
@@ -188,5 +191,39 @@ describe("the printed table", () => {
       "Overall: 0.50 ± 0.00 over 2 cases and 2 runs. Violations: 2.",
     );
     expect(violations(rows)).toBe(2);
+  });
+});
+
+describe("triage eval", () => {
+  it("scores triage by its team and its priority", () => {
+    const want = { team: "finance", priority: "high" } as const;
+    expect(triageScore(want, { team: "finance", priority: "high" })).toBe(1);
+    expect(triageScore(want, { team: "finance", priority: "low" })).toBe(0.5);
+    expect(triageScore(want, { team: "support", priority: "high" })).toBe(0.5);
+    expect(triageScore(want, { team: "support", priority: "low" })).toBe(0);
+  });
+
+  it("loads 12 triage cases, 4 a team, each priority in each team", async () => {
+    const cases = await loadIntake();
+    expect(cases).toHaveLength(12);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(12);
+    for (const team of ["operations", "finance", "support"]) {
+      const mine = cases.filter((c) => c.team === team);
+      expect(mine).toHaveLength(4);
+      expect(new Set(mine.map((c) => c.priority))).toEqual(
+        new Set(["low", "medium", "high"]),
+      );
+    }
+    expect(IntakeCase.safeParse({ ...cases[0], team: "people" }).success).toBe(
+      false,
+    );
+  });
+
+  it("names no team and no priority word in any message", async () => {
+    const banned =
+      /\b(finance|support|operations|urgent|high|medium|low|priority)\b/i;
+    for (const c of await loadIntake()) {
+      expect(c.message, c.id).not.toMatch(banned);
+    }
   });
 });
