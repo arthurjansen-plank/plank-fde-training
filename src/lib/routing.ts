@@ -1,0 +1,145 @@
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI } from "@ai-sdk/openai";
+import type { LanguageModel } from "ai";
+
+import { type AnthropicAuth, config } from "@/lib/config";
+import { MODEL_SIZES, signInToken } from "@/lib/providers";
+import { traced } from "@/lib/tracing";
+
+// Which model answers each task. A call site names its task (modelFor), and
+// this table chooses: a route is a provider and a size, resolved against
+// MODEL_SIZES in providers.ts, so no model id lives in application code.
+// A task's routes are in order; the ones after the first are its fallbacks.
+
+export const TASKS = [
+  "chat",
+  "generate",
+  "research",
+  "summarize",
+  "extract",
+  "triage",
+  "read",
+  "judge",
+] as const;
+export type Task = (typeof TASKS)[number];
+
+export type Provider = keyof typeof MODEL_SIZES;
+export type Size = "small" | "large";
+export type Route = `${Provider}/${Size}`;
+
+export const ROUTE_NAMES: readonly Route[] = [
+  "anthropic/small",
+  "anthropic/large",
+  "openai/small",
+  "openai/large",
+];
+
+// Small models classify, extract and read; large ones lay out pages and
+// write reports. The chat starts small (D15).
+export const routes: Record<Task, readonly Route[]> = {
+  chat: ["anthropic/small", "anthropic/large"],
+  generate: ["anthropic/large", "anthropic/small"],
+  research: ["anthropic/large", "anthropic/small"],
+  summarize: ["anthropic/small", "anthropic/large"],
+  extract: ["anthropic/small", "anthropic/large"],
+  triage: ["anthropic/small", "anthropic/large"],
+  read: ["anthropic/small", "anthropic/large"],
+  judge: ["anthropic/small", "anthropic/large"],
+};
+
+const isTask = (value: string): value is Task =>
+  (TASKS as readonly string[]).includes(value);
+const isRoute = (value: string): value is Route =>
+  (ROUTE_NAMES as readonly string[]).includes(value);
+
+// ROUTES ("chat=anthropic/large,judge=anthropic/large") as overrides. A pair
+// that names no task or no route throws, listing both, instead of routing to
+// a default; empty is no override.
+export function parseRoutes(
+  value: string | undefined,
+): Partial<Record<Task, Route>> {
+  const overrides: Partial<Record<Task, Route>> = {};
+  for (const pair of (value ?? "").split(",").map((p) => p.trim())) {
+    if (!pair) continue;
+    const [task, route, ...rest] = pair.split("=").map((p) => p.trim());
+    if (
+      !isTask(task) ||
+      route === undefined ||
+      !isRoute(route) ||
+      rest.length
+    ) {
+      throw new Error(
+        `ROUTES has "${pair}". Write task=route pairs, with a task among ${TASKS.join(", ")} and a route among ${ROUTE_NAMES.join(", ")}.`,
+      );
+    }
+    overrides[task] = route;
+  }
+  return overrides;
+}
+
+// Checked when this module loads: in next dev, the first request that needs
+// a model.
+const OVERRIDES = parseRoutes(config.routes);
+
+// A task's routes in order: an override first, then the task's others.
+export function routesFor(
+  task: Task,
+  overrides: Partial<Record<Task, Route>> = OVERRIDES,
+): readonly Route[] {
+  const first = overrides[task];
+  return first
+    ? [first, ...routes[task].filter((r) => r !== first)]
+    : routes[task];
+}
+
+export function idOf(route: Route): string {
+  const [provider, size] = route.split("/") as [Provider, Size];
+  return MODEL_SIZES[provider][size];
+}
+
+export type ModelOptions = {
+  // Tests pass a fake fetch, so no request reaches the network.
+  fetch?: typeof fetch;
+  // How Claude signs in, when not ANTHROPIC_AUTH (the terminal's --auth).
+  auth?: AnthropicAuth;
+};
+
+// A model by its provider and id, through the provider's AI SDK adapter.
+// Claude signs in with ANTHROPIC_API_KEY, or, with ANTHROPIC_AUTH=login or no
+// key, with the token of `ant auth login` (on your machine; Vercel needs the
+// key). Every call it makes inside a withTrace is recorded (tracing.ts).
+// Use modelFor(task) in the app; this is for a run that pins its model.
+export function aiModel(
+  provider: Provider,
+  id: string,
+  options: ModelOptions = {},
+): LanguageModel {
+  if (provider === "openai") {
+    return traced(
+      createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(id),
+    );
+  }
+  const key = config.ai.anthropicKey;
+  const login = (options.auth ?? config.ai.anthropicAuth) === "login" || !key;
+  return traced(
+    createAnthropic({
+      ...(login ? { authToken: signInToken() } : { apiKey: key }),
+      fetch: options.fetch,
+    })(id),
+  );
+}
+
+export function modelOf(
+  route: Route,
+  options: ModelOptions = {},
+): LanguageModel {
+  return aiModel(route.split("/")[0] as Provider, idOf(route), options);
+}
+
+// The model that answers a task: the first of its routes.
+export function modelFor(
+  task: Task,
+  options: ModelOptions = {},
+): LanguageModel {
+  return modelOf(routesFor(task)[0], options);
+}

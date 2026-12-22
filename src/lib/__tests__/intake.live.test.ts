@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { triage } from "@/lib/intake";
 import { costOf } from "@/lib/providers";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 // Intake's triage on the real small model: run with npm run test:live, never
 // npm test. Signs in like the web chat: the key, or `ant auth login`.
@@ -25,15 +25,11 @@ Warehouse B, packing`;
 describe("triage() on the real API", () => {
   it(`${MODEL} sends a jammed label printer to operations, with a title that names it`, async () => {
     let dollars = 0;
-    const result = await triage(
-      MESSAGE,
-      chatModel({ provider: "anthropic", model: MODEL }),
-      {
-        onCost: (cost) => {
-          dollars = cost.dollars ?? costOf(MODEL, cost) ?? 0;
-        },
+    const result = await triage(MESSAGE, aiModel("anthropic", MODEL), {
+      onCost: (cost) => {
+        dollars = cost.dollars ?? costOf(MODEL, cost) ?? 0;
       },
-    );
+    });
     console.info(
       `${JSON.stringify(result, null, 2)}\n($${dollars.toFixed(6)})`,
     );

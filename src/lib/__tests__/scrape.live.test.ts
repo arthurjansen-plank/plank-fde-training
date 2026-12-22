@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { scrape } from "@/lib/scrape";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 // The scraper on a real site and the real small model: run with
 // npm run test:live, never npm test. Hacker News shows 30 stories a page, so
@@ -24,7 +24,7 @@ describe("scrape() on Hacker News", () => {
     const result = await scrape(
       "https://news.ycombinator.com/",
       Story,
-      chatModel({ provider: "anthropic", model: MODEL }),
+      aiModel("anthropic", MODEL),
       { pages: 2, delayMs: 30_000 },
     );
     console.info(

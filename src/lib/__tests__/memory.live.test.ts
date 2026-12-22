@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { extractMemories, listMemories } from "../memory";
-import { chatModel, type ReplyCost } from "../web-chat";
+import { aiModel } from "@/lib/routing";
+import { type ReplyCost } from "../web-chat";
 
 // Memory on the real API, as smoke tests: run with npm run test:live, never
 // npm test. The memories live in the in-memory Postgres of the live suite.
@@ -22,7 +23,7 @@ describe("memory on the real API", () => {
   it(`${MODEL} extracts at least one fact about the person`, async () => {
     const costs: ReplyCost[] = [];
     const found = await extractMemories(
-      chatModel({ provider: "anthropic", model: MODEL }),
+      aiModel("anthropic", MODEL),
       {
         user: "I'm on the Finance team and I want short answers, please. How do I file an expense?",
         assistant:

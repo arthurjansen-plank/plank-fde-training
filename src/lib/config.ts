@@ -52,11 +52,11 @@ export type AppConfig = {
   adminPassword: string | undefined;
   // When src/inngest/watch.ts tells the team about the spend.
   alerts: { dailyDollars: number };
-  // The web chat (/api/chat): which provider answers, and an optional model id
-  // that replaces the provider's default.
+  // ROUTES: task=provider/size pairs that put a route first for a task.
+  // src/lib/routing.ts checks them when it loads; empty is no override.
+  routes: string | undefined;
+  // The web chat (/api/chat).
   chat: {
-    provider: ChatProvider;
-    model: string | undefined;
     // What one reply may cost: the reply's tokens, and how many tokens of
     // the conversation go to the model (src/lib/context.ts fits the history
     // to it and summarizes what it drops).
@@ -123,18 +123,6 @@ export function toAnthropicAuth(value: string | undefined): AnthropicAuth {
     return value as AnthropicAuth;
   }
   throw new Error("ANTHROPIC_AUTH must be key or login");
-}
-
-// The provider the web chat uses. Empty means "anthropic".
-export const CHAT_PROVIDERS = ["anthropic", "openai"] as const;
-export type ChatProvider = (typeof CHAT_PROVIDERS)[number];
-
-export function toChatProvider(value: string | undefined): ChatProvider {
-  if (!value) return "anthropic";
-  if ((CHAT_PROVIDERS as readonly string[]).includes(value)) {
-    return value as ChatProvider;
-  }
-  throw new Error("CHAT_PROVIDER must be anthropic or openai");
 }
 
 // The dollars a day of model calls may cost before WorkBot alerts. Empty
@@ -207,9 +195,8 @@ export const config: AppConfig = {
   },
   adminPassword: env.adminPassword || undefined,
   alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
+  routes: env.routes || undefined,
   chat: {
-    provider: toChatProvider(env.chatProvider),
-    model: env.chatModel || undefined,
     maxOutputTokens: 2_000,
     contextTokens: 6_000,
     maxBodyBytes: 200_000,

@@ -10,7 +10,8 @@ import { catalog } from "@/lib/catalog";
 import { config } from "@/lib/config";
 import { type RequestSummary } from "@/lib/requests";
 import { costOf } from "@/lib/providers";
-import { chatModel, logCost, type ReplyCost } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
+import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Generated pages (/api/generate): one model call gets the catalog's
 // instructions, the live request numbers and the page on screen (for an
@@ -60,7 +61,7 @@ export function streamPage(options: {
   signal?: AbortSignal;
   onCost?: (cost: ReplyCost) => void;
 }): Response {
-  const model = options.model ?? chatModel();
+  const model = options.model ?? modelFor("generate");
   const modelId = typeof model === "string" ? model : model.modelId;
   const onCost = options.onCost ?? logCost;
   const result = streamText({

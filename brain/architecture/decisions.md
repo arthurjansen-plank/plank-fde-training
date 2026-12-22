@@ -107,7 +107,7 @@ archived.
 - **Decided:** The small model (Haiku) by default, a larger one only where writing or judging needs it. (Day 20, 2026-12-17)
 - **Why:** It costs a twentieth and passes our evals.
 - **Costs:** Weaker writing.
-- **To reverse:** Set `CHAT_MODEL`, or the models in `explainer.ts` and `research.ts`.
+- **To reverse:** Set `ROUTES`, or change `routes` in `src/lib/routing.ts` and `MODEL_SIZES` in `providers.ts`.
 
 ## D16: One policy for 3 agents
 

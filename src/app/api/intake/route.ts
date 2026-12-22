@@ -5,7 +5,8 @@ import { intake } from "@/lib/intake";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
-import { chatModel, chatRetryAfter } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
+import { chatRetryAfter } from "@/lib/web-chat";
 
 import {
   type ErrorResponse,
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   let created;
   try {
     created = await withTrace({ tenant: "api", name: "intake" }, () =>
-      intake(parsed.data.message, chatModel("small"), {
+      intake(parsed.data.message, modelFor("triage"), {
         signal: request.signal,
       }),
     );

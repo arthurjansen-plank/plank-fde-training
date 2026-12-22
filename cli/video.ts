@@ -21,7 +21,7 @@ import {
   type ModelUse,
   summarize,
 } from "@/lib/video";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
@@ -68,7 +68,7 @@ async function main() {
   const args = readArgs(process.argv.slice(2));
   const { file, every, limit, ask } = args;
 
-  const model = chatModel({ provider: "anthropic", model: args.model });
+  const model = aiModel("anthropic", args.model);
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0, unknown: false };
   const onUse = (u: ModelUse) => {
     use.inputTokens += u.inputTokens;

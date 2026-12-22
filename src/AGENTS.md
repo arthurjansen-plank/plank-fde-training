@@ -22,8 +22,13 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
   `openai()` return the same `Provider`; each model lists its price per million tokens, and
   `costOf(modelId, usage)` prices tokens with it, cached ones at their own rate (undefined for an unlisted model).
   Its `stream` runs the tool loop; `runTool` turns every tool failure into an error result.
-- `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatModel()`,
-  `chatTools` (the same registry) and `streamChat`. Use the model lists in `providers.ts`;
+- `src/lib/routing.ts` chooses every model: a call site names its task (`modelFor("chat")`; 8 tasks in `TASKS`), and
+  `routes` maps each task to its routes in order, a provider and a size (`anthropic/small`) resolved against
+  `MODEL_SIZES` in `providers.ts`. `ROUTES` (`task=provider/size`) puts a route first; a bad pair throws when the module
+  loads, naming the tasks and routes. `aiModel(provider, id)` is for a run that pins its model (the CLIs' `--model`).
+  Never write a model id in application code.
+- `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatTools` (the same registry) and
+  `streamChat` (on `modelFor("chat")`). Use the model lists in `providers.ts`;
   test with `mockModel` from `src/test/mock-model.ts`, never the network. The route is
   public: keep its limits (`config.chat`, `chatRetryAfter`); it gets `customerTools()`, and a tool
   that writes also goes in `PRIVATE_TOOLS`, a second guard.
@@ -88,7 +93,7 @@ link)`, a link inside WorkBot, and `listNotifications`.
   show a row's `uploader` or a message's raw recipient: a visitor's id is their identity (`recipientName`). `live.tsx`
   has the client parts: `AutoRefresh` (only while a row `isMoving`) and `EventButton`.
 - `src/lib/tracing.ts` records every model call in `traces` (tenant, name, prompt version, tokens, dollars, ms, the
-  error's name; never text or an error's message): `chatModel()` returns `traced(model)`, and each route, action and
+  error's name; never text or an error's message): `aiModel()` returns `traced(model)`, and each route, action and
   workflow step that picks a model wraps the call in `withTrace({ tenant, name, prompt? }, fn)` (a test checks). Outside
   it nothing is recorded, so scripts need no database. `Session.record` does the terminal's. `recordTrace` never throws.
   `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`tenantName`): it is their identity.

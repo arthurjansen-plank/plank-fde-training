@@ -57,8 +57,8 @@ message intake, voice turns, video reading and generated dashboards.
 
 ### What each call costs
 
-Dollars per million tokens, from `src/lib/providers.ts`. `CHAT_PROVIDER` and
-`CHAT_MODEL` change the chat's model.
+Dollars per million tokens, from `src/lib/providers.ts`. Each call site names a task, and `src/lib/routing.ts`
+chooses its model; `ROUTES` changes a task's first route.
 
 | Model               | In   | Out  | Cached in | Measured                                                                                                   |
 | ------------------- | ---- | ---- | --------- | ---------------------------------------------------------------------------------------------------------- |

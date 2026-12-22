@@ -23,7 +23,7 @@ import {
 } from "@/lib/eval";
 import { promptAt, SYSTEM } from "@/lib/prompts";
 import { withTrace } from "@/lib/tracing";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
@@ -64,8 +64,8 @@ async function main() {
   }
   const cases = pickCases(await loadGolden(), values.only);
   const prompt = await promptAt(values.prompt);
-  const chat = chatModel();
-  const small = chatModel("small");
+  const chat = modelFor("chat");
+  const judgeModel = modelFor("judge");
 
   const score = async (golden: GoldenCase): Promise<Judgement> => {
     // No prompt version in the trace: /admin/traces compares the versions on
@@ -74,7 +74,7 @@ async function main() {
       answer(golden.question, { system: prompt.text, model: chat }),
     );
     const judgement = await withTrace({ tenant: TENANT, name: "judge" }, () =>
-      judge(golden, reply, small),
+      judge(golden, reply, judgeModel),
     );
     const said = values.show ? `\n${reply}\n→ ${judgement.reason}\n` : "";
     console.error(`${DIM}${golden.id}: ${judgement.score}${said}${RESET}`);

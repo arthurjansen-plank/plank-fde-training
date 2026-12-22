@@ -23,7 +23,7 @@ import {
   prepare,
   THRESHOLD,
 } from "@/lib/extract";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const DIM = "\x1b[2m";
 const YELLOW = "\x1b[33m";
@@ -67,7 +67,7 @@ export function readArgs(argv: string[]) {
 async function main() {
   const { target, as, model: modelId } = readArgs(process.argv.slice(2));
 
-  const model = chatModel({ provider: "anthropic", model: modelId });
+  const model = aiModel("anthropic", modelId);
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0, unknown: false };
   const onUse = (u: ModelUse) => {
     use.inputTokens += u.inputTokens;

@@ -18,7 +18,7 @@ import {
   totals,
 } from "@/lib/compare-retrieval";
 import { embedder, paced } from "@/lib/embeddings";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const MODEL = "claude-haiku-5-5";
 // Voyage without a payment method takes 3 requests a minute.
@@ -67,7 +67,7 @@ async function main() {
 
   const pairs = await compareRetrieval({
     questions: picked.map((p) => p.question),
-    model: chatModel({ provider: "anthropic", model: MODEL }),
+    model: aiModel("anthropic", MODEL),
     embedder: voyage && paced(voyage, VOYAGE_INTERVAL_MS),
     onPair: ({ question, topK, agent }, i) => {
       const { n } = picked[i];

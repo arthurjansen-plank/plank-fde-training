@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { investigate } from "@/lib/investigate";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 // The investigation agent on the real API: run with npm run test:live, never
 // npm test. A scripted model proves the wiring; only a real one shows whether
@@ -13,7 +13,7 @@ const LIMITS = { steps: 10, dollars: 0.1, seconds: 240 };
 
 describe("investigate() on the real API", () => {
   it(`${MODEL} as analyst and specialist finds the refund limit and reports it`, async () => {
-    const model = chatModel({ provider: "anthropic", model: MODEL });
+    const model = aiModel("anthropic", MODEL);
     const { report, findings, log, cost, total, run } = await investigate(
       "Can a support agent approve a $250 refund alone?",
       { analyst: model, specialist: model },

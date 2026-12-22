@@ -541,6 +541,20 @@ the only one sent again.
 
 To run it now, open http://localhost:8288, **Functions**, `watch`, **Invoke**.
 
+### Routing models by task
+
+Every model call names its task, and one table in `src/lib/routing.ts` chooses the model: `modelFor("chat")`. There are
+8 tasks (chat, generate, research, summarize, extract, triage, read, judge), and each maps to its routes in order. A
+route is a provider and a size, such as `anthropic/small`; `MODEL_SIZES` in `src/lib/providers.ts` holds the ids.
+
+| Task                                          | First route       |
+| --------------------------------------------- | ----------------- |
+| chat, summarize, extract, triage, read, judge | `anthropic/small` |
+| generate, research                            | `anthropic/large` |
+
+`ROUTES=chat=anthropic/large,judge=anthropic/large` puts a route first for a task and keeps its others behind it. A
+pair that names no task or no route stops the first request that needs a model, with the list of both.
+
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:
@@ -562,7 +576,7 @@ and by prompt version, and the latest calls.
 [server] a route or an action          withTrace({ tenant, name }, …)
      │ everything awaited inside knows whom it is for
      ▼
-[server] chatModel()                   traced(model), in src/lib/tracing.ts
+[server] modelFor(task)                traced(model), in src/lib/tracing.ts
      │ the call goes to the provider; its tokens and time come back
      ▼
 [database] one row in traces           numbers only, never the text
@@ -806,8 +820,8 @@ system prompt and up to 8 steps, and answers with
 are checked with `safeValidateUIMessages` against the tools, and a bad body
 gets a 400.
 
-The model is `CHAT_PROVIDER`'s default (`anthropic`, the first in its list:
-`claude-haiku-5-5`, the cheapest), or `CHAT_MODEL`. Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
+The model is the `chat` task's first route in `src/lib/routing.ts` (`anthropic/small`, `claude-haiku-5-5`), or the
+one `ROUTES` puts first (`ROUTES=chat=anthropic/large`). Claude signs in with `ANTHROPIC_API_KEY`, or, with no key or
 `ANTHROPIC_AUTH=login`, with the `ant auth login` token (on your machine).
 
 The route is public, so what it can spend is capped (`config.chat`):
@@ -850,7 +864,7 @@ anonymous `visitor` cookie (`visitorId()` in `src/lib/visitor.ts`).
    adds them to the instructions as a note (`memoryNote`), framed as facts
    about the person, never as instructions.
 2. **After the reply**, inside Next's `after()` so nobody waits for it, the
-   provider's small model (`chatModel("small")`, the cheapest on its list)
+   `extract` task's model (`modelFor("extract")`, the small one)
    reads the exchange with `generateText` and `Output.object` and returns at
    most 3 lasting facts, each one sentence about "the person":
    - `preference`: how they want answers ("The person wants short answers.");

@@ -14,7 +14,7 @@ import {
   summarize,
 } from "@/lib/video";
 import { labeledVideo } from "@/test/labeled-video";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 
 // The pipeline on the real small model: run with npm run test:live, never
 // npm test. Needs Chrome, ffmpeg and the key. Chrome draws 3 labeled scenes
@@ -26,7 +26,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 describe("a recording read by the real small model", () => {
   it("reads each scene's label, writes a timeline from 0:00, and says which scene said what", async () => {
     const video = await labeledVideo(dir);
-    const model = chatModel("small");
+    const model = modelFor("read");
     let dollars = 0;
     const onUse = (u: ModelUse) => {
       dollars += u.dollars ?? 0;
