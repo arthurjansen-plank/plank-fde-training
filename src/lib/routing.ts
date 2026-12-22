@@ -94,9 +94,10 @@ export function routesFor(
   overrides: Partial<Record<Task, Route>> = OVERRIDES,
 ): readonly Route[] {
   const first = overrides[task];
-  return first
-    ? [first, ...routes[task].filter((r) => r !== first)]
-    : routes[task];
+  if (!first) return routes[task];
+  // A task with one route (the judge, D19) has no fallback: an override stands alone.
+  if (routes[task].length === 1) return [first];
+  return [first, ...routes[task].filter((r) => r !== first)];
 }
 
 // OUTAGE ("claude-haiku-5-5", or "anthropic" for every Claude model): what

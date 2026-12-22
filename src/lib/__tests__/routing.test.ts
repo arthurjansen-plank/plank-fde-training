@@ -56,6 +56,12 @@ describe("the judge (D19)", () => {
   it("judges on the large model only (D19)", () => {
     expect(routes.judge).toEqual(["anthropic/large"]);
   });
+
+  it("keeps the judge without a fallback behind a ROUTES override (D19)", () => {
+    expect(routesFor("judge", { judge: "anthropic/small" })).toEqual([
+      "anthropic/small",
+    ]);
+  });
 });
 
 describe("ROUTES", () => {
