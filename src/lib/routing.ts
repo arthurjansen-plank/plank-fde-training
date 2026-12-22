@@ -3,7 +3,12 @@ import { createOpenAI } from "@ai-sdk/openai";
 import type { LanguageModel } from "ai";
 
 import { type AnthropicAuth, config } from "@/lib/config";
-import { MODEL_SIZES, signInToken } from "@/lib/providers";
+import {
+  ANTHROPIC_MODELS,
+  MODEL_SIZES,
+  OPENAI_MODELS,
+  signInToken,
+} from "@/lib/providers";
 import { traced } from "@/lib/tracing";
 
 // Which model answers each task. A call site names its task (modelFor), and
@@ -114,6 +119,16 @@ export function aiModel(
   id: string,
   options: ModelOptions = {},
 ): LanguageModel {
+  // A typo in a CLI's --model fails here, naming the choices, not as an API
+  // error in the middle of a run.
+  const ids = (provider === "openai" ? OPENAI_MODELS : ANTHROPIC_MODELS).map(
+    (m) => m.id,
+  );
+  if (!ids.includes(id)) {
+    throw new Error(
+      `"${id}" is not on the ${provider} list. Use one of: ${ids.join(", ")}.`,
+    );
+  }
   if (provider === "openai") {
     return traced(
       createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(id),

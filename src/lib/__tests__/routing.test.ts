@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { priceOf } from "@/lib/providers";
 import {
+  aiModel,
   idOf,
   ROUTE_NAMES,
   modelOf,
@@ -29,6 +30,15 @@ describe("the routing table", () => {
   it("uses Anthropic's small model for the chat and the large one for pages", () => {
     expect(idOf(routesFor("chat")[0])).toBe("claude-haiku-5-5");
     expect(idOf(routesFor("generate")[0])).toBe("claude-sonnet-5-5");
+  });
+});
+
+describe("aiModel", () => {
+  it("refuses a model its provider doesn't list, naming the choices", () => {
+    expect(() => aiModel("anthropic", "claude-haiku-typo")).toThrow(
+      /claude-haiku-typo.*claude-haiku-5-5/,
+    );
+    expect(() => aiModel("openai", "claude-haiku-5-5")).toThrow(/gpt-5\.4/);
   });
 });
 
