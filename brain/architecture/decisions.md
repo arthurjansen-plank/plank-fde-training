@@ -129,6 +129,8 @@ archived.
 
 ## D18: One routing table, chosen by task from measurements
 
+**Superseded in part** (2026-12-22) by D19: the judge is fixed on the large model, with no fallback; the rest stands.
+
 - **Decided:** Every model call names one of 8 tasks, and one table (`routes` in `src/lib/routing.ts`) gives each task
   its routes in order, the later ones as fallbacks. The chat and extraction start on Haiku, triage on Sonnet. (Day 24,
   2026-12-22)
@@ -138,3 +140,13 @@ archived.
 - **Costs:** Triage costs $0.0028 a message instead of $0.0001. Without an OpenAI key, every fallback stays with
   Anthropic, so a provider-wide outage still reaches the person.
 - **To reverse:** Change a task's routes in `src/lib/routing.ts`, or set `ROUTES` (`triage=anthropic/small`).
+
+## D19: Evals as the development loop
+
+- **Decided:** The judge is fixed on Sonnet (`routes.judge` is `["anthropic/large"]`), a model the chat doesn't run on,
+  with no fallback. D18's judge row (small, then large) is superseded. (Day 25, 2026-12-22)
+- **Why:** A model shouldn't grade its own replies, and Haiku was grading Haiku's chat. With no fallback, a judge can't
+  change model in the middle of a run and change the scores without saying so: the run fails instead (`docs/routing.md`).
+- **Costs:** Each judged case costs more, and a Sonnet outage stops the evals instead of falling back to Haiku. In `npm run routes`, Sonnet grades its own
+  replies on the chat's large row, which may lift that row's score against Haiku's.
+- **To reverse:** Set `ROUTES` (`judge=anthropic/small`), or change the judge's routes in `src/lib/routing.ts`.
