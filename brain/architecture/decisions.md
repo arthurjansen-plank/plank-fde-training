@@ -115,3 +115,12 @@ archived.
 - **Why:** Every agent works from the same rules; Codex reads at most 32 KB, so module notes live in `src/AGENTS.md`.
 - **Costs:** 3 config files to keep in step (`scripts/__tests__/agent-config.test.ts` fails when they drift).
 - **To reverse:** Keep only the agent the team uses and delete the others' files.
+
+## D17: LangGraph.js for a new agent loop
+
+- **Decided:** A new agent that needs a loop of its own is built on LangGraph.js; the customer-reply pipeline stays on
+  the Claude Agent SDK and the analyst keeps its own loop. (Day 23, 2026-12-21)
+- **Why:** It sent the fewest tokens of the 3 frameworks on the same 5 topics (about 9,000 a run, against 13,500 and
+  19,000), and its Postgres checkpointer lets a killed run continue from its last saved step (`docs/frameworks.md`).
+- **Costs:** The most code (the graph, its state and the tool loop by hand) and 2 more packages.
+- **To reverse:** Rebuild the agent on `query()` from the Claude Agent SDK, as `src/lib/frameworks/claude.ts` does.

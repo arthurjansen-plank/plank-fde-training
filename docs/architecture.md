@@ -107,14 +107,15 @@ and facts about the person from Postgres.
 
 ## Technology
 
-| Part       | Choice                                      | Why                                                    |
-| ---------- | ------------------------------------------- | ------------------------------------------------------ |
-| App        | Next.js 16, React 19, TypeScript            | Pages and API in one project and one deploy            |
-| Models     | Claude through the AI SDK                   | One interface, so a provider is a setting              |
-| Pipeline   | Claude Agent SDK                            | Subagents, and hooks that check each handoff           |
-| Workflows  | Inngest                                     | Saved steps, retries, schedules and long waits         |
-| Data       | Postgres with pgvector; PGlite in the tests | Rows, word search and vectors in one place             |
-| Boundaries | Zod                                         | Bad input, and bad model output, is refused on arrival |
+| Part       | Choice                                      | Why                                                     |
+| ---------- | ------------------------------------------- | ------------------------------------------------------- |
+| App        | Next.js 16, React 19, TypeScript            | Pages and API in one project and one deploy             |
+| Models     | Claude through the AI SDK                   | One interface, so a provider is a setting               |
+| Pipeline   | Claude Agent SDK                            | Subagents, and hooks that check each handoff            |
+| New agents | LangGraph.js (D17)                          | Fewest tokens, and a killed run continues (checkpoints) |
+| Workflows  | Inngest                                     | Saved steps, retries, schedules and long waits          |
+| Data       | Postgres with pgvector; PGlite in the tests | Rows, word search and vectors in one place              |
+| Boundaries | Zod                                         | Bad input, and bad model output, is refused on arrival  |
 
 ## Tradeoffs
 
@@ -124,6 +125,9 @@ and facts about the person from Postgres.
   small, at the price of moving the index if they become millions.
 - **Inngest over our own queue**, because waiting 3 days and resuming after a crash
   is hard to build, at the price of one more outside service.
+- **LangGraph.js over the Claude and OpenAI agent SDKs** for a new agent (D17), because it sent the
+  fewest tokens on the same 5 topics and resumes a killed run, at the price of writing the graph by hand
+  (`docs/frameworks.md`).
 - **Our own agent loop over a framework** for the analyst, because we need limits
   in dollars and seconds, at the price of maintaining it.
 - **Conversations in the browser over the database**, because there is no sign-in
