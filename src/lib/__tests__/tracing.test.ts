@@ -9,6 +9,7 @@ import { query } from "@/lib/db";
 import {
   errorName,
   recordTrace,
+  spend,
   traced,
   traceSummary,
   withTrace,
@@ -296,6 +297,46 @@ describe("traceSummary", () => {
       tenants: [],
       prompts: [],
       latest: [],
+    });
+  });
+});
+
+describe("spend", () => {
+  const usage = { inputTokens: 1_000_000, outputTokens: 0 };
+  const call = { model: HAIKU, usage, name: "chat" };
+  const since = new Date(Date.now() - 3_600_000);
+
+  async function record() {
+    await recordTrace({ ...call, tenant: "run", ms: 100 });
+    await recordTrace({ ...call, tenant: "run", name: "summary", ms: 300 });
+    await recordTrace({ ...call, tenant: "other", ms: 900 });
+    await recordTrace({ ...call, tenant: "run", ms: 9000 });
+    await query(
+      "UPDATE traces SET at = at - interval '2 hours' WHERE ms = 9000",
+    );
+  }
+
+  it("sums a tenant's calls since a moment, with their p95", async () => {
+    await record();
+    const bill = await spend({ tenant: "run" }, since);
+    expect(bill.calls).toBe(2);
+    expect(bill.dollars).toBeCloseTo(0.2);
+    expect(bill.p95).toBeCloseTo(290);
+  });
+
+  it("narrows the bill to a name", async () => {
+    await record();
+    const bill = await spend({ tenant: "run", name: "summary" }, since);
+    expect(bill.calls).toBe(1);
+    expect(bill.dollars).toBeCloseTo(0.1);
+    expect(bill.p95).toBe(300);
+  });
+
+  it("answers zeros with no calls", async () => {
+    expect(await spend({ tenant: "run" }, since)).toEqual({
+      calls: 0,
+      dollars: 0,
+      p95: null,
     });
   });
 });

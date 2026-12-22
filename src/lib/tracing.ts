@@ -253,6 +253,27 @@ const SPEND = "count(*)::int AS calls, coalesce(sum(dollars), 0) AS dollars";
 const percentile = (p: number) =>
   `percentile_cont(${p}) WITHIN GROUP (ORDER BY ms)`;
 
+const Spend = z.object({
+  calls: z.number(),
+  dollars: z.number(),
+  p95: z.number().nullable(),
+});
+
+// What a tenant's calls (of one name, when given) cost since a moment: how
+// many, their dollars and the p95 of their time, null with no call.
+export async function spend(
+  ctx: { tenant: string; name?: string },
+  since: Date,
+): Promise<z.infer<typeof Spend>> {
+  const rows = await query(
+    `SELECT ${SPEND}, ${percentile(0.95)} AS p95
+     FROM traces
+     WHERE tenant = $1 AND at >= $2 AND ($3::text IS NULL OR name = $3)`,
+    [ctx.tenant, since.toISOString(), ctx.name ?? null],
+  );
+  return Spend.parse(rows[0]);
+}
+
 // The last `hours` of calls: the totals, the spend by tenant and by prompt
 // version (the 20 that spent the most), and the 50 latest calls.
 export async function traceSummary(hours: number): Promise<TraceSummary> {
