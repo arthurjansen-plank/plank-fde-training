@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "id": "expense-taxi",
+      "message": "Hi, I paid US$86 for a taxi to the Denver trade fair last Tuesday and still haven't been reimbursed. Receipt attached. Could someone look at it when they get a chance?",
+      "team": "finance",
+      "priority": "medium"
+    },
+    {
+      "id": "invoice-carrier-overdue",
+      "message": "The freight carrier just told us our account is on hold because invoice 4471 is 45 days unpaid. They won't pick up any pallets until it's settled, and today's trucks are waiting at dock 2.",
+      "team": "finance",
+      "priority": "high"
+    },
+    {
+      "id": "refund-over-limit",
+      "message": "A business customer wants US$1,800 back for a pallet that arrived crushed. That's well beyond what a team lead can sign. Who approves it? No rush, they said they can wait until next week.",
+      "team": "finance",
+      "priority": "low"
+    },
+    {
+      "id": "purchase-approval-racks",
+      "message": "I need a purchasing approval for 12 new pallet racks, quote is US$9,400. The old ones are fine for now but the quote expires at the end of the month.",
+      "team": "finance",
+      "priority": "medium"
+    },
+    {
+      "id": "order-missing-parcel",
+      "message": "Mrs. Alvarez called for the third time: her order 88213 was marked delivered on Monday but nothing arrived. She's on the line again right now and wants an answer before she hangs up.",
+      "team": "support",
+      "priority": "high"
+    },
+    {
+      "id": "customer-address-change",
+      "message": "A customer would like to change the delivery address on order 90311 to her office. It hasn't shipped yet, and there's no hurry.",
+      "team": "support",
+      "priority": "medium"
+    },
+    {
+      "id": "customer-price-match",
+      "message": "A shopper asked whether we'd match a competitor's price on a set of work gloves she saw online. Just wondering what to tell her next time, nobody is waiting.",
+      "team": "support",
+      "priority": "low"
+    },
+    {
+      "id": "customer-damaged-filter",
+      "message": "A customer sent us photos of a cracked water filter from order 87650 and wants a replacement. He's happy to wait a few days.",
+      "team": "support",
+      "priority": "medium"
+    },
+    {
+      "id": "scanner-dead-receiving",
+      "message": "Both handheld scanners at the receiving dock died this morning. Three trucks are waiting to be unloaded and we can't log anything without them.",
+      "team": "operations",
+      "priority": "high"
+    },
+    {
+      "id": "laptop-slow",
+      "message": "My laptop takes about five minutes to start and Excel freezes a lot. I can still work, it's just annoying. Can someone take a look this week?",
+      "team": "operations",
+      "priority": "medium"
+    },
+    {
+      "id": "office-nice-to-have",
+      "message": "Would it be possible to get a sign for the loading area someday? Also a coat hook in the warehouse office would be nice to have, no rush at all.",
+      "team": "operations",
+      "priority": "low"
+    },
+    {
+      "id": "travel-booking",
+      "message": "I'm flying to the Atlanta supplier meeting on the 14th and need a flight and hotel booked. Nothing booked yet, but I have a few weeks.",
+      "team": "operations",
+      "priority": "medium"
+    }
+  ]
+}

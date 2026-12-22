@@ -10,6 +10,12 @@ import {
 import { z } from "zod";
 
 import { config } from "@/lib/config";
+import {
+  PRIORITIES,
+  TEAMS,
+  type Priority,
+  type Team,
+} from "@/lib/request-model";
 import { customerTools } from "@/lib/tools";
 import { chatTools } from "@/lib/web-chat";
 
@@ -42,6 +48,38 @@ export async function loadGolden(file = GOLDEN_FILE): Promise<GoldenCase[]> {
     .object({ cases: z.array(GoldenCase).min(1) })
     .parse(JSON.parse(await readFile(file, "utf8")));
   return cases;
+}
+
+// --- triage ------------------------------------------------------------------
+
+export const INTAKE_FILE = "content/eval/intake.json";
+
+// A message as Fieldstone's people write it, with the team and the priority
+// the Triage schema's rules give it.
+export const IntakeCase = z.object({
+  id: z.string().min(1),
+  message: z.string().min(1),
+  team: z.enum(TEAMS),
+  priority: z.enum(PRIORITIES),
+});
+export type IntakeCase = z.infer<typeof IntakeCase>;
+
+export async function loadIntake(file = INTAKE_FILE): Promise<IntakeCase[]> {
+  const { cases } = z
+    .object({ cases: z.array(IntakeCase).min(1) })
+    .parse(JSON.parse(await readFile(file, "utf8")));
+  return cases;
+}
+
+// 0.5 for the right team plus 0.5 for the right priority.
+export function triageScore(
+  expected: { team: Team; priority: Priority },
+  actual: { team: Team; priority: Priority },
+): number {
+  return (
+    (expected.team === actual.team ? 0.5 : 0) +
+    (expected.priority === actual.priority ? 0.5 : 0)
+  );
 }
 
 // --- answer ------------------------------------------------------------------
