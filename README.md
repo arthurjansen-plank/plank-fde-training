@@ -706,6 +706,28 @@ no correct reply could say it, and a triage label only if the team table in
 `brain/customers/fieldstone-supply.md` agrees. An extraction candidate's page is in
 `content/eval/candidates/documents/`: copy it to `content/eval/documents/` with it.
 
+#### The merge gate
+
+`npm run eval` scores any of the 3 evals: `--task chat` (the default), `triage`,
+`extract` or `all`. `--smoke` keeps only the cases marked `smoke` (10 chat, 4 triage,
+4 documents), the subset a pull request runs.
+
+```bash
+npm run eval -- --task all --smoke --gate                     # what a pull request runs
+npm run eval -- --task all --record                           # the full suite, kept in the scoreboard
+npm run eval -- --task all --smoke --gate --report eval.md    # the comment's Markdown, to a file
+```
+
+- Each task ends with its mean ± the 95% margin and the noise: the smallest change
+  that isn't chance at this many cases.
+- `--gate` fails (exit code 1) on a hard failure (a forbidden phrase, an empty reply, a
+  `mustCall` tool never called) or a mean under 0.70. A mean below the last recorded run
+  of the same task and subset by more than the noise is a warning, not a failure.
+- `--record` appends the commit, the mean and the margin of each task to
+  `content/eval/scoreboard.jsonl`, one JSON line a run (`src/lib/scoreboard.ts`).
+- `--report <file>` writes the table, the reasons and a last line of `**PASS**` or
+  `**FAIL**`: the pull request's comment.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a
