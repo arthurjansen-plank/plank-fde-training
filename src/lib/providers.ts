@@ -142,7 +142,7 @@ type ProviderOptions = {
 
 // Anthropic's prices, from its pricing page (Haiku: prompts up to 100K tokens).
 // The first model is the default (the web chat, /dashboards and the terminal):
-// Haiku, the cheapest. CHAT_MODEL or /model picks a larger one.
+// Haiku, the cheapest. ROUTES or /model picks a larger one.
 export const ANTHROPIC_MODELS: readonly Model[] = [
   {
     id: "claude-haiku-5-5",
@@ -185,6 +185,13 @@ export const OPENAI_MODELS: readonly Model[] = [
     cachedPerMillion: 0.02,
   },
 ];
+
+// Each provider's 2 sizes, which src/lib/routing.ts routes tasks to: a route
+// names a provider and a size, never a model id.
+export const MODEL_SIZES = {
+  anthropic: { small: "claude-haiku-5-5", large: "claude-sonnet-5-5" },
+  openai: { small: "gpt-5.4-nano", large: "gpt-5.4" },
+} as const;
 
 // Writing a token to Anthropic's cache costs this much of the input price.
 // OpenAI caches on its own and reports no writes.

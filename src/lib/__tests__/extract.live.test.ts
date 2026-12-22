@@ -3,7 +3,7 @@ import { type Browser, chromium } from "playwright-core";
 
 import { Email, Invoice, Letter } from "@/lib/document-model";
 import { extract, fromPath, type ModelUse } from "@/lib/extract";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 
 // The engine on the real small model: run with npm run test:live, never
 // npm test. Chrome renders an invoice as a PDF and a form as a PNG, so the
@@ -49,7 +49,7 @@ async function render(html: string, as: "pdf" | "png"): Promise<Uint8Array> {
   return bytes;
 }
 
-const model = () => chatModel("small");
+const model = () => modelFor("extract");
 let dollars = 0;
 const onUse = (u: ModelUse) => {
   dollars += u.dollars ?? 0;

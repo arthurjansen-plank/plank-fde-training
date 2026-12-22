@@ -206,6 +206,8 @@ Do not add a pnpm or yarn lockfile.
 - Do write Server Components by default. Add `"use client"` only when a
   component needs state, effects or browser APIs, and keep it small.
 - Do read settings from `config` in `@/lib/config`. Only `config.ts` imports `env`.
+- Do get a model with `modelFor(task)` from `@/lib/routing`; never write a model id in application code. A run that
+  pins its model (a CLI's `--model`) uses `aiModel(provider, id)`.
 - Do read environment variables only through `env` from `@/lib/env`.
   ESLint blocks `process` everywhere else in `src/`.
 - Do use `window` and `globalThis` with dot access only (`window.location`).

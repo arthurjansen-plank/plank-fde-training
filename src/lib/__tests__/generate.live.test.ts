@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { catalog } from "../catalog";
 import { streamPage } from "../generate";
 import { createRequest, requestSummary } from "../requests";
-import { chatModel, type ReplyCost } from "../web-chat";
+import { aiModel } from "@/lib/routing";
+import { type ReplyCost } from "../web-chat";
 
 // A generated page on the real API: run with npm run test:live, never npm
 // test. The requests live in the in-memory Postgres of the live suite.
@@ -25,7 +26,7 @@ describe("streamPage() on the real API", () => {
       prompt:
         "An operations dashboard: open requests by team as a chart, and a table of the latest requests with their titles.",
       summary: await requestSummary(),
-      model: chatModel({ provider: "anthropic", model: MODEL }),
+      model: aiModel("anthropic", MODEL),
       onCost: (cost) => costs.push(cost),
     }).text();
 

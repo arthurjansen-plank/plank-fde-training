@@ -10,7 +10,7 @@ vi.mock("@/lib/compare-retrieval", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/compare-retrieval")>()),
   compareRetrieval: vi.fn(),
 }));
-vi.mock("@/lib/web-chat", () => ({ chatModel: vi.fn() }));
+vi.mock("@/lib/routing", () => ({ aiModel: vi.fn() }));
 
 describe("pickQuestions", () => {
   it("--only must name one of the 10 questions", () => {

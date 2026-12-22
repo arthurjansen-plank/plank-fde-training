@@ -2,7 +2,13 @@ import { z } from "zod";
 
 import { config } from "@/lib/config";
 import { getPolicy, listPolicies, type PolicySummary } from "@/lib/policies";
-import type { Effort, Provider, ProviderName, Usage } from "@/lib/providers";
+import {
+  type Effort,
+  MODEL_SIZES,
+  type Provider,
+  type ProviderName,
+  type Usage,
+} from "@/lib/providers";
 import { readPage, searchWeb } from "@/lib/web";
 
 // /research: a chain of focused model calls instead of one giant prompt.
@@ -33,10 +39,7 @@ export type Source = {
 export const RESEARCH_MODELS: Record<
   ProviderName,
   { small: string; large: string }
-> = {
-  anthropic: { small: "claude-haiku-5-5", large: "claude-sonnet-5-5" },
-  openai: { small: "gpt-5.4-nano", large: "gpt-5.4-mini" },
-};
+> = MODEL_SIZES;
 
 export type ResearchOptions = {
   models?: { small: string; large: string };

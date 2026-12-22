@@ -15,9 +15,9 @@ import {
   runResearch,
 } from "@/lib/chat";
 import { config } from "@/lib/config";
-import { anthropic, LOGIN_PROFILE, openai } from "@/lib/providers";
+import { anthropic, LOGIN_PROFILE, MODEL_SIZES, openai } from "@/lib/providers";
+import { aiModel } from "@/lib/routing";
 import { Session } from "@/lib/session";
-import { chatModel, smallModelId } from "@/lib/web-chat";
 
 export function readFlags(
   argv: string[],
@@ -87,24 +87,18 @@ async function main() {
       try {
         // The analyst runs on the session's model, the specialists on the
         // provider's small one, all on the AI SDK.
-        const small = smallModelId(session.provider);
+        const small = MODEL_SIZES[session.provider].small;
         await runInvestigation(
           session,
           command.investigate,
           (text) => process.stdout.write(text),
           {
             analyst: {
-              model: chatModel(
-                { provider: session.provider, model: session.model },
-                { auth },
-              ),
+              model: aiModel(session.provider, session.model, { auth }),
               id: session.model,
             },
             specialist: {
-              model: chatModel(
-                { provider: session.provider, model: small },
-                { auth },
-              ),
+              model: aiModel(session.provider, small, { auth }),
               id: small,
             },
             braveSearchKey: config.braveSearchKey,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { browse } from "@/lib/browse";
 import { chromeBrowser } from "@/lib/browser-agent";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 // The browser agent on the real Chrome and the real small model: run with
 // npm run test:live, never npm test. The portal is a fixture with no API: the
@@ -18,7 +18,7 @@ describe("browse() on the legacy invoice portal", () => {
       const result = await browse(
         "Find the payment status of invoice INV-4411 and report it word for word.",
         PORTAL,
-        chatModel({ provider: "anthropic", model: MODEL }),
+        aiModel("anthropic", MODEL),
         browser,
         { maxSteps: 10 },
       );

@@ -24,7 +24,7 @@ import { checkpointerFor, runLangGraph } from "@/lib/frameworks/langgraph";
 import { runOpenAI } from "@/lib/frameworks/openai";
 import type { ResearchResult } from "@/lib/frameworks/researcher";
 import { loadTopics } from "@/lib/frameworks/topics";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const MODEL = "claude-haiku-5-5";
 
@@ -41,8 +41,8 @@ async function main() {
   const topics = (await loadTopics()).filter(
     (t) => args.topic === undefined || t.id === args.topic,
   );
-  const model = chatModel({ provider: "anthropic", model: MODEL });
-  // The type allows a model's id; chatModel always gives the model itself.
+  const model = aiModel("anthropic", MODEL);
+  // The type allows a model's id; aiModel always gives the model itself.
   if (typeof model === "string") throw new Error("Expected a model object.");
   const checkpointer = checkpointerFor(
     config.database.driver === "postgres" ? config.database.url : "",

@@ -2,7 +2,8 @@ import type { UIMessage } from "ai";
 import { describe, expect, it } from "vitest";
 
 import { SUMMARY_WORDS, summarize } from "../context";
-import { chatModel, type ReplyCost } from "../web-chat";
+import { aiModel } from "@/lib/routing";
+import { type ReplyCost } from "../web-chat";
 
 // The summarizer on the real API: run with npm run test:live, never npm test.
 
@@ -22,7 +23,7 @@ describe("summarize() on the real API", () => {
   it(`${MODEL} summarizes 3 messages in under ${SUMMARY_WORDS} words`, async () => {
     const costs: ReplyCost[] = [];
     const summary = await summarize(
-      chatModel({ provider: "anthropic", model: MODEL }),
+      aiModel("anthropic", MODEL),
       [
         say(
           "m1",

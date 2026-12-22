@@ -8,13 +8,11 @@ import { SYSTEM_PROMPT } from "../system-prompt";
 import { tool } from "../tool";
 import { calculator } from "../tools";
 import {
-  chatModelId,
   chatTools,
   MAX_STEPS,
   publicTools,
   type ReplyCost,
   type ReplyEnd,
-  smallModelId,
   withoutPastReasoning,
   streamChat,
   validateChatMessages,
@@ -28,39 +26,6 @@ const question: UIMessage[] = [
     parts: [{ type: "text", text: "What is 1234 * 5678?" }],
   },
 ];
-
-describe("chatModelId", () => {
-  it("uses the provider's default model, the first in its Day 6 list", () => {
-    expect(chatModelId({ provider: "anthropic", model: undefined })).toBe(
-      "claude-haiku-5-5",
-    );
-    expect(chatModelId({ provider: "openai", model: undefined })).toBe(
-      "gpt-5.4-mini",
-    );
-  });
-
-  it("uses CHAT_MODEL when it is set", () => {
-    expect(
-      chatModelId({ provider: "anthropic", model: "claude-haiku-5-5" }),
-    ).toBe("claude-haiku-5-5");
-  });
-
-  it("refuses a CHAT_MODEL the provider doesn't list, naming the choices", () => {
-    expect(() =>
-      chatModelId({ provider: "anthropic", model: "gpt-5.4-mini" }),
-    ).toThrow(/not on the anthropic list.*claude-haiku-5-5/);
-    expect(() =>
-      chatModelId({ provider: "openai", model: "gpt-5.4-typo" }),
-    ).toThrow("gpt-5.4-nano");
-  });
-});
-
-describe("smallModelId", () => {
-  it("is the cheapest model on each provider's list", () => {
-    expect(smallModelId("anthropic")).toBe("claude-haiku-5-5");
-    expect(smallModelId("openai")).toBe("gpt-5.4-nano");
-  });
-});
 
 describe("streamChat notes and the reply's end", () => {
   it("sends the notes after the system prompt, skipping empty ones", async () => {
@@ -279,7 +244,7 @@ describe("validateChatMessages", () => {
   });
 });
 
-describe("chatModel() sign-in", () => {
+describe("aiModel() sign-in", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -288,8 +253,8 @@ describe("chatModel() sign-in", () => {
   async function sentHeaders(vars: Record<string, string>): Promise<Headers> {
     for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
     vi.resetModules();
-    const { chatModel: model, streamChat: stream } =
-      await import("../web-chat");
+    const { streamChat: stream } = await import("../web-chat");
+    const { aiModel } = await import("../routing");
     const headers: Headers[] = [];
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       headers.push(new Headers(init?.headers));
@@ -298,10 +263,7 @@ describe("chatModel() sign-in", () => {
     await readUIStream(
       await stream({
         messages: question,
-        model: model(
-          { provider: "anthropic", model: "claude-haiku-5-5" },
-          { fetch: fetchMock },
-        ),
+        model: aiModel("anthropic", "claude-haiku-5-5", { fetch: fetchMock }),
         tools: {},
       }),
     );

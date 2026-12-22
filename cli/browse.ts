@@ -12,7 +12,7 @@ import { parseArgs } from "node:util";
 
 import { browse, MAX_STEPS, type Step } from "@/lib/browse";
 import { chromeBrowser } from "@/lib/browser-agent";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const DIM = "\x1b[2m";
 const RED = "\x1b[31m";
@@ -81,7 +81,7 @@ async function main() {
     const result = await browse(
       task,
       start,
-      chatModel({ provider: "anthropic", model }),
+      aiModel("anthropic", model),
       browser,
       { maxSteps, on: { step: (step, i) => console.log(line(step, i)) } },
     );

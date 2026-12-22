@@ -50,7 +50,7 @@ export type Cost = {
   unpriced: string[];
 };
 
-// The terminal talks to the providers' SDKs itself, not through chatModel(),
+// The terminal talks to the providers' SDKs itself, not through modelFor(),
 // so the session records its own calls: one trace per turn, tool rounds added
 // up.
 const TURN = { tenant: "terminal", name: "chat" };

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { voiceTurn } from "@/lib/voice";
 import type { Turn } from "@/lib/voice-model";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 
-// A whole call on the real small model (chatModel("small")): run with
+// A whole call on the real small model (modelFor("chat")): run with
 // npm run test:live, never npm test. The caller's answers are fixed, so
 // they answer whatever WorkBot asks; the request lands in the test database.
 
@@ -21,7 +21,7 @@ describe("voiceTurn on the real API", () => {
     let filed;
     for (const words of CALLER) {
       turns.push({ who: "caller", text: words });
-      const turn = await voiceTurn(turns, chatModel("small"), {
+      const turn = await voiceTurn(turns, modelFor("chat"), {
         onCost: (cost) => {
           dollars += cost.dollars ?? 0;
         },

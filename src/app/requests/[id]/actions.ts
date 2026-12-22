@@ -22,7 +22,7 @@ import {
   extractFrames,
   summarize,
 } from "@/lib/video";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 import { withTrace } from "@/lib/tracing";
 import type { UploadState } from "@/components/file-upload";
 
@@ -98,7 +98,7 @@ export async function investigateRequest(
       () =>
         investigate(
           question,
-          { analyst: chatModel(), specialist: chatModel("small") },
+          { analyst: modelFor("research"), specialist: modelFor("read") },
           { braveSearchKey: config.braveSearchKey },
         ),
     );
@@ -177,7 +177,7 @@ export async function attachRecording(
       duration(video),
     ]);
     if (frames.length === 0) return "No frames could be read from that video.";
-    const model = chatModel("small");
+    const model = modelFor("read");
     const { scenes, summary } = await withTrace(
       { tenant: "admin", name: "recording" },
       async () => {
@@ -234,7 +234,7 @@ export async function askAboutRecording(
   try {
     const answer = await withTrace(
       { tenant: "admin", name: "recording question" },
-      () => askRecording(recording.scenes, question, chatModel("small")),
+      () => askRecording(recording.scenes, question, modelFor("read")),
     );
     return { question, answer };
   } catch (error) {

@@ -10,7 +10,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { scrape, Supplier } from "@/lib/scrape";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -68,20 +68,15 @@ export function readArgs(argv: string[]) {
 async function main() {
   const { url, pages, limit, delayMs, model } = readArgs(process.argv.slice(2));
 
-  const result = await scrape(
-    url,
-    Supplier,
-    chatModel({ provider: "anthropic", model }),
-    {
-      pages,
-      limit,
-      delayMs,
-      onPage: (page) =>
-        console.error(
-          `${DIM}${page.url}: ${plural(page.items, "record")}, ${page.inputTokens} in / ${page.outputTokens} out${page.truncated ? ", text cut" : ""}${RESET}`,
-        ),
-    },
-  );
+  const result = await scrape(url, Supplier, aiModel("anthropic", model), {
+    pages,
+    limit,
+    delayMs,
+    onPage: (page) =>
+      console.error(
+        `${DIM}${page.url}: ${plural(page.items, "record")}, ${page.inputTokens} in / ${page.outputTokens} out${page.truncated ? ", text cut" : ""}${RESET}`,
+      ),
+  });
   console.log(JSON.stringify(result.items, null, 2));
   console.error(
     `${DIM}${plural(result.items.length, "record")} from ${plural(result.pages.length, "page")}, ${result.dollars === undefined ? "cost unknown" : `$${result.dollars.toFixed(4)}`}${RESET}`,
