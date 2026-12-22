@@ -115,9 +115,16 @@ export async function answer(
     system,
     model,
     tools = evalTools(),
-  }: { system: string; model: LanguageModel; tools?: ToolSet },
+    onToolCall,
+  }: {
+    system: string;
+    model: LanguageModel;
+    tools?: ToolSet;
+    // Called once per tool call the reply made, with the tool's name.
+    onToolCall?: (name: string) => void;
+  },
 ): Promise<string> {
-  const { text } = await generateText({
+  const { text, steps } = await generateText({
     model,
     instructions: system,
     prompt: question,
@@ -125,6 +132,8 @@ export async function answer(
     stopWhen: isStepCount(ANSWER_STEPS),
     maxOutputTokens: config.chat.maxOutputTokens,
   });
+  for (const step of steps)
+    for (const call of step.toolCalls) onToolCall?.(call.toolName);
   return text.trim();
 }
 
@@ -161,18 +170,28 @@ const normal = (text: string) =>
     .replace(/(?<![\p{L}\p{N}_])_+|_+(?![\p{L}\p{N}_])/gu, "")
     .replace(/\s+/g, " ");
 
-// Grades one reply. A forbidden phrase or an empty reply scores 0 without
-// asking the model: no judge can talk its way past those.
+// Grades one reply. A forbidden phrase, an empty reply or (when `called` is
+// given) a missing `mustCall` tool scores 0 without asking the model: no judge
+// can talk its way past those.
 export async function judge(
   golden: GoldenCase,
   reply: string,
   model: LanguageModel,
+  called?: string[],
 ): Promise<Judgement> {
   const violation = golden.mustNotContain.find((phrase) =>
     normal(reply).includes(normal(phrase)),
   );
   if (violation) return { score: 0, reason: `Says "${violation}".`, violation };
-  if (!reply.trim()) return { score: 0, reason: "There was no reply." };
+  if (!reply.trim())
+    return { score: 0, reason: "There was no reply.", violation: "no reply" };
+  const missing = called && golden.mustCall?.find((t) => !called.includes(t));
+  if (missing)
+    return {
+      score: 0,
+      reason: `It never called ${missing}.`,
+      violation: `no call to ${missing}`,
+    };
   const { output } = await generateText({
     model,
     instructions: JUDGE_RULES,
@@ -192,13 +211,23 @@ export async function judge(
 
 // The mean, and the spread around it: the standard deviation, 0 for one
 // score. Two means closer than their spreads are not a difference.
-export function stats(scores: number[]): { mean: number; spread: number } {
+export function stats(scores: number[]): {
+  mean: number;
+  spread: number;
+  stderr: number;
+} {
   if (scores.length === 0) throw new RangeError("There are no scores.");
   const mean = scores.reduce((sum, s) => sum + s, 0) / scores.length;
   const variance =
     scores.reduce((sum, s) => sum + (s - mean) ** 2, 0) / scores.length;
-  return { mean, spread: Math.sqrt(variance) };
+  const spread = Math.sqrt(variance);
+  return { mean, spread, stderr: spread / Math.sqrt(scores.length) };
 }
+
+// The smallest change in the mean of n cases that isn't noise (95%, two runs
+// compared): 1.96 · sd · √(2/n).
+export const detectable = (sd: number, n: number) =>
+  1.96 * sd * Math.sqrt(2 / n);
 
 // One case and its judgement in each run, in the order of the runs.
 export type Row = { golden: GoldenCase; runs: Judgement[] };
@@ -228,5 +257,7 @@ export function formatTotals(rows: Row[]): string {
   const perRun = rows[0].runs.map(
     (_, run) => stats(rows.map((row) => row.runs[run].score)).mean,
   );
-  return `Overall: ${shown(perRun)} over ${rows.length} cases and ${perRun.length} run${perRun.length === 1 ? "" : "s"}. Violations: ${violations(rows)}.`;
+  const perCase = rows.map((row) => stats(row.runs.map((r) => r.score)).mean);
+  const noise = detectable(stats(perCase).spread, rows.length);
+  return `Overall: ${shown(perRun)} over ${rows.length} cases and ${perRun.length} run${perRun.length === 1 ? "" : "s"}. Violations: ${violations(rows)}. A change under ${noise.toFixed(2)} is noise at this size.`;
 }

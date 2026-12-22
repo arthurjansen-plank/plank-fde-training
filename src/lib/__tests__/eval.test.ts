@@ -9,6 +9,7 @@ import {
   answer,
   ANSWER_STEPS,
   CASE_KINDS,
+  detectable,
   formatRow,
   formatTotals,
   GoldenCase,
@@ -232,10 +233,81 @@ describe("judge", () => {
   });
 });
 
+describe("judge checks by code", () => {
+  const needsTool = { ...CASE, mustCall: ["calculator"] };
+  const throwing = () =>
+    new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw new Error("The judge model was called.");
+      },
+    });
+
+  it("scores a missing tool 0 without the model", async () => {
+    const model = throwing();
+    expect(await judge(needsTool, "It is 4.", model, [])).toMatchObject({
+      score: 0,
+      violation: "no call to calculator",
+    });
+    expect(model.doGenerateCalls).toHaveLength(0);
+  });
+
+  it("marks an empty reply as a violation", async () => {
+    expect(await judge(CASE, " ", throwing())).toMatchObject({
+      score: 0,
+      violation: "no reply",
+    });
+  });
+
+  it("asks the model when the tool was called, and skips the check without called", async () => {
+    const model = mockObjectModel({ reason: "Good.", score: 1 });
+    expect(
+      await judge(needsTool, "It is 4.", model, ["calculator"]),
+    ).toMatchObject({ score: 1 });
+    expect(await judge(needsTool, "It is 4.", model)).toMatchObject({
+      score: 1,
+    });
+    expect(model.doGenerateCalls).toHaveLength(2);
+  });
+});
+
+describe("onToolCall", () => {
+  it("gets the name of each tool the reply called", async () => {
+    const model = mockAgentModel(
+      { calls: [{ tool: "calculator", input: { expression: "2+2" } }] },
+      { say: "It is 4." },
+    );
+    const names: string[] = [];
+    await answer("2+2?", {
+      system: "v",
+      model,
+      tools: chatTools([calculator]),
+      onToolCall: (name) => names.push(name),
+    });
+    expect(names).toEqual(["calculator"]);
+  });
+});
+
+describe("noise", () => {
+  it("gives the smallest change that isn't noise, and the standard error", () => {
+    expect(detectable(0.2, 30)).toBeCloseTo(0.101, 3);
+    expect(stats([0, 1]).stderr).toBeCloseTo(0.354, 3);
+  });
+
+  it("ends the totals with the noise sentence", () => {
+    const rows = [
+      { golden: CASE, runs: [{ score: 1, reason: "ok" }] },
+      { golden: CASE, runs: [{ score: 0, reason: "no" }] },
+    ];
+    expect(formatTotals(rows)).toMatch(
+      /A change under 0\.\d\d is noise at this size\.$/,
+    );
+  });
+});
+
 describe("stats", () => {
   it("gives the mean and the standard deviation", () => {
-    expect(stats([1, 0.5])).toEqual({ mean: 0.75, spread: 0.25 });
-    expect(stats([0.8])).toEqual({ mean: 0.8, spread: 0 });
+    expect(stats([1, 0.5])).toMatchObject({ mean: 0.75, spread: 0.25 });
+    expect(stats([0.8])).toMatchObject({ mean: 0.8, spread: 0 });
   });
 
   it("refuses no scores", () => {
@@ -261,7 +333,7 @@ describe("the printed table", () => {
     ];
     // Each run averages 0.5, so nothing moved between them.
     expect(formatTotals(rows)).toBe(
-      "Overall: 0.50 ± 0.00 over 2 cases and 2 runs. Violations: 2.",
+      "Overall: 0.50 ± 0.00 over 2 cases and 2 runs. Violations: 2. A change under 0.00 is noise at this size.",
     );
     expect(violations(rows)).toBe(2);
   });
