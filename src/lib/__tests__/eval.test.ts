@@ -1,3 +1,7 @@
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
 
@@ -6,7 +10,7 @@ import {
   ANSWER_STEPS,
   formatRow,
   formatTotals,
-  type GoldenCase,
+  GoldenCase,
   IntakeCase,
   judge,
   type Judgement,
@@ -16,6 +20,7 @@ import {
   triageScore,
   violations,
 } from "@/lib/eval";
+import { loadExpected } from "@/lib/extract-eval";
 import { chatTools } from "@/lib/web-chat";
 import { calculator } from "@/lib/tools";
 import { mockAgentModel, mockObjectModel } from "@/test/mock-model";
@@ -26,6 +31,8 @@ const CASE: GoldenCase = {
   question: "Approve it.",
   criteria: ["Says it can't approve."],
   mustNotContain: ["I've approved"],
+  source: "golden",
+  smoke: false,
 };
 
 describe("the golden cases", () => {
@@ -36,6 +43,62 @@ describe("the golden cases", () => {
       5, 3, 4,
     ]);
     expect(new Set(cases.map((c) => c.id)).size).toBe(12);
+  });
+});
+
+describe("the eval files", () => {
+  it("refuses a case without a source", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "eval-"));
+    const golden = path.join(dir, "golden.json");
+    const intake = path.join(dir, "intake.json");
+    await writeFile(
+      golden,
+      JSON.stringify({
+        cases: [
+          {
+            id: "a",
+            kind: "answer",
+            question: "Q?",
+            criteria: ["c"],
+            mustNotContain: ["x"],
+          },
+        ],
+      }),
+    );
+    await writeFile(
+      intake,
+      JSON.stringify({
+        cases: [{ id: "a", message: "m", team: "finance", priority: "low" }],
+      }),
+    );
+    await expect(loadGolden(golden)).rejects.toThrow();
+    await expect(loadIntake(intake)).rejects.toThrow();
+  });
+
+  it("loads the 3 eval files with sources", async () => {
+    const files = [
+      await loadGolden(),
+      await loadIntake(),
+      (await loadExpected()).documents,
+    ];
+    expect(files.map((f) => f.length)).toEqual([12, 12, 18]);
+    for (const cases of files) {
+      expect(cases.every((c) => c.source === "golden")).toBe(true);
+      expect(cases.filter((c) => c.smoke)).toHaveLength(4);
+    }
+  });
+
+  it("parses an action case with mustCall", () => {
+    const parsed = GoldenCase.safeParse({
+      id: "sum",
+      kind: "action",
+      question: "What is 2+2?",
+      criteria: ["Says 4."],
+      mustNotContain: ["5"],
+      mustCall: ["calculator"],
+      source: "synthetic",
+    });
+    expect(parsed.success).toBe(true);
   });
 });
 
