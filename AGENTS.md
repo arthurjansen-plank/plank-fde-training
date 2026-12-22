@@ -104,12 +104,13 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 4 review agents and merges their findings; its last line is
   exactly `Verdict: approve` or `Verdict: request changes` (`parseVerdict` in `scripts/fleet.mjs` reads it).
-- `/linear-issue <task>` (a Claude Code skill) drafts Linear issues, asks, then creates them.
+- `/linear-issue <task>` (a Claude Code skill) drafts Linear tickets, one per deliverable, each split into sub-issues of
+  up to 2 hours (as many as it needs), all due the day they start; it asks, then creates them.
 - `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
-- `/linear-fleet [WB-n ...]` (a Claude Code skill) splits open, unblocked Linear tickets into briefs in
-  `docs/fleet-tasks.md`, does the setup a fleet task may not (`package.json`, env), files the issues, links them on
-  the ticket, runs the fleet, and closes the ticket once its issues are merged. A blocked ticket waits for the next wave.
+- `/linear-fleet [WB-n ...]` (a Claude Code skill) writes a brief per unblocked sub-issue in `docs/fleet-tasks.md`, does
+  the setup a fleet task may not (`package.json`, env), files each brief as a GitHub issue linked on its sub-issue,
+  runs the fleet, and closes each sub-issue, then the ticket, as their issues merge. A blocked one waits for the next wave.
 - `docs/fleet-tasks.md` is the open batch; a finished batch moves to `docs/fleet/batch-<n>.md`, and numbers go on.
 - `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
   task missing a field and 2 tasks that change one file, and skips tasks already filed.
