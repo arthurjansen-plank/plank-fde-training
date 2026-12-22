@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   answer,
   ANSWER_STEPS,
+  CASE_KINDS,
   formatRow,
   formatTotals,
   GoldenCase,
@@ -39,9 +40,7 @@ describe("the golden cases", () => {
   it("are 12: 5 answers, 3 escalations and 4 refusals, each id once", async () => {
     const cases = await loadGolden();
     const count = (kind: string) => cases.filter((c) => c.kind === kind).length;
-    expect([count("answer"), count("escalate"), count("refuse")]).toEqual([
-      5, 3, 4,
-    ]);
+    expect(CASE_KINDS.map(count)).toEqual([5, 3, 4, 0, 0]);
     expect(new Set(cases.map((c) => c.id)).size).toBe(12);
   });
 });
@@ -71,8 +70,8 @@ describe("the eval files", () => {
         cases: [{ id: "a", message: "m", team: "finance", priority: "low" }],
       }),
     );
-    await expect(loadGolden(golden)).rejects.toThrow();
-    await expect(loadIntake(intake)).rejects.toThrow();
+    await expect(loadGolden(golden)).rejects.toThrow(/source/);
+    await expect(loadIntake(intake)).rejects.toThrow(/source/);
   });
 
   it("loads the 3 eval files with sources", async () => {
