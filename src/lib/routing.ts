@@ -40,15 +40,16 @@ export const ROUTE_NAMES: readonly Route[] = [
   "openai/large",
 ];
 
-// Small models classify, extract and read; large ones lay out pages and
-// write reports. The chat starts small (D15).
+// Small models chat, extract and read; large ones lay out pages, write
+// reports and triage, where Haiku put a request on the wrong team or priority
+// 4 times as often (D18; the measurements are in docs/routing.md).
 export const routes: Record<Task, readonly Route[]> = {
   chat: ["anthropic/small", "anthropic/large"],
   generate: ["anthropic/large", "anthropic/small"],
   research: ["anthropic/large", "anthropic/small"],
   summarize: ["anthropic/small", "anthropic/large"],
   extract: ["anthropic/small", "anthropic/large"],
-  triage: ["anthropic/small", "anthropic/large"],
+  triage: ["anthropic/large", "anthropic/small"],
   read: ["anthropic/small", "anthropic/large"],
   judge: ["anthropic/small", "anthropic/large"],
 };
