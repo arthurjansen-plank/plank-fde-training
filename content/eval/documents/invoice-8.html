@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice INV-0009</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:800px;margin:2rem auto;padding:0 1rem;color:#222}
+h1{margin-bottom:0}
+.vendor{font-size:1.2rem;margin-top:.25rem}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:1.5rem 0}
+dt{font-weight:bold}
+dd{margin:0}
+table{width:100%;border-collapse:collapse;margin-top:1rem}
+th,td{padding:.5rem;border-bottom:1px solid #ccc;text-align:left}
+th.num,td.num{text-align:right}
+tfoot td{border-bottom:none}
+tfoot .label{text-align:right;font-weight:bold}
+tfoot .grand td{border-top:2px solid #222;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Invoice</h1>
+<div class="vendor">Northfield Office Supply Co.</div>
+
+<dl>
+<dt>Invoice Number</dt><dd>INV-0009</dd>
+<dt>Issued</dt><dd>2026-03-04</dd>
+<dt>Due</dt><dd>2026-04-03</dd>
+<dt>Paid</dt><dd>2026-03-28</dd>
+<dt>Terms</dt><dd>Net 30</dd>
+<dt>Currency</dt><dd>USD</dd>
+</dl>
+
+<table>
+<thead>
+<tr><th>Description</th><th class="num">Quantity</th><th class="num">Unit Price</th><th class="num">Amount</th></tr>
+</thead>
+<tbody>
+<tr><td>Copy Paper, 8.5x11, 20 lb, 10-ream case</td><td class="num">6</td><td class="num">48.50</td><td class="num">291.00</td></tr>
+<tr><td>Black Gel Pens, box of 12</td><td class="num">10</td><td class="num">9.75</td><td class="num">97.50</td></tr>
+<tr><td>Heavy-Duty Stapler</td><td class="num">4</td><td class="num">18.90</td><td class="num">75.60</td></tr>
+<tr><td>Manila File Folders, box of 100</td><td class="num">5</td><td class="num">14.25</td><td class="num">71.25</td></tr>
+<tr><td>Whiteboard Markers, assorted 8-pack</td><td class="num">8</td><td class="num">11.40</td><td class="num">91.20</td></tr>
+</tbody>
+<tfoot>
+<tr><td colspan="3" class="label">Subtotal</td><td class="num">626.55</td></tr>
+<tr><td colspan="3" class="label">Tax</td><td class="num">51.69</td></tr>
+<tr class="grand"><td colspan="3" class="label">Total</td><td class="num">678.24</td></tr>
+</tfoot>
+</table>
+</body>
+</html>

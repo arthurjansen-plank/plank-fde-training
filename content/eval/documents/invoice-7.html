@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice INV-0005</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#222}
+h1{margin-bottom:0}
+.vendor{font-size:1.2em;color:#555;margin-top:4px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:24px 0}
+dt{font-weight:bold}
+dd{margin:0}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{padding:8px;border-bottom:1px solid #ccc;text-align:left}
+th.n,td.n{text-align:right}
+tfoot td{border-bottom:none}
+tfoot .total td{font-weight:bold;border-top:2px solid #222}
+</style>
+</head>
+<body>
+<h1>Invoice INV-0005</h1>
+<div class="vendor">Northfield Office Supply Co.</div>
+
+<dl>
+<dt>Issued</dt><dd>2026-03-04</dd>
+<dt>Due</dt><dd>2026-04-03</dd>
+<dt>Paid</dt><dd>2026-03-28</dd>
+<dt>Terms</dt><dd>Net 30</dd>
+<dt>Currency</dt><dd>USD</dd>
+</dl>
+
+<table>
+<thead>
+<tr><th>Description</th><th class="n">Quantity</th><th class="n">Unit Price</th><th class="n">Amount</th></tr>
+</thead>
+<tbody>
+<tr><td>Copy Paper, 8.5x11, 20 lb, 10-ream case</td><td class="n">6</td><td class="n">48.50</td><td class="n">291.00</td></tr>
+<tr><td>Black Ballpoint Pens, box of 12</td><td class="n">10</td><td class="n">6.75</td><td class="n">67.50</td></tr>
+<tr><td>Heavy-Duty Stapler</td><td class="n">4</td><td class="n">18.90</td><td class="n">75.60</td></tr>
+<tr><td>Manila File Folders, box of 100</td><td class="n">8</td><td class="n">14.25</td><td class="n">114.00</td></tr>
+<tr><td>Whiteboard Markers, assorted 8-pack</td><td class="n">5</td><td class="n">9.40</td><td class="n">47.00</td></tr>
+</tbody>
+<tfoot>
+<tr><td colspan="3" class="n">Subtotal</td><td class="n">595.10</td></tr>
+<tr><td colspan="3" class="n">Tax</td><td class="n">42.95</td></tr>
+<tr class="total"><td colspan="3" class="n">Total</td><td class="n">638.05</td></tr>
+</tfoot>
+</table>
+</body>
+</html>
