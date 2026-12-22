@@ -1,4 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -22,12 +29,14 @@ import {
   percentiles,
   pickReady,
   plan,
+  QUEUE_STEPS,
   readCloudStart,
   requeued,
   stateOf,
   strayFiles,
   unfiled,
   waiting,
+  writeFleetJson,
 } from "../fleet.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
@@ -399,6 +408,41 @@ describe("the merge queue", () => {
       "infra",
     );
     expect(blameOf({ step: "npm ci", lines: "ETIMEDOUT" })).toBe("infra");
+  });
+
+  it("checks main with the check, then the eval gate", () => {
+    expect(QUEUE_STEPS.map(([name]) => name)).toEqual([
+      "npm ci",
+      "npm run check",
+      "eval smoke",
+    ]);
+    const args = QUEUE_STEPS[2][1];
+    expect(args).toContain("--smoke");
+    expect(args).toContain("--gate");
+  });
+
+  it("blames the code for a failed gate", () => {
+    expect(
+      blameOf({
+        step: "eval smoke",
+        lines: "| chat | 10 | 0.50 ± 0.10 |\n\n**FAIL**",
+      }),
+    ).toBe("code");
+    expect(blameOf({ step: "eval smoke", lines: "Error: not signed in" })).toBe(
+      "infra",
+    );
+  });
+
+  it("writes the fleet's numbers", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "fleet-"));
+    const file = path.join(dir, "fleet.json");
+    const m = metrics([{ briefAt: 0, startedAt: 0, mergedAt: 3_600_000 }], 1);
+    writeFleetJson(m, file, "2026-01-01T00:00:00.000Z");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
+      at: "2026-01-01T00:00:00.000Z",
+      ...m,
+    });
+    rmSync(dir, { recursive: true });
   });
 
   it("waits on queued, running, pushed and open work, not on what a person holds", () => {

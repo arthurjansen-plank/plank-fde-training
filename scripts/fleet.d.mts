@@ -129,7 +129,13 @@ export function waiting(
   prs: QueuePR[],
 ): FleetTask[];
 export function merge(options: { batch: number }): Promise<void>;
-export function report(): Metrics;
+export function report(options?: { json?: boolean }): Metrics;
+export const QUEUE_STEPS: [string, string[]][];
+export function writeFleetJson(
+  metrics: Metrics,
+  file: string,
+  at?: string,
+): void;
 export function runFleet(options: {
   local: number;
   cloud: number;

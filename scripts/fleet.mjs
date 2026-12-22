@@ -802,7 +802,10 @@ export function onlyTimeouts(output) {
 export function blameOf(failure) {
   if (failure.step === "npm run check")
     return onlyTimeouts(failure.output ?? failure.lines) ? "infra" : "code";
-  if (failure.step === "eval smoke" && /Violations: [1-9]/.test(failure.lines))
+  if (
+    failure.step === "eval smoke" &&
+    /\*\*FAIL\*\*|Violations: [1-9]/.test(failure.lines)
+  )
     return "code";
   return "infra";
 }
@@ -1000,15 +1003,17 @@ function queueAtMain() {
 }
 
 // Checks main in the queue's own worktree, so the person's checkout and dev server are never
-// touched: the full check, then the eval smoke (the 5 answer cases of the golden set).
+// touched: the full check, then the eval gate a pull request gets (`--smoke --gate`).
+export const QUEUE_STEPS = [
+  ["npm ci", ["ci", "--no-audit", "--no-fund", "--ignore-scripts"]],
+  ["npm run check", ["run", "check"]],
+  ["eval smoke", ["run", "eval", "--", "--task", "all", "--smoke", "--gate"]],
+];
+
 async function checkMain() {
   const sha = queueAtMain();
   const env = agentEnv({ ANTHROPIC_AUTH: "login" });
-  for (const [step, args] of [
-    ["npm ci", ["ci", "--no-audit", "--no-fund", "--ignore-scripts"]],
-    ["npm run check", ["run", "check"]],
-    ["eval smoke", ["run", "eval", "--", "--only", "answer"]],
-  ]) {
+  for (const [step, args] of QUEUE_STEPS) {
     const { code, out } = await run("npm", args, { cwd: QUEUE, env });
     if (code !== 0)
       return {
@@ -1306,8 +1311,19 @@ export async function merge({ batch }) {
   saveState(state);
 }
 
+// Writes the fleet's numbers, with the time they were taken, where the scoreboard page reads them.
+export function writeFleetJson(m, file, at = new Date().toISOString()) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const { merged, perHour, reverts, briefToMerge, startToMerge } = m;
+  writeFileSync(
+    file,
+    `${JSON.stringify({ at, merged, perHour, reverts, briefToMerge, startToMerge }, null, 2)}\n`,
+  );
+}
+
 // The fleet's numbers: merges per hour, reverts, and brief-to-merge times.
-export function report() {
+// With `json`, also writes them to content/eval/fleet.json.
+export function report({ json = false } = {}) {
   const state = loadState();
   const issues = new Map(
     JSON.parse(
@@ -1346,6 +1362,7 @@ export function report() {
   console.log(
     `Start to merge:    median ${m.startToMerge.median} min, p90 ${m.startToMerge.p90} min (agent started → merged)`,
   );
+  if (json) writeFleetJson(m, path.join(ROOT, "content/eval/fleet.json"));
   return m;
 }
 
@@ -1480,7 +1497,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (command === "status") status();
   else if (command === "merge")
     await merge({ batch: Number(flag(args, "batch") ?? 6) });
-  else if (command === "report") report();
+  else if (command === "report") report({ json: args.includes("--json") });
   else if (command === "requeue" && /^F\d+$/.test(args[0] ?? ""))
     requeue(args[0]);
   else if (command === "run")
@@ -1492,7 +1509,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     });
   else {
     console.error(
-      "Usage: node scripts/fleet.mjs file <tasks.md> | dispatch [--local 6 --cloud 12 --only F01,F02] | status | merge [--batch 6] | run [same flags] | report | requeue F07",
+      "Usage: node scripts/fleet.mjs file <tasks.md> | dispatch [--local 6 --cloud 12 --only F01,F02] | status | merge [--batch 6] | run [same flags] | report [--json] | requeue F07",
     );
     process.exit(1);
   }

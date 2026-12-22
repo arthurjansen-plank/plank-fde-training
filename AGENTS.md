@@ -130,11 +130,12 @@ Do not add a pnpm or yarn lockfile.
   merged or failed.
 - `node scripts/fleet.mjs merge --batch 6` is the fleet's merge queue: it reviews up to 6 open `fleet` PRs with green CI
   (`/pr-review` in headless Claude Code), comments each review, squash-merges the approved ones, then checks `main` in
-  `../workbot-fleet/_queue` (`npm run check` and `npm run eval -- --only answer`, signed in with `ant auth login`). A
+  `../workbot-fleet/_queue` (`npm run check`, then the PR gate `npm run eval -- --task all --smoke --gate`, signed in with `ant auth login`). A
   failure reverts the last merge through a PR and reopens its issue. A rejected PR gets one retry session; a second
   rejection labels it `needs-person`. Only PRs labeled `fleet` merge without the owner (owner's decision, Day 22).
 - `node scripts/fleet.mjs run [--local 6 --cloud 12 --only … --batch 6]` repeats dispatch, merge and status every 2
   minutes until no task is waiting, then `report`: merges per hour, reverts, and brief-to-merge median and p90.
+  `report --json` also writes them to `content/eval/fleet.json`.
 - A PR labeled `needs-person` is the owner's: merge it, or request changes by pushing to its `fleet/<issue>` branch and
   removing the label, or close it with a better brief: rewrite the issue, then `node scripts/fleet.mjs requeue F07`
   closes the PR, deletes the branch, reopens the issue and queues the task again for dispatch.
