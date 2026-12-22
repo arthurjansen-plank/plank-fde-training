@@ -1959,7 +1959,7 @@ fleet built it from the Linear tickets with `/linear-fleet`, in 3 waves.
 - **Choice (D17):** LangGraph.js for a new agent loop: the fewest tokens (about 9,000 a run) and resumable runs.
 - **Fleet:** 8 tasks, all merged, 6 by the fleet alone; wave 2 went from PR to merge in 7 minutes.
 - **Learned:** a fake model proves the shape, not the provider: the live run found 2 bugs the tests passed.
-- **Open:** OpenAI times out on the vpn topic.
+- **Fixed after:** OpenAI timed out on the vpn topic until each call got a 4,000-token cap.
 
 [Full notes →](docs/days/day-23.md)
 

@@ -71,7 +71,7 @@ The fleet's tests use a fake model, so they missed 2 bugs that the live run foun
 | --------- | ---: | --------: | ---------: | ------: | -------: | -----------------: |
 | LangGraph |    5 |    43,530 |      6,211 | $0.0075 |       15 |                7–9 |
 | Claude    |    5 |    96,351 |      6,596 | $0.0079 |       13 |               6–30 |
-| OpenAI    |    4 |    53,928 |      6,780 | $0.0087 |       13 |               9–33 |
+| OpenAI    |    5 |    66,921 |      8,345 | $0.0108 |       16 |               9–33 |
 
 **The choice (D17):** LangGraph.js for a new agent loop. It sends the fewest tokens, and a killed run continues. The
 Claude Agent SDK stays in the customer-reply pipeline. The full table and what each framework made easier and harder
@@ -85,12 +85,12 @@ protocol (`simple: false`): Postgres refuses more than one statement, and a test
 
 ## 7. Numbers
 
-| What                       | Value                                |
-| -------------------------- | ------------------------------------ |
-| Fleet tasks                | 8, all merged (6 by the fleet alone) |
-| PR to merge, waves 2 and 3 | 7 min (F55 to F57), 33 min (F58)     |
-| Live comparison runs       | 14 of 15 passed, about $0.05 in all  |
-| Tests                      | 1,175 → 1,211                        |
+| What                       | Value                                                |
+| -------------------------- | ---------------------------------------------------- |
+| Fleet tasks                | 8, all merged (6 by the fleet alone)                 |
+| PR to merge, waves 2 and 3 | 7 min (F55 to F57), 33 min (F58)                     |
+| Live comparison runs       | 15 of 15 passed (vpn after a token cap), about $0.05 |
+| Tests                      | 1,175 → 1,211                                        |
 
 ## 8. What we learned
 
@@ -104,5 +104,4 @@ protocol (`simple: false`): Postgres refuses more than one statement, and a test
 
 ## 9. Open
 
-- OpenAI on the vpn topic timed out 3 times (`headers timeout after 300000`), while its other 4 topics passed.
 - A third read-only guard for the database MCP: a SELECT-only role (out of WB-104's scope).
