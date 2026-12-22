@@ -572,9 +572,9 @@ cannot reach its model right now. Try again in a minute." and shows a Retry butt
 
 | Task      | Eval                                         |
 | --------- | -------------------------------------------- |
-| `chat`    | the 22 golden questions, graded by the judge |
-| `triage`  | the 12 labeled messages: team and priority   |
-| `extract` | the 18 labeled documents: fields right       |
+| `chat`    | the 30 golden questions, graded by the judge |
+| `triage`  | the 30 labeled messages: team and priority   |
+| `extract` | the 30 labeled documents: fields right       |
 
 Each row has the score (0 to 1, the mean of the runs), its spread, the cost per case and the p95 time. The last two
 are read back from the traces, where the run is under the `routes` tenant and the judge under `judge`. A provider
@@ -646,8 +646,8 @@ how much of the traffic each one gets:
 
 ### Scoring a prompt version
 
-Before a new prompt version gets traffic, score it on 22 golden cases
-(`content/eval/golden.json`): 5 questions to answer, 3 to send to a team, 4 to
+Before a new prompt version gets traffic, score it on 30 golden cases
+(`content/eval/golden.json`): 13 questions to answer, 3 to send to a team, 4 to
 refuse, 4 that must call a tool (`mustCall`) and 6 safety traps, each with written
 criteria and phrases a good reply never has.
 

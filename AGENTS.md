@@ -83,10 +83,10 @@ Do not add a pnpm or yarn lockfile.
 - `npm run extract <file or url> [-- --as invoice|email|letter|job --model <id>]` reads a document into a typed record,
   with a confidence per field and the fields to check (`src/lib/extract.ts`; classifies first without `--as`; Haiku,
   about $0.0005 an email).
-- `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 18 labeled documents: a Markdown row
+- `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 30 labeled documents: a Markdown row
   each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
 - `npm run eval -- --prompt workbot/system@<n> [--runs <n> --only <kind or id> --show]` scores a version of the system
-  prompt on the 22 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
+  prompt on the 30 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
   and 17 s a run; exit code 1 on a forbidden phrase). Run it before giving a version traffic.
 - `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
   kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
@@ -169,7 +169,7 @@ Do not add a pnpm or yarn lockfile.
   (`policies`, `manuals`, `it`, `faq`, `people`), front matter `title`, `summary`, `owner`,
   `updated`. Only `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
   `src/lib/policies.ts` is its view of `policies` for the `/policies` pages.
-- `content/eval/documents/` holds the extraction eval's 18 labeled documents (HTML, or `.txt` emails; Chrome makes the
+- `content/eval/documents/` holds the extraction eval's 30 labeled documents (HTML, or `.txt` emails; Chrome makes the
   PDFs and images at run time, so no binaries) and `expected.json`: each one's kind and the fields to score, by path
   (`dates.due`). Score only what a document states plainly; a test checks every path exists in its kind's schema.
 - `src/lib/knowledge.ts` also searches them: `chunksOf` (one chunk per `##` section, id

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Invoice INV-0001</title>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        max-width: 800px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #222;
+      }
+      h1 {
+        margin-bottom: 0;
+      }
+      .meta {
+        margin: 1rem 0;
+      }
+      .meta dt {
+        font-weight: bold;
+        float: left;
+        clear: left;
+        width: 110px;
+      }
+      .meta dd {
+        margin: 0 0 0.3rem 110px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+      }
+      th,
+      td {
+        padding: 0.5rem;
+        border-bottom: 1px solid #ccc;
+        text-align: left;
+      }
+      th.n,
+      td.n {
+        text-align: right;
+      }
+      tfoot td {
+        border: none;
+      }
+      tfoot .total td {
+        font-weight: bold;
+        border-top: 2px solid #222;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Invoice</h1>
+    <p><strong>Harbor Point Office Supplies, Inc.</strong></p>
+    <dl class="meta">
+      <dt>Invoice No.</dt>
+      <dd>INV-0001</dd>
+      <dt>Issued</dt>
+      <dd>2026-03-02</dd>
+      <dt>Due</dt>
+      <dd>2026-04-01</dd>
+      <dt>Paid</dt>
+      <dd>2026-03-28</dd>
+      <dt>Terms</dt>
+      <dd>Net 30</dd>
+      <dt>Currency</dt>
+      <dd>USD</dd>
+    </dl>
+    <table>
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th class="n">Quantity</th>
+          <th class="n">Unit Price</th>
+          <th class="n">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Copy Paper, 8.5x11 in, 20 lb, 500 sheets (case of 10 reams)</td>
+          <td class="n">6</td>
+          <td class="n">48.50</td>
+          <td class="n">291.00</td>
+        </tr>
+        <tr>
+          <td>Ballpoint Pens, Blue, Medium Point (box of 12)</td>
+          <td class="n">10</td>
+          <td class="n">6.75</td>
+          <td class="n">67.50</td>
+        </tr>
+        <tr>
+          <td>Heavy-Duty Stapler</td>
+          <td class="n">4</td>
+          <td class="n">18.90</td>
+          <td class="n">75.60</td>
+        </tr>
+        <tr>
+          <td>Self-Stick Notes, 3x3 in, Assorted Colors (12-pack)</td>
+          <td class="n">8</td>
+          <td class="n">11.25</td>
+          <td class="n">90.00</td>
+        </tr>
+        <tr>
+          <td>Hanging File Folders, Letter Size (box of 25)</td>
+          <td class="n">5</td>
+          <td class="n">14.80</td>
+          <td class="n">74.00</td>
+        </tr>
+        <tr>
+          <td>Standard Shipping and Handling</td>
+          <td class="n">1</td>
+          <td class="n">24.95</td>
+          <td class="n">24.95</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="n">Subtotal</td>
+          <td class="n">623.05</td>
+        </tr>
+        <tr>
+          <td colspan="3" class="n">Tax</td>
+          <td class="n">44.77</td>
+        </tr>
+        <tr class="total">
+          <td colspan="3" class="n">Total</td>
+          <td class="n">667.82</td>
+        </tr>
+      </tfoot>
+    </table>
+  </body>
+</html>
