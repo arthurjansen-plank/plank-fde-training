@@ -44,6 +44,14 @@ describe("aiModel", () => {
   });
 });
 
+describe("the measured choices (D18)", () => {
+  it("triages on the large model, and chats and extracts on the small one", () => {
+    expect(routes.triage[0]).toBe("anthropic/large");
+    expect(routes.chat[0]).toBe("anthropic/small");
+    expect(routes.extract[0]).toBe("anthropic/small");
+  });
+});
+
 describe("ROUTES", () => {
   it("puts an override first and keeps the task's other routes behind it", () => {
     const overrides = parseRoutes("chat=anthropic/large");

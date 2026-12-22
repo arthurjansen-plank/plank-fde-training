@@ -58,12 +58,13 @@ message intake, voice turns, video reading and generated dashboards.
 ### What each call costs
 
 Dollars per million tokens, from `src/lib/providers.ts`. Each call site names a task, and `src/lib/routing.ts`
-chooses its model; `ROUTES` changes a task's first route.
+chooses its model; `ROUTES` changes a task's first route. Haiku chats, extracts and reads; Sonnet triages, lays out
+pages and writes reports (D18). The measurements behind it are in `docs/routing.md`.
 
 | Model               | In   | Out  | Cached in | Measured                                                                                                   |
 | ------------------- | ---- | ---- | --------- | ---------------------------------------------------------------------------------------------------------- |
 | `claude-haiku-5-5`  | 0.10 | 0.50 | 0.01      | A chat reply $0.00025; learning a memory $0.0002; a document, both calls, $0.0007; an investigation $0.005 |
-| `claude-sonnet-5-5` | 2.00 | 10.0 | 0.10      | The whole reply pipeline $0.065, its Haiku agents included                                                 |
+| `claude-sonnet-5-5` | 2.00 | 10.0 | 0.10      | The whole reply pipeline $0.065, its Haiku agents included; a triage $0.0028                               |
 
 ## The data
 
@@ -119,8 +120,9 @@ and facts about the person from Postgres.
 
 ## Tradeoffs
 
-- **Haiku over Sonnet** for almost everything, because it is 20 times cheaper and
-  passes our evals, at the price of weaker writing. Customer replies use Sonnet.
+- **Haiku over Sonnet** for almost everything, because it is about 17 times cheaper and
+  matched Sonnet on the chat and extraction evals, at the price of weaker writing. Customer replies, pages
+  and triage use Sonnet: on triage Haiku scored 0.77 against 0.94 (D18, `docs/routing.md`).
 - **One Postgres over a separate vector database**, because 52 documents are
   small, at the price of moving the index if they become millions.
 - **Inngest over our own queue**, because waiting 3 days and resuming after a crash
@@ -137,14 +139,15 @@ and facts about the person from Postgres.
 
 ## When something fails
 
-| What fails             | What happens today                                                                                                                                                    |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The model provider** | **No fallback.** The SDK retries, then the chat shows an error and a document is marked failed                                                                        |
-| Postgres               | No fallback for requests and the inbox: they fail. The chat still replies with the prompt in the code, without memory or `find`; it can still read the document files |
-| Voyage AI              | Search goes on by words instead of meaning                                                                                                                            |
-| Inngest                | The upload's stored row is deleted and the person told to try again, so no document waits forever. The rest works                                                     |
-| The browser agent      | Tried once more, then the page's plain text is used                                                                                                                   |
-| A workflow step        | Retried 3 times from that step. Repeating a step never files or sends twice                                                                                           |
+| What fails             | What happens today                                                                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A model**            | The task's next route answers (`chain`), a second or two later. With every model down, the chat says it cannot reach its model, with Retry; a document is marked failed |
+| **The whole provider** | **No other provider:** without an OpenAI key, every fallback is another Claude model (D18)                                                                              |
+| Postgres               | No fallback for requests and the inbox: they fail. The chat still replies with the prompt in the code, without memory or `find`; it can still read the document files   |
+| Voyage AI              | Search goes on by words instead of meaning                                                                                                                              |
+| Inngest                | The upload's stored row is deleted and the person told to try again, so no document waits forever. The rest works                                                       |
+| The browser agent      | Tried once more, then the page's plain text is used                                                                                                                     |
+| A workflow step        | Retried 3 times from that step. Repeating a step never files or sends twice                                                                                             |
 
 **Also in place:** 20 AI requests per 5 minutes for each visitor and 60 for each
 address; spending limits on the analyst; only public web addresses can be
@@ -155,7 +158,7 @@ prompt before it gets traffic.
 **Missing, in the order we would add them:**
 
 1. **Sign-in.** It comes first because the admin pages are open.
-2. **A fallback chain:** another model or provider when the first fails.
+2. **A second provider:** an OpenAI key, so a fallback can leave Anthropic.
 3. **A circuit breaker:** stop calling a provider that is down, not retry each time.
 4. **A shared rate limit.** Counts live in each server's memory, so several servers
    allow more than the limit.

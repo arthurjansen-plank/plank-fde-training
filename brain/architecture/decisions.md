@@ -104,6 +104,8 @@ archived.
 
 ## D15: The small model by default
 
+**Superseded in part** (2026-12-22) by D18: triage moved to the large model on measurements; the rest stands.
+
 - **Decided:** The small model (Haiku) by default, a larger one only where writing or judging needs it. (Day 20, 2026-12-17)
 - **Why:** It costs a twentieth and passes our evals.
 - **Costs:** Weaker writing.
@@ -124,3 +126,15 @@ archived.
   19,000), and its Postgres checkpointer lets a killed run continue from its last saved step (`docs/frameworks.md`).
 - **Costs:** The most code (the graph, its state and the tool loop by hand) and 2 more packages.
 - **To reverse:** Rebuild the agent on `query()` from the Claude Agent SDK, as `src/lib/frameworks/claude.ts` does.
+
+## D18: One routing table, chosen by task from measurements
+
+- **Decided:** Every model call names one of 8 tasks, and one table (`routes` in `src/lib/routing.ts`) gives each task
+  its routes in order, the later ones as fallbacks. The chat and extraction start on Haiku, triage on Sonnet. (Day 24,
+  2026-12-22)
+- **Why:** `npm run routes` measured each task on both sizes: Haiku matched Sonnet on the chat (0.98 against 1.00) and
+  extraction (0.97 both) at a seventeenth of the cost, but scored 0.77 against 0.94 on triage, where a mistake sends a
+  request to the wrong team (`docs/routing.md`).
+- **Costs:** Triage costs $0.0028 a message instead of $0.0001. Without an OpenAI key, every fallback stays with
+  Anthropic, so a provider-wide outage still reaches the person.
+- **To reverse:** Change a task's routes in `src/lib/routing.ts`, or set `ROUTES` (`triage=anthropic/small`).

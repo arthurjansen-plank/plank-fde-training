@@ -547,16 +547,19 @@ Every model call names its task, and one table in `src/lib/routing.ts` chooses t
 8 tasks (chat, generate, research, summarize, extract, triage, read, judge), and each maps to its routes in order. A
 route is a provider and a size, such as `anthropic/small`; `MODEL_SIZES` in `src/lib/providers.ts` holds the ids.
 
-| Task                                          | First route       |
-| --------------------------------------------- | ----------------- |
-| chat, summarize, extract, triage, read, judge | `anthropic/small` |
-| generate, research                            | `anthropic/large` |
+| Task                                  | First route       |
+| ------------------------------------- | ----------------- |
+| chat, summarize, extract, read, judge | `anthropic/small` |
+| generate, research, triage            | `anthropic/large` |
 
 `ROUTES=chat=anthropic/large,judge=anthropic/large` puts a route first for a task and keeps its others behind it. A
 pair that names no task or no route stops the first request that needs a model, with the list of both.
 
 A task's later routes are its fallbacks: `chain` in `src/lib/fallback.ts` hands a 5xx, a 429 or a lost connection to
 the next model, before a stream starts. A 400 or a 401 fails at once, since the next model would refuse it too.
+
+The table's choices, and the numbers behind them, are in [`docs/routing.md`](docs/routing.md) (D18): triage starts on
+Sonnet, the rest that was measured on Haiku.
 
 To rehearse an outage, start the app with `OUTAGE=claude-haiku-5-5 npm run dev` (a model id, or `anthropic` for
 every Claude model). A model named there fails before any request, with "Simulated outage of claude-haiku-5-5" in
