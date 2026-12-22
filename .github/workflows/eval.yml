@@ -59,6 +59,12 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
+      - name: Check the API key is set
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::No ANTHROPIC_API_KEY secret: the owner adds it in Settings, Secrets and variables, Actions."
+            exit 1
+          fi
       - run: npm ci
       - name: Gate on the smoke subset
         id: gate
@@ -91,6 +97,12 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
+      - name: Check the API key is set
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::No ANTHROPIC_API_KEY secret: the owner adds it in Settings, Secrets and variables, Actions."
+            exit 1
+          fi
       - run: npm ci
       - name: Run and record the full suite
         id: full
