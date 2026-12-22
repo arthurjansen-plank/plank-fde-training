@@ -17,6 +17,7 @@ import {
   type Completion,
   type StreamEvents,
   type ToolCall,
+  pricedId,
 } from "../providers";
 
 // Each SDK runs for real over a fake fetch that answers with a Server-Sent
@@ -417,5 +418,17 @@ describe("costOf", () => {
     expect(
       costOf("not-a-model", { inputTokens: 1, outputTokens: 1 }),
     ).toBeUndefined();
+  });
+});
+
+describe("pricedId", () => {
+  it("prices by the model that answered when it is listed, else the one asked", () => {
+    expect(pricedId("claude-haiku-5-5", "claude-sonnet-5-5")).toBe(
+      "claude-sonnet-5-5",
+    );
+    expect(pricedId("claude-haiku-5-5", "claude-sonnet-5-5-20261201")).toBe(
+      "claude-haiku-5-5",
+    );
+    expect(pricedId("claude-haiku-5-5", undefined)).toBe("claude-haiku-5-5");
   });
 });

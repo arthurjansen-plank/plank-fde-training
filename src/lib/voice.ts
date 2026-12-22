@@ -2,7 +2,7 @@ import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
 import { intake } from "@/lib/intake";
-import { costOf } from "@/lib/providers";
+import { costOf, pricedId } from "@/lib/providers";
 import {
   PRIORITY_LABELS,
   TEAM_LABELS,
@@ -82,7 +82,7 @@ export async function voiceTurn(
   // Out of questions: file with what the caller said, no model call needed.
   let done = questions >= MAX_QUESTIONS;
   if (!done) {
-    const { output, totalUsage } = await generateText({
+    const { output, totalUsage, response } = await generateText({
       model,
       instructions: VOICE_RULES,
       prompt: `The call so far:\n${transcript(turns)}\n\nYou have asked ${questions} of ${MAX_QUESTIONS} questions.`,
@@ -90,7 +90,10 @@ export async function voiceTurn(
       maxOutputTokens: 400,
       abortSignal: options.signal,
     });
-    const modelId = typeof model === "string" ? model : model.modelId;
+    const modelId = pricedId(
+      typeof model === "string" ? model : model.modelId,
+      response.modelId,
+    );
     (options.onCost ?? logCost)({
       conversationId: "voice",
       model: modelId,

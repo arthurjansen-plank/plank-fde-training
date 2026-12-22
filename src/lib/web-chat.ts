@@ -15,7 +15,7 @@ import {
 import { MODEL_UNREACHABLE } from "@/lib/chat-ui";
 import { config } from "@/lib/config";
 import { isTransient } from "@/lib/fallback";
-import { costOf } from "@/lib/providers";
+import { costOf, pricedId } from "@/lib/providers";
 import { modelFor } from "@/lib/routing";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { allow } from "@/lib/rate-limit";
@@ -153,13 +153,14 @@ export async function streamChat(options: {
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: limits.maxOutputTokens,
     abortSignal: options.signal,
-    onEnd: ({ totalUsage }) => {
+    onEnd: ({ totalUsage, response }) => {
+      const answered = pricedId(modelId, response.modelId);
       onCost({
         conversationId: options.conversationId ?? "unknown",
-        model: modelId,
+        model: answered,
         inputTokens: totalUsage.inputTokens ?? 0,
         outputTokens: totalUsage.outputTokens ?? 0,
-        dollars: costOf(modelId, totalUsage),
+        dollars: costOf(answered, totalUsage),
       });
     },
   });

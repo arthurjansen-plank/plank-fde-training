@@ -202,6 +202,13 @@ export function priceOf(modelId: string): Model | undefined {
   return [...ANTHROPIC_MODELS, ...OPENAI_MODELS].find((m) => m.id === modelId);
 }
 
+// The id to price a call by: the model that answered, which a fallback may
+// have changed (routing.ts chains a task's models), when it is listed; else
+// the one asked.
+export function pricedId(asked: string, answered: string | undefined): string {
+  return answered && priceOf(answered) ? answered : asked;
+}
+
 // What a model's tokens cost in dollars, from its price per million tokens:
 // a reply, an agent's run, a browser agent's step. Undefined for a model with
 // no listed price. The usage has the AI SDK's shape: inputTokens counts every
