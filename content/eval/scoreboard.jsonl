@@ -1,0 +1,3 @@
+{"at":"2026-12-22T20:20:23.257Z","commit":"b98adba","task":"chat","smoke":false,"mean":0.9523333333333334,"margin":0.06697022537969693,"cases":30}
+{"at":"2026-12-22T20:20:23.257Z","commit":"b98adba","task":"triage","smoke":false,"mean":0.9666666666666667,"margin":0.04463116333617959,"cases":30}
+{"at":"2026-12-22T20:20:23.258Z","commit":"b98adba","task":"extract","smoke":false,"mean":0.9077777777777777,"margin":0.08988094585607974,"cases":30}
