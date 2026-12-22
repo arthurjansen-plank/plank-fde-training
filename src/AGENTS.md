@@ -110,6 +110,10 @@ link)`, a link inside WorkBot, and `listNotifications`.
   synthetic, and a `smoke` flag for the subset each pull request runs), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
 model)` (a `mustNotContain` phrase or an empty reply is 0 without the model) and `stats`. The judge knows only the
   criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the tenant `eval`.
+- `src/lib/scoreboard.ts` is the merge gate: `resultOf` (mean, 95% margin, `detectable` noise), `gate(result, last)`
+  (fails a hard failure or a mean under `FLOOR`, 0.70; only warns below the last run by more than the noise),
+  `record`/`loadScoreboard` (`content/eval/scoreboard.jsonl`, one parsed line a run) and `formatReport`, whose last
+  line is `**PASS**` or `**FAIL**` alone: CI reads it.
 - `src/lib/route-eval.ts` measures the routes (`npm run routes`): `chatRun` (golden questions, the judge fixed and
   traced as `judge`), `triageRun`, `extractRun`, each a `Run` (model → share right); `measure(task, route, run, model,
 runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()` back. A provider without a key is

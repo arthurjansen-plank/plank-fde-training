@@ -85,9 +85,12 @@ Do not add a pnpm or yarn lockfile.
   about $0.0005 an email).
 - `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 30 labeled documents: a Markdown row
   each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
-- `npm run eval -- --prompt workbot/system@<n> [--runs <n> --only <kind or id> --show]` scores a version of the system
-  prompt on the 30 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
-  and 17 s a run; exit code 1 on a forbidden phrase). Run it before giving a version traffic.
+- `npm run eval -- [--task chat|triage|extract|all --smoke --gate --record --report <file>] [--prompt workbot/system@<n>
+--runs <n> --only <kind or id> --show]` scores the 30 cases of each eval (chat by default): a Markdown row per chat case, then each
+  task's mean ± 95% margin and its noise (`src/lib/eval.ts`; about $0.02 and 17 s a chat run). `--smoke` keeps the
+  pull request subset; `--gate` exits 1 on a hard failure or a mean under 0.70, and warns below the last recorded run
+  by more than the noise; `--record` appends to `content/eval/scoreboard.jsonl` (`src/lib/scoreboard.ts`); `--report`
+  writes the PR comment. Without `--gate`, exit code 1 on a forbidden phrase. Run it before giving a version traffic.
 - `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
   kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
   "Agreement k of n" and the judge's average offset (`src/lib/calibrate.ts`; Sonnet judges, about $0.05).
