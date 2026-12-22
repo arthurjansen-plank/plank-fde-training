@@ -220,16 +220,16 @@ matches.
 | [WB-97](#wb-97-merge-fleet-prs-in-batches-with-a-revert-loop)        | Merge fleet PRs in batches with a revert loop         | Done   | L    | none  | [#224](https://github.com/arthurjansen-plank/plank-fde-training/pull/224), [#235](https://github.com/arthurjansen-plank/plank-fde-training/pull/235), [#239](https://github.com/arthurjansen-plank/plank-fde-training/pull/239), [#276](https://github.com/arthurjansen-plank/plank-fde-training/pull/276), [#278](https://github.com/arthurjansen-plank/plank-fde-training/pull/278) |
 | [WB-98](#wb-98-run-the-fleet-and-report-its-numbers)                 | Run the fleet and report its numbers                  | Done   | L    | none  | [#277](https://github.com/arthurjansen-plank/plank-fde-training/pull/277)                                                                                                                                                                                                                                                                                                             |
 
-### Day 23: agent frameworks compared (2 of 6 done)
+### Day 23: agent frameworks compared (5 of 6 done)
 
-| ID                                                                              | Title                                                         | Status | Size | Figma | PRs                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------ | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [WB-99](#wb-99-share-one-tool-set-and-5-topics-for-the-framework-comparison)    | Share one tool set and 5 topics for the framework comparison  | Done   | M    | none  | [#283](https://github.com/arthurjansen-plank/plank-fde-training/pull/283), [#284](https://github.com/arthurjansen-plank/plank-fde-training/pull/284), [#285](https://github.com/arthurjansen-plank/plank-fde-training/pull/285) |
-| [WB-100](#wb-100-rebuild-the-research-agent-as-a-langgraph-graph)               | Rebuild the research agent as a LangGraph graph               | Todo   | L    | none  |                                                                                                                                                                                                                                 |
-| [WB-101](#wb-101-rebuild-the-research-agent-on-the-claude-agent-sdk)            | Rebuild the research agent on the Claude Agent SDK            | Todo   | M    | none  |                                                                                                                                                                                                                                 |
-| [WB-102](#wb-102-rebuild-the-research-agent-on-the-openai-agents-sdk)           | Rebuild the research agent on the OpenAI Agents SDK           | Todo   | M    | none  |                                                                                                                                                                                                                                 |
-| [WB-103](#wb-103-compare-the-3-frameworks-and-record-which-workbot-uses)        | Compare the 3 frameworks and record which WorkBot uses        | Todo   | M    | none  |                                                                                                                                                                                                                                 |
-| [WB-104](#wb-104-refuse-more-than-one-statement-in-the-database-mcp-query-tool) | Refuse more than one statement in the database MCP query tool | Done   | M    | none  | [#286](https://github.com/arthurjansen-plank/plank-fde-training/pull/286)                                                                                                                                                       |
+| ID                                                                              | Title                                                         | Status      | Size | Figma | PRs                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------- | ---- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [WB-99](#wb-99-share-one-tool-set-and-5-topics-for-the-framework-comparison)    | Share one tool set and 5 topics for the framework comparison  | Done        | M    | none  | [#283](https://github.com/arthurjansen-plank/plank-fde-training/pull/283), [#284](https://github.com/arthurjansen-plank/plank-fde-training/pull/284), [#285](https://github.com/arthurjansen-plank/plank-fde-training/pull/285) |
+| [WB-100](#wb-100-rebuild-the-research-agent-as-a-langgraph-graph)               | Rebuild the research agent as a LangGraph graph               | Done        | L    | none  | [#288](https://github.com/arthurjansen-plank/plank-fde-training/pull/288), [#292](https://github.com/arthurjansen-plank/plank-fde-training/pull/292)                                                                            |
+| [WB-101](#wb-101-rebuild-the-research-agent-on-the-claude-agent-sdk)            | Rebuild the research agent on the Claude Agent SDK            | Done        | M    | none  | [#293](https://github.com/arthurjansen-plank/plank-fde-training/pull/293)                                                                                                                                                       |
+| [WB-102](#wb-102-rebuild-the-research-agent-on-the-openai-agents-sdk)           | Rebuild the research agent on the OpenAI Agents SDK           | Done        | M    | none  | [#294](https://github.com/arthurjansen-plank/plank-fde-training/pull/294), [#297](https://github.com/arthurjansen-plank/plank-fde-training/pull/297)                                                                            |
+| [WB-103](#wb-103-compare-the-3-frameworks-and-record-which-workbot-uses)        | Compare the 3 frameworks and record which WorkBot uses        | In Progress | M    | none  | [#296](https://github.com/arthurjansen-plank/plank-fde-training/pull/296)                                                                                                                                                       |
+| [WB-104](#wb-104-refuse-more-than-one-statement-in-the-database-mcp-query-tool) | Refuse more than one statement in the database MCP query tool | Done        | M    | none  | [#286](https://github.com/arthurjansen-plank/plank-fde-training/pull/286)                                                                                                                                                       |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2306,88 +2306,94 @@ The Day 11 research agent's 4 tools (web_search, read_url, save_finding, write_r
 
 ## WB-100: Rebuild the research agent as a LangGraph graph
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** L
 - **Day:** 23
 - **Type:** Feature
 - **Due:** 2026-12-22
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-100/rebuild-the-research-agent-as-a-langgraph-graph
 - **Figma:** none
+- **PRs:** [#288](https://github.com/arthurjansen-plank/plank-fde-training/pull/288), [#292](https://github.com/arthurjansen-plank/plank-fde-training/pull/292)
 
 The same agent as a LangGraph.js graph with typed state, so you can draw the loop, and a checkpointer, so a killed run continues where it stopped.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/frameworks/langgraph.ts` has these parts:
+- [x] `src/lib/frameworks/langgraph.ts` has these parts:
   - a state with reducers;
   - the nodes plan, research, tools and write;
   - a conditional edge from research to the tools or to write;
   - `compile({ checkpointer })`, with `PostgresSaver` when `DATABASE_URL` is Postgres and `MemorySaver` otherwise.
-- [ ] A test with a scripted model whose second research call throws: `getState` shows the findings saved before the throw, and `invoke(null)` finishes without redoing them.
-- [ ] `npm run frameworks -- --only langgraph --topic refunds` writes a sourced report. Killed midway and started again with the same `--thread <id>`, it continues from the last saved node.
+- [x] A test with a scripted model whose second research call throws: `getState` shows the findings saved before the throw, and `invoke(null)` finishes without redoing them.
+- [x] `npm run frameworks -- --only langgraph --topic refunds` writes a sourced report. Killed midway and started again with the same `--thread <id>`, it continues from the last saved node.
 
 **Notes:** Depends on "Share one tool set and 5 topics for the framework comparison".
 
 ## WB-101: Rebuild the research agent on the Claude Agent SDK
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 23
 - **Type:** Feature
 - **Due:** 2026-12-23
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-101/rebuild-the-research-agent-on-the-claude-agent-sdk
 - **Figma:** none
+- **PRs:** [#293](https://github.com/arthurjansen-plank/plank-fde-training/pull/293)
 
 The same agent on Claude Code's loop as a library: the tools become an in-process MCP server, and a hook sees every tool call.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/frameworks/claude.ts` builds the server with `createSdkMcpServer` and calls `query()` with:
+- [x] `src/lib/frameworks/claude.ts` builds the server with `createSdkMcpServer` and calls `query()` with:
   - the instructions as the system prompt;
   - `tools: []`, `allowedTools` for the server, and `permissionMode: "bypassPermissions"`;
   - `maxTurns: 20`.
-- [ ] A `PreToolUse` hook logs and counts every tool call, and the run returns the count.
-- [ ] `npm run frameworks -- --only claude` writes a sourced report, with the usage and cost from the result message.
+- [x] A `PreToolUse` hook logs and counts every tool call, and the run returns the count.
+- [x] `npm run frameworks -- --only claude` writes a sourced report, with the usage and cost from the result message.
 
 **Notes:** Depends on "Share one tool set and 5 topics for the framework comparison".
 
 ## WB-102: Rebuild the research agent on the OpenAI Agents SDK
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 23
 - **Type:** Feature
 - **Due:** 2026-12-23
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-102/rebuild-the-research-agent-on-the-openai-agents-sdk
 - **Figma:** none
+- **PRs:** [#294](https://github.com/arthurjansen-plank/plank-fde-training/pull/294), [#297](https://github.com/arthurjansen-plank/plank-fde-training/pull/297)
 
 The same agent as 2 agents, a Researcher that hands off to a Writer, with a guardrail that keeps the research desk to its remit as code. It runs on the same Anthropic model through the AI SDK adapter.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/frameworks/openai.ts` has a Researcher (search, read, save) that hands off to a Writer (write_report).
-- [ ] An input guardrail runs before the model, with a remit of 20 subjects (order, shipping, refund, invoice, vendor…). A test shows that "What is the capital of France?" throws the guardrail's error with no model call.
-- [ ] `npm run frameworks -- --only openai` writes a sourced report.
+- [x] `src/lib/frameworks/openai.ts` has a Researcher (search, read, save) that hands off to a Writer (write_report).
+- [x] An input guardrail runs before the model, with a remit of 20 subjects (order, shipping, refund, invoice, vendor…). A test shows that "What is the capital of France?" throws the guardrail's error with no model call.
+- [x] `npm run frameworks -- --only openai` writes a sourced report.
 
 **Notes:** Depends on "Share one tool set and 5 topics for the framework comparison". The SDK's built-in tracing must not send traces to OpenAI.
 
 ## WB-103: Compare the 3 frameworks and record which WorkBot uses
 
-- **Status:** Todo
+- **Status:** In Progress
 - **Size:** M
 - **Day:** 23
 - **Type:** Feature
 - **Due:** 2026-12-23
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-103/compare-the-3-frameworks-and-record-which-workbot-uses
 - **Figma:** none
+- **PRs:** [#296](https://github.com/arthurjansen-plank/plank-fde-training/pull/296)
 
 The 3 versions run on the same 5 topics, and the numbers decide which framework WorkBot uses, with the 2 reasons written down.
 
 ### Acceptance criteria
 
 - [ ] `npm run frameworks` prints 15 rows (time, tool calls, tokens in and out, cost, findings), plus totals per framework, and saves the reports under `.data/frameworks/`.
-- [ ] `docs/frameworks.md` has the table, plus what each framework made easier and harder.
-- [ ] The choice and its 2 reasons are recorded as the next decision in `brain/architecture/decisions.md`, and in `docs/architecture.md`.
+- [x] `docs/frameworks.md` has the table, plus what each framework made easier and harder.
+- [x] The choice and its 2 reasons are recorded as the next decision in `brain/architecture/decisions.md`, and in `docs/architecture.md`.
+
+**Open:** 14 of the 15 runs passed; OpenAI on the vpn topic timed out 3 times (`headers timeout after 300000`).
 
 **Notes:** Depends on the 3 framework tickets. The live run costs real tokens (Haiku), and `.data/` stays out of git.
 

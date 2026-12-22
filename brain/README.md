@@ -12,7 +12,7 @@ WorkBot's assistant answers from. The brain is for the people and agents who bui
 | Note                                                             | What it answers                                          | Reviewed   |
 | ---------------------------------------------------------------- | -------------------------------------------------------- | ---------- |
 | [product/workbot.md](product/workbot.md)                         | What WorkBot has, who uses each part, what it doesn't do | 2026-12-18 |
-| [architecture/decisions.md](architecture/decisions.md)           | Each decision (D1…), its cost and how to reverse it      | 2026-12-18 |
+| [architecture/decisions.md](architecture/decisions.md)           | Each decision (D1…), its cost and how to reverse it      | 2026-12-21 |
 | [customers/fieldstone-supply.md](customers/fieldstone-supply.md) | The customer: its teams, documents, asks and promises    | 2026-12-18 |
 | [style/writing.md](style/writing.md)                             | How we write docs, PRs, commits and the app's text       | 2026-12-18 |
 | [style/code.md](style/code.md)                                   | How we write code here, beyond what the linters check    | 2026-12-18 |

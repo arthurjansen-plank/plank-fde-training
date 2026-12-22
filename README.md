@@ -1927,6 +1927,30 @@ reviewed them with 4 reviewers, merged the approved ones and checked `main`.
 
 </details>
 
+<details>
+<summary><b>Day 23</b> · Agent frameworks compared · PRs #283–#297</summary>
+
+Day 11's research agent on LangGraph.js, the Claude Agent SDK and the OpenAI Agents SDK, over one set of tools. The
+fleet built it from the Linear tickets with `/linear-fleet`, in 3 waves.
+
+| Ticket | What                                                                       | PR               |
+| ------ | -------------------------------------------------------------------------- | ---------------- |
+| WB-99  | 4 shared research tools, one prompt and result shape, 5 topics             | #283, #284, #285 |
+| WB-100 | The agent as a LangGraph graph; a killed run continues from Postgres       | #288, #292       |
+| WB-101 | The agent on the Claude Agent SDK, with a hook that counts tool calls      | #293             |
+| WB-102 | A Researcher and a Writer on the OpenAI Agents SDK, with a remit guardrail | #294, #297       |
+| WB-103 | `npm run frameworks` and [the comparison](docs/frameworks.md); D17         | #296             |
+| WB-104 | The database MCP refuses more than one statement                           | #286             |
+
+- **Choice (D17):** LangGraph.js for a new agent loop: the fewest tokens (about 9,000 a run) and resumable runs.
+- **Fleet:** 8 tasks, all merged, 6 by the fleet alone; wave 2 went from PR to merge in 7 minutes.
+- **Learned:** a fake model proves the shape, not the provider: the live run found 2 bugs the tests passed.
+- **Open:** OpenAI times out on the vpn topic.
+
+[Full notes →](docs/days/day-23.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
