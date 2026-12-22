@@ -689,6 +689,23 @@ the judge's reason), then `Agreement k of n` and the judge's average offset: abo
 0 it is kinder than the person, below it is harsher. It refuses to write over a
 labels file, and to compare while a reply has no `human` score.
 
+#### Growing an eval
+
+`npm run eval:generate` writes candidate cases to `content/eval/candidates/<task>.json`,
+which git ignores. None is kept until a person reviews it and copies it into its eval
+file with its `source`:
+
+```bash
+npm run eval:generate -- --task chat --count 10      # a case per customer document (synthetic)
+npm run eval:generate -- --task triage --count 18    # real requests and their labels (trace)
+npm run eval:generate -- --task extract --count 12   # invented documents and their records (synthetic)
+```
+
+Keep a criterion only if the question asks for that fact, a forbidden phrase only if
+no correct reply could say it, and a triage label only if the team table in
+`brain/customers/fieldstone-supply.md` agrees. An extraction candidate's page is in
+`content/eval/candidates/documents/`: copy it to `content/eval/documents/` with it.
+
 ### Reading a recording
 
 A vision model reads still images, not video, so `npm run video` cuts a

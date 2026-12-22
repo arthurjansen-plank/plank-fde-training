@@ -91,6 +91,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
   kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
   "Agreement k of n" and the judge's average offset (`src/lib/calibrate.ts`; Sonnet judges, about $0.05).
+- `npm run eval:generate -- --task chat|triage|extract --count <n>` writes candidate cases to `content/eval/candidates/`
+  (git ignores it) for a person to review: a case per customer document, real requests labeled with their team and
+  priority, or invented documents with their records (`src/lib/eval-generate.ts`; Sonnet, triage needs no model).
 - `npm run routes [-- --task chat|triage|extract --provider anthropic|openai --runs <n>]` measures each task's eval on
   both sizes of each provider: a Markdown row each (score, spread, $/case, p95 from the traces), "no key" for a provider
   without one (`src/lib/route-eval.ts`; tenant `routes`; Haiku and Sonnet, about $1 for `--runs 2`).
