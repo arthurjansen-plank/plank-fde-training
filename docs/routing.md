@@ -64,16 +64,16 @@ The 6 OpenAI rows read "no key".
 
 ## The routing table
 
-| Task      | Routes, in order | Why                                                                                                                                                                |
-| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| chat      | small, large     | Haiku scored 0.98 against Sonnet's 1.00, within one spread, at a seventeenth of the cost. Sonnet stays behind it for an outage.                                    |
-| triage    | **large**, small | Haiku put 23% of the points wrong (team or priority), Sonnet 6%, and the gap is 8 times the spread. A wrongly routed request costs a person far more than $0.0028. |
-| extract   | small, large     | Both read 97% of the fields right, so Sonnet adds only cost: 17 times as much.                                                                                     |
-| generate  | large, small     | Not measured: a page's layout is writing, where Haiku is weaker (D15).                                                                                             |
-| research  | large, small     | Not measured: the analyst's report is writing, and its limits are in dollars.                                                                                      |
-| summarize | small, large     | Not measured: a summary that misses something only shortens the context, and a failed one is skipped.                                                              |
-| read      | small, large     | Not measured: the specialists read and quote documents, which extraction shows Haiku does as well.                                                                 |
-| judge     | **large**        | A model doesn't grade its own replies, and the chat runs on Haiku. No fallback, so every score stays comparable: a run fails rather than change judge (D19).       |
+| Task      | Routes, in order | Why                                                                                                                                                                                                                                            |
+| --------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| chat      | small, large     | Haiku scored 0.98 against Sonnet's 1.00, within one spread, at a seventeenth of the cost. Sonnet stays behind it for an outage.                                                                                                                |
+| triage    | **large**, small | Haiku put 23% of the points wrong (team or priority), Sonnet 6%, and the gap is 8 times the spread. A wrongly routed request costs a person far more than $0.0028.                                                                             |
+| extract   | small, large     | Both read 97% of the fields right, so Sonnet adds only cost: 17 times as much.                                                                                                                                                                 |
+| generate  | large, small     | Not measured: a page's layout is writing, where Haiku is weaker (D15).                                                                                                                                                                         |
+| research  | large, small     | Not measured: the analyst's report is writing, and its limits are in dollars.                                                                                                                                                                  |
+| summarize | small, large     | Not measured: a summary that misses something only shortens the context, and a failed one is skipped.                                                                                                                                          |
+| read      | small, large     | Not measured: the specialists read and quote documents, which extraction shows Haiku does as well.                                                                                                                                             |
+| judge     | **large**        | A model doesn't grade its own replies, and the chat runs on Haiku. No fallback, so every score stays comparable: a run fails rather than change judge (D19). Sonnet grades its own replies on the chat's large row, which may lift that score. |
 
 ## What an OpenAI key would change
 

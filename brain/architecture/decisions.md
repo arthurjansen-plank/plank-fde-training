@@ -147,5 +147,6 @@ archived.
   with no fallback. D18's judge row (small, then large) is superseded. (Day 25, 2026-12-22)
 - **Why:** A model shouldn't grade its own replies, and Haiku was grading Haiku's chat. With no fallback, a judge can't
   change model in the middle of a run and change the scores without saying so: the run fails instead (`docs/routing.md`).
-- **Costs:** Each judged case costs more, and a Sonnet outage stops the evals instead of falling back to Haiku.
+- **Costs:** Each judged case costs more, and a Sonnet outage stops the evals instead of falling back to Haiku. In `npm run routes`, Sonnet grades its own
+  replies on the chat's large row, which may lift that row's score against Haiku's.
 - **To reverse:** Set `ROUTES` (`judge=anthropic/small`), or change the judge's routes in `src/lib/routing.ts`.
