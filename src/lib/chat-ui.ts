@@ -3,6 +3,10 @@ import type { DynamicToolUIPart, ToolUIPart } from "ai";
 // The web chat's small rules, apart from React so tests can check them:
 // how a tool call is labeled, when Enter sends, and when to follow the stream.
 
+// What the chat says when no model on the chat's route answers (an outage).
+export const MODEL_UNREACHABLE =
+  "WorkBot cannot reach its model right now. Try again in a minute.";
+
 export type ToolState = (ToolUIPart | DynamicToolUIPart)["state"];
 
 // What each tool is doing, as a person would say it.

@@ -55,6 +55,9 @@ export type AppConfig = {
   // ROUTES: task=provider/size pairs that put a route first for a task.
   // src/lib/routing.ts checks them when it loads; empty is no override.
   routes: string | undefined;
+  // OUTAGE: providers or model ids that fail on purpose, before the network,
+  // to rehearse a fallback (src/lib/routing.ts); empty is none.
+  outage: string | undefined;
   // The web chat (/api/chat).
   chat: {
     // What one reply may cost: the reply's tokens, and how many tokens of
@@ -196,6 +199,7 @@ export const config: AppConfig = {
   adminPassword: env.adminPassword || undefined,
   alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
   routes: env.routes || undefined,
+  outage: env.outage || undefined,
   chat: {
     maxOutputTokens: 2_000,
     contextTokens: 6_000,

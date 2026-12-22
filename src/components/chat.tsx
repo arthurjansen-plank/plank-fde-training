@@ -9,13 +9,15 @@ import { ErrorResponse, RateLimitResponse } from "@/app/api/chat/types";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { isNearBottom, shouldSend } from "@/lib/chat-ui";
+import { isNearBottom, MODEL_UNREACHABLE, shouldSend } from "@/lib/chat-ui";
 
 // Every chat on the page talks to the same route; the id keeps conversations
 // apart (the console's assistant uses its own).
 const transport = new DefaultChatTransport({ api: "/api/chat" });
 
 const ErrorBody = z.object({ error: z.string() });
+
+const STREAM_ERRORS = [MODEL_UNREACHABLE, "The reply failed."];
 
 // The one 400 issue a person can act on: the route's own words for a question
 // too long. Other issues (a malformed message) stay out of sight.
@@ -25,6 +27,8 @@ const TOO_LONG = /^The question is longer than \d+ characters\.$/;
 // body the error's message, so a JSON body from /api/chat is read back here.
 export function replyError(error: Error | undefined): string {
   if (!error?.message) return "The reply failed.";
+  // The stream's own words (replyErrorText in web-chat.ts), shown as they are.
+  if (STREAM_ERRORS.includes(error.message)) return error.message;
 
   let body: unknown;
   try {
@@ -125,7 +129,7 @@ export function Chat({
           <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             <span>{replyError(error)}</span>
             <Button size="xs" variant="outline" onClick={() => regenerate()}>
-              Try again
+              Retry
             </Button>
           </div>
         )}

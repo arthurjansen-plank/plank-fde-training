@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { generateText } from "ai";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { priceOf } from "@/lib/providers";
 import {
@@ -6,6 +7,7 @@ import {
   idOf,
   ROUTE_NAMES,
   modelOf,
+  parseOutage,
   parseRoutes,
   routes,
   routesFor,
@@ -80,5 +82,63 @@ describe("ROUTES", () => {
         ),
       );
     }
+  });
+});
+
+describe("OUTAGE", () => {
+  it("takes providers and listed models, and refuses a name it doesn't know", () => {
+    expect([...parseOutage(" anthropic, gpt-5.4 ")]).toEqual([
+      "anthropic",
+      "gpt-5.4",
+    ]);
+    expect(parseOutage(undefined).size).toBe(0);
+    expect(() => parseOutage("claude-haiku")).toThrow(
+      /OUTAGE has "claude-haiku"\. Name a provider or a model among anthropic, openai, /,
+    );
+  });
+});
+
+describe("modelFor with a model down", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  // A fake Anthropic API that answers with the model it was asked for.
+  async function ask(outage: string[]) {
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test-key");
+    vi.stubEnv("ANTHROPIC_AUTH", "");
+    vi.resetModules();
+    const { modelFor: fresh } = await import("../routing");
+    const asked: string[] = [];
+    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+      const { model } = JSON.parse(String(init?.body)) as { model: string };
+      asked.push(model);
+      return Response.json({
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model,
+        content: [{ type: "text", text: `answered by ${model}` }],
+        stop_reason: "end_turn",
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    });
+    const model = fresh("chat", { fetch: fetchMock, outage: new Set(outage) });
+    const result = await generateText({ model, prompt: "hi", maxRetries: 0 })
+      .then((r) => r.text)
+      .catch((e: unknown) => (e instanceof Error ? e.message : "?"));
+    return { result, asked };
+  }
+
+  it("answers from the chat's next route when its first model is down", async () => {
+    expect(await ask(["claude-haiku-5-5"])).toEqual({
+      result: "answered by claude-sonnet-5-5",
+      asked: ["claude-sonnet-5-5"],
+    });
+  });
+
+  it("fails with the last model's reason when the provider is down, sending nothing", async () => {
+    expect(await ask(["anthropic"])).toEqual({
+      result: "Simulated outage of claude-sonnet-5-5",
+      asked: [],
+    });
   });
 });

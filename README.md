@@ -555,6 +555,14 @@ route is a provider and a size, such as `anthropic/small`; `MODEL_SIZES` in `src
 `ROUTES=chat=anthropic/large,judge=anthropic/large` puts a route first for a task and keeps its others behind it. A
 pair that names no task or no route stops the first request that needs a model, with the list of both.
 
+A task's later routes are its fallbacks: `chain` in `src/lib/fallback.ts` hands a 5xx, a 429 or a lost connection to
+the next model, before a stream starts. A 400 or a 401 fails at once, since the next model would refuse it too.
+
+To rehearse an outage, start the app with `OUTAGE=claude-haiku-5-5 npm run dev` (a model id, or `anthropic` for
+every Claude model). A model named there fails before any request, with "Simulated outage of claude-haiku-5-5" in
+`/admin/traces`. With a model down, the chat answers from the next route. With every model down, it says "WorkBot
+cannot reach its model right now. Try again in a minute." and shows a Retry button. Never set `OUTAGE` in production.
+
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:

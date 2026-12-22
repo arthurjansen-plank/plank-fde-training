@@ -12,7 +12,9 @@ import {
   type UIMessage,
 } from "ai";
 
+import { MODEL_UNREACHABLE } from "@/lib/chat-ui";
 import { config } from "@/lib/config";
+import { isTransient } from "@/lib/fallback";
 import { costOf } from "@/lib/providers";
 import { modelFor } from "@/lib/routing";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
@@ -164,11 +166,21 @@ export async function streamChat(options: {
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
+      onError: replyErrorText,
+      // A tool's own error text still reaches the model and the page.
+      redactToolErrors: false,
       onEnd: ({ responseMessage, isAborted }) => {
         options.onReplyEnd?.({ reply: responseMessage, aborted: isAborted });
       },
     }),
   });
+}
+
+// What the page shows when a reply fails: words a person can act on when every
+// model is down, and nothing from the error itself otherwise (a provider's
+// message can quote the request).
+export function replyErrorText(error: unknown): string {
+  return isTransient(error) ? MODEL_UNREACHABLE : "The reply failed.";
 }
 
 // --- how often one visitor may ask ------------------------------------------

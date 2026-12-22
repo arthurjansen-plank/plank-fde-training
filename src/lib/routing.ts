@@ -1,8 +1,9 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import type { LanguageModel } from "ai";
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 
 import { type AnthropicAuth, config } from "@/lib/config";
+import { chain, down } from "@/lib/fallback";
 import {
   ANTHROPIC_MODELS,
   MODEL_SIZES,
@@ -97,6 +98,31 @@ export function routesFor(
     : routes[task];
 }
 
+// OUTAGE ("claude-haiku-5-5", or "anthropic" for every Claude model): what
+// fails on purpose, to rehearse a fallback on a laptop. A name that is no
+// provider and no listed model throws, naming both, instead of failing nothing.
+export function parseOutage(value: string | undefined): ReadonlySet<string> {
+  const known = [
+    ...Object.keys(MODEL_SIZES),
+    ...ANTHROPIC_MODELS.map((m) => m.id),
+    ...OPENAI_MODELS.map((m) => m.id),
+  ];
+  const names = (value ?? "")
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+  for (const name of names) {
+    if (!known.includes(name)) {
+      throw new Error(
+        `OUTAGE has "${name}". Name a provider or a model among ${known.join(", ")}.`,
+      );
+    }
+  }
+  return new Set(names);
+}
+
+const OUTAGE = parseOutage(config.outage);
+
 export function idOf(route: Route): string {
   const [provider, size] = route.split("/") as [Provider, Size];
   return MODEL_SIZES[provider][size];
@@ -107,18 +133,21 @@ export type ModelOptions = {
   fetch?: typeof fetch;
   // How Claude signs in, when not ANTHROPIC_AUTH (the terminal's --auth).
   auth?: AnthropicAuth;
+  // What fails on purpose, when not OUTAGE (tests).
+  outage?: ReadonlySet<string>;
 };
 
 // A model by its provider and id, through the provider's AI SDK adapter.
 // Claude signs in with ANTHROPIC_API_KEY, or, with ANTHROPIC_AUTH=login or no
 // key, with the token of `ant auth login` (on your machine; Vercel needs the
 // key). Every call it makes inside a withTrace is recorded (tracing.ts).
+// A model named in OUTAGE fails before the network, and the failure is traced.
 // Use modelFor(task) in the app; this is for a run that pins its model.
 export function aiModel(
   provider: Provider,
   id: string,
   options: ModelOptions = {},
-): LanguageModel {
+): LanguageModelV4 {
   // A typo in a CLI's --model fails here, naming the choices, not as an API
   // error in the middle of a run.
   const ids = (provider === "openai" ? OPENAI_MODELS : ANTHROPIC_MODELS).map(
@@ -129,32 +158,41 @@ export function aiModel(
       `"${id}" is not on the ${provider} list. Use one of: ${ids.join(", ")}.`,
     );
   }
+  const outage = options.outage ?? OUTAGE;
+  const model = providerModel(provider, id, options);
+  return traced(outage.has(provider) || outage.has(id) ? down(model) : model);
+}
+
+function providerModel(
+  provider: Provider,
+  id: string,
+  options: ModelOptions,
+): LanguageModelV4 {
   if (provider === "openai") {
-    return traced(
-      createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(id),
+    return createOpenAI({ apiKey: config.ai.openaiKey, fetch: options.fetch })(
+      id,
     );
   }
   const key = config.ai.anthropicKey;
   const login = (options.auth ?? config.ai.anthropicAuth) === "login" || !key;
-  return traced(
-    createAnthropic({
-      ...(login ? { authToken: signInToken() } : { apiKey: key }),
-      fetch: options.fetch,
-    })(id),
-  );
+  return createAnthropic({
+    ...(login ? { authToken: signInToken() } : { apiKey: key }),
+    fetch: options.fetch,
+  })(id);
 }
 
 export function modelOf(
   route: Route,
   options: ModelOptions = {},
-): LanguageModel {
+): LanguageModelV4 {
   return aiModel(route.split("/")[0] as Provider, idOf(route), options);
 }
 
-// The model that answers a task: the first of its routes.
+// The model that answers a task: its routes in order, each one taking over
+// when the one before fails in a way it might not (fallback.ts).
 export function modelFor(
   task: Task,
   options: ModelOptions = {},
-): LanguageModel {
-  return modelOf(routesFor(task)[0], options);
+): LanguageModelV4 {
+  return chain(routesFor(task).map((route) => modelOf(route, options)));
 }
