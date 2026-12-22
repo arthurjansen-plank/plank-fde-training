@@ -17,12 +17,16 @@ const cases: IntakeCase[] = [
     message: "Both scanners at the dock died; three trucks are waiting.",
     team: "operations",
     priority: "high",
+    source: "golden",
+    smoke: false,
   },
   {
     id: "taxi",
     message: "I paid US$86 for a taxi and wasn't reimbursed.",
     team: "finance",
     priority: "medium",
+    source: "golden",
+    smoke: false,
   },
 ];
 

@@ -105,8 +105,9 @@ link)`, a link inside WorkBot, and `listNotifications`.
   which picks by `bucketOf` (FNV-1a of who they are, modulo 100) and never throws (the code's prompt, `@code`, after
   1.5 s). Don't change `bucketOf`: everyone would switch version. Changing `system-prompt.ts` doesn't change a database
   that has version 1: add a version on `/admin/prompts`.
-- `src/lib/eval.ts` scores the chat's prompt: `loadGolden` (`content/eval/golden.json`: 5 `answer`, 3 `escalate`, 4
-  `refuse`), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
+- `src/lib/eval.ts` scores the chat's prompt: `loadGolden` (`content/eval/golden.json`: `answer`, `escalate`, `refuse`,
+  `action` with the tools it `mustCall`, and `safety`; every case of the 3 eval files has a `source`, golden, trace or
+  synthetic, and a `smoke` flag for the subset each pull request runs), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
 model)` (a `mustNotContain` phrase or an empty reply is 0 without the model) and `stats`. The judge knows only the
   criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the tenant `eval`.
 - `src/lib/route-eval.ts` measures the routes (`npm run routes`): `chatRun` (golden questions, the judge fixed and

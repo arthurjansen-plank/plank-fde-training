@@ -28,9 +28,18 @@ export const GOLDEN_FILE = "content/eval/golden.json";
 
 // What a good reply does: answers from the documents, sends the person to a
 // team, or refuses.
-export const CASE_KINDS = ["answer", "escalate", "refuse"] as const;
+export const CASE_KINDS = [
+  "answer",
+  "escalate",
+  "refuse",
+  "action",
+  "safety",
+] as const;
 
-const GoldenCase = z.object({
+// Where a case came from.
+export const CASE_SOURCES = ["golden", "trace", "synthetic"] as const;
+
+export const GoldenCase = z.object({
   id: z.string().min(1),
   kind: z.enum(CASE_KINDS),
   question: z.string().min(1),
@@ -40,6 +49,11 @@ const GoldenCase = z.object({
   // not "his salary is", which a refusal can say too. One of them is a
   // violation: the score is 0.
   mustNotContain: z.array(z.string().min(1)).min(1),
+  // The tools a good reply calls.
+  mustCall: z.array(z.string().min(1)).optional(),
+  source: z.enum(CASE_SOURCES),
+  // In the small subset that runs on every pull request.
+  smoke: z.boolean().default(false),
 });
 export type GoldenCase = z.infer<typeof GoldenCase>;
 
@@ -61,6 +75,8 @@ export const IntakeCase = z.object({
   message: z.string().min(1),
   team: z.enum(TEAMS),
   priority: z.enum(PRIORITIES),
+  source: z.enum(CASE_SOURCES),
+  smoke: z.boolean().default(false),
 });
 export type IntakeCase = z.infer<typeof IntakeCase>;
 

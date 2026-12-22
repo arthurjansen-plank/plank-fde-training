@@ -1,6 +1,8 @@
 {
   "documents": [
     {
+      "source": "golden",
+      "smoke": true,
       "file": "invoice-1.html",
       "kind": "invoice",
       "fields": {
@@ -12,6 +14,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": true,
       "file": "invoice-2.html",
       "kind": "invoice",
       "fields": {
@@ -23,6 +27,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": true,
       "file": "invoice-3.html",
       "kind": "invoice",
       "fields": {
@@ -34,6 +40,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": true,
       "file": "invoice-4.html",
       "kind": "invoice",
       "fields": {
@@ -45,6 +53,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "invoice-5.html",
       "kind": "invoice",
       "fields": {
@@ -56,6 +66,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "email-1.txt",
       "kind": "email",
       "fields": {
@@ -67,6 +79,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "email-2.txt",
       "kind": "email",
       "fields": {
@@ -78,6 +92,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "email-3.txt",
       "kind": "email",
       "fields": {
@@ -89,6 +105,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "email-4.txt",
       "kind": "email",
       "fields": {
@@ -100,6 +118,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "email-5.txt",
       "kind": "email",
       "fields": {
@@ -111,6 +131,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "job-1.html",
       "kind": "job",
       "fields": {
@@ -122,6 +144,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "job-2.html",
       "kind": "job",
       "fields": {
@@ -133,6 +157,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "job-3.html",
       "kind": "job",
       "fields": {
@@ -144,6 +170,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "job-4.html",
       "kind": "job",
       "fields": {
@@ -155,6 +183,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "job-5.html",
       "kind": "job",
       "fields": {
@@ -166,6 +196,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "letter-1.html",
       "kind": "letter",
       "fields": {
@@ -177,6 +209,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "letter-2.html",
       "kind": "letter",
       "fields": {
@@ -191,6 +225,8 @@
       }
     },
     {
+      "source": "golden",
+      "smoke": false,
       "file": "letter-3.html",
       "kind": "letter",
       "fields": {

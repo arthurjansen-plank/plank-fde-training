@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { type DocumentKind, KINDS } from "@/lib/document-model";
+import { CASE_SOURCES } from "@/lib/eval";
 
 // The extraction eval's scoring (cli/extract-eval.ts runs it): each labeled
 // document's expected kind and fields, compared with what the engine read.
@@ -18,6 +19,8 @@ export const Expected = z.object({
       kind: z.enum(KINDS),
       // A path into the record ("dates.due", "salary.min") and its value.
       fields: z.record(z.string(), z.unknown()),
+      source: z.enum(CASE_SOURCES),
+      smoke: z.boolean().default(false),
     }),
   ),
 });
