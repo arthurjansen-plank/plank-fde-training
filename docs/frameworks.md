@@ -25,24 +25,24 @@ Run on 2026-12-21, on Haiku. Each run answered one topic from the knowledge base
 | OpenAI    | shipping |    29.8 |          8 |    14,324 |      1,567 | $0.0022 |        3 |
 | OpenAI    | time-off |     8.7 |          8 |    13,307 |      1,321 | $0.0020 |        3 |
 | OpenAI    | expenses |    10.0 |          7 |    12,550 |      1,771 | $0.0021 |        3 |
-| OpenAI    | vpn      |      —² |          — |         — |          — |       — |        — |
+| OpenAI    | vpn      |   10.0² |          7 |    12,993 |      1,565 | $0.0021 |        3 |
 
 | Framework | Runs | Tool calls | Tokens in | Tokens out | Dollars | Findings |
 | --------- | ---: | ---------: | --------: | ---------: | ------: | -------: |
 | LangGraph |    5 |         39 |    43,530 |      6,211 | $0.0075 |       15 |
 | Claude    |    5 |         34 |    96,351 |      6,596 | $0.0079 |       13 |
-| OpenAI    |    4 |         31 |    53,928 |      6,780 | $0.0087 |       13 |
+| OpenAI    |    5 |         38 |    66,921 |      8,345 | $0.0108 |       16 |
 
 1. The connection to the API stalled during that run (DNS failures, then HTTP/2 timeouts), so its time measures the
    network, not the framework. Its tokens and dollars are right. The rows come from 3 runs of the command.
-2. Failed 3 times in a row with `HTTP/2: "headers timeout after 300000"`, while the other topics passed. Open.
+2. Failed 3 times with `HTTP/2: "headers timeout after 300000"` until each call got a cap of 4,000 output tokens
+   (`MAX_OUTPUT_TOKENS` in `src/lib/frameworks/openai.ts`); it then passed twice, in 10 and 31 s.
+   many: the Agent SDK adds Claude Code's own system prompt and tool descriptions. Prompt caching keeps Claude's cost
+   close to LangGraph's.
 
-- **Tokens:** LangGraph sends the fewest, about 9,000 a run. OpenAI sends 1.5 times as many and Claude 2.2 times as
-  many: the Agent SDK adds Claude Code's own system prompt and tool descriptions. Prompt caching keeps Claude's cost
-  close to LangGraph's.
 - **Time:** without network stalls, LangGraph took 7 to 9 s. The Claude Agent SDK takes about 20 s more, because each
   run starts a Claude Code process. OpenAI's 2 agents need 1 more model call for the handoff.
-- **Quality:** all 14 reports cite `knowledge://` sources, with 2 to 4 findings each.
+- **Quality:** all 15 reports cite `knowledge://` sources, with 2 to 4 findings each.
 
 ## What each made easier and harder
 

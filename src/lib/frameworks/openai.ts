@@ -71,6 +71,9 @@ export const remitGuardrail: InputGuardrail = {
 
 type AiSdkModel = Parameters<typeof aisdk>[0];
 
+// The most one model call may write: a report is about 2,000 tokens.
+export const MAX_OUTPUT_TOKENS = 4_000;
+
 // The history the Writer gets, without the Researcher's thinking blocks:
 // Claude refuses one replayed under another system prompt and other tools.
 export function withoutReasoning(data: HandoffInputData): HandoffInputData {
@@ -110,6 +113,9 @@ export function researchAgents(model: AiSdkModel, notebook = newNotebook()) {
   const wrapped = aisdk(model);
   const tools = researchTools(notebook);
   const writing = tools.filter((t) => t.name === "write_report");
+  // A cap on each call: without one, a reply that runs on never sends its
+  // headers, and Node gives up after 5 minutes (the vpn topic, Day 23).
+  const modelSettings = { maxTokens: MAX_OUTPUT_TOKENS };
 
   const writer = new Agent({
     name: "Writer",
@@ -117,6 +123,7 @@ export function researchAgents(model: AiSdkModel, notebook = newNotebook()) {
 
 You are the Writer: the research is done and you have only write_report. Write the report from what the Researcher read and saved.`,
     model: wrapped,
+    modelSettings,
     tools: writing.map(agentTool),
   });
 
@@ -126,6 +133,7 @@ You are the Writer: the research is done and you have only write_report. Write t
 
 You are the Researcher: you don't have write_report. When your findings are saved, hand off to the Writer.`,
     model: wrapped,
+    modelSettings,
     tools: tools.filter((t) => !writing.includes(t)).map(agentTool),
     handoffs: [handoff(writer, { inputFilter: withoutReasoning })],
     inputGuardrails: [remitGuardrail],

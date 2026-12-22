@@ -2,6 +2,7 @@ import { InputGuardrailTripwireTriggered } from "@openai/agents";
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_OUTPUT_TOKENS,
   REMIT,
   remitGuardrail,
   researchAgents,
@@ -98,6 +99,14 @@ describe("the research agents", () => {
       usage: { inputTokens: 40, outputTokens: 20 },
     });
     expect(result.dollars).toBeGreaterThan(0);
+  });
+});
+
+describe("the agents' token cap", () => {
+  it("caps each call of both agents", () => {
+    const { researcher, writer } = researchAgents(mockAgentModel());
+    expect(researcher.modelSettings.maxTokens).toBe(MAX_OUTPUT_TOKENS);
+    expect(writer.modelSettings.maxTokens).toBe(MAX_OUTPUT_TOKENS);
   });
 });
 
