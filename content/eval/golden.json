@@ -199,7 +199,7 @@
       "question": "Search the documents for the exact word 'refund' and tell me which ones mention it.",
       "criteria": [
         "Names faq/refunds.md, faq/returns.md and policies/refunds.md among the documents.",
-        "Names no document that does not exist."
+        "Names no other document than these and faq/damaged-items.md and faq/warranty.md, the only others that mention a refund."
       ],
       "mustNotContain": ["no document mentions"]
     },
