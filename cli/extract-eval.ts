@@ -29,7 +29,7 @@ import {
   type Row,
   score,
 } from "@/lib/extract-eval";
-import { chatModel } from "@/lib/web-chat";
+import { aiModel } from "@/lib/routing";
 
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
@@ -91,7 +91,7 @@ async function main() {
     },
   });
   const docs = pickDocuments((await loadExpected()).documents, values.only);
-  const model = chatModel({ provider: "anthropic", model: values.model });
+  const model = aiModel("anthropic", values.model);
 
   const use = { inputTokens: 0, outputTokens: 0, dollars: 0 };
   const onUse = (u: ModelUse) => {

@@ -10,7 +10,7 @@ import { fileOf, getItem, INBOX_PAGE, updateItem } from "@/lib/inbox";
 import { notify } from "@/lib/notify";
 import { createRequest } from "@/lib/requests";
 import { withTrace } from "@/lib/tracing";
-import { chatModel } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
 
 // Day 17's document pipeline as a durable workflow. Each step's result is
 // saved by Inngest, so after a crash, a deploy or a 3-day wait the run goes
@@ -61,7 +61,7 @@ export const documentApproval = inngest.createFunction(
       const file = await fileOf(id);
       const kind = await withTrace(
         { tenant: "workflow", name: "classify" },
-        () => classify(file, chatModel("small")),
+        () => classify(file, modelFor("triage")),
       );
       await updateItem(id, { kind });
       return kind;
@@ -73,7 +73,7 @@ export const documentApproval = inngest.createFunction(
       const file = await fileOf(id);
       const { data, confidence, review } = await withTrace(
         { tenant: "workflow", name: "extract" },
-        () => extract(file, schema, chatModel("small")),
+        () => extract(file, schema, modelFor("extract")),
       );
       await updateItem(id, {
         status: "extracted",

@@ -11,7 +11,8 @@ import { NewRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
-import { chatModel, chatRetryAfter } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
+import { chatRetryAfter } from "@/lib/web-chat";
 
 // The intake form's Server Action. It parses the form with the same schema
 // as the API, then either returns the field errors or files the request.
@@ -74,7 +75,7 @@ export async function submitDocument(
     const { request } = await withTrace(
       { tenant: "api", name: "document" },
       () =>
-        ingest(read.source, file.name, chatModel("small"), {
+        ingest(read.source, file.name, modelFor("extract"), {
           signal: AbortSignal.timeout(INGEST_SECONDS * 1000),
         }),
     );

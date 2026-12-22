@@ -5,7 +5,8 @@ import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { voiceTurn } from "@/lib/voice";
-import { chatModel, chatRetryAfter } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
+import { chatRetryAfter } from "@/lib/web-chat";
 
 import {
   type ErrorResponse,
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   let turn;
   try {
     turn = await withTrace({ tenant: "api", name: "voice" }, () =>
-      voiceTurn(parsed.data.turns, chatModel("small"), {
+      voiceTurn(parsed.data.turns, modelFor("chat"), {
         signal: request.signal,
       }),
     );

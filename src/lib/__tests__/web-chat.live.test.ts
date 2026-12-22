@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { readUIStream } from "@/test/mock-model";
 
 import { calculator } from "../tools";
-import { chatModel, chatTools, streamChat } from "../web-chat";
+import { aiModel } from "@/lib/routing";
+import { chatTools, streamChat } from "../web-chat";
 
 // The web chat on the real API: run with npm run test:live, never npm test.
 // It signs in like the route: the key, or `ant auth login` without one.
@@ -23,7 +24,7 @@ describe("streamChat() on the real API", () => {
     const parts = await readUIStream(
       await streamChat({
         messages,
-        model: chatModel({ provider: "anthropic", model: MODEL }),
+        model: aiModel("anthropic", MODEL),
         tools: chatTools([calculator]),
       }),
     );
@@ -60,7 +61,7 @@ async function replyMessage(response: Response): Promise<UIMessage> {
 
 describe("a second turn after the instructions changed", () => {
   it(`${MODEL} answers, though turn 1's thinking was signed under other notes`, async () => {
-    const model = chatModel({ provider: "anthropic", model: MODEL });
+    const model = aiModel("anthropic", MODEL);
     const first: UIMessage = {
       id: "u1",
       role: "user",

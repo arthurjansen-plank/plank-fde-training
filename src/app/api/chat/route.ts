@@ -5,10 +5,10 @@ import { compact, summaryNote } from "@/lib/context";
 import { learnFromExchange, messageText, recallNote } from "@/lib/memory";
 import { promptOf, SYSTEM } from "@/lib/prompts";
 import { readJsonBody, tooLarge } from "@/lib/request-body";
+import { modelFor } from "@/lib/routing";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import {
-  chatModel,
   chatRetryAfter,
   questionLength,
   type ReplyEnd,
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   // the version of the system prompt this visitor gets.
   const [context, remembered, system] = await Promise.all([
     withTrace({ tenant, name: "summary" }, () =>
-      compact(chatModel("small"), messages.data, config.chat.contextTokens, {
+      compact(modelFor("summarize"), messages.data, config.chat.contextTokens, {
         signal: request.signal,
         conversationId: parsed.data.id,
       }),
@@ -123,6 +123,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   const response = await withTrace(trace, () =>
     streamChat({
       messages: context.messages,
+      model: modelFor("chat"),
       system: system.text,
       notes: [remembered, earlier],
       onReplyEnd: replyEnded,
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest): Promise<Response> {
       learnFromExchange(
         visitor,
         { user: question, assistant: messageText(end.reply) },
-        chatModel("small"),
+        modelFor("extract"),
       ),
     );
   });

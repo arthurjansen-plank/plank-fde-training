@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The model the workflow's real classify and extract steps get: scripted
 // per test, never the network.
 const model = vi.hoisted(() => ({ current: undefined as unknown }));
-vi.mock("@/lib/web-chat", () => ({
-  chatModel: () => model.current as LanguageModel,
+vi.mock("@/lib/routing", () => ({
+  modelFor: () => model.current as LanguageModel,
 }));
 
 import { documentApproval, markFailed } from "@/inngest/document-approval";

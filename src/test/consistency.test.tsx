@@ -143,7 +143,7 @@ describe("model calls in the app", () => {
         .map((file) => `${folder}/${file}`),
     );
     const callers = files.filter((file) =>
-      /\b(chatModel|streamChat|streamPage)\(/.test(read(file)),
+      /\b(modelFor|streamChat|streamPage)\(/.test(read(file)),
     );
     expect(callers).toHaveLength(8);
     for (const file of callers) {

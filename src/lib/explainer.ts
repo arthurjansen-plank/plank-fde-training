@@ -11,6 +11,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 
 import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
+import { MODEL_SIZES } from "@/lib/providers";
 import type { Tool } from "@/lib/tool";
 
 // The explainer: a reply to a customer, written and checked by 4 agents on
@@ -66,10 +67,10 @@ export function knowledgeServer() {
 // The model of each agent: speed where it gathers, quality where it writes
 // and judges. The orchestrator only routes, so it runs on the small model.
 export const MODELS = {
-  orchestrator: "claude-haiku-5-5",
-  researcher: "claude-haiku-5-5",
-  writer: "claude-sonnet-5-5",
-  editor: "claude-sonnet-5-5",
+  orchestrator: MODEL_SIZES.anthropic.small,
+  researcher: MODEL_SIZES.anthropic.small,
+  writer: MODEL_SIZES.anthropic.large,
+  editor: MODEL_SIZES.anthropic.large,
 } as const;
 
 export type AgentName = "researcher" | "writer" | "editor";

@@ -14,7 +14,8 @@ import { readJsonBody, tooLarge } from "@/lib/request-body";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { WebError } from "@/lib/web";
-import { chatModel, chatRetryAfter } from "@/lib/web-chat";
+import { modelFor } from "@/lib/routing";
+import { chatRetryAfter } from "@/lib/web-chat";
 
 import {
   type DocumentResponse,
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   let ingested;
   try {
     ingested = await withTrace({ tenant: "api", name: "document" }, () =>
-      ingest(read.source, read.name, chatModel("small"), {
+      ingest(read.source, read.name, modelFor("extract"), {
         // The caller hanging up, or the deadline under maxDuration.
         signal: AbortSignal.any([
           request.signal,
