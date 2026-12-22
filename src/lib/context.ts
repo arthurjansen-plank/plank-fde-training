@@ -8,7 +8,7 @@ import {
 } from "ai";
 import { createHash } from "node:crypto";
 
-import { costOf } from "@/lib/providers";
+import { costOf, pricedId } from "@/lib/providers";
 import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Keeps one conversation within a token budget. Every reply sends the whole
@@ -185,7 +185,7 @@ export async function summarize(
   dropped: UIMessage[],
   options: SummaryOptions = {},
 ): Promise<string> {
-  const { text, totalUsage } = await generateText({
+  const { text, totalUsage, response } = await generateText({
     model,
     instructions: SUMMARY_RULES,
     prompt: transcript(dropped),
@@ -193,7 +193,10 @@ export async function summarize(
     maxOutputTokens: SUMMARY_WORDS * 2,
     abortSignal: options.signal,
   });
-  const modelId = typeof model === "string" ? model : model.modelId;
+  const modelId = pricedId(
+    typeof model === "string" ? model : model.modelId,
+    response.modelId,
+  );
   (options.onCost ?? logCost)({
     conversationId: options.conversationId
       ? `summary:${options.conversationId}`

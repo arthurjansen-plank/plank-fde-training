@@ -1,6 +1,7 @@
 import { APICallError, generateText, isStepCount, streamText, tool } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { simulatedOutage } from "@/lib/fallback";
 import { z } from "zod";
 
 vi.mock("next/cache", () => ({ io: async () => {} }));
@@ -222,6 +223,12 @@ describe("errorName", () => {
   it("names the error without its message", () => {
     expect(errorName(new TypeError("a secret"))).toBe("TypeError");
     expect(errorName("a secret")).toBe("Error");
+  });
+
+  it("keeps a simulated outage's reason, which names only the model", () => {
+    expect(errorName(simulatedOutage("claude-haiku-5-5"))).toBe(
+      "Simulated outage of claude-haiku-5-5",
+    );
   });
 });
 

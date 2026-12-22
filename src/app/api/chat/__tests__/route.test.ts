@@ -1,5 +1,8 @@
 import { NextRequest } from "next/server";
+import { APICallError } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { MODEL_UNREACHABLE } from "@/lib/chat-ui";
 
 import { query } from "@/lib/db";
 import { listMemories, remember } from "@/lib/memory";
@@ -223,6 +226,29 @@ describe("POST /api/chat memory", () => {
       "The person works on the Finance team.",
     ]);
   });
+
+  // Every model down: the chain and the SDK's 2 retries all fail, so the
+  // stream ends in the outage message, and there is nothing to learn from.
+  it("says the model can't be reached, and learns nothing, when every model is down", async () => {
+    const down = mockModel({ text: "never" });
+    const fail = async () => {
+      throw new APICallError({
+        message: "overloaded",
+        url: "https://api.anthropic.com/v1/messages",
+        requestBodyValues: {},
+        statusCode: 503,
+        isRetryable: true,
+      });
+    };
+    model.current = Object.assign(down, { doStream: fail, doGenerate: fail });
+
+    const visitor = "5b7e9c1a-0000-4000-8000-00000000d0e5";
+    const body = await (await ask("Hello?", visitor)).text();
+    expect(body).toContain(MODEL_UNREACHABLE);
+    expect(body).not.toContain("overloaded");
+    await runAfter();
+    expect(await listMemories(visitor)).toEqual([]);
+  }, 20_000);
 
   it("charges the reply and the learning to the visitor", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});

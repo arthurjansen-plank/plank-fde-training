@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { NewRequest, type WorkRequest } from "@/lib/request-model";
 import { createRequest } from "@/lib/requests";
-import { costOf } from "@/lib/providers";
+import { costOf, pricedId } from "@/lib/providers";
 import { logCost, type ReplyCost } from "@/lib/web-chat";
 
 // Intake: a message sent to WorkBot becomes a request in the queue. Its steps
@@ -56,7 +56,7 @@ export async function triage(
   model: LanguageModel,
   options: { signal?: AbortSignal; onCost?: (cost: ReplyCost) => void } = {},
 ): Promise<Triage> {
-  const { output, totalUsage } = await generateText({
+  const { output, totalUsage, response } = await generateText({
     model,
     instructions: TRIAGE_RULES,
     prompt: message,
@@ -64,7 +64,10 @@ export async function triage(
     maxOutputTokens: 1_500,
     abortSignal: options.signal,
   });
-  const modelId = typeof model === "string" ? model : model.modelId;
+  const modelId = pricedId(
+    typeof model === "string" ? model : model.modelId,
+    response.modelId,
+  );
   (options.onCost ?? logCost)({
     conversationId: "intake",
     model: modelId,

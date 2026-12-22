@@ -7,7 +7,7 @@ import {
   type ToolSet,
 } from "ai";
 
-import { priceOf } from "@/lib/providers";
+import { priceOf, pricedId } from "@/lib/providers";
 import type { Tool } from "@/lib/tool";
 
 // An agent, written from scratch: a loop that asks the model what to do,
@@ -221,7 +221,11 @@ export async function runAgent(options: {
       ]);
       usage.inputTokens += response.usage.inputTokens ?? 0;
       usage.outputTokens += response.usage.outputTokens ?? 0;
-      usage.dollars += dollarsFor(price, response.usage);
+      // A fallback may have answered: price the step by the model that did.
+      usage.dollars += dollarsFor(
+        priceOf(pricedId(modelId, response.response.modelId)) ?? price,
+        response.usage,
+      );
       // The model's message only. For a call the SDK can't accept (an input
       // that doesn't fit the schema, an unknown tool) it adds an error result
       // of its own; this loop answers every call itself below, and a second

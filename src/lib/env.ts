@@ -43,6 +43,8 @@ export const env = {
   openaiApiKey: process.env.OPENAI_API_KEY,
   // Optional: task=provider/size pairs that put a route first (src/lib/routing.ts). Server-only.
   routes: process.env.ROUTES,
+  // Optional: providers or model ids that fail on purpose (src/lib/routing.ts). Server-only.
+  outage: process.env.OUTAGE,
   // Optional: Brave Search, for the web_search tool (src/lib/web.ts). Server-only.
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
   // Optional: Voyage AI, for the knowledge base's embeddings (src/lib/embeddings.ts). Server-only.

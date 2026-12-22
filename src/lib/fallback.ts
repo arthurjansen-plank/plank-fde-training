@@ -17,6 +17,41 @@ export function isTransient(error: unknown): boolean {
   return false;
 }
 
+// A failure made on purpose (OUTAGE, in routing.ts): a 503 like a provider's,
+// so the chain treats it as an outage, sent nowhere. Its message names the
+// model and nothing else, so the traces may keep it.
+const OUTAGE_URL = "outage://";
+
+export function simulatedOutage(modelId: string): APICallError {
+  return new APICallError({
+    message: `Simulated outage of ${modelId}`,
+    url: `${OUTAGE_URL}${modelId}`,
+    requestBodyValues: {},
+    statusCode: 503,
+    isRetryable: true,
+  });
+}
+
+export function isSimulatedOutage(error: unknown): error is APICallError {
+  return APICallError.isInstance(error) && error.url.startsWith(OUTAGE_URL);
+}
+
+// The same model, failing every call with simulatedOutage before any request.
+export function down(model: LanguageModelV4): LanguageModelV4 {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      wrapGenerate: async () => {
+        throw simulatedOutage(model.modelId);
+      },
+      wrapStream: async () => {
+        throw simulatedOutage(model.modelId);
+      },
+    },
+  });
+}
+
 // One model that tries `models` in order. A stream falls back only when it
 // fails to start: once a part reached the caller, it is theirs.
 export function chain(models: LanguageModelV4[]): LanguageModelV4 {

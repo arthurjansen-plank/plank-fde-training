@@ -25,7 +25,10 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
 - `src/lib/routing.ts` chooses every model: a call site names its task (`modelFor("chat")`; 8 tasks in `TASKS`), and
   `routes` maps each task to its routes in order, a provider and a size (`anthropic/small`) resolved against
   `MODEL_SIZES` in `providers.ts`. `ROUTES` (`task=provider/size`) puts a route first; a bad pair throws when the module
-  loads, naming the tasks and routes. `aiModel(provider, id)` is for a run that pins its model (the CLIs' `--model`).
+  loads, naming the tasks and routes. `modelFor` chains a task's routes (`chain` in `fallback.ts`: a transient error,
+  `isTransient`, goes to the next model before a stream starts). `OUTAGE` names models or providers that fail before
+  the network (`down`, a 503 whose reason "Simulated outage of <id>" is the one error message the traces keep).
+  `aiModel(provider, id)` is for a run that pins its model (the CLIs' `--model`).
   Never write a model id in application code.
 - `src/lib/web-chat.ts` is the web chat on Vercel's AI SDK (`/api/chat`): `chatTools` (the same registry) and
   `streamChat` (on `modelFor("chat")`). Use the model lists in `providers.ts`;

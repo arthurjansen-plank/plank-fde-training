@@ -2,7 +2,7 @@ import { APICallError, generateText, streamText } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 
-import { chain } from "@/lib/fallback";
+import { chain, down, isSimulatedOutage, isTransient } from "@/lib/fallback";
 
 const USAGE = {
   inputTokens: {
@@ -104,5 +104,27 @@ describe("chain", () => {
   it("returns a list of one model as it is", () => {
     const a = answers("a");
     expect(chain([a])).toBe(a);
+  });
+});
+
+describe("down", () => {
+  it("fails before the model, with a 503 the chain falls back on", async () => {
+    const model = answers("never");
+    const spy = vi.spyOn(model, "doGenerate");
+    const error = await generateText({
+      model: down(model),
+      prompt: "hi",
+      maxRetries: 0,
+    }).catch((e: unknown) => e);
+    expect(isSimulatedOutage(error)).toBe(true);
+    expect(isTransient(error)).toBe(true);
+    expect(spy).not.toHaveBeenCalled();
+
+    const { text } = await generateText({
+      model: chain([down(answers("never")), answers("from the next")]),
+      prompt: "hi",
+      maxRetries: 0,
+    });
+    expect(text).toBe("from the next");
   });
 });

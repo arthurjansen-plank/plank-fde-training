@@ -133,11 +133,13 @@ export async function POST(request: NextRequest): Promise<Response> {
   );
   after(async () => {
     const end = await ended;
-    if (!end || end.aborted) return;
+    // Stopped, or no model answered: no exchange to learn from.
+    const reply = end && messageText(end.reply);
+    if (!end || end.aborted || !reply?.trim()) return;
     await withTrace({ tenant, name: "memory" }, () =>
       learnFromExchange(
         visitor,
-        { user: question, assistant: messageText(end.reply) },
+        { user: question, assistant: reply },
         modelFor("extract"),
       ),
     );

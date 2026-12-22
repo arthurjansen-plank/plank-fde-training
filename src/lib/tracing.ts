@@ -10,6 +10,7 @@ import { io } from "next/cache";
 import { z } from "zod";
 
 import { query } from "@/lib/db";
+import { isSimulatedOutage } from "@/lib/fallback";
 import { costOf } from "@/lib/providers";
 
 // What each model call cost, how long it took, whether it failed and whom it
@@ -78,8 +79,10 @@ export async function recordTrace(call: Call): Promise<void> {
 }
 
 // A failure in a few words: the error's name and HTTP status. Its message is
-// left out, because a provider's message can quote the request.
+// left out, because a provider's message can quote the request; a simulated
+// outage's is kept, as it only names the model.
 export function errorName(error: unknown): string {
+  if (isSimulatedOutage(error)) return error.message;
   if (APICallError.isInstance(error) && error.statusCode) {
     return `${error.name} ${error.statusCode}`;
   }

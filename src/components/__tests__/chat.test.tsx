@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { Chat, replyError } from "@/components/chat";
+import { MODEL_UNREACHABLE } from "@/lib/chat-ui";
 
 // A failed reply only comes from a real request, so the error-state test sets
 // what useChat returns; the other tests use the real hook.
@@ -33,11 +34,15 @@ describe("Chat", () => {
     expect(markup).toContain(
       "Too many messages for now. Try again in 42 seconds.",
     );
-    expect(markup).toMatch(/>\s*Try again\s*<\/button>/);
+    expect(markup).toMatch(/>\s*Retry\s*<\/button>/);
   });
 });
 
 describe("replyError", () => {
+  it("shows the outage message as the stream sent it", () => {
+    expect(replyError(new Error(MODEL_UNREACHABLE))).toBe(MODEL_UNREACHABLE);
+  });
+
   it("says plainly when the chat is rate limited", () => {
     expect(
       replyError(new Error('{"error":"Too many requests","retryAfter":42}')),

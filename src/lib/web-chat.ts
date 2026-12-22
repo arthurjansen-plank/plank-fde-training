@@ -12,8 +12,10 @@ import {
   type UIMessage,
 } from "ai";
 
+import { MODEL_UNREACHABLE } from "@/lib/chat-ui";
 import { config } from "@/lib/config";
-import { costOf } from "@/lib/providers";
+import { isTransient } from "@/lib/fallback";
+import { costOf, pricedId } from "@/lib/providers";
 import { modelFor } from "@/lib/routing";
 import { SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { allow } from "@/lib/rate-limit";
@@ -151,24 +153,35 @@ export async function streamChat(options: {
     stopWhen: isStepCount(MAX_STEPS),
     maxOutputTokens: limits.maxOutputTokens,
     abortSignal: options.signal,
-    onEnd: ({ totalUsage }) => {
+    onEnd: ({ totalUsage, response }) => {
+      const answered = pricedId(modelId, response.modelId);
       onCost({
         conversationId: options.conversationId ?? "unknown",
-        model: modelId,
+        model: answered,
         inputTokens: totalUsage.inputTokens ?? 0,
         outputTokens: totalUsage.outputTokens ?? 0,
-        dollars: costOf(modelId, totalUsage),
+        dollars: costOf(answered, totalUsage),
       });
     },
   });
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
+      onError: replyErrorText,
+      // A tool's own error text still reaches the model and the page.
+      redactToolErrors: false,
       onEnd: ({ responseMessage, isAborted }) => {
         options.onReplyEnd?.({ reply: responseMessage, aborted: isAborted });
       },
     }),
   });
+}
+
+// What the page shows when a reply fails: words a person can act on when every
+// model is down, and nothing from the error itself otherwise (a provider's
+// message can quote the request).
+export function replyErrorText(error: unknown): string {
+  return isTransient(error) ? MODEL_UNREACHABLE : "The reply failed.";
 }
 
 // --- how often one visitor may ask ------------------------------------------
