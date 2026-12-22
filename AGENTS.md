@@ -86,7 +86,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 18 labeled documents: a Markdown row
   each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
 - `npm run eval -- --prompt workbot/system@<n> [--runs <n> --only <kind or id> --show]` scores a version of the system
-  prompt on the 12 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
+  prompt on the 22 golden cases: a Markdown row each, then the mean ± spread (`src/lib/eval.ts`; Haiku, about $0.02
   and 17 s a run; exit code 1 on a forbidden phrase). Run it before giving a version traffic.
 - `npm run routes [-- --task chat|triage|extract --provider anthropic|openai --runs <n>]` measures each task's eval on
   both sizes of each provider: a Markdown row each (score, spread, $/case, p95 from the traces), "no key" for a provider
