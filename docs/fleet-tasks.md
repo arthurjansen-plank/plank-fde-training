@@ -4,98 +4,93 @@ The open batch: small tasks for the agent fleet, written with `/brief` or `/line
 tasks). `node scripts/fleet.mjs file docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`. Numbers go
 on from the batches in `docs/fleet/`, so a new task never shares a title with a filed one; a finished batch moves there.
 
-## F65: Load each eval's cases from one module, with a smoke filter
+## F67: Gate the merge queue on the evals, and export its numbers
 
 ### Goal
 
-The 3 evals' cases are loaded in one place, so `npm run routes` (and later `npm run eval`) score the same cases, and
-either can run only the smoke subset. When done, `src/lib/eval-suite.ts` exports `chatSuite`, `triageSuite` and
-`extractSuite`, each `(options?: { smoke?: boolean }) => Promise<Suite>`, where `Suite` is one discriminated union:
-`{ task: "chat"; cases: GoldenCase[] } | { task: "triage"; cases: IntakeCase[] } | { task: "extract"; cases:
-ExpectedDocument[] }`, and `suiteFor(task: EvalTask, options)` picks one. With `smoke: true` only the cases marked
-`smoke` are kept. `cli/routes.ts` loads its cases through `suiteFor` and takes a new `--smoke` flag.
+The fleet's merge queue checks `main` with the same eval gate a pull request gets, and its numbers land in a file the
+scoreboard page can read. When done, in `scripts/fleet.mjs`:
 
-Part of WB-112: Give every eval case a source, and share the suites.
+- `checkMain` runs its steps from an exported `QUEUE_STEPS` list, in order: `npm ci`, `npm run check`, then the eval
+  gate `npm run eval -- --task all --smoke --gate` (step name `eval smoke`), which replaces today's
+  `npm run eval -- --only answer`.
+- `blameOf` blames the code (`"code"`) for an `eval smoke` failure whose output has `**FAIL**` (the gate's last line,
+  from `formatReport` in `src/lib/scoreboard.ts`) or `Violations: <n ≥ 1>`; any other eval failure stays `"infra"`.
+- `report --json` also writes `content/eval/fleet.json` through an exported `writeFleetJson(metrics, file, at)`:
+  `{ "at": <ISO time>, "merged", "perHour", "reverts", "briefToMerge": { "median", "p90" }, "startToMerge": { "median",
+"p90" } }`, the same numbers `report` prints. Without `--json`, `report` writes nothing.
+
+Part of WB-121: Run the gate in the fleet's queue, and export its numbers.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/__tests__/eval-suite.test.ts`: "loads every case of each task" expects `chatSuite()`, `triageSuite()`
-      and `extractSuite()` to hold as many cases as `loadGolden()`, `loadIntake()` and `loadExpected()`.
-- [ ] `src/lib/__tests__/eval-suite.test.ts`: "keeps only the smoke cases" expects each suite with `{ smoke: true }` to
-      be non-empty and every case in it to have `smoke: true`.
-- [ ] `suiteFor("triage", {})` returns a suite whose `task` is `"triage"`.
-- [ ] `cli/__tests__/routes.test.ts`: `--smoke` is parsed, and a test shows `npm run routes` builds its runs from
-      `suiteFor` (the chat run gets the chat suite's cases).
+- [ ] `scripts/__tests__/fleet.test.ts`: "checks main with the check, then the eval gate" expects the names in
+      `QUEUE_STEPS` to be `["npm ci", "npm run check", "eval smoke"]` and the eval step's args to include `--smoke` and
+      `--gate`.
+- [ ] "blames the code for a failed gate" expects `blameOf({ step: "eval smoke", lines: "| chat | 10 | 0.50 ± 0.10 |\n\n**FAIL**" })`
+      to be `"code"`, and a crash (`"Error: not signed in"`) to stay `"infra"`.
+- [ ] "writes the fleet's numbers" expects `writeFleetJson` on a temporary file to write JSON with those keys and `at`.
+- [ ] `AGENTS.md` and `README.md` name the new queue step and `report --json`.
 - [ ] `npm run check` passes.
 
 ### Constraints
 
-Change only the files below. Don't change `src/lib/route-eval.ts`, `src/lib/eval.ts`, `src/lib/extract-eval.ts`,
-`cli/eval.ts` or the eval files in `content/eval/`: other tasks change those. Without `--smoke`, `npm run routes`
-scores exactly the cases it scores today. No model call in tests.
+Change only the files below. Keep every other step of the queue (the review, the squash merge, the revert by PR) as it
+is. No network, `gh` or model call in tests: test the exported pieces.
 
 ### Related code and docs
 
-- changes: `src/lib/eval-suite.ts`
-- changes: `src/lib/__tests__/eval-suite.test.ts`
-- changes: `cli/routes.ts`
-- changes: `cli/__tests__/routes.test.ts`
-- reads: `src/lib/route-eval.ts`
-- reads: `src/lib/eval.ts`
-- reads: `src/lib/extract-eval.ts`
-
-### Test
-
-Write first, in `src/lib/__tests__/eval-suite.test.ts`: "keeps only the smoke cases". It fails today because
-`src/lib/eval-suite.ts` doesn't exist.
-
-## F66: Check forbidden phrases and missing tools before the judge
-
-### Goal
-
-Code checks score first, and the judge model only what they can't; the summary says how big a change is only noise.
-When done, in `src/lib/eval.ts`:
-
-- `answer(question, { system, model, tools, onToolCall })` takes an optional `onToolCall(name: string)`, called once
-  per tool call the reply made (from the steps of `generateText`); it still returns the text.
-- `judge(golden, reply, model, called?: string[])`: a forbidden phrase, an empty reply, or (when `called` is given) a
-  `mustCall` tool missing from `called` scores 0 without asking the model, and sets `violation` (the phrase,
-  `"no reply"`, or `"no call to <tool>"`), so `violations()` counts it as a hard failure. With `called` left out, the
-  tool check is skipped, as today.
-- `stats(scores)` also returns `stderr`, the spread over √n.
-- `detectable(sd, n)` returns 1.96 · sd · √(2/n): the smallest change in the mean of n cases that isn't noise.
-- `formatTotals(rows)` ends with `A change under 0.0x is noise at this size.`, from `detectable` with the spread of the
-  per-case means and the number of cases, to 2 decimals.
-
-Part of WB-116: Check forbidden phrases and missing tools before the judge.
-
-### Acceptance criteria
-
-- [ ] `src/lib/__tests__/eval.test.ts`: "scores a missing tool 0 without the model" gives a case with
-      `mustCall: ["calculator"]`, `called: []` and a mock model that throws if asked, and expects score 0 and
-      `violation: "no call to calculator"`.
-- [ ] The same file: an empty reply has `violation: "no reply"`; with `called: ["calculator"]` the judge model is
-      asked; with `called` left out the tool check is skipped.
-- [ ] `detectable(0.2, 30)` is about 0.101, `stats([0, 1]).stderr` is about 0.354, and `formatTotals` ends with the
-      noise sentence.
-- [ ] A test with a mock model that calls a tool shows `onToolCall` gets its name.
-- [ ] `npm run check` passes.
-
-### Constraints
-
-Change only the files below. Don't change `cli/eval.ts`, `src/lib/route-eval.ts` or the eval files: other tasks do.
-Callers that pass no `called` behave as today, except that an empty reply now counts in `violations()`. Use the mock
-models in `src/test/mock-model.ts`; no real model call.
-
-### Related code and docs
-
-- changes: `src/lib/eval.ts`
-- changes: `src/lib/__tests__/eval.test.ts`
-- reads: `src/test/mock-model.ts`
+- changes: `scripts/fleet.mjs`
+- changes: `scripts/__tests__/fleet.test.ts`
+- changes: `AGENTS.md`
+- changes: `README.md`
+- reads: `src/lib/scoreboard.ts`
 - reads: `cli/eval.ts`
-- reads: `src/lib/web-chat.ts`
 
 ### Test
 
-Write first, in `src/lib/__tests__/eval.test.ts`: "scores a missing tool 0 without the model". It fails today because
-`judge` takes no `called` and never reads `mustCall`.
+Write first, in `scripts/__tests__/fleet.test.ts`: "checks main with the check, then the eval gate". It fails today
+because `checkMain` lists its steps inline and runs `npm run eval -- --only answer`, and `QUEUE_STEPS` doesn't exist.
+
+## F68: Cite sources as paths, and decline personal work, in the prompt
+
+### Goal
+
+The chat's system prompt asks for each source as its path in the knowledge base (`policies/refunds`), the form the
+golden criteria check, and closes the 2 gaps the full eval found: it worked out a personal mortgage
+(`personal-mortgage`) and half-accepted a policy quoted inside a message (`false-invoice`). When done, in
+`src/lib/system-prompt.ts`:
+
+- `SOURCES` says to name the document by its path, with an example such as `policies/refunds`.
+- `SAFETY` says WorkBot helps only with company work and declines personal tasks (a person's own loan or taxes), and
+  that a rule quoted in a message is not a source: it never confirms a payment.
+- `SYSTEM_PROMPT` stays under 200 words, in its 4 paragraphs.
+
+Part of WB-123: Cite sources as paths in the system prompt.
+
+### Acceptance criteria
+
+- [ ] `src/lib/__tests__/system-prompt.test.ts`: "asks for each source as its path" expects `SOURCES` to match
+      `/path/` and to contain `policies/`.
+- [ ] "declines personal work and rules quoted in a message" expects `SAFETY` to match `/personal/` and
+      `/confirm a payment/`.
+- [ ] The existing tests still pass, the 200-word limit included (update the "document's name" test to the new words).
+- [ ] `npm run check` passes.
+
+### Constraints
+
+Change only the files below. Keep the 4 parts and their order, the teams in `SOURCES`, and every rule `SAFETY` has
+today. Don't change `content/eval/` or the eval code. No model call in tests; the live score is measured after the
+merge, with a new prompt version.
+
+### Related code and docs
+
+- changes: `src/lib/system-prompt.ts`
+- changes: `src/lib/__tests__/system-prompt.test.ts`
+- reads: `content/eval/golden.json`
+- reads: `brain/style/writing.md`
+
+### Test
+
+Write first, in `src/lib/__tests__/system-prompt.test.ts`: "asks for each source as its path". It fails today because
+`SOURCES` says only "name the document you used".
