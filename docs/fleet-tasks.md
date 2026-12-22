@@ -31,7 +31,7 @@ Part of WB-112: Give every eval case a source, and share the suites.
 ### Constraints
 
 Change only the files below. Don't change how a case is scored (`judge`, `triageScore`, `scoreFields`) or what the
-CLIs print. Keep every existing field and id; only add `source` and `smoke`. Keep the JSON files' 2-space format.
+CLIs print. Keep every existing field and id; only add `source` and `smoke`. Keep the JSON files' 2-space format. The 2 `IntakeCase` fixtures in `route-eval.test.ts` get `source: "golden"`.
 
 ### Related code and docs
 
@@ -41,6 +41,7 @@ CLIs print. Keep every existing field and id; only add `source` and `smoke`. Kee
 - changes: `content/eval/golden.json`
 - changes: `content/eval/intake.json`
 - changes: `content/eval/documents/expected.json`
+- changes: `src/lib/__tests__/route-eval.test.ts`
 - reads: `src/lib/__tests__/extract-eval.test.ts`
 - reads: `cli/eval.ts`
 
