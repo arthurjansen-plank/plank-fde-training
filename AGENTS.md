@@ -72,7 +72,9 @@ Do not add a pnpm or yarn lockfile.
   (`formatRow` in `src/lib/compare-retrieval.ts`; Haiku, about $0.07).
 - `npm run frameworks [-- --only langgraph|claude|openai --topic <id> --thread <id>]` runs the research agent on
   LangGraph.js, the Claude Agent SDK and the OpenAI Agents SDK over the 5 topics in `content/eval/topics.json`: a row
-  per run (time, tool calls, tokens, dollars, findings), totals per framework, reports in `.data/frameworks/` (Haiku).
+  per run (time, tool calls, tokens, dollars, findings), totals per framework with the change against each one's
+  previous run, reports in `.data/frameworks/` (Haiku). Each run appends to `docs/frameworks-history.jsonl`
+  (`src/lib/frameworks/history.ts`), with `--note "<text>"`; `--vs <YYYY-MM-DD>` and `--days <n>` only read it.
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
