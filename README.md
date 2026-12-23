@@ -728,9 +728,11 @@ npm run eval -- --task all --smoke --gate --report eval.md    # the comment's Ma
 - `--report <file>` writes the table, the reasons and a last line of `**PASS**` or
   `**FAIL**`: the pull request's comment.
 
-In CI, `.github/workflows/eval.yml` runs the gate on every pull request that touches a
-prompt, a tool, a model, `content/knowledge/` or `content/eval/`, and keeps one comment
-on it up to date; a failed gate turns its check red. At 04:00 UTC it runs the full suite
+In CI, `.github/workflows/eval.yml` runs the check `smoke` on every pull request, and
+`main` requires it (with `check`): a pull request whose gate fails can't be merged. When
+the pull request touches a prompt, a tool, a model, `content/knowledge/` or
+`content/eval/`, it runs the gate and keeps one comment up to date; any other pull
+request passes it in seconds, with no model call. At 04:00 UTC it runs the full suite
 with `--record` and proposes the new scoreboard lines as one pull request, from the
 branch `eval-nightly` (`main` takes no direct pushes). It needs `ANTHROPIC_API_KEY` as a
 GitHub Actions secret, and runs on an in-memory database, so a pull request is scored on
