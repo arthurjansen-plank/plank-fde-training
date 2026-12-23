@@ -15,6 +15,12 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
 - `src/lib/analytics.tsx` is the only place that talks to PostHog: `track(event, props)` in
   actions and pages, `<Track event="..." />` for page views. Add new events to its
   `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
+- `src/lib/customer.ts` is the customer as configuration: it parses `content/customer.json` when it loads (`Customer`:
+  unique team ids of a to z, and every filing rule and the default team on a team with `files`, the teams that take
+  requests) and exports `customer` and `teamList()` ("operations, finance or support"). What varies by customer goes
+  in the file, never in code; the tools, schemas and workflows stay code. Safe to import anywhere.
+- `src/lib/knowledge-model.ts` holds the knowledge base's `SECTIONS` (safe to import anywhere; `knowledge.ts` reads
+  the files).
 - `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
   `src/lib/requests.ts` holds the queries.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
