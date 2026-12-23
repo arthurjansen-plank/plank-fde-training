@@ -11,6 +11,7 @@ export const ADMIN_LINKS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/inbox", label: "Inbox" },
   { href: "/admin/traces", label: "Traces" },
+  { href: "/admin/evals", label: "Evals" },
   { href: "/admin/prompts", label: "Prompts" },
   { href: "/admin/settings", label: "Settings" },
 ] as const;
