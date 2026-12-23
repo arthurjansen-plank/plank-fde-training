@@ -240,7 +240,7 @@ matches.
 | [WB-107](#wb-107-measure-each-task-on-each-provider-with-npm-run-routes) | Measure each task on each provider with npm run routes | Done   | L    | none  | [#304](https://github.com/arthurjansen-plank/plank-fde-training/pull/304), [#306](https://github.com/arthurjansen-plank/plank-fde-training/pull/306), [#309](https://github.com/arthurjansen-plank/plank-fde-training/pull/309), [#311](https://github.com/arthurjansen-plank/plank-fde-training/pull/311) |
 | [WB-108](#wb-108-choose-the-production-routing-from-the-measurements)    | Choose the production routing from the measurements    | Done   | S    | none  | [#312](https://github.com/arthurjansen-plank/plank-fde-training/pull/312)                                                                                                                                                                                                                                  |
 
-### Day 25: evals as the merge gate (4 of 5 done)
+### Day 25: evals as the merge gate (4 of 6 done)
 
 | ID                                                                           | Title                                                       | Status      | Size  | Figma                                                                     | PRs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------- | ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,6 +249,7 @@ matches.
 | [WB-111](#wb-111-gate-pull-requests-on-the-evals-with-a-scoreboard)          | Gate pull requests on the evals, with a scoreboard          | Done        | split | [Figma](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=97-2) | [#322](https://github.com/arthurjansen-plank/plank-fde-training/pull/322), [#330](https://github.com/arthurjansen-plank/plank-fde-training/pull/330), [#334](https://github.com/arthurjansen-plank/plank-fde-training/pull/334), [#335](https://github.com/arthurjansen-plank/plank-fde-training/pull/335), [#336](https://github.com/arthurjansen-plank/plank-fde-training/pull/336), [#339](https://github.com/arthurjansen-plank/plank-fde-training/pull/339), [#340](https://github.com/arthurjansen-plank/plank-fde-training/pull/340), [#341](https://github.com/arthurjansen-plank/plank-fde-training/pull/341) |
 | [WB-126](#wb-126-compare-npm-run-frameworks-runs-across-days)                | Compare npm run frameworks runs across days                 | Done        | split | none                                                                      | [#344](https://github.com/arthurjansen-plank/plank-fde-training/pull/344)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | [WB-130](#wb-130-close-the-gaps-the-day-25-evals-found)                      | Close the gaps the Day 25 evals found                       | In Progress | split | none                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [WB-135](#wb-135-keep-every-nights-line-in-the-nightly-eval-pr)              | Keep every night's line in the nightly eval PR              | Todo        | S     | none                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2705,3 +2706,24 @@ The Day 25 runs left 4 open items: 2 letters that never extract, a case whose cr
   - [ ] Version 3 has 100% of the traffic; versions 1 and 2 keep their rows at 0%.
 
 **Notes:** WB-134 writes to the prompts table, so it is the owner's, on `/admin/prompts`.
+
+## WB-135: Keep every night's line in the nightly eval PR
+
+- **Status:** In Progress
+- **Size:** S
+- **Day:** 25
+- **Type:** Bug
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-135/keep-every-nights-line-in-the-nightly-eval-pr
+- **Figma:** none
+
+Each night the eval workflow rebuilds the `eval-nightly` branch from `main` and force-pushes it. When the last night's pull request isn't merged yet, its line in `content/eval/scoreboard.jsonl` is lost: the scoreboard and `/admin/evals` miss that night.
+
+### Acceptance criteria
+
+- [ ] With an open nightly PR, the next night adds its line on top: the PR then holds both nights' lines, oldest first, and no line is lost.
+- [ ] With no open nightly PR, the night opens a new one from `main`, as today.
+- [ ] The PR's title or body names the nights it holds, and its body carries the latest night's report.
+- [ ] A run of the workflow by hand (`workflow_dispatch`) twice in a row, without merging, shows 2 new lines in one PR.
+
+**Notes:** Only `.github/workflows/eval.yml` changes, so it can't go to the fleet (it refuses `.github/`). If `main` moved since the branch was made, the branch takes `main` first, so the PR never undoes a later change.
