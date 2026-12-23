@@ -24,9 +24,14 @@ export type Card = {
 };
 
 // A card per task, in EVAL_TASKS order. Entries are oldest first.
+// The runs oldest first, by their time, whatever order the file has.
+export const byTime = (entries: ScoreboardEntry[]) =>
+  [...entries].sort((a, b) => a.at.localeCompare(b.at));
+
 export function boardOf(entries: ScoreboardEntry[]): Card[] {
+  const sorted = byTime(entries);
   return EVAL_TASKS.map((task) => {
-    const runs = entries.filter((e) => e.task === task);
+    const runs = sorted.filter((e) => e.task === task);
     const full = runs.filter((e) => !e.smoke);
     return {
       task,
@@ -56,7 +61,13 @@ export async function loadFleet(file = FLEET_FILE): Promise<Fleet | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
-  return Fleet.parse(JSON.parse(text));
+  // A malformed or older file shows as "no numbers", never a broken page.
+  try {
+    const parsed = Fleet.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }
 
 export type FrameworkRow = {

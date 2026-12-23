@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import {
   boardOf,
+  byTime,
   failedCalls,
   frameworkTotals,
   loadFleet,
@@ -33,6 +34,8 @@ const when = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 const count = new Intl.NumberFormat("en");
+// The latest runs only: the scoreboard grows every night.
+const RUNS_SHOWN = 50;
 
 // Every recorded run of each eval, with its 95% margin. It reads files and the
 // traces table on each request.
@@ -53,13 +56,16 @@ export default function EvalsPage() {
 
 async function Board() {
   await connection();
-  const entries = await loadScoreboard();
-  const [fleet, failed, frameworks] = await Promise.all([
+  const [entries, fleet, failed, frameworks] = await Promise.all([
+    loadScoreboard(),
     loadFleet(),
     failedCalls(24),
-    readFile("docs/frameworks.md", "utf8").then(frameworkTotals),
+    // Kept in the deploy by next.config.ts; a missing file is an empty table.
+    readFile("docs/frameworks.md", "utf8")
+      .then(frameworkTotals)
+      .catch(() => []),
   ]);
-  const runs = [...entries].reverse();
+  const runs = byTime(entries).reverse().slice(0, RUNS_SHOWN);
 
   return (
     <div className="space-y-8">
@@ -95,8 +101,10 @@ async function Board() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {runs.map((run) => (
-                <TableRow key={`${run.at}-${run.task}-${run.smoke}`}>
+              {runs.map((run, index) => (
+                <TableRow
+                  key={`${run.at}-${run.task}-${run.smoke}-${run.commit}-${index}`}
+                >
                   <TableCell>{when.format(new Date(run.at))}</TableCell>
                   <TableCell>{run.task}</TableCell>
                   <TableCell className="font-mono">{run.commit}</TableCell>
@@ -241,7 +249,7 @@ function sparkline(means: number[]): string {
     .map((mean, i) => {
       const x = means.length > 1 ? (i / (means.length - 1)) * SPARK.width : 0;
       const y = SPARK.height - 4 - mean * (SPARK.height - 8);
-      return `${x.toFixed(0)},${y.toFixed(0)}`;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(" ");
 }

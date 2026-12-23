@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   // not prerendered, so the server bundle must ship them.
   outputFileTracingIncludes: {
     "/policies/*": ["./content/knowledge/policies/**/*.md"],
+    // The scoreboard page reads these files on each request.
+    "/admin/evals": [
+      "./docs/frameworks.md",
+      "./content/eval/scoreboard.jsonl",
+      "./content/eval/fleet.json",
+    ],
   },
   // /settings used to redirect to /admin/settings; it is now the visitor's
   // own settings page (what WorkBot remembers), so no redirect is left.

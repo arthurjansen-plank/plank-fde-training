@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -46,5 +49,27 @@ describe("eval board", () => {
 
   it("has no fleet numbers without the file", async () => {
     expect(await loadFleet("does/not/exist.json")).toBeNull();
+  });
+
+  it("has no fleet numbers when the file is malformed or older", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fleet-"));
+    await writeFile(join(dir, "bad.json"), "{ not json");
+    await writeFile(join(dir, "old.json"), JSON.stringify({ merged: 3 }));
+    expect(await loadFleet(join(dir, "bad.json"))).toBeNull();
+    expect(await loadFleet(join(dir, "old.json"))).toBeNull();
+  });
+
+  it("orders the runs by time, whatever order the file has", () => {
+    const at = (iso: string, commit: string, mean: number) => ({
+      ...entry(commit, false, mean),
+      at: iso,
+    });
+    const chat = boardOf([
+      at("2026-12-23T04:00:00.000Z", "new", 0.9),
+      at("2026-12-22T04:00:00.000Z", "old", 0.8),
+    ]).find((c) => c.task === "chat");
+    expect(chat?.baseline?.commit).toBe("old");
+    expect(chat?.last?.commit).toBe("new");
+    expect(chat?.means).toEqual([0.8, 0.9]);
   });
 });
