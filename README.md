@@ -2100,7 +2100,7 @@ route, and `OUTAGE` rehearses it. `npm run routes` measured each task on both si
 </details>
 
 <details>
-<summary><b>Day 25</b> · Evals as the merge gate · PRs #317–#342</summary>
+<summary><b>Day 25</b> · Evals as the merge gate · PRs #317–#344</summary>
 
 Each eval grew to 30 reviewed cases, with a source and a smoke subset. A person scored 20 replies and the judge agreed
 on all 20. `npm run eval -- --gate` decides a merge; CI runs it on every pull request, and `main` requires it.
@@ -2110,6 +2110,7 @@ on all 20. `npm run eval -- --gate` decides a merge; CI runs it on every pull re
 | WB-109 | `source` and `smoke` on every case, `eval:generate`, 30 cases per eval         | #319, #320, #326, #327, #329             |
 | WB-110 | The judge on Sonnet (D19), code checks first, the noise line, `eval:calibrate` | #318, #321, #328                         |
 | WB-111 | The gate, the CI workflow, the gate in the fleet's queue, `/admin/evals`       | #330, #334, #335, #336, #339, #340, #341 |
+| WB-126 | `npm run frameworks` keeps a history; `--note`, `--vs`, `--days`               | #344                                     |
 
 - **Measured:** the chat went from 0.95 ± 0.07 to 0.99 ± 0.02 on the full suite after the prompt named sources by path
   and declined personal work.

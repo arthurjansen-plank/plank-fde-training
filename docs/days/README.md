@@ -30,7 +30,7 @@ record of how it got here. Newest day last.
 | [Day 22](day-22.md) | Dec 18–21 | A fleet of coding agents: 50 tasks, a merge queue, a report                       | #219–#278 |
 | [Day 23](day-23.md) | Dec 21–22 | Agent frameworks compared: one agent on LangGraph, the Claude and the OpenAI SDKs | #283–#297 |
 | [Day 24](day-24.md) | Dec 22    | Providers, routing and fallbacks: one table per task, chosen by measurements      | #299–#312 |
-| [Day 25](day-25.md) | Dec 22–23 | Evals as the merge gate: 30 cases a task, a calibrated judge, a required check    | #317–#342 |
+| [Day 25](day-25.md) | Dec 22–23 | Evals as the merge gate: 30 cases a task, a calibrated judge, a required check    | #317–#344 |
 
 Each file follows the same outline:
 
