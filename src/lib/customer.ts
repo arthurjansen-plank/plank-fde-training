@@ -9,21 +9,30 @@ import { SECTIONS } from "@/lib/knowledge-model";
 // The file is parsed when this module loads, so a wrong file fails at start,
 // not at the first request. No file or database code: the browser imports it.
 
+// Text that goes into a prompt: one line, short, so the file can't smuggle in
+// paragraphs of instructions.
+const Line = z
+  .string()
+  .min(1)
+  .max(300)
+  .regex(/^[^\r\n]+$/, "One line, with no line breaks");
+
 const TeamId = z
   .string()
   .regex(/^[a-z]+$/, "A team id is lowercase letters a to z only");
 
 const Team = z.strictObject({
   id: TeamId,
-  name: z.string().min(1),
+  name: Line,
   // What employees ask the team about, for the assistant's "who to ask".
-  asks: z.string().min(1),
+  asks: Line,
   // What is filed to the team as a request. A team without it takes none.
-  files: z.string().min(1).optional(),
+  files: Line.optional(),
 });
 
 // Where a read document is filed. An email can be filed by its intent; a
-// document no rule matches goes to the default team.
+// document no rule matches goes to the default team. Each kind, or an email's
+// intent, is filed by one rule at most, so the order of the rules never matters.
 const FilingRule = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("email"),
@@ -39,11 +48,11 @@ const FilingRule = z.discriminatedUnion("kind", [
 export const Customer = z
   .strictObject({
     company: z.strictObject({
-      name: z.string().min(1),
+      name: Line,
       // What the company is, as a phrase: "a company that sells …".
-      is: z.string().min(1),
+      is: Line,
     }),
-    assistant: z.string().min(1),
+    assistant: Line,
     teams: z.array(Team).min(1),
     filing: z.array(FilingRule),
     defaultTeam: TeamId,
@@ -77,6 +86,22 @@ export const Customer = z
       check(rule.team, ["filing", i, "team"]),
     );
     check(customer.defaultTeam, ["defaultTeam"]);
+
+    const covered = new Set<string>();
+    customer.filing.forEach((rule, i) => {
+      const keys =
+        rule.kind === "email"
+          ? (rule.intents ?? INTENTS).map((intent) => `email ${intent}`)
+          : [rule.kind];
+      const twice = keys.filter((key) => covered.has(key));
+      if (twice.length > 0)
+        ctx.addIssue({
+          code: "custom",
+          path: ["filing", i],
+          message: `Filed by an earlier rule too: ${twice.join(", ")}`,
+        });
+      keys.forEach((key) => covered.add(key));
+    });
   });
 
 export type Customer = z.infer<typeof Customer>;
