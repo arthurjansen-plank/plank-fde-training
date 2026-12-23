@@ -134,7 +134,7 @@ const answerTool = tool({
   run: ({ answer }) => answer,
 });
 
-const writeReportTool = tool({
+export const writeReportTool = tool({
   name: DONE_TOOL,
   description:
     "Writes the final report and ends the investigation. Call it once, last: the answer first, then the reasons, each fact with its source in brackets.",
