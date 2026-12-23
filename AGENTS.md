@@ -91,6 +91,9 @@ Do not add a pnpm or yarn lockfile.
   pull request subset; `--gate` exits 1 on a hard failure or a mean under 0.70, and warns below the last recorded run
   by more than the noise; `--record` appends to `content/eval/scoreboard.jsonl` (`src/lib/scoreboard.ts`); `--report`
   writes the PR comment. Without `--gate`, exit code 1 on a forbidden phrase. Run it before giving a version traffic.
+- `.github/workflows/eval.yml` runs that gate in CI: the smoke subset on a pull request touching a prompt, tool, model,
+  knowledge or eval (one comment, a red check on FAIL), and the full suite at 04:00 UTC, recorded through a PR from
+  `eval-nightly`. It needs the `ANTHROPIC_API_KEY` Actions secret.
 - `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
   kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
   "Agreement k of n" and the judge's average offset (`src/lib/calibrate.ts`; Sonnet judges, about $0.05).
