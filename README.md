@@ -1273,6 +1273,7 @@ It stops for me only where it matters:
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
 | `/admin/inbox`        | Page | Document inbox: upload a batch, follow each document, approve or reject the doubtful ones, and read the outbox                               |
 | `/admin/traces`       | Page | Traces: what every model call of the last 24 hours cost, how long it took, whom it served and what failed                                    |
+| `/admin/evals`        | Page | Evals: each task's last run, baseline and trend, every run against the 0.70 floor, today's failed calls, the frameworks and the fleet        |
 | `/admin/prompts`      | Page | Prompts: the versions of the system prompt, each one's share of the traffic, and a form to add one                                           |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
@@ -1425,7 +1426,7 @@ src/
 ├── app/                  routes: each folder is a URL
 │   ├── layout.tsx        shared layout for every page
 │   ├── page.tsx          /
-│   ├── admin/            /admin, /admin/inbox, /admin/traces, /admin/prompts, /admin/settings
+│   ├── admin/            /admin, /admin/inbox, /admin/traces, /admin/evals, /admin/prompts, /admin/settings
 │   ├── settings/         /settings: what WorkBot remembers, and Forget
 │   ├── requests/         /requests, /requests/new
 │   ├── policies/         /policies, /policies/<slug>
