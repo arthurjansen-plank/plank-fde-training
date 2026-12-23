@@ -15,11 +15,11 @@ import {
 
 import { submitDocument } from "./actions";
 import { RequestForm } from "./request-form";
+import { teamList } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "New request",
-  description:
-    "File a work request for the operations, finance or support team.",
+  description: `File a work request for the ${teamList()} team.`,
 };
 
 // The schema's lists fill the selects. They are passed as props, so the

@@ -11,7 +11,8 @@ ticket each, and what WorkBot does today is [product/workbot.md](../product/work
 - **Operations** runs the warehouse, receiving, stock counts, shipping and purchasing.
 - **People** and **IT** look after employees: onboarding, pay, leave, laptops, accounts, security.
 
-WorkBot's requests go to the first 3; questions about People and IT are answered from the knowledge base in the
+What WorkBot needs to know about it (its name, teams, filing and the sections customers may read) is configuration,
+`content/customer.json`, read only by `src/lib/customer.ts`. WorkBot's requests go to the first 3; questions about People and IT are answered from the knowledge base in the
 terminal; the public chat can't read those sections.
 
 ## Its documents

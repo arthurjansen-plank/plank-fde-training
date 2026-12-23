@@ -10,6 +10,7 @@ import {
   type Hit,
   listDocuments,
 } from "@/lib/knowledge";
+import { customer } from "@/lib/customer";
 
 // Two ways to answer a question from the knowledge base, side by side:
 //   top-5  the 5 chunks closest to the question, pasted into one model call
@@ -159,7 +160,7 @@ export type Answer = {
 
 export const TOP_K = 5;
 
-export const TOP_K_SYSTEM = `You answer employees' questions for Fieldstone Supply from the sections of the company knowledge base you are given, and nothing else.
+export const TOP_K_SYSTEM = `You answer employees' questions for ${customer.company.name} from the sections of the company knowledge base you are given, and nothing else.
 
 - Answer in a few sentences, with every figure, rule and deadline that matters.
 - After each fact, cite the path of the section it comes from in brackets, such as [policies/refunds#who-can-refund-what].

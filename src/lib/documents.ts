@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import type { LanguageModel } from "ai";
 import { z } from "zod";
 
+import { type Customer, customer } from "@/lib/customer";
 import { query } from "@/lib/db";
 import {
   type DocumentData,
@@ -70,13 +71,25 @@ const money = (amount: number) =>
 const lines = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join("\n");
 
-// What a read document asks of the company, as a request: invoices go to
-// finance; an email's complaint or question goes to support, with its
-// urgency as the priority; everything else goes to operations.
+// The team a read document is filed to: the customer's first filing rule for
+// its kind (and, for an email, its intent), else the default team.
+export function teamFor(document: ReadDocument, of: Customer = customer): Team {
+  const rule = of.filing.find((rule) => {
+    if (rule.kind !== document.kind) return false;
+    if (rule.kind !== "email" || !rule.intents) return true;
+    return (
+      document.kind === "email" && rule.intents.includes(document.data.intent)
+    );
+  });
+  return rule?.team ?? of.defaultTeam;
+}
+
+// What a read document asks of the company, as a request, filed by teamFor;
+// an email's urgency is the priority.
 export function toRequest(document: ReadDocument): NewRequestInput {
   let title: string;
   let details: string;
-  let team: Team = "operations";
+  const team = teamFor(document);
   let priority: Priority = "medium";
 
   switch (document.kind) {
@@ -84,7 +97,6 @@ export function toRequest(document: ReadDocument): NewRequestInput {
       const d = document.data;
       title = `Pay ${d.vendor} invoice${d.number ? ` ${d.number}` : ""}, ${d.currency} ${money(d.total)}`;
       if (d.dates.paid) title = `Record paid ${title.slice("Pay ".length)}`;
-      team = "finance";
       details = lines(
         d.dates.due && `Due ${d.dates.due}.`,
         d.dates.paid && `Paid ${d.dates.paid}.`,
@@ -99,10 +111,6 @@ export function toRequest(document: ReadDocument): NewRequestInput {
     case "email": {
       const d = document.data;
       title = d.subject ?? d.actions[0] ?? `Email from ${d.from}`;
-      team =
-        d.intent === "complaint" || d.intent === "question"
-          ? "support"
-          : "operations";
       priority = d.urgency;
       details = lines(
         `From ${d.from} (${d.intent}).`,

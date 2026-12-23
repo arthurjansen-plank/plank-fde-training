@@ -1,11 +1,17 @@
 import { z } from "zod";
 
+import { requestTeams } from "@/lib/customer";
+
 // Work requests: a piece of work someone files for a team.
 // One schema validates the form, the API and every row read from the
 // database, and the types below come from it. This file has no database code,
 // so any component can import it; the queries live in src/lib/requests.ts.
 
-export const TEAMS = ["operations", "finance", "support"] as const;
+// The customer's teams that take requests (content/customer.json), in its
+// order. Its schema makes sure there is at least one: the default team.
+const [first, ...rest] = requestTeams().map((team) => team.id);
+if (first === undefined) throw new Error("The customer has no request team.");
+export const TEAMS: readonly [string, ...string[]] = [first, ...rest];
 export const PRIORITIES = ["low", "medium", "high"] as const;
 export const STATUSES = ["open", "in_progress", "done"] as const;
 
@@ -13,11 +19,9 @@ export type Team = (typeof TEAMS)[number];
 export type Priority = (typeof PRIORITIES)[number];
 export type Status = (typeof STATUSES)[number];
 
-export const TEAM_LABELS: Record<Team, string> = {
-  operations: "Operations",
-  finance: "Finance",
-  support: "Support",
-};
+export const TEAM_LABELS: Record<Team, string> = Object.fromEntries(
+  requestTeams().map((team) => [team.id, team.name]),
+);
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Low",

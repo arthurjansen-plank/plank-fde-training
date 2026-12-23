@@ -68,7 +68,7 @@ export async function loadGolden(file = GOLDEN_FILE): Promise<GoldenCase[]> {
 
 export const INTAKE_FILE = "content/eval/intake.json";
 
-// A message as Fieldstone's people write it, with the team and the priority
+// A message as the customer's people write it, with the team and the priority
 // the Triage schema's rules give it.
 export const IntakeCase = z.object({
   id: z.string().min(1),

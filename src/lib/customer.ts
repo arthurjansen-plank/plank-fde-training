@@ -108,10 +108,16 @@ export type Customer = z.infer<typeof Customer>;
 
 export const customer: Customer = Customer.parse(raw);
 
+// The teams that take requests: those that say what is filed to them.
+export const requestTeams = (of: Customer = customer) =>
+  of.teams.filter(
+    (team): team is typeof team & { files: string } => team.files !== undefined,
+  );
+
 // The ids of the teams that take requests, as a phrase for a prompt or a page:
 // "operations, finance or support".
 export function teamList(of: Customer = customer): string {
-  const ids = of.teams.filter((team) => team.files).map((team) => team.id);
+  const ids = requestTeams(of).map((team) => team.id);
   return ids.length < 2
     ? ids.join("")
     : `${ids.slice(0, -1).join(", ")} or ${ids.at(-1)}`;
