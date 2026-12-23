@@ -283,8 +283,10 @@ const Kind = z.object({
     .describe(KINDS.map((kind) => `${kind}: ${KIND_LABELS[kind]}.`).join(" ")),
 });
 
+export const CLASSIFY_TOKENS = 1_000;
+
 // The document's kind, which picks the schema for extract(). A cheap first
-// pass: one field, so a few output tokens.
+// pass: one field.
 export async function classify(
   source: Source,
   model: LanguageModel,
@@ -303,7 +305,9 @@ export async function classify(
       },
     ],
     output: Output.object({ schema: Kind }),
-    maxOutputTokens: 100,
+    // The answer is a few tokens, but the model thinks first: at 100 the
+    // thinking used them up and cut the JSON off ("No output generated").
+    maxOutputTokens: CLASSIFY_TOKENS,
     abortSignal: options.signal,
   });
   report(model, totalUsage, options);
