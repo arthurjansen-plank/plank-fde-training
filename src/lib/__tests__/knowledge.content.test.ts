@@ -7,8 +7,8 @@ import {
   isDocumentFile,
   type KnowledgeDocument,
   listDocuments,
-  SECTIONS,
 } from "@/lib/knowledge";
+import { SECTIONS } from "@/lib/knowledge-model";
 import { listPolicies } from "@/lib/policies";
 import { TEAM_LABELS } from "@/lib/request-model";
 import { appRoutes, routeFor } from "@/test/app-routes";

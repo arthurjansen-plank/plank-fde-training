@@ -10,9 +10,8 @@ import {
   grep,
   listDocuments,
   parsePath,
-  SECTIONS,
-  type Section,
 } from "@/lib/knowledge";
+import { SECTIONS, type Section } from "@/lib/knowledge-model";
 import { type Tool, tool } from "@/lib/tool";
 
 // The knowledge base as a filesystem a model can explore, from coarse to

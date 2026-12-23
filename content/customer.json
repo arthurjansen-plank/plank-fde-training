@@ -1,0 +1,43 @@
+{
+  "company": {
+    "name": "Fieldstone Supply",
+    "is": "a company that sells and ships supplies to consumers and to business accounts, from its own warehouse"
+  },
+  "assistant": "WorkBot",
+  "teams": [
+    {
+      "id": "operations",
+      "name": "Operations",
+      "asks": "equipment, travel and requests",
+      "files": "everything else, the default: equipment and devices (laptops, printers, scanners, phones), the office and the warehouse, travel, access and facilities"
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "asks": "expenses, purchasing and refunds",
+      "files": "money (expenses and reimbursements, invoices and payments, purchasing approvals, refunds over a support agent's limit)"
+    },
+    {
+      "id": "people",
+      "name": "People",
+      "asks": "time off, conduct and pay"
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "asks": "access and incidents"
+    },
+    {
+      "id": "support",
+      "name": "Support",
+      "asks": "customer cases",
+      "files": "a customer's case (an order, a delivery, a customer's account or complaint)"
+    }
+  ],
+  "filing": [
+    { "kind": "invoice", "team": "finance" },
+    { "kind": "email", "intents": ["complaint", "question"], "team": "support" }
+  ],
+  "defaultTeam": "operations",
+  "customerSections": ["faq", "policies"]
+}
