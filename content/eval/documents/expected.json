@@ -350,7 +350,7 @@
         "to": "Daniel Okafor, Operations Director, Harbor View Dental Group",
         "date": "2026-03-12",
         "subject": "Past due notice for Invoice INV-20418",
-        "summary": "Brightline Office Supplies informs Harbor View Dental Group that invoice INV-20418 for a March delivery of office and clinic supplies remains unpaid after its due date. It asks for payment of the outstanding balance and notes that a late fee will apply if payment is not received by the new deadline.",
+        "summary": "INV-20418",
         "requested": "Pay the total amount due of 2555.17 by 2026-03-26, or contact Accounts Receivable if the invoice is in dispute or payment has already been sent."
       }
     },
@@ -364,7 +364,7 @@
         "to": "Priya Raman, Office Manager, Brightwater Dental Group",
         "date": "2026-11-18",
         "subject": "Past due notice for Invoice HL-20457",
-        "summary": "Harborline Office Supplies notifies Brightwater Dental Group that invoice HL-20457 for a recent order of office and paper supplies is 15 days past due. The letter asks for payment of the outstanding balance by the new deadline to avoid a late fee.",
+        "summary": "HL-20457",
         "requested": "Pay the outstanding balance of 1846.50 by 2026-11-30 to avoid a late fee of 55.40."
       }
     },
@@ -378,7 +378,7 @@
         "to": "Thomas Whitaker, Purchasing Director, Harborview Dental Group",
         "date": "2026-11-18",
         "subject": "Past-due notice for Invoice 40718 – Office and clinic supplies order",
-        "summary": "Brightline Office Supplies notifies Harborview Dental Group that Invoice 40718 for a September supplies order is now past due and carries a late fee. The letter asks for payment by the stated deadline to keep the account in good standing.",
+        "summary": "40718",
         "requested": "Pay the total amount due of 4350.80 by 2026-12-02, or contact Accounts Receivable if there is a dispute or payment has already been sent."
       }
     },
