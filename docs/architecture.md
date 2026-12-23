@@ -9,26 +9,44 @@ describes the code as of December 2026; `README.md` has the commands.
 
 ```mermaid
 flowchart TB
-  web["Web app<br/>chat, requests, voice, dashboards, admin"]
-  cli["Terminal<br/>npm run chat, explain, extract, eval"]
-  api["API routes and Server Actions<br/>checks, size caps, rate limit"]
-  core["src/lib<br/>agents, tools, extraction, prompts, traces"]
-  engine["Inngest<br/>document approval, reminders, watch"]
-  db[("Postgres + pgvector")]
-  models["Models<br/>Claude Haiku and Sonnet (or OpenAI)"]
-  out["Voyage AI · Brave Search · web pages · PostHog"]
+  subgraph deploys["2 deployables on Vercel"]
+    subgraph app["Web app (Next.js 16)"]
+      web["Pages<br/>chat, requests, voice, dashboards, admin"]
+      api["API routes and Server Actions<br/>checks, size caps, rate limit"]
+      core["src/lib: flat modules<br/>agents, tools, extraction, prompts, traces"]
+      dbts["src/lib/db.ts<br/>the only door to the database"]
+    end
+    site["Public site (site/)<br/>static, links to the app"]
+  end
+  cli["Terminal (cli/)<br/>npm run chat, explain, extract, eval"]
+  config["Configuration the code reads<br/>content/knowledge (52 files), content/eval,<br/>routing table (ROUTES), prompt versions"]
+  engine["Inngest Cloud: queue and engine<br/>document approval, reminders, watch"]
+  db[("Postgres (Neon) + pgvector<br/>rows, JSONB, uploaded files")]
+  models["Models: Claude Haiku and Sonnet<br/>(OpenAI with its key)"]
+  out["Voyage AI · Brave Search · public web pages and Chrome · PostHog"]
+  subgraph coding["Coding CLIs: Claude Code, Codex, OpenCode"]
+    mcpr["MCP servers, remote<br/>Linear, GitHub, Figma"]
+    mcpl["MCP servers, local (mcp/)<br/>database (read-only), PostHog"]
+  end
+  ci["GitHub Actions<br/>check, smoke, nightly evals"]
 
-  web --> api --> core
+  web --> api --> core --> dbts --> db
   cli --> core
+  config --> core
   api -- "events" --> engine
   engine -- "runs each step through /api/inngest" --> core
-  core --> db
   core --> models
   core --> out
+  site -. "a link" .-> web
+  mcpl --> db
+  mcpl --> out
+  ci -- "runs the evals" --> models
 ```
 
-It is one Next.js app on Vercel. The database is Neon and the workflow engine is
-Inngest Cloud. Production has no model key today, by choice, so its AI features
+It is one Next.js app on Vercel, beside the public site, a second Next.js app that only
+links to it. The database is Neon and the workflow engine is Inngest Cloud. The coding
+CLIs reach Linear, GitHub and Figma through remote MCP servers, and the database (read
+only) and PostHog through our own, in `mcp/`; none of them is deployed. Production has no model key today, by choice, so its AI features
 are off there and run locally.
 
 ## The agents
@@ -165,3 +183,30 @@ prompt before it gets traffic.
 5. **Transcripts.** Traces hold no text, so a bad reply can't be read afterwards.
 6. **A response cache:** the same question is paid for each time. Only the system
    prompt is cached, by the provider.
+
+## The audit (Day 26)
+
+WorkBot scored against 7 principles: the 5 architectures to unlearn (microservices, document databases, RAG by
+default, layers, agents that run agents), then config-first and boring technology. Each cost is counted in the code at the audit's commit, not estimated: files a
+change touches, deploys, and what fails.
+
+| Principle               | What WorkBot does                                                                                                                                                                             | Cost today                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No microservices        | One app, with the workflows inside it (`/api/inngest`). The site is a second deploy, but it makes no call to the app: it only links to it. The MCP servers run on the developer's machine.    | **1 extra deploy** (the site's Vercel project) and **11 files** of the site's configuration: 7 in `site/` (`package.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`) and 4 at the root that include or skip it (`package.json`, `tsconfig.json`, `eslint.config.mjs`, `opencode.jsonc`). No shared failure: either one can be down alone.                                                                                                                                                                 |
+| No document databases   | Postgres only. 9 JSONB columns hold what the model shapes: findings, a recording's scenes and summary, a document's extracted record, confidences and fields to check (twice).                | **Nothing.**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| No RAG by default       | The chat and the analyst find and read with `find`, `ls`, `cat` and `grep` (Day 13). Embeddings are one way `find` ranks, used only when the index has the embedder's vectors.                | **1 optional outside service** (Voyage AI), the pgvector extension (Homebrew here, a plugin in the tests), and **4 files** that build and store the vectors (`embeddings.ts`, the index in `knowledge.ts`, the vector column in `schema.ts`, `cli/knowledge-index.ts`); 6 more only pass the embedder along. Fails soft: with Voyage down, `find` searches by words. An edited document is stale until `npm run knowledge:index`.                                                                                                                               |
+| No layered architecture | 0 controller, service or repository classes. Routes call plain functions in a flat `src/lib`, and only `db.ts` reaches the database.                                                          | **A new request field touches 10 files**, each doing its own work: the column (`schema.ts`), the Zod model (`request-model.ts`), the queries (`requests.ts`), generated forms (`submit-request.ts`), the new form and its action, the edit page and its action, the detail and the table. **3 more** when the model fills it (`intake.ts`, `voice.ts`, `documents.ts`). Removable: 1, the field list written in both actions.                                                                                                                                   |
+| No multi-graph agents   | The research analyst (`investigate.ts`) hands its work to 2 specialist agents. The reply pipeline (`explainer.ts`, terminal only) has an orchestrator model run a fixed order of 3 subagents. | The analyst: **3 prompts, 3 agent loops, 2 sets of limits, an agent per trace entry and a cost per agent**, which no eval ever asked for. One question cost **$0.0054** (analyst $0.0023, knowledge $0.0024, web $0.0007), and the refund question in Chrome **$0.010 and 35 s** (Day 15), where one agent with tools took **$0.0012 and 5 s** (Day 11, another question). Fails in 3 places: any specialist's limit ends its part early.                                                                                                                       |
+| Config-first            | The routing table (D18), the prompt versions (D19), the knowledge base and the evals are configuration. The customer is not.                                                                  | **A new customer touches 13 files**, besides its own documents in `content/knowledge/`: the name in `intake.ts`, `voice.ts`, `explainer.ts`, `investigate.ts`, `frameworks/researcher.ts` and `compare-retrieval.ts`; the teams in `request-model.ts`, `system-prompt.ts` (the teams to ask), `app/requests/page.tsx` and `app/requests/new/page.tsx`; filing in `documents.ts`; the sections customers read in `knowledge-tools.ts`; the kind of company in `eval-generate.ts`. Fails silently: a missed file names the wrong company, and no test catches it. |
+| Boring technology       | Postgres (with the uploaded files in it, so no object storage yet), Inngest as the queue, Vercel as the runtime.                                                                              | **7 agent-framework packages** of 31 dependencies (the Claude Agent SDK, 3 LangChain, 2 OpenAI Agents, `openai`), 3 agent runtimes to keep current. Only the reply pipeline (the Claude Agent SDK) uses one outside `src/lib/frameworks/`; LangGraph and the OpenAI Agents SDK serve only the framework comparison (D17). Failure mode: a breaking upgrade in any of them.                                                                                                                                                                                      |
+
+**The 2 to migrate, by cost.** The customer in the code is the largest: 13 files that each hold a piece of the
+customer, which become 1 file the code reads, and a missed one fails silently. The analyst's delegation is the second: it
+costs on every question, in dollars and seconds, where the others cost only when someone changes the code. The
+rest stay, each with its reason:
+
+- **The request field** (10 files) is the request's columns, which stay code; only 1 file can go.
+- **The site** is a second deploy, but no network boundary: nothing calls across it, and Day 29 makes it `apps/site`.
+- **The agent frameworks** cost only on an upgrade; they go when D17's comparison is no longer needed.
+- **The reply pipeline** runs only in the terminal; it waits for the analyst's measurement to say whether its
+  subagents are worth keeping.
