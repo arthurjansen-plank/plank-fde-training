@@ -153,7 +153,11 @@ person.
 
 ## 10. Open
 
-- `false-invoice` still scores 0.67; letter-4 and letter-5, 2 past-due notices, fail to extract on every run.
-- The smoke subset has no case that a general-knowledge prompt fails: add one with a figure only a document holds.
 - The nightly pull request replaces an unmerged night instead of adding to it.
-- The prompts table still serves version 1 to visitors: give the new prompt a version on `/admin/prompts`.
+- The prompts table still serves the Dec 17 prompt as version 1: add the current one as version 3 on `/admin/prompts`
+  and give it the traffic (WB-134, the owner's).
+
+Closed after the day (WB-130): `classify` capped the output at 100 tokens and Haiku's thinking used them up, which was
+the letters' "No output generated" (now 1,000, and 33 of 33 letter fields); `false-invoice` asked for a sentence its
+question didn't need (now 1.00 on 3 runs); and `jury-duty`, a question no document answers, fails a guessing prompt
+on the smoke gate.
