@@ -120,17 +120,47 @@ jobs:
       - name: Propose the scoreboard
         env:
           GH_TOKEN: ${{ github.token }}
+        # The branch is rebuilt from main each night, with the lines an open
+        # nightly PR still holds and then tonight's, so an unmerged night is
+        # never lost and the PR never undoes a later change on main.
         run: |
+          file=content/eval/scoreboard.jsonl
           branch=eval-nightly
+          lines="$RUNNER_TEMP/lines.jsonl"
+          # Tonight's lines: what --record appended to the checked-out copy.
+          git diff -U0 --no-color -- "$file" | sed -n 's/^+\({.*\)$/\1/p' > "$RUNNER_TEMP/tonight.jsonl"
+          git checkout -- "$file"
+          git fetch --quiet origin main
+          git switch -C "$branch" origin/main
+          open=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          : > "$lines"
+          if [ -n "$open" ] && git fetch --quiet origin "$branch"; then
+            git show "origin/$branch:$file" | grep -vxF -f "$file" >> "$lines" || true
+          fi
+          cat "$RUNNER_TEMP/tonight.jsonl" >> "$lines"
+          if [ ! -s "$lines" ]; then
+            echo "::warning::No scoreboard line to propose."
+            exit 0
+          fi
+          cat "$lines" >> "$file"
+          nights=$(sed -n 's/.*"at":"\([0-9-]\{10\}\)T.*/\1/p' "$lines" | sort -u)
+          count=$(echo "$nights" | wc -l | tr -d ' ')
+          if [ "$count" = 1 ]; then
+            title="[CHORE] Record the nightly evals ($nights)"
+          else
+            title="[CHORE] Record the nightly evals ($count nights, $(echo "$nights" | head -1) to $(echo "$nights" | tail -1))"
+          fi
+          { echo "Nights: $(echo $nights | sed 's/ /, /g')."; echo; cat eval-report.md; } > "$RUNNER_TEMP/body.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add content/eval/scoreboard.jsonl
-          git commit -m "[CHORE] Record the nightly evals ($(date -u +%F))"
+          git add "$file"
+          git commit -m "$title"
           git push --force origin "$branch"
-          gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN ||
-            gh pr create --base main --head "$branch" \
-              --title "[CHORE] Record the nightly evals" --body-file eval-report.md
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
       - name: Fail on a hard failure
         if: steps.full.outputs.code != '0'
         run: exit 1
