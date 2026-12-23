@@ -580,6 +580,24 @@ Each row has the score (0 to 1, the mean of the runs), its spread, the cost per 
 are read back from the traces, where the run is under the `routes` tenant and the judge under `judge`. A provider
 without a key gets "no key" rows. `--task` and `--provider` narrow the run.
 
+### Comparing the frameworks across days
+
+`npm run frameworks` runs the research agent on LangGraph.js, the Claude Agent SDK and the
+OpenAI Agents SDK over 5 topics ([the comparison](docs/frameworks.md)). Each run appends
+its rows to `docs/frameworks-history.jsonl` (the start time, the commit, the note and the
+table's 6 numbers; a failed run is kept, marked `failed`), then prints each framework's
+totals with the change against its previous run:
+
+```bash
+npm run frameworks -- --note "cache on"   # run, save, and compare with the previous run
+npm run frameworks -- --vs 2026-12-21     # the latest run against that day's last run
+npm run frameworks -- --days 7            # one row per day per framework
+```
+
+`--vs` and `--days` only read the history: they run nothing and cost $0. A run of one
+framework (`--only`) never hides the others' latest numbers. Seconds include Voyage's 429
+retry waits, so they are noisy.
+
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:
