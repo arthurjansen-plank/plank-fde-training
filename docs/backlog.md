@@ -2625,3 +2625,41 @@ A pull request that touches a prompt, a tool, a model, a knowledge document or a
 - CI needs `ANTHROPIC_API_KEY` as a GitHub Actions secret, which only the owner can add. D14 keeps the key out of production, not out of CI.
 - The fleet refuses changes under `.github/`, so the workflow is an ordinary PR, not a fleet task.
 - A smoke run costs about $0.01 on Haiku with Sonnet as judge; the nightly full suite about $0.10.
+
+## WB-126: Compare npm run frameworks runs across days
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 25
+- **Type:** Feature
+- **Due:** 2026-12-22
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-126/compare-npm-run-frameworks-runs-across-days
+- **Figma:** none
+
+Each `npm run frameworks` run is saved to a committed history file. Then a change can be checked against yesterday's run or the last few days: faster, cheaper, more findings, or worse.
+
+### Acceptance criteria
+
+- [ ] After `npm run frameworks`, `docs/frameworks-history.jsonl` has one new line per framework×topic row, with the date, the commit, the `--note` text and the 6 numbers of the table.
+- [ ] Each run ends with a totals table per framework and the change (↑/↓, %) against the previous saved run.
+- [ ] `--vs 2026-12-21` compares against that day's last run; `--days 7` prints one row per day per framework.
+- [ ] `npm run check` passes; README and AGENTS.md list the new flags.
+
+### Sub-issues
+
+- [ ] **WB-127** Save each frameworks run to a history file · Size: M
+  - [ ] `--note "<text>"` is parsed by `parseFrameworkArgs`; an empty note is refused.
+  - [ ] `historyLine(result, { date, commit, note })` is pure and tested; a failed run is saved too, marked `failed: true`.
+  - [ ] Reading the history parses each line with a Zod schema; a broken line is skipped with a warning (tested).
+- [ ] **WB-128** Compare a run with the previous run or a chosen day · Size: M
+  - [ ] `compareRuns(current, past)` gives per-framework deltas for seconds, tool calls, tokens, dollars and findings; tested, including a framework missing on one side.
+  - [ ] With no history the run says "no earlier run to compare" and does not fail; `--vs` with a day that has no run names the days that do.
+- [ ] **WB-129** Show a frameworks trend over the last days · Size: S
+  - [ ] `trendByDay(history, days)` is pure and tested; a day with several runs uses its last run.
+  - [ ] README and AGENTS.md list `--note`, `--vs` and `--days`.
+
+**Notes:**
+
+- WB-128 depends on WB-127; WB-129 depends on WB-128.
+- Seconds still include Voyage's 429 retry waits, so they are noisy until its rate limit is raised.
+- `--vs` and `--days` only read the history: they run nothing and cost $0.
