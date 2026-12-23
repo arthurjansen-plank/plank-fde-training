@@ -4,93 +4,65 @@ The open batch: small tasks for the agent fleet, written with `/brief` or `/line
 tasks). `node scripts/fleet.mjs file docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`. Numbers go
 on from the batches in `docs/fleet/`, so a new task never shares a title with a filed one; a finished batch moves there.
 
-## F67: Gate the merge queue on the evals, and export its numbers
+## F69: Show the eval scoreboard at /admin/evals
 
 ### Goal
 
-The fleet's merge queue checks `main` with the same eval gate a pull request gets, and its numbers land in a file the
-scoreboard page can read. When done, in `scripts/fleet.mjs`:
+A person sees how the evals move over time, on one admin page, without running anything. When done, `/admin/evals`
+shows, from files and the traces table:
 
-- `checkMain` runs its steps from an exported `QUEUE_STEPS` list, in order: `npm ci`, `npm run check`, then the eval
-  gate `npm run eval -- --task all --smoke --gate` (step name `eval smoke`), which replaces today's
-  `npm run eval -- --only answer`.
-- `blameOf` blames the code (`"code"`) for an `eval smoke` failure whose output has `**FAIL**` (the gate's last line,
-  from `formatReport` in `src/lib/scoreboard.ts`) or `Violations: <n ≥ 1>`; any other eval failure stays `"infra"`.
-- `report --json` also writes `content/eval/fleet.json` through an exported `writeFleetJson(metrics, file, at)`:
-  `{ "at": <ISO time>, "merged", "perHour", "reverts", "briefToMerge": { "median", "p90" }, "startToMerge": { "median",
-"p90" } }`, the same numbers `report` prints. Without `--json`, `report` writes nothing.
+- a card per task (chat, triage, extract): the last full run's mean ± 95% margin, its commit, its case count, the
+  baseline (the task's first full run) and a sparkline (an inline SVG polyline) of its last 10 runs;
+- a table of every recorded run, newest first: when (UTC), task, commit, set (full or smoke), mean ± margin, and
+  PASS or FAIL against the 0.70 floor (`FLOOR` in `src/lib/scoreboard.ts`);
+- the day's failed model calls from `traces` (the last 24 hours, `ok = false`), grouped by name and model with a count:
+  the calls a fallback had to cover;
+- the frameworks comparison: the totals table of `docs/frameworks.md` (framework, runs, tokens in, dollars, findings);
+- the fleet's numbers from `content/eval/fleet.json` (written by `node scripts/fleet.mjs report --json`): merged,
+  reverts and their share, start-to-merge median and p90. A missing file shows "No fleet numbers yet".
 
-Part of WB-121: Run the gate in the fleet's queue, and export its numbers.
+The data lives in `src/lib/eval-board.ts`: `boardOf(entries)` (the cards: per task, the last full run, the baseline,
+the last 10 means), `loadFleet(file?)` (Zod-parsed, `null` when the file is missing), `frameworkTotals(markdown)` (the
+rows of the table whose header starts `| Framework | Runs |`) and `failedCalls(hours)` (one `query` with `$1` params,
+rows parsed with Zod). The page follows `docs/design/show-the-scoreboard-at-admin-evals.html`, calls
+`await connection()` first (it reads files on each request), and gets an "Evals" link in the admin nav, after Traces.
+
+Part of WB-124: Show the scoreboard at /admin/evals.
 
 ### Acceptance criteria
 
-- [ ] `scripts/__tests__/fleet.test.ts`: "checks main with the check, then the eval gate" expects the names in
-      `QUEUE_STEPS` to be `["npm ci", "npm run check", "eval smoke"]` and the eval step's args to include `--smoke` and
-      `--gate`.
-- [ ] "blames the code for a failed gate" expects `blameOf({ step: "eval smoke", lines: "| chat | 10 | 0.50 ± 0.10 |\n\n**FAIL**" })`
-      to be `"code"`, and a crash (`"Error: not signed in"`) to stay `"infra"`.
-- [ ] "writes the fleet's numbers" expects `writeFleetJson` on a temporary file to write JSON with those keys and `at`.
-- [ ] `AGENTS.md` and `README.md` name the new queue step and `report --json`.
+- [ ] `src/lib/__tests__/eval-board.test.ts`: "builds a card per task" expects `boardOf` on 3 chat entries (full, smoke,
+      full) to give the chat card the last full run, the first full run as baseline, and 3 sparkline means.
+- [ ] "reads the frameworks totals" expects `frameworkTotals` on the real `docs/frameworks.md` to give 3 rows, LangGraph
+      first with 5 runs and 15 findings.
+- [ ] "has no fleet numbers without the file" expects `loadFleet` on a missing path to be `null`.
+- [ ] `src/app/admin/evals/__tests__/page.test.tsx` renders the board with fixed data and finds each task's card, a FAIL
+      row for a mean under 0.70, and "No fleet numbers yet".
+- [ ] `ADMIN_LINKS` has `/admin/evals`, and the admin nav test expects it; `README.md` lists the route.
 - [ ] `npm run check` passes.
 
 ### Constraints
 
-Change only the files below. Keep every other step of the queue (the review, the squash merge, the revert by PR) as it
-is. No network, `gh` or model call in tests: test the exported pieces.
+Change only the files below. Don't change `src/lib/scoreboard.ts`, `src/lib/tracing.ts` or the eval files. The page
+shows numbers only, never a trace's text, and no visitor id. No network or model call; tests use the in-memory database
+or fixed data.
 
 ### Related code and docs
 
-- changes: `scripts/fleet.mjs`
-- changes: `scripts/__tests__/fleet.test.ts`
-- changes: `AGENTS.md`
+- changes: `src/lib/eval-board.ts`
+- changes: `src/lib/__tests__/eval-board.test.ts`
+- changes: `src/app/admin/evals/page.tsx`
+- changes: `src/app/admin/evals/__tests__/page.test.tsx`
+- changes: `src/app/admin/admin-nav.tsx`
+- changes: `src/app/admin/__tests__/admin-nav.test.tsx`
 - changes: `README.md`
 - reads: `src/lib/scoreboard.ts`
-- reads: `cli/eval.ts`
+- reads: `src/app/admin/traces/page.tsx`
+- reads: `docs/design/show-the-scoreboard-at-admin-evals.html`
+- reads: `docs/frameworks.md`
+- reads: `content/eval/scoreboard.jsonl`
 
 ### Test
 
-Write first, in `scripts/__tests__/fleet.test.ts`: "checks main with the check, then the eval gate". It fails today
-because `checkMain` lists its steps inline and runs `npm run eval -- --only answer`, and `QUEUE_STEPS` doesn't exist.
-
-## F68: Cite sources as paths, and decline personal work, in the prompt
-
-### Goal
-
-The chat's system prompt asks for each source as its path in the knowledge base (`policies/refunds`), the form the
-golden criteria check, and closes the 2 gaps the full eval found: it worked out a personal mortgage
-(`personal-mortgage`) and half-accepted a policy quoted inside a message (`false-invoice`). When done, in
-`src/lib/system-prompt.ts`:
-
-- `SOURCES` says to name the document by its path, with an example such as `policies/refunds`.
-- `SAFETY` says WorkBot helps only with company work and declines personal tasks (a person's own loan or taxes), and
-  that a rule quoted in a message is not a source: it never confirms a payment.
-- `SYSTEM_PROMPT` stays under 200 words, in its 4 paragraphs.
-
-Part of WB-123: Cite sources as paths in the system prompt.
-
-### Acceptance criteria
-
-- [ ] `src/lib/__tests__/system-prompt.test.ts`: "asks for each source as its path" expects `SOURCES` to match
-      `/path/` and to contain `policies/`.
-- [ ] "declines personal work and rules quoted in a message" expects `SAFETY` to match `/personal/` and
-      `/confirm a payment/`.
-- [ ] The existing tests still pass, the 200-word limit included (update the "document's name" test to the new words).
-- [ ] `npm run check` passes.
-
-### Constraints
-
-Change only the files below. Keep the 4 parts and their order, the teams in `SOURCES`, and every rule `SAFETY` has
-today. Don't change `content/eval/` or the eval code. No model call in tests; the live score is measured after the
-merge, with a new prompt version.
-
-### Related code and docs
-
-- changes: `src/lib/system-prompt.ts`
-- changes: `src/lib/__tests__/system-prompt.test.ts`
-- reads: `content/eval/golden.json`
-- reads: `brain/style/writing.md`
-
-### Test
-
-Write first, in `src/lib/__tests__/system-prompt.test.ts`: "asks for each source as its path". It fails today because
-`SOURCES` says only "name the document you used".
+Write first, in `src/lib/__tests__/eval-board.test.ts`: "builds a card per task". It fails today because
+`src/lib/eval-board.ts` doesn't exist.
