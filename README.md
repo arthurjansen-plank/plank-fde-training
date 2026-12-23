@@ -2081,6 +2081,28 @@ route, and `OUTAGE` rehearses it. `npm run routes` measured each task on both si
 
 </details>
 
+<details>
+<summary><b>Day 25</b> · Evals as the merge gate · PRs #317–#342</summary>
+
+Each eval grew to 30 reviewed cases, with a source and a smoke subset. A person scored 20 replies and the judge agreed
+on all 20. `npm run eval -- --gate` decides a merge; CI runs it on every pull request, and `main` requires it.
+
+| Ticket | What                                                                           | PR                                       |
+| ------ | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| WB-109 | `source` and `smoke` on every case, `eval:generate`, 30 cases per eval         | #319, #320, #326, #327, #329             |
+| WB-110 | The judge on Sonnet (D19), code checks first, the noise line, `eval:calibrate` | #318, #321, #328                         |
+| WB-111 | The gate, the CI workflow, the gate in the fleet's queue, `/admin/evals`       | #330, #334, #335, #336, #339, #340, #341 |
+
+- **Measured:** the chat went from 0.95 ± 0.07 to 0.99 ± 0.02 on the full suite after the prompt named sources by path
+  and declined personal work.
+- **Proved:** a prompt without tools failed the gate (chat 0.38, 2 hard failures) and GitHub blocked its merge; a
+  prompt inviting guesses passed, which is the next case to write.
+- **Learned:** most low scores were the criteria's fault, and the `main` ruleset had protected no branch until today.
+
+[Full notes →](docs/days/day-25.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
