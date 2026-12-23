@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-23T12:27:49.517Z",
+  "merged": 68,
+  "perHour": 0.6,
+  "reverts": 1,
+  "briefToMerge": {
+    "median": 67.4,
+    "p90": 68.3
+  },
+  "startToMerge": {
+    "median": 41,
+    "p90": 107
+  }
+}
