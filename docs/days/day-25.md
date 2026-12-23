@@ -22,11 +22,12 @@
 
 ## 1. What we built
 
-| Ticket | What                                                                                      | PRs                                      |
-| ------ | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
-| WB-109 | `source` and `smoke` on every case, 10 hand cases, `eval:generate`, 30 cases per eval     | #319, #320, #326, #327, #329             |
-| WB-110 | The judge on Sonnet (D19), code checks before it, the noise line, `eval:calibrate`        | #318, #321, #328                         |
-| WB-111 | `--gate`, `--record`, `--report`; the gate in CI and in the fleet's queue; `/admin/evals` | #330, #334, #335, #336, #339, #340, #341 |
+| Ticket | What                                                                                               | PRs                                      |
+| ------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| WB-109 | `source` and `smoke` on every case, 10 hand cases, `eval:generate`, 30 cases per eval              | #319, #320, #326, #327, #329             |
+| WB-110 | The judge on Sonnet (D19), code checks before it, the noise line, `eval:calibrate`                 | #318, #321, #328                         |
+| WB-111 | `--gate`, `--record`, `--report`; the gate in CI and in the fleet's queue; `/admin/evals`          | #330, #334, #335, #336, #339, #340, #341 |
+| WB-126 | `npm run frameworks` saves each run to `docs/frameworks-history.jsonl`; `--note`, `--vs`, `--days` | #344                                     |
 
 Also: #317, #325, #331 and #337 (the day's backlog and fleet briefs), #322 (the fleet's reviewer reads CI instead of
 running the check), and #342 (the worse prompt, closed without a merge).
@@ -101,7 +102,15 @@ PR #342 pushed 4 worse prompts, each keeping the words the prompt's unit tests c
 On pushes 3 and 4 GitHub showed the merge as blocked. The PR was closed without merging. An earlier, longer version
 of push 2 failed once, when the reply printed the system prompt, and passed on the next run.
 
-## 6. The fleet's part
+## 6. Comparing the frameworks across days (WB-126)
+
+`npm run frameworks` now appends one line per framework and topic to `docs/frameworks-history.jsonl` and ends with
+each framework's change against its previous run; `--vs <day>` and `--days <n>` read the file and cost $0. Two real
+runs ($0.035) found 2 bugs the tests had not: an `--only` run hid the other frameworks, and `--vs` on today compared
+the latest run with itself. Each framework now uses its own latest earlier run. The seconds rose 301% on the second
+run from Voyage's 429 waits alone, so seconds stay noisy until its rate limit is raised.
+
+## 7. The fleet's part
 
 `/linear-fleet` wrote 7 briefs, F63 to F69, in 4 waves.
 
@@ -118,7 +127,7 @@ of push 2 failed once, when the reply printed the system prompt, and passed on t
 After #322 the reviewer reads the `check` job instead of failing to run it, and the next 4 tasks merged without a
 person.
 
-## 7. Numbers
+## 8. Numbers
 
 | What                   | Value                              |
 | ---------------------- | ---------------------------------- |
@@ -127,9 +136,9 @@ person.
 | Chat, full suite       | 0.95 ± 0.07 → 0.99 ± 0.02          |
 | Worse-prompt pushes    | 4: 2 passed, 2 blocked             |
 | Fleet tasks            | 7, all merged (4 alone)            |
-| Tests                  | 1,243 → 1,298                      |
+| Tests                  | 1,243 → 1,310                      |
 
-## 8. What we learned
+## 9. What we learned
 
 - **Most low scores were the criteria's fault.** 3 of the 10 hand cases and the one calibration miss came from a
   criterion no good reply could meet. Score a new case once and read the reason before trusting it.
@@ -142,7 +151,7 @@ person.
 - **A required check must report on every pull request**, or a pull request it skips waits forever. Check that a
   protection applies before relying on it: the ruleset had none.
 
-## 9. Open
+## 10. Open
 
 - `false-invoice` still scores 0.67; letter-4 and letter-5, 2 past-due notices, fail to extract on every run.
 - The smoke subset has no case that a general-knowledge prompt fails: add one with a figure only a document holds.

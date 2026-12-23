@@ -240,13 +240,14 @@ matches.
 | [WB-107](#wb-107-measure-each-task-on-each-provider-with-npm-run-routes) | Measure each task on each provider with npm run routes | Done   | L    | none  | [#304](https://github.com/arthurjansen-plank/plank-fde-training/pull/304), [#306](https://github.com/arthurjansen-plank/plank-fde-training/pull/306), [#309](https://github.com/arthurjansen-plank/plank-fde-training/pull/309), [#311](https://github.com/arthurjansen-plank/plank-fde-training/pull/311) |
 | [WB-108](#wb-108-choose-the-production-routing-from-the-measurements)    | Choose the production routing from the measurements    | Done   | S    | none  | [#312](https://github.com/arthurjansen-plank/plank-fde-training/pull/312)                                                                                                                                                                                                                                  |
 
-### Day 25: evals as the merge gate (3 of 3 done)
+### Day 25: evals as the merge gate (4 of 4 done)
 
 | ID                                                                           | Title                                                       | Status | Size  | Figma                                                                     | PRs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ | ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [WB-109](#wb-109-grow-each-eval-to-30-cases-with-sources-and-a-smoke-subset) | Grow each eval to 30 cases, with sources and a smoke subset | Done   | split | none                                                                      | [#319](https://github.com/arthurjansen-plank/plank-fde-training/pull/319), [#320](https://github.com/arthurjansen-plank/plank-fde-training/pull/320), [#326](https://github.com/arthurjansen-plank/plank-fde-training/pull/326), [#327](https://github.com/arthurjansen-plank/plank-fde-training/pull/327), [#329](https://github.com/arthurjansen-plank/plank-fde-training/pull/329)                                                                                                                                                                                                                                  |
 | [WB-110](#wb-110-calibrate-the-judge-against-a-person-and-measure-noise)     | Calibrate the judge against a person, and measure noise     | Done   | split | none                                                                      | [#318](https://github.com/arthurjansen-plank/plank-fde-training/pull/318), [#321](https://github.com/arthurjansen-plank/plank-fde-training/pull/321), [#328](https://github.com/arthurjansen-plank/plank-fde-training/pull/328)                                                                                                                                                                                                                                                                                                                                                                                        |
 | [WB-111](#wb-111-gate-pull-requests-on-the-evals-with-a-scoreboard)          | Gate pull requests on the evals, with a scoreboard          | Done   | split | [Figma](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=97-2) | [#322](https://github.com/arthurjansen-plank/plank-fde-training/pull/322), [#330](https://github.com/arthurjansen-plank/plank-fde-training/pull/330), [#334](https://github.com/arthurjansen-plank/plank-fde-training/pull/334), [#335](https://github.com/arthurjansen-plank/plank-fde-training/pull/335), [#336](https://github.com/arthurjansen-plank/plank-fde-training/pull/336), [#339](https://github.com/arthurjansen-plank/plank-fde-training/pull/339), [#340](https://github.com/arthurjansen-plank/plank-fde-training/pull/340), [#341](https://github.com/arthurjansen-plank/plank-fde-training/pull/341) |
+| [WB-126](#wb-126-compare-npm-run-frameworks-runs-across-days)                | Compare npm run frameworks runs across days                 | Done   | split | none                                                                      | [#344](https://github.com/arthurjansen-plank/plank-fde-training/pull/344)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2631,35 +2632,36 @@ A pull request that touches a prompt, a tool, a model, a knowledge document or a
 
 ## WB-126: Compare npm run frameworks runs across days
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** split
 - **Day:** 25
 - **Type:** Feature
 - **Due:** 2026-12-22
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-126/compare-npm-run-frameworks-runs-across-days
+- **PRs:** [#344](https://github.com/arthurjansen-plank/plank-fde-training/pull/344)
 - **Figma:** none
 
 Each `npm run frameworks` run is saved to a committed history file. Then a change can be checked against yesterday's run or the last few days: faster, cheaper, more findings, or worse.
 
 ### Acceptance criteria
 
-- [ ] After `npm run frameworks`, `docs/frameworks-history.jsonl` has one new line per framework×topic row, with the date, the commit, the `--note` text and the 6 numbers of the table.
-- [ ] Each run ends with a totals table per framework and the change (↑/↓, %) against the previous saved run.
-- [ ] `--vs 2026-12-21` compares against that day's last run; `--days 7` prints one row per day per framework.
-- [ ] `npm run check` passes; README and AGENTS.md list the new flags.
+- [x] After `npm run frameworks`, `docs/frameworks-history.jsonl` has one new line per framework×topic row, with the date, the commit, the `--note` text and the 6 numbers of the table.
+- [x] Each run ends with a totals table per framework and the change (↑/↓, %) against the previous saved run.
+- [x] `--vs 2026-12-21` compares against that day's last run; `--days 7` prints one row per day per framework.
+- [x] `npm run check` passes; README and AGENTS.md list the new flags.
 
 ### Sub-issues
 
-- [ ] **WB-127** Save each frameworks run to a history file · Size: M
-  - [ ] `--note "<text>"` is parsed by `parseFrameworkArgs`; an empty note is refused.
-  - [ ] `historyLine(result, { date, commit, note })` is pure and tested; a failed run is saved too, marked `failed: true`.
-  - [ ] Reading the history parses each line with a Zod schema; a broken line is skipped with a warning (tested).
-- [ ] **WB-128** Compare a run with the previous run or a chosen day · Size: M
-  - [ ] `compareRuns(current, past)` gives per-framework deltas for seconds, tool calls, tokens, dollars and findings; tested, including a framework missing on one side.
-  - [ ] With no history the run says "no earlier run to compare" and does not fail; `--vs` with a day that has no run names the days that do.
-- [ ] **WB-129** Show a frameworks trend over the last days · Size: S
-  - [ ] `trendByDay(history, days)` is pure and tested; a day with several runs uses its last run.
-  - [ ] README and AGENTS.md list `--note`, `--vs` and `--days`.
+- [x] **WB-127** Save each frameworks run to a history file · Size: M
+  - [x] `--note "<text>"` is parsed by `parseFrameworkArgs`; an empty note is refused.
+  - [x] `historyLine(result, { date, commit, note })` is pure and tested; a failed run is saved too, marked `failed: true`.
+  - [x] Reading the history parses each line with a Zod schema; a broken line is skipped with a warning (tested).
+- [x] **WB-128** Compare a run with the previous run or a chosen day · Size: M
+  - [x] `compareRuns(current, past)` gives per-framework deltas for seconds, tool calls, tokens, dollars and findings; tested, including a framework missing on one side.
+  - [x] With no history the run says "no earlier run to compare" and does not fail; `--vs` with a day that has no run names the days that do.
+- [x] **WB-129** Show a frameworks trend over the last days · Size: S
+  - [x] `trendByDay(history, days)` is pure and tested; a day with several runs uses its last run.
+  - [x] README and AGENTS.md list `--note`, `--vs` and `--days`.
 
 **Notes:**
 
