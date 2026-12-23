@@ -2,3 +2,6 @@
 {"at":"2026-12-22T20:20:23.257Z","commit":"b98adba","task":"triage","smoke":false,"mean":0.9666666666666667,"margin":0.04463116333617959,"cases":30}
 {"at":"2026-12-22T20:20:23.258Z","commit":"b98adba","task":"extract","smoke":false,"mean":0.9077777777777777,"margin":0.08988094585607974,"cases":30}
 {"at":"2026-12-22T20:38:35.194Z","commit":"e24c48b","task":"chat","smoke":false,"mean":0.969,"margin":0.03809947377880987,"cases":30}
+{"at":"2026-12-23T13:22:25.438Z","commit":"7d102be","task":"chat","smoke":false,"mean":0.9873333333333334,"margin":0.021329774147542804,"cases":30}
+{"at":"2026-12-23T13:22:25.438Z","commit":"7d102be","task":"triage","smoke":false,"mean":0.95,"margin":0.053676810635506285,"cases":30}
+{"at":"2026-12-23T13:22:25.439Z","commit":"7d102be","task":"extract","smoke":false,"mean":0.9133333333333333,"margin":0.08992930227354934,"cases":30}
