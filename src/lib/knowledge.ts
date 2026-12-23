@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { query } from "@/lib/db";
 import type { Embedder } from "@/lib/embeddings";
+import { SECTIONS, type Section } from "@/lib/knowledge-model";
 
 // The company knowledge base: one Markdown file per document in
 // content/knowledge/<section>/<slug>.md, with YAML front matter between two
@@ -24,11 +25,6 @@ import type { Embedder } from "@/lib/embeddings";
 
 // Resolved from the folder Next.js and Vitest run in: the project root.
 const KNOWLEDGE_DIR = path.resolve("content", "knowledge");
-
-// The sections, each a folder. Who may read which is decided where the
-// tools are built, not here.
-export const SECTIONS = ["policies", "manuals", "it", "faq", "people"] as const;
-export type Section = (typeof SECTIONS)[number];
 
 // Lowercase words joined by single hyphens, such as "remote-work".
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
