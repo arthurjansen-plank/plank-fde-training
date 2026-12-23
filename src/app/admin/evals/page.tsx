@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,7 +36,22 @@ const count = new Intl.NumberFormat("en");
 
 // Every recorded run of each eval, with its 95% margin. It reads files and the
 // traces table on each request.
-export default async function EvalsPage() {
+export default function EvalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="h-48 animate-pulse rounded-xl bg-muted"
+          aria-label="Loading the evals"
+        />
+      }
+    >
+      <Board />
+    </Suspense>
+  );
+}
+
+async function Board() {
   await connection();
   const entries = await loadScoreboard();
   const [fleet, failed, frameworks] = await Promise.all([

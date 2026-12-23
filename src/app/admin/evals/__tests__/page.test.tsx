@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ScoreboardEntry } from "@/lib/scoreboard";
@@ -40,7 +40,8 @@ describe("EvalsPage", () => {
       run("triage", "bbb2222", 0.95),
       run("extract", "ccc3333", 0.55),
     );
-    const markup = renderToStaticMarkup(await EvalsPage());
+    const { prelude } = await prerender(<EvalsPage />);
+    const markup = await new Response(prelude).text();
     for (const task of ["chat", "triage", "extract"]) {
       expect(markup).toContain(`data-task="${task}"`);
     }
