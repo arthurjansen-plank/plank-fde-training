@@ -1,0 +1,130 @@
+name: Evals
+
+# The merge gate (src/lib/scoreboard.ts). A pull request that touches a prompt, a
+# tool, a model, the knowledge base or an eval runs the smoke subset with the gate
+# and keeps one comment up to date; a hard failure or a mean under 0.70 turns the
+# check red. Every night the full suite runs and its scores go to the scoreboard,
+# through one pull request (main takes no direct pushes).
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/system-prompt.ts"
+      - "src/lib/prompts.ts"
+      - "src/lib/tools.ts"
+      - "src/lib/tool.ts"
+      - "src/lib/knowledge*.ts"
+      - "src/lib/web-chat.ts"
+      - "src/lib/routing.ts"
+      - "src/lib/providers.ts"
+      - "src/lib/fallback.ts"
+      - "src/lib/intake.ts"
+      - "src/lib/extract.ts"
+      - "src/lib/document-model.ts"
+      - "src/lib/eval*.ts"
+      - "src/lib/extract-eval.ts"
+      - "src/lib/scoreboard.ts"
+      - "cli/eval.ts"
+      - "content/knowledge/**"
+      - "content/eval/**"
+      - ".github/workflows/eval.yml"
+  schedule:
+    - cron: "0 4 * * *" # 04:00 UTC, every night
+  workflow_dispatch:
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  # An embedded Postgres: the prompt's version 1 is seeded from the code, so a
+  # pull request is scored on the prompt it changes.
+  DATABASE_URL: memory://
+
+jobs:
+  smoke:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: npm
+      - name: Check the API key is set
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::No ANTHROPIC_API_KEY secret: the owner adds it in Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Gate on the smoke subset
+        id: gate
+        run: |
+          set +e
+          npm run eval -- --task all --smoke --gate --report eval-report.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Update the PR comment
+        if: always() && hashFiles('eval-report.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file eval-report.md --edit-last --create-if-none
+      - name: Fail on the gate
+        if: steps.gate.outputs.code != '0'
+        run: |
+          echo "The eval gate failed: see the comment on the pull request."
+          exit 1
+
+  nightly:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: npm
+      - name: Check the API key is set
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::No ANTHROPIC_API_KEY secret: the owner adds it in Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Run and record the full suite
+        id: full
+        run: |
+          set +e
+          npm run eval -- --task all --record --report eval-report.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat eval-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Propose the scoreboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=eval-nightly
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add content/eval/scoreboard.jsonl
+          git commit -m "[CHORE] Record the nightly evals ($(date -u +%F))"
+          git push --force origin "$branch"
+          gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN ||
+            gh pr create --base main --head "$branch" \
+              --title "[CHORE] Record the nightly evals" --body-file eval-report.md
+      - name: Fail on a hard failure
+        if: steps.full.outputs.code != '0'
+        run: exit 1
