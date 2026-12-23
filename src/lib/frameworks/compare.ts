@@ -26,18 +26,51 @@ function oneOf<T extends string>(
   return found;
 }
 
+export type FrameworkArgs = {
+  only?: Framework;
+  topic?: string;
+  thread?: string;
+  // Saved with the run, to say what changed.
+  note?: string;
+  // Compare the latest saved run with this day's last run (YYYY-MM-DD).
+  vs?: string;
+  // Print the last `days` days, one row per day per framework.
+  days?: number;
+};
+
 // A flag left out means every framework, every topic or a new thread.
+// `--vs` and `--days` only read the history: they run nothing.
 export async function parseFrameworkArgs(
   argv: string[],
-): Promise<{ only?: Framework; topic?: string; thread?: string }> {
+): Promise<FrameworkArgs> {
   const { values } = parseArgs({
     args: argv,
     options: {
       only: { type: "string" },
       topic: { type: "string" },
       thread: { type: "string" },
+      note: { type: "string" },
+      vs: { type: "string" },
+      days: { type: "string" },
     },
   });
+  if (values.note !== undefined && !values.note.trim()) {
+    throw new Error("--note is empty: say what changed, or leave it out.");
+  }
+  if (
+    values.vs !== undefined &&
+    (!/^\d{4}-\d{2}-\d{2}$/.test(values.vs) ||
+      Number.isNaN(Date.parse(values.vs)))
+  ) {
+    throw new Error(`--vs is a day, YYYY-MM-DD, got "${values.vs}".`);
+  }
+  const days = values.days === undefined ? undefined : Number(values.days);
+  if (
+    days !== undefined &&
+    (!Number.isInteger(days) || days < 1 || days > 90)
+  ) {
+    throw new Error("--days is a whole number from 1 to 90.");
+  }
   // A LangGraph thread holds one topic.
   if (values.thread !== undefined && values.topic === undefined) {
     throw new Error("--thread needs --topic: a thread holds one topic.");
@@ -53,6 +86,9 @@ export async function parseFrameworkArgs(
         ? undefined
         : oneOf("--topic", values.topic, ids),
     thread: values.thread,
+    note: values.note?.trim(),
+    vs: values.vs,
+    days,
   };
 }
 
