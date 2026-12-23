@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import { Customer, customer } from "@/lib/customer";
 import { listPolicies } from "@/lib/policies";
 
-import { SAFETY, SOURCES, STYLE, SYSTEM_PROMPT, WHO } from "../system-prompt";
+import {
+  SAFETY,
+  SOURCES,
+  STYLE,
+  SYSTEM_PROMPT,
+  systemPromptFor,
+  WHO,
+} from "../system-prompt";
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -35,5 +43,34 @@ describe("the system prompt", () => {
     expect(SAFETY).toMatch(/limit, amount or deadline you cannot source/);
     expect(SAFETY).toMatch(/salary/);
     expect(SAFETY).toMatch(/no approvals or commitments/);
+  });
+
+  it("is built for any customer from its configuration", () => {
+    const other = Customer.parse({
+      ...customer,
+      company: { name: "Harbor Kitchens", is: "a restaurant group" },
+      assistant: "Galley",
+      teams: [
+        {
+          id: "kitchen",
+          name: "Kitchen",
+          asks: "menus and stock",
+          files: "food",
+        },
+        { id: "front", name: "Front of house", asks: "bookings" },
+      ],
+      filing: [],
+      defaultTeam: "kitchen",
+    });
+    const prompt = systemPromptFor(other);
+    expect(prompt).toMatch(
+      /^You are Galley, the operations assistant for Harbor Kitchens's employees/,
+    );
+    expect(prompt).toContain(
+      "Kitchen for menus and stock; Front of house for bookings.",
+    );
+    expect(prompt).not.toContain("Fieldstone");
+    expect(prompt).not.toContain("WorkBot");
+    expect(systemPromptFor(customer)).toBe(SYSTEM_PROMPT);
   });
 });

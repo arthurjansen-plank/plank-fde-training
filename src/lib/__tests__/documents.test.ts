@@ -21,12 +21,43 @@ import {
   MAX_FILE_BYTES,
   saveDocument,
   sniff,
+  teamFor,
   toRequest,
 } from "@/lib/documents";
 import { ExtractionError } from "@/lib/extract";
 import { clearRequests, createRequest, listRequests } from "@/lib/requests";
 import { ACME_INVOICE, DAMAGED_DELIVERY, scripted } from "@/test/documents";
 import { mockAgentModel } from "@/test/mock-model";
+import { Customer, customer } from "@/lib/customer";
+
+describe("teamFor", () => {
+  it("files by another customer's rules, intents and default team", () => {
+    const other = Customer.parse({
+      ...customer,
+      teams: [
+        { id: "billing", name: "Billing", asks: "bills", files: "bills" },
+        { id: "desk", name: "Desk", asks: "the rest", files: "the rest" },
+      ],
+      filing: [
+        { kind: "invoice", team: "billing" },
+        { kind: "email", intents: ["request"], team: "billing" },
+      ],
+      defaultTeam: "desk",
+    });
+    expect(teamFor({ kind: "invoice", data: ACME_INVOICE }, other)).toBe(
+      "billing",
+    );
+    expect(teamFor({ kind: "email", data: DAMAGED_DELIVERY }, other)).toBe(
+      "desk",
+    );
+    expect(
+      teamFor(
+        { kind: "email", data: { ...DAMAGED_DELIVERY, intent: "request" } },
+        other,
+      ),
+    ).toBe("billing");
+  });
+});
 
 describe("toRequest", () => {
   it("sends an invoice to finance, titled with the vendor, number and total", () => {

@@ -17,7 +17,9 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
   `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
 - `src/lib/customer.ts` is the customer as configuration: it parses `content/customer.json` when it loads (`Customer`:
   unique team ids of a to z, and every filing rule and the default team on a team with `files`, the teams that take
-  requests) and exports `customer` and `teamList()` ("operations, finance or support"). What varies by customer goes
+  requests) and exports `customer`, `requestTeams()` and `teamList()` ("operations, finance or support"). The prompts,
+  triage's team field, `TEAMS`, filing and `customerSections` are built from it; `systemPromptFor(customer)` builds the
+  chat's prompt for any customer. What varies by customer goes
   in the file, never in code; the tools, schemas and workflows stay code. Safe to import anywhere.
 - `src/lib/knowledge-model.ts` holds the knowledge base's `SECTIONS` (safe to import anywhere; `knowledge.ts` reads
   the files).
@@ -141,8 +143,8 @@ runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()`
   `REVISE` without numbered edits) and `recorder` (the trace). Test hooks by calling them directly.
 - `src/lib/knowledge-tools.ts` is the knowledge base as a filesystem: `knowledgeTools({ sections })`
   returns `find` (top 10 paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
-  A path outside the sections is "not found", the same as a missing one. `customerSections` is
-  `faq` and `policies`: all the public web chat and the reply pipeline's researcher may read.
+  A path outside the sections is "not found", the same as a missing one. `customerSections` comes from
+  `content/customer.json` (`faq` and `policies`): all the public web chat and the reply pipeline's researcher may read.
 - `src/lib/investigate.ts` is the research analyst on `runAgent`: `investigate(question, { analyst, specialist },
 options)`. The analyst delegates to 2 specialists, each a tool whose run is its own `runAgent` on the small
   model (`specialist()`): `ask_knowledge_base` (`find`, `ls`, `cat`, `grep`, every section) first, `ask_web`
@@ -197,8 +199,8 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   case, spacing and punctuation; a number to the cent; a list or a record when every expected item or key matches),
   `at`, `score`, `formatRow`, `formatTotals`. `cli/extract-eval.ts` renders, classifies, extracts with the expected
   kind's schema (so the 2 numbers stay apart) and prints.
-- `src/lib/documents.ts` files documents as requests: `toRequest` (invoice → finance; an email's complaint or question →
-  support; the rest → operations; an email's urgency is the priority), `fileSource` (a PDF or image by its bytes, `sniff`; 10 MB at most),
+- `src/lib/documents.ts` files documents as requests: `toRequest` (the team from `teamFor`: the customer's first filing rule for
+  the kind and an email's intent, else its default team; an email's urgency is the priority), `fileSource` (a PDF or image by its bytes, `sniff`; 10 MB at most),
   `ingest(source, name, model)` (prepare, classify, extract, `createRequest`, `saveDocument`; if the document can't be
   saved the request is deleted, so none is left without its record; `INGEST_SECONDS` (110) bounds it), `saveDocument` and `listDocuments` (`documents`
   table, cascade on delete; the file isn't kept). `POST /api/documents` (`{text}`, `{url}` or form-data `document`;

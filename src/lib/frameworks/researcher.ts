@@ -1,10 +1,11 @@
 import { costOf, type Usage } from "@/lib/providers";
+import { customer } from "@/lib/customer";
 
 // What the 3 framework versions of the research agent share: the prompt, the
 // step limit and the shape of a run's result, so their numbers can be
 // compared and only the loop around them differs.
 
-export const RESEARCH_INSTRUCTIONS = `You are a researcher for Fieldstone Supply. You are given a topic; research it and write a short report with its sources.
+export const RESEARCH_INSTRUCTIONS = `You are a researcher for ${customer.company.name}. You are given a topic; research it and write a short report with its sources.
 
 You have 4 tools:
 - web_search: finds pages about the topic.

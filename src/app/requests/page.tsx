@@ -9,6 +9,7 @@ import { listRequests } from "@/lib/requests";
 
 import { RequestFilters } from "./request-filters";
 import { RequestsTable } from "./requests-table";
+import { teamList } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "Requests",
@@ -25,7 +26,7 @@ export default function RequestsPage({ searchParams }: PageProps<"/requests">) {
           <div className="space-y-1">
             <h1 className="text-3xl font-semibold tracking-tight">Requests</h1>
             <p className="text-muted-foreground">
-              Work filed for the operations, finance and support teams.
+              Work filed for a team: {teamList()}.
             </p>
           </div>
           <Link href="/requests/new" className={buttonVariants()}>

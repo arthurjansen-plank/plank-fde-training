@@ -6,6 +6,7 @@ import { type GoldenCase, type IntakeCase } from "@/lib/eval";
 import { type ExpectedDocument } from "@/lib/extract-eval";
 import { type KnowledgeDocument } from "@/lib/knowledge";
 import { PRIORITIES, TEAMS } from "@/lib/request-model";
+import { customer } from "@/lib/customer";
 
 // Candidate cases for the evals, for a person to review before any is kept
 // (`npm run eval:generate`). Nothing here writes to content/eval/: the
@@ -132,7 +133,7 @@ export function leafFields(
 }
 
 const RECORD_RULES = (kind: DocumentKind) =>
-  `Invent one realistic, complete ${kind} for a supplies company, with every field filled. Dates are ISO (2026-12-31), amounts are numbers.`;
+  `Invent one realistic, complete ${kind} for ${customer.company.is}, with every field filled. Dates are ISO (2026-12-31), amounts are numbers.`;
 
 const HTML_RULES = `Write the document below as one self-contained HTML page, as a person would see it: every value in the record appears once, in its natural place, and nothing else that looks like a field. Answer with the HTML only.`;
 

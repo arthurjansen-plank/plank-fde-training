@@ -13,6 +13,7 @@ import {
 } from "@/lib/knowledge";
 import { SECTIONS, type Section } from "@/lib/knowledge-model";
 import { type Tool, tool } from "@/lib/tool";
+import { customer } from "@/lib/customer";
 
 // The knowledge base as a filesystem a model can explore, from coarse to
 // fine: find locates the right places, ls shows a document's shape, cat
@@ -26,8 +27,9 @@ import { type Tool, tool } from "@/lib/tool";
 // outside them: a path elsewhere is "not found", the same as one that
 // doesn't exist, so a reader can't even learn it is there.
 
-// What a customer may read: the public web chat gets only these.
-export const customerSections: readonly Section[] = ["faq", "policies"];
+// What a customer may read (content/customer.json): the public web chat gets
+// only these.
+export const customerSections: readonly Section[] = customer.customerSections;
 
 const PATH = z.string().max(200);
 

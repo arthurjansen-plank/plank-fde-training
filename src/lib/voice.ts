@@ -10,6 +10,7 @@ import {
 } from "@/lib/request-model";
 import type { Turn } from "@/lib/voice-model";
 import { logCost, type ReplyCost } from "@/lib/web-chat";
+import { customer } from "@/lib/customer";
 
 // The voice line's brain: given the call so far, WorkBot's next line. The
 // small model asks a short question, or says it knows enough; then the
@@ -36,7 +37,7 @@ export const VoiceReply = z.object({
 });
 export type VoiceReply = z.infer<typeof VoiceReply>;
 
-export const VOICE_RULES = `You answer WorkBot's support voice line at Fieldstone Supply. A caller describes a problem out loud; you file it as a request for the right team.
+export const VOICE_RULES = `You answer ${customer.assistant}'s support voice line at ${customer.company.name}. A caller describes a problem out loud; you file it as a request for the right team.
 
 - Ask at most ${MAX_QUESTIONS} questions in the whole call, one at a time, each short and easy to answer by voice. Ask only for what the request needs: what is wrong, where or on which device, and whether anyone is blocked or waiting.
 - Set done to true as soon as you know those, or after your ${MAX_QUESTIONS}nd question has been answered.
