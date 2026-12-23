@@ -752,7 +752,9 @@ the pull request touches a prompt, a tool, a model, `content/knowledge/` or
 `content/eval/`, it runs the gate and keeps one comment up to date; any other pull
 request passes it in seconds, with no model call. At 04:00 UTC it runs the full suite
 with `--record` and proposes the new scoreboard lines as one pull request, from the
-branch `eval-nightly` (`main` takes no direct pushes). It needs `ANTHROPIC_API_KEY` as a
+branch `eval-nightly` (`main` takes no direct pushes). While that pull request is open,
+each night adds its lines to it, so an unmerged night is never lost; the branch is
+rebuilt from `main` each time, and the title names the nights it holds. It needs `ANTHROPIC_API_KEY` as a
 GitHub Actions secret, and runs on an in-memory database, so a pull request is scored on
 the prompt in its own code.
 

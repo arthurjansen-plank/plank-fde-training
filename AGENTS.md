@@ -95,7 +95,7 @@ Do not add a pnpm or yarn lockfile.
   writes the PR comment. Without `--gate`, exit code 1 on a forbidden phrase. Run it before giving a version traffic.
 - `.github/workflows/eval.yml` runs that gate in CI as the check `smoke`, required on `main` with `check`: on every
   pull request, calling the model only when it touches a prompt, tool, model, knowledge or eval (one comment, red on
-  FAIL, so the merge is blocked), and the full suite at 04:00 UTC, recorded through a PR from `eval-nightly`. It needs
+  FAIL, so the merge is blocked), and the full suite at 04:00 UTC, recorded through one PR from `eval-nightly` that each night adds to while it is open. It needs
   the `ANTHROPIC_API_KEY` Actions secret.
 - `npm run eval:calibrate [-- --collect <n>]` checks the judge against a person: `--collect 20` writes 20 replies (the
   kinds in turn) to `content/eval/labels.json` for a person to score, then it has the judge score them and prints
