@@ -88,7 +88,7 @@ Do not add a pnpm or yarn lockfile.
 - `npm run extract:eval [-- --only <name> --model <id>]` measures the engine on the 30 labeled documents: a Markdown row
   each, then the kinds right and the fields right (`src/lib/extract-eval.ts`; Haiku, about $0.012 and 25 s).
 - `npm run eval -- [--task chat|triage|extract|all --smoke --gate --record --report <file>] [--prompt workbot/system@<n>
---runs <n> --only <kind or id> --show]` scores the 30 cases of each eval (chat by default): a Markdown row per chat case, then each
+--runs <n> --only <kind or id> --show]` scores each eval (31 chat, 30 triage, 30 extract; chat by default): a Markdown row per chat case, then each
   task's mean ± 95% margin and its noise (`src/lib/eval.ts`; about $0.02 and 17 s a chat run). `--smoke` keeps the
   pull request subset; `--gate` exits 1 on a hard failure or a mean under 0.70, and warns below the last recorded run
   by more than the noise; `--record` appends to `content/eval/scoreboard.jsonl` (`src/lib/scoreboard.ts`); `--report`

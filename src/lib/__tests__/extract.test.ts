@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { Email, Invoice } from "@/lib/document-model";
 import {
   classify,
+  CLASSIFY_TOKENS,
   content,
   extract,
   ExtractionError,
@@ -248,5 +249,12 @@ describe("fromPath and classify", () => {
     expect(JSON.stringify(model.doGenerateCalls[0].prompt)).toContain(
       "an email about an invoice is an email",
     );
+  });
+
+  it("leaves room for the model's thinking before the answer", async () => {
+    const model = mockAgentModel(json({ kind: "letter" }));
+    await classify(TEXT, model);
+    expect(model.doGenerateCalls[0].maxOutputTokens).toBe(CLASSIFY_TOKENS);
+    expect(CLASSIFY_TOKENS).toBeGreaterThanOrEqual(1_000);
   });
 });
