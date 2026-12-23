@@ -598,6 +598,20 @@ npm run frameworks -- --days 7            # one row per day per framework
 framework (`--only`) never hides the others' latest numbers. Seconds include Voyage's 429
 retry waits, so they are noisy.
 
+### One agent or several
+
+`npm run compare:agents` asks the 13 golden answer cases of 3 designs: the research analyst with
+its 2 specialists, as it is (the analyst on the research route, the specialists on the read route),
+and one agent holding the same tools, on the large model and on the small. The judge scores each
+report against the case's criteria. It prints a line per report, then a table: score, dollars and
+seconds per question, each design's means, and the detectable change, 1.96 · sd · √(2/n). A
+difference under it is noise, no reason to keep the costlier design.
+
+```bash
+ROUTES= npm run compare:agents                  # the production routes, every answer case
+npm run compare:agents -- --only refund-approval   # one case
+```
+
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:

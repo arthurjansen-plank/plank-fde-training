@@ -27,6 +27,7 @@
     "routes": "tsx --env-file-if-exists=.env.local cli/routes.ts",
     "knowledge:index": "tsx --env-file-if-exists=.env.local cli/knowledge-index.ts",
     "compare:retrieval": "tsx --env-file-if-exists=.env.local cli/compare-retrieval.ts",
+    "compare:agents": "tsx --env-file-if-exists=.env.local cli/compare-agents.ts",
     "frameworks": "tsx --env-file-if-exists=.env.local cli/frameworks.ts",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
