@@ -45,26 +45,40 @@ async function main() {
     `${cases.length} answer cases × ${DESIGNS.length} designs; web search ${config.braveSearchKey ? "on" : "off (no BRAVE_SEARCH_KEY)"}.\n`,
   );
 
+  // A failed run is logged and left out, so one error never loses the rest.
   const rows: Row[] = [];
+  const failed: string[] = [];
   for (const golden of cases) {
     for (const design of DESIGNS) {
-      const started = performance.now();
-      const { report, dollars } = await withTrace(
-        { tenant: TENANT, name: design },
-        () => research[design](golden.question),
-      );
-      const seconds = (performance.now() - started) / 1000;
-      const { score, reason } = await withTrace(
-        { tenant: TENANT, name: "judge" },
-        () => judge(golden, report, judgeModel),
-      );
-      rows.push({ id: golden.id, design, score, dollars, seconds });
-      console.log(
-        `${golden.id} · ${design}: ${score.toFixed(2)} · $${dollars.toFixed(4)} · ${seconds.toFixed(0)} s · ${reason}`,
-      );
+      try {
+        const started = performance.now();
+        const { report, dollars } = await withTrace(
+          { tenant: TENANT, name: design },
+          () => research[design](golden.question),
+        );
+        const seconds = (performance.now() - started) / 1000;
+        const { score, reason } = await withTrace(
+          { tenant: TENANT, name: "judge" },
+          () => judge(golden, report, judgeModel),
+        );
+        rows.push({ id: golden.id, design, score, dollars, seconds });
+        console.log(
+          `${golden.id} · ${design}: ${score.toFixed(2)} · $${dollars.toFixed(4)} · ${seconds.toFixed(0)} s · ${reason}`,
+        );
+      } catch (error) {
+        failed.push(`${golden.id} · ${design}`);
+        console.error(
+          `${golden.id} · ${design}: failed, ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
   }
+  if (rows.length === 0) throw new Error("Every run failed.");
   console.log(`\n${formatTable(rows)}`);
+  if (failed.length > 0) {
+    console.log(`\nLeft out, failed: ${failed.join("; ")}.`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error: unknown) => {

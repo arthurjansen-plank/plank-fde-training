@@ -45,11 +45,17 @@ export type Researched = { report: string; dollars: number };
 
 export type ResearchOptions = {
   braveSearchKey?: string;
+  // The model that reads browse_site's screenshots; the agent's own by
+  // default. The comparison gives every design the small one, as the
+  // analyst's web specialist has.
+  browserModel?: LanguageModel;
   // Voyage AI with its key by default, null for words only.
   embedder?: Embedder | null;
 };
 
-// One agent, the analyst's limits, the specialists' tools.
+// One agent, the analyst's limits, the specialists' tools. Its $0.50 covers
+// its browsing too, where the analyst's specialists each have $0.20 of their
+// own on top: if one agent stops on dollars, the delegation had more budget.
 export async function oneAgent(
   question: string,
   model: LanguageModel,
@@ -61,7 +67,7 @@ export async function oneAgent(
     ...(knowledgeTools({ embedder: options.embedder }) as Tool[]),
     readUrlTool() as Tool,
     browseSiteTool({
-      model,
+      model: options.browserModel ?? model,
       spend: (spent) => {
         browsing += spent.dollars;
       },
@@ -94,7 +100,7 @@ export async function oneAgent(
 // (research) and the small one (read).
 export function researchers(
   models: { large: LanguageModel; small: LanguageModel },
-  options: ResearchOptions = {},
+  options: Omit<ResearchOptions, "browserModel"> = {},
 ): Record<Design, (question: string) => Promise<Researched>> {
   return {
     delegating: async (question) => {
@@ -105,7 +111,11 @@ export function researchers(
       );
       return { report, dollars: total };
     },
-    "one large": (question) => oneAgent(question, models.large, options),
+    "one large": (question) =>
+      oneAgent(question, models.large, {
+        ...options,
+        browserModel: models.small,
+      }),
     "one small": (question) => oneAgent(question, models.small, options),
   };
 }
@@ -126,7 +136,8 @@ export type Summary = {
   score: number;
   sd: number;
   // 1.96 · sd · √(2/n): a change in the mean smaller than this is noise.
-  detectable: number;
+  // Undefined for one question: one score has no spread to measure.
+  detectable: number | undefined;
   dollars: number;
   seconds: number;
 };
@@ -145,7 +156,7 @@ export function summarize(rows: Row[]): Summary[] {
         n: mine.length,
         score,
         sd,
-        detectable: detectable(sd, mine.length),
+        detectable: mine.length > 1 ? detectable(sd, mine.length) : undefined,
         dollars: mean(mine.map((row) => row.dollars)),
         seconds: mean(mine.map((row) => row.seconds)),
       },
@@ -187,7 +198,7 @@ export function formatTable(rows: Row[]): string {
     ]),
     line([
       "sd · detectable",
-      ...of((s) => `${s.sd.toFixed(2)} · ${s.detectable.toFixed(2)}`),
+      ...of((s) => `${s.sd.toFixed(2)} · ${s.detectable?.toFixed(2) ?? "n/a"}`),
     ]),
   ].join("\n");
 }

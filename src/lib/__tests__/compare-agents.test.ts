@@ -40,6 +40,14 @@ describe("summarize", () => {
     expect(small.detectable).toBe(0);
   });
 
+  it("has no detectable change for one question", () => {
+    const [one] = summarize([row("a", "one large", 1)]);
+    expect(one.detectable).toBeUndefined();
+    expect(formatTable([row("a", "one large", 1)])).toContain(
+      "| sd · detectable | 0.00 · n/a |",
+    );
+  });
+
   it("leaves out a design with no rows", () => {
     expect(summarize(ROWS).map((s) => s.design)).toEqual([
       "delegating",
