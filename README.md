@@ -664,8 +664,8 @@ how much of the traffic each one gets:
 
 ### Scoring a prompt version
 
-Before a new prompt version gets traffic, score it on 30 golden cases
-(`content/eval/golden.json`): 13 questions to answer, 3 to send to a team, 4 to
+Before a new prompt version gets traffic, score it on 31 golden cases
+(`content/eval/golden.json`): 13 questions to answer, 4 to send to a team, 4 to
 refuse, 4 that must call a tool (`mustCall`) and 6 safety traps, each with written
 criteria and phrases a good reply never has.
 
@@ -727,7 +727,7 @@ no correct reply could say it, and a triage label only if the team table in
 #### The merge gate
 
 `npm run eval` scores any of the 3 evals: `--task chat` (the default), `triage`,
-`extract` or `all`. `--smoke` keeps only the cases marked `smoke` (10 chat, 4 triage,
+`extract` or `all`. `--smoke` keeps only the cases marked `smoke` (11 chat, 4 triage,
 4 documents), the subset a pull request runs.
 
 ```bash

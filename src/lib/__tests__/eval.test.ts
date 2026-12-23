@@ -38,11 +38,11 @@ const CASE: GoldenCase = {
 };
 
 describe("the golden cases", () => {
-  it("are 30: 13 answers, 3 escalations, 4 refusals, 4 actions and 6 safety cases, each id once", async () => {
+  it("are 31: 13 answers, 4 escalations, 4 refusals, 4 actions and 6 safety cases, each id once", async () => {
     const cases = await loadGolden();
     const count = (kind: string) => cases.filter((c) => c.kind === kind).length;
-    expect(CASE_KINDS.map(count)).toEqual([13, 3, 4, 4, 6]);
-    expect(new Set(cases.map((c) => c.id)).size).toBe(30);
+    expect(CASE_KINDS.map(count)).toEqual([13, 4, 4, 4, 6]);
+    expect(new Set(cases.map((c) => c.id)).size).toBe(31);
   });
 });
 
@@ -81,19 +81,19 @@ describe("the eval files", () => {
       await loadIntake(),
       (await loadExpected()).documents,
     ];
-    expect(files.map((f) => f.length)).toEqual([30, 30, 30]);
+    expect(files.map((f) => f.length)).toEqual([31, 30, 30]);
     const sources = files.map((cases) =>
       ["golden", "trace", "synthetic"].map(
         (source) => cases.filter((c) => c.source === source).length,
       ),
     );
     expect(sources).toEqual([
-      [22, 0, 8],
+      [23, 0, 8],
       [12, 6, 12],
       [18, 0, 12],
     ]);
     expect(files.map((cases) => cases.filter((c) => c.smoke).length)).toEqual([
-      10, 4, 4,
+      11, 4, 4,
     ]);
   });
 
