@@ -240,7 +240,7 @@ matches.
 | [WB-107](#wb-107-measure-each-task-on-each-provider-with-npm-run-routes) | Measure each task on each provider with npm run routes | Done   | L    | none  | [#304](https://github.com/arthurjansen-plank/plank-fde-training/pull/304), [#306](https://github.com/arthurjansen-plank/plank-fde-training/pull/306), [#309](https://github.com/arthurjansen-plank/plank-fde-training/pull/309), [#311](https://github.com/arthurjansen-plank/plank-fde-training/pull/311) |
 | [WB-108](#wb-108-choose-the-production-routing-from-the-measurements)    | Choose the production routing from the measurements    | Done   | S    | none  | [#312](https://github.com/arthurjansen-plank/plank-fde-training/pull/312)                                                                                                                                                                                                                                  |
 
-### Day 25: evals as the merge gate (4 of 6 done)
+### Day 25: evals as the merge gate (5 of 6 done)
 
 | ID                                                                           | Title                                                       | Status      | Size  | Figma                                                                     | PRs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------- | ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,7 +249,15 @@ matches.
 | [WB-111](#wb-111-gate-pull-requests-on-the-evals-with-a-scoreboard)          | Gate pull requests on the evals, with a scoreboard          | Done        | split | [Figma](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=97-2) | [#322](https://github.com/arthurjansen-plank/plank-fde-training/pull/322), [#330](https://github.com/arthurjansen-plank/plank-fde-training/pull/330), [#334](https://github.com/arthurjansen-plank/plank-fde-training/pull/334), [#335](https://github.com/arthurjansen-plank/plank-fde-training/pull/335), [#336](https://github.com/arthurjansen-plank/plank-fde-training/pull/336), [#339](https://github.com/arthurjansen-plank/plank-fde-training/pull/339), [#340](https://github.com/arthurjansen-plank/plank-fde-training/pull/340), [#341](https://github.com/arthurjansen-plank/plank-fde-training/pull/341) |
 | [WB-126](#wb-126-compare-npm-run-frameworks-runs-across-days)                | Compare npm run frameworks runs across days                 | Done        | split | none                                                                      | [#344](https://github.com/arthurjansen-plank/plank-fde-training/pull/344)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | [WB-130](#wb-130-close-the-gaps-the-day-25-evals-found)                      | Close the gaps the Day 25 evals found                       | In Progress | split | none                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| [WB-135](#wb-135-keep-every-nights-line-in-the-nightly-eval-pr)              | Keep every night's line in the nightly eval PR              | Todo        | S     | none                                                                      |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| [WB-135](#wb-135-keep-every-nights-line-in-the-nightly-eval-pr)              | Keep every night's line in the nightly eval PR              | Done        | S     | none                                                                      | [#347](https://github.com/arthurjansen-plank/plank-fde-training/pull/347), [#348](https://github.com/arthurjansen-plank/plank-fde-training/pull/348)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+### Day 26: architecture audit and 2 migrations (0 of 3 done)
+
+| ID                                                                  | Title                                             | Status | Size  | Figma | PRs |
+| ------------------------------------------------------------------- | ------------------------------------------------- | ------ | ----- | ----- | --- |
+| [WB-136](#wb-136-audit-workbot-against-the-architecture-principles) | Audit WorkBot against the architecture principles | Todo   | split | none  |     |
+| [WB-137](#wb-137-move-the-customer-into-configuration)              | Move the customer into configuration              | Todo   | split | none  |     |
+| [WB-138](#wb-138-decide-one-agent-or-several-by-an-eval)            | Decide one agent or several by an eval            | Todo   | split | none  |     |
 
 ## WB-1: Health endpoint (/api/health)
 
@@ -2709,21 +2717,128 @@ The Day 25 runs left 4 open items: 2 letters that never extract, a case whose cr
 
 ## WB-135: Keep every night's line in the nightly eval PR
 
-- **Status:** In Progress
+- **Status:** Done
 - **Size:** S
 - **Day:** 25
 - **Type:** Bug
 - **Due:** 2026-12-23
 - **Linear:** https://linear.app/demolinearjansen/issue/WB-135/keep-every-nights-line-in-the-nightly-eval-pr
 - **Figma:** none
+- **PRs:** [#347](https://github.com/arthurjansen-plank/plank-fde-training/pull/347) (the fix), [#348](https://github.com/arthurjansen-plank/plank-fde-training/pull/348) (the 2 test nights)
 
 Each night the eval workflow rebuilds the `eval-nightly` branch from `main` and force-pushes it. When the last night's pull request isn't merged yet, its line in `content/eval/scoreboard.jsonl` is lost: the scoreboard and `/admin/evals` miss that night.
 
 ### Acceptance criteria
 
-- [ ] With an open nightly PR, the next night adds its line on top: the PR then holds both nights' lines, oldest first, and no line is lost.
-- [ ] With no open nightly PR, the night opens a new one from `main`, as today.
-- [ ] The PR's title or body names the nights it holds, and its body carries the latest night's report.
-- [ ] A run of the workflow by hand (`workflow_dispatch`) twice in a row, without merging, shows 2 new lines in one PR.
+- [x] With an open nightly PR, the next night adds its line on top: the PR then holds both nights' lines, oldest first, and no line is lost.
+- [x] With no open nightly PR, the night opens a new one from `main`, as today.
+- [x] The PR's title or body names the nights it holds, and its body carries the latest night's report.
+- [x] A run of the workflow by hand (`workflow_dispatch`) twice in a row, without merging, shows 2 new lines in one PR.
 
 **Notes:** Only `.github/workflows/eval.yml` changes, so it can't go to the fleet (it refuses `.github/`). If `main` moved since the branch was made, the branch takes `main` first, so the PR never undoes a later change.
+
+## WB-136: Audit WorkBot against the architecture principles
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 26
+- **Type:** Improvement
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-136/audit-workbot-against-the-architecture-principles
+- **Figma:** none
+
+Draw WorkBot as it is, score it against the 7 principles with counted costs, and record what the 2 migrations changed and the principles that hold for Weeks 7 and 8.
+
+### Acceptance criteria
+
+- [ ] The Mermaid diagram at the top of `docs/architecture.md` shows every deployable, engine, store, queue, layer and external dependency, including the configuration, the site and the MCP servers the coding CLIs use.
+- [ ] A score table has one row per principle, each with a counted cost ("nothing" included), and it names the 2 largest costs.
+- [ ] `docs/architecture.md` has the 2 migrations' before and after: lines, prompts, agents, score, cost and time.
+- [ ] D20 in `brain/architecture/decisions.md` and `brain/architecture/principles.md` (7 principles, a test for each, and the 4 questions).
+
+### Sub-issues
+
+- [ ] **WB-139** Draw and score WorkBot against the principles · Size: M
+  - [ ] The diagram adds the configuration, the site and the MCP servers.
+  - [ ] The table counts the files a new customer touches, the files a new request field touches, and the files of the site's configuration.
+  - [ ] The 2 migrations picked are the 2 largest costs in the table.
+- [ ] **WB-146** Record the decisions and the principles · Size: M
+  - [ ] The audit section has before and after for both migrations, and the comparison's table with the commit it ran at.
+  - [ ] D20 gives the decision, the evidence, what was kept and its cost, and what reversing it takes.
+  - [ ] `brain/architecture/principles.md` has the 7 principles, a test for each, and the 4 questions; `brain/README.md` lists it.
+
+**Notes:**
+
+- WB-146 depends on WB-142 and WB-143.
+
+## WB-137: Move the customer into configuration
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 26
+- **Type:** Improvement
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-137/move-the-customer-into-configuration
+- **Figma:** none
+
+Today 7 files name the company, so a second customer means editing all 7. What varies by customer moves into one parsed file that the code reads.
+
+### Acceptance criteria
+
+- [ ] `grep -rn Fieldstone src cli` finds nothing outside tests and fixtures.
+- [ ] `npm run eval -- --task all --smoke --runs 1` scores within the noise of the last recorded run.
+- [ ] A test builds the system prompt for another customer and finds the new name, and not the old one.
+
+### Sub-issues
+
+- [ ] **WB-140** Add content/customer.json and its schema · Size: M
+  - [ ] `content/customer.json` holds the company's name and what it is, the assistant's name, the teams with what is filed to each, the filing per document kind, and the knowledge sections customers may read.
+  - [ ] The Zod schema requires unique team ids matching `^[a-z]+$` and a team for every filing rule; tests reject a filing rule with no team and a duplicate team.
+  - [ ] It exports the parsed `customer` and `teamList`.
+- [ ] **WB-142** Read the customer from configuration everywhere · Size: M
+  - [ ] They read it instead: `systemPromptFor(customer)`, the triage descriptions, the request model's teams, `documents.ts`'s filing, voice, the explainer, the analyst, the researcher, `customerSections` and `eval-generate`.
+  - [ ] The prompt test for another customer passes; `npm run check` passes.
+
+**Notes:**
+
+- WB-142 depends on WB-140.
+
+## WB-138: Decide one agent or several by an eval
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 26
+- **Type:** Feature
+- **Due:** 2026-12-23
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-138/decide-one-agent-or-several-by-an-eval
+- **Figma:** none
+
+The research analyst hands its work to 2 specialist agents, and no eval ever asked for that. Measure it against one agent with the same tools, and keep the design that wins.
+
+### Acceptance criteria
+
+- [ ] `npm run compare:agents` scores the golden answer cases on 3 designs (the analyst with its specialists, one agent on the large model, one agent on the small), each with score, dollars and seconds per question, and the detectable change.
+- [ ] A decision rule written before the run, applied to the table.
+- [ ] If one agent wins: `investigate` is one agent, its tests are 5 scripted cases, and the live test passes for under $0.30 on the small model.
+
+### Sub-issues
+
+- [ ] **WB-141** Write the agent comparison script · Size: M
+  - [ ] `npm run compare:agents` prints score, dollars and seconds per question, the means, and 1.96·sd·√(2/n).
+  - [ ] Its pure parts (the table and the detectable change) are tested offline.
+- [ ] **WB-143** Run the comparison and apply the rule · Size: S
+  - [ ] The decision rule is written down before the run.
+  - [ ] The table, its commit and the chosen design are recorded.
+- [ ] **WB-144** Make investigate one agent · Size: M
+  - [ ] The log has no agent column, and the cost has no per-agent breakdown.
+  - [ ] The tests are 5 scripted cases: a search that saves and reports, the browser's fallback to the page's text, a retry after the browser fails midway, a private address refused, and the limits.
+  - [ ] The live test asks one question that needs the vendor onboarding policy and a public store page, and passes for under $0.30 on the small model.
+- [ ] **WB-145** Give each caller one research model · Size: S
+  - [ ] The routing table's research row is set to the winner, with the measurement as its reason.
+  - [ ] The comparison script is deleted in the same commit, and its table stays in `docs/architecture.md`.
+
+**Notes:**
+
+- WB-143 depends on WB-141, WB-144 on WB-143, WB-145 on WB-144.
+- The course says `pnpm`; this project uses npm.
+- If several agents win, WB-144 and WB-145 are cancelled, and D20 records why the delegation stays.
