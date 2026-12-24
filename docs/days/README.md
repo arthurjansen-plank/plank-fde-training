@@ -32,6 +32,7 @@ mais recente fica por último.
 | [Dia 23](day-23.md) | 21–22 dez. | Frameworks de agentes comparados: um agente no LangGraph, no SDK da Claude e da OpenAI   | #283–#297 |
 | [Dia 24](day-24.md) | 22 dez.    | Provedores, roteamento e fallbacks: uma tabela por tarefa, escolhida por medições        | #299–#312 |
 | [Dia 25](day-25.md) | 22–23 dez. | Evals como portão de merge: 30 casos por tarefa, um juiz calibrado, um check obrigatório | #317–#344 |
+| [Dia 26](day-26.md) | 23–24 dez. | Auditoria de arquitetura: o cliente como configuração, a pesquisa como um agente só      | #349–#358 |
 
 Cada arquivo segue o mesmo roteiro:
 
