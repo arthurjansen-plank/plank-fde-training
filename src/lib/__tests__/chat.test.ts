@@ -5,7 +5,6 @@ import {
   formatToolCall,
   parseChatFlags,
   runCommand,
-  formatAgentCost,
   formatEntry,
   runInvestigation,
 } from "@/lib/chat";
@@ -171,14 +170,12 @@ describe("/investigate", () => {
     expect(runCommand(session(), "/help")?.output).toContain("/investigate");
   });
 
-  it("prints one line per entry with the clock and the agent, then the report and the cost by agent", async () => {
+  it("prints one line per entry with the clock, then the report and the cost", async () => {
     const chat = session();
-    const analyst = mockAgentModel(
+    const model = mockAgentModel(
       {
-        say: "I'll ask the knowledge base.",
-        calls: [
-          { tool: "ask_knowledge_base", input: { question: "Refunds?" } },
-        ],
+        say: "I'll search for refunds.",
+        calls: [{ tool: "find", input: { query: "refund" } }],
       },
       {
         calls: [
@@ -189,55 +186,31 @@ describe("/investigate", () => {
         ],
       },
     );
-    const specialist = mockAgentModel(
-      {
-        say: "I'll search for refunds.",
-        calls: [{ tool: "find", input: { query: "refund" } }],
-      },
-      { calls: [{ tool: "answer", input: { answer: "Up to US$200." } }] },
-    );
     let out = "";
     const report = await runInvestigation(
       chat,
       "Who approves refunds?",
       (text) => (out += text),
-      {
-        analyst: { model: analyst, id: "claude-haiku-5-5" },
-        specialist: { model: specialist, id: "claude-haiku-5-5" },
-      },
+      { model: { model, id: "claude-haiku-5-5" } },
       false,
     );
     expect(report).toBe("Up to US$200 [policies/refunds].");
     const lines = out.split("\n");
     const clock = /^\d\d:\d\d:\d\d /;
     expect(lines[0]).toMatch(clock);
-    expect(lines[0].slice(9)).toBe("analyst   · I'll ask the knowledge base.");
-    expect(lines[1].slice(9)).toBe("knowledge · I'll search for refunds.");
-    expect(lines[2].slice(9)).toMatch(
-      /^knowledge ⚙ find \{"query":"refund"(,"limit":10)?\} → \d+ hits, ranked by words:/,
+    expect(lines[0].slice(9)).toBe("· I'll search for refunds.");
+    expect(lines[1].slice(9)).toMatch(
+      /^⚙ find \{"query":"refund"(,"limit":10)?\} → \d+ hits, ranked by words:/,
     );
-    expect(lines[3].slice(9)).toMatch(/^knowledge ⚙ answer /);
-    expect(lines[4].slice(9)).toMatch(
-      /^knowledge ✓ answered · 2 steps · \$0\.\d+$/,
-    );
-    expect(lines[5].slice(9)).toMatch(/^analyst   ⚙ ask_knowledge_base /);
-    expect(lines[6].slice(9)).toMatch(/^analyst   ⚙ write_report /);
-    expect(lines[7].slice(9)).toMatch(/^analyst   ✓ answered · 2 steps/);
+    expect(lines[2].slice(9)).toMatch(/^⚙ write_report /);
+    expect(lines[3].slice(9)).toMatch(/^✓ answered · 2 steps · \$0\.\d+$/);
     expect(out).toContain("\nUp to US$200 [policies/refunds].\n");
-    expect(lines.at(-2)).toMatch(
-      /^Cost: analyst \$0\.\d+ · knowledge \$0\.\d+ · web \$0(\.0+)? · total \$0\.\d+ \(answered\)$/,
-    );
-    // /cost counts both agents' runs.
-    expect(chat.turns.slice(-2)).toMatchObject([
-      {
-        model: "claude-haiku-5-5",
-        usage: { inputTokens: 20, outputTokens: 10 },
-      },
-      {
-        model: "claude-haiku-5-5",
-        usage: { inputTokens: 20, outputTokens: 10 },
-      },
-    ]);
+    expect(lines.at(-2)).toMatch(/^Cost: \$0\.\d+ \(answered\)$/);
+    // /cost counts the run.
+    expect(chat.turns.at(-1)).toMatchObject({
+      model: "claude-haiku-5-5",
+      usage: { inputTokens: 20, outputTokens: 10 },
+    });
   });
 
   it("formats each kind of entry, and a failed call with ✗", () => {
@@ -245,15 +218,13 @@ describe("/investigate", () => {
     expect(
       formatEntry({
         at,
-        agent: "web",
         kind: "thought",
         text: "I'll\nread it.",
       }),
-    ).toBe("09:05:07 web       · I'll read it.");
+    ).toBe("09:05:07 · I'll read it.");
     expect(
       formatEntry({
         at,
-        agent: "web",
         kind: "tool",
         name: "read_url",
         input: { url: "file:///etc/passwd" },
@@ -261,22 +232,16 @@ describe("/investigate", () => {
         failed: true,
       }),
     ).toBe(
-      '09:05:07 web       ✗ read_url {"url":"file:///etc/passwd"} → Only http and https URLs can be read, not file:',
+      '09:05:07 ✗ read_url {"url":"file:///etc/passwd"} → Only http and https URLs can be read, not file:',
     );
     expect(
       formatEntry({
         at,
-        agent: "analyst",
         kind: "done",
         outcome: "steps",
         steps: 1,
         dollars: 0.0123,
       }),
-    ).toBe("09:05:07 analyst   ✓ steps · 1 step · $0.012300");
-    expect(
-      formatAgentCost({ analyst: 0.002, knowledge: 0.0056, web: 0 }, 0.0076),
-    ).toBe(
-      "Cost: analyst $0.002000 · knowledge $0.005600 · web $0.000000 · total $0.007600",
-    );
+    ).toBe("09:05:07 ✓ steps · 1 step · $0.012300");
   });
 });

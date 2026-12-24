@@ -50,7 +50,7 @@ const RESULT = {
       source: "policies/refunds#who-can-refund-what",
     },
   ],
-  total: 0.0052,
+  usage: { inputTokens: 100, outputTokens: 50, dollars: 0.0052 },
   run: { stopped: "answered" },
 } as unknown as Investigation;
 
@@ -94,7 +94,7 @@ describe("investigateRequest", () => {
     vi.mocked(investigate).mockReset().mockResolvedValue(RESULT);
   });
 
-  it("asks the analyst the request's title and details, files the report and refreshes the page", async () => {
+  it("asks the research agent the request's title and details, files the report and refreshes the page", async () => {
     const request = await createRequest({
       title: "Can support refund $250?",
       details: "Order 88213, a printer returned opened.",
@@ -103,12 +103,12 @@ describe("investigateRequest", () => {
     expect(await investigateRequest(request.id)).toBeUndefined();
 
     expect(investigate).toHaveBeenCalledOnce();
-    const [question, models] = vi.mocked(investigate).mock.calls[0];
+    const [question, model] = vi.mocked(investigate).mock.calls[0];
     expect(question).toBe(
       "Can support refund $250?\n\nOrder 88213, a printer returned opened.",
     );
-    // The analyst on the chat's model, the specialists on the small one.
-    expect(models.analyst).not.toBe(models.specialist);
+    // One agent, on the research route's model.
+    expect(model).toBeDefined();
 
     const report = await latestReport(request.id);
     expect(report).toMatchObject({

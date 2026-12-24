@@ -211,36 +211,28 @@ export async function answerTopK(
   };
 }
 
-// Agentic retrieval: the research analyst, which asks the knowledge
-// specialist (no web). Its tokens and dollars are both agents'.
+// Agentic retrieval: the research agent on the knowledge base only (no web).
 export async function answerAgent(
   q: Question,
   model: LanguageModel,
   embedder: Embedder | null,
   sections: Set<string>,
 ): Promise<Answer> {
-  const { report, log, usage, total } = await investigate(
-    q.question,
-    { analyst: model, specialist: model },
-    {
-      web: false,
-      embedder,
-      limits: {
-        analyst: { steps: 12, dollars: 0.1, seconds: 240 },
-        specialist: { dollars: 0.1 },
-      },
-    },
-  );
+  const { report, log, usage } = await investigate(q.question, model, {
+    web: false,
+    embedder,
+    limits: { steps: 12, dollars: 0.1, seconds: 240 },
+  });
   const calls = log.filter((e) => e.kind === "tool");
   return {
     answer: report.trim(),
     tokens: {
-      input: usage.analyst.inputTokens + usage.knowledge.inputTokens,
-      output: usage.analyst.outputTokens + usage.knowledge.outputTokens,
-      dollars: total,
+      input: usage.inputTokens,
+      output: usage.outputTokens,
+      dollars: usage.dollars,
     },
     grade: grade(report, q, sections),
-    trail: calls.map((c) => `${c.agent} ${c.name} ${JSON.stringify(c.input)}`),
+    trail: calls.map((c) => `${c.name} ${JSON.stringify(c.input)}`),
     steps: log.reduce((n, e) => n + (e.kind === "done" ? e.steps : 0), 0),
   };
 }

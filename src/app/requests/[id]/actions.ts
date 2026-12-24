@@ -96,20 +96,18 @@ export async function investigateRequest(
     const result = await withTrace(
       { tenant: "admin", name: "investigate" },
       () =>
-        investigate(
-          question,
-          { analyst: modelFor("research"), specialist: modelFor("read") },
-          { braveSearchKey: config.braveSearchKey },
-        ),
+        investigate(question, modelFor("research"), {
+          braveSearchKey: config.braveSearchKey,
+        }),
     );
     await saveReport(request.id, {
       report: result.report,
       findings: result.findings,
-      dollars: result.total,
+      dollars: result.usage.dollars,
     });
     await track("request_investigated", {
       requestId: request.id,
-      dollars: result.total,
+      dollars: result.usage.dollars,
       findings: result.findings.length,
       outcome: result.run.stopped,
     });

@@ -240,46 +240,38 @@ APPROVED
 
 ### Investigation agent
 
-`/investigate <question>` in `npm run chat` runs a research analyst instead of
-a fixed chain. The analyst (`src/lib/investigate.ts`) is an agent loop
-(`src/lib/agent.ts`, no framework) that delegates to 2 specialists, each called
-as a tool whose run is its own agent loop on the small model:
+`/investigate <question>` in `npm run chat` runs the research agent instead of
+a fixed chain: one agent loop (`src/lib/investigate.ts` on `src/lib/agent.ts`,
+no framework) on the provider's small model, with every tool it needs:
+`find`, `ls`, `cat` and `grep` over every section, `read_url`, `browse_site`,
+`web_search` (with `BRAVE_SEARCH_KEY`), `save_finding` and `write_report`.
+Limits: 15 steps, $0.50, 300 s.
 
-| Agent       | Tools                                                                                       | Limits                 |
-| ----------- | ------------------------------------------------------------------------------------------- | ---------------------- |
-| `analyst`   | `ask_knowledge_base`, `ask_web`, `save_finding`, `write_report`                             | 15 steps, $0.50, 300 s |
-| `knowledge` | `find`, `ls`, `cat`, `grep` over every section, `save_finding`, `answer`                    | 8 steps, $0.20, 90 s   |
-| `web`       | `read_url`, `browse_site`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`, `answer` | 8 steps, $0.20, 90 s   |
+It searches the knowledge base first and the web only for what the documents
+don't cover, saves each fact with its source, and ends with a report that
+cites them. A run cut short prints the findings it saved. Until Day 26 it was
+an analyst delegating to 2 specialist agents; one agent scored within the
+noise for 13 times less (D20, the table in `docs/architecture.md`).
 
-The analyst asks the knowledge base first and the web only for what the
-documents don't cover. Each agent keeps its own messages; what they share is
-one list of findings, which each specialist starts from as "Known so far".
-Every thought, tool call and finish is logged with its agent, and each
-agent's tokens are priced on their own. A run cut short prints the findings
-it saved.
-
-Each line is one log entry: the time and the agent, then `·` for a thought,
-`⚙` for a tool call (`✗` when it failed) or `✓` for a finish with its steps
-and dollars. The entries are typed records (`Entry` in `investigate.ts`);
-only `formatEntry` in `chat.ts` turns them into text. The last line splits
-the bill by agent.
+Each line is one log entry: the time, then `·` for a thought, `⚙` for a tool
+call (`✗` when it failed) or `✓` for a finish with its steps and dollars. The
+entries are typed records (`Entry` in `investigate.ts`); only `formatEntry` in
+`chat.ts` turns them into text. The last line is the bill, the browser's model
+calls included.
 
 ```text
-you> /investigate … What does https://example.com say the domain is for, and is there anything in our policies about using it?
-13:06:50 analyst   · I'll search the knowledge base first for any policy about using example.com …
-13:07:00 knowledge ⚙ grep {"pattern":"example\\.com|example\\s*\\.\\s*com"} → No line matches …
-13:07:01 knowledge ⚙ cat {"path":"policies/refunds#who-can-refund-what"} → # Refunds › Who can refund what …
-13:07:04 knowledge ⚙ save_finding {"text":"Support agents can refund up to US$200 per order without approval; …"} → Saved finding 3.
-13:07:07 knowledge ✓ answered · 4 steps · $0.002401
-13:07:08 analyst   · The knowledge base has nothing on example.com, so I'll check the public web page for what the domain is for.
-13:07:09 web       ⚙ read_url {"url":"https://example.com"} → Example Domain https://example.com/ This domain is for use in documentation examples …
-13:07:12 web       ✓ answered · 2 steps · $0.000677
-13:07:16 analyst   ⚙ write_report {"report":"**Answer**\n\n1. **What example.com is for:** …"} → …
-13:07:16 analyst   ✓ answered · 5 steps · $0.002275
+you> /investigate We want to buy the book on https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html. What does it cost, how do we buy from a new supplier, and who approves it?
+16:03:01 · I'll search the knowledge base for how to buy from a new supplier, and read the store page.
+16:03:02 ⚙ find {"query":"how to buy from a new supplier and who approves the purchase","limit":10} → 10 hits …
+16:03:03 ⚙ read_url {"url":"https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"} → A Light in the Attic … £51.77 …
+16:03:04 ⚙ cat {"path":"policies/purchasing"} → # Purchasing …
+16:03:07 ⚙ save_finding {"text":"Purchase approval: up to US$1,000 a year needs manager approval; …"} → Saved finding 1.
+16:03:11 ⚙ write_report {"report":"**Answer:** The book costs **£51.77** …"} → …
+16:03:11 ✓ answered · 5 steps · $0.003500
 
-**Answer** …
+**Answer:** The book costs **£51.77** …
 
-Cost: analyst $0.002275 · knowledge $0.002401 · web $0.000677 · total $0.005352 (answered)
+Cost: $0.003500 (answered)
 ```
 
 **When the browser fails.** `browse_site({ url, task })`
@@ -288,27 +280,22 @@ A thrown error (Chrome didn't start, a page hung) may be transient, so it
 opens a new browser and tries once more. An agent that gave up or ran out of
 steps would do the same again, so it gets the page's text instead, and the
 result says so: `The browser could not finish (gave_up: …). The page's text
-instead:`. It never throws, and every model call, from failed attempts too, is
-on the `web` agent's bill.
+instead:`. It never throws, and every model call, from failed attempts too, is on the agent's bill and counts against its dollar limit.
 
 On the Day 14 portal, which shows the status only after typing an invoice
-number, the web specialist found `read_url` can't open the page, used
-`browse_site`, and the analyst reported "Paid on 2026-09-10 by ACH, reference
+number, the agent found `read_url` can't open the page, used `browse_site`, and reported "Paid on 2026-09-10 by ACH, reference
 FS-88213" ($0.0112 on Haiku, browser included).
 
-`/cost` counts each agent's run. `npm run test:live` runs the refund question
-on `claude-haiku-5-5` with the knowledge specialist only and expects the $200
-limit with a source in brackets (about $0.008).
+`/cost` counts the run. `npm run test:live` asks the question above on `claude-haiku-5-5` and expects the price from the page, the manager and Finance from the purchasing policy, each with its source in brackets ($0.0035, under the $0.30 the test allows).
 
 **On the request page.** Each request's page (`/requests/<id>`) has a
-Research section. **Investigate** asks the analyst the request's title and
-details, on the chat's model with the specialists on the small one. While it
+Research section. **Investigate** asks the research agent the request's title and details, on the research route's model (Haiku, D20). While it
 runs, the button is disabled and reads "Investigating…" (`useFormStatus` in
 `src/components/pending-button.tsx`). The report is then filed on the
 request (the `reports` table, `src/lib/reports.ts`) and shown with its date,
 findings count, cost, the report in Markdown and each finding with its
 source. **Investigate again** files a new report, and the page shows the
-latest. The page sets `maxDuration = 300`, the analyst's time limit. A
+latest. The page sets `maxDuration = 300`, the agent's time limit. A
 request can be investigated at most 3 times an hour, since the page has no
 login and every run costs model calls. When no report is made (that limit,
 or a failed run), the form says so under the button (`useActionState`). Each run sends `request_investigated`
@@ -1296,7 +1283,7 @@ It stops for me only where it matters:
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                                                 |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                                                        |
 | `/requests/new`       | Page | Intake form: file a request; a Server Action checks it and shows errors                                                                      |
-| `/requests/<id>`      | Page | One request in full, with status buttons and the analyst's latest report (Investigate); 404 if unknown                                       |
+| `/requests/<id>`      | Page | One request in full, with status buttons and the research agent's latest report (Investigate); 404 if unknown                                |
 | `/requests/<id>/edit` | Page | Edit a request: the form, filled in with its title, details, team and priority                                                               |
 | `/policies`           | Page | Policies: every company policy, from `content/knowledge/policies/`                                                                           |
 | `/policies/<slug>`    | Page | One policy rendered from Markdown, prerendered at build time; unknown slugs 404                                                              |
@@ -1473,7 +1460,7 @@ src/
     ├── memory.ts         what the chat remembers per visitor: table, note, extractor
     ├── context.ts        fits a long chat to the token budget, summarizing the middle
     ├── agent.ts          the agent loop: model, tools, results, again, within limits
-    ├── investigate.ts    the research analyst: 2 specialists as tools, shared findings, cost by agent
+    ├── investigate.ts    the research agent: one loop with the knowledge and web tools
     ├── knowledge-tools.ts find, ls, cat and grep over the knowledge base, by section
     ├── explainer.ts      the reply pipeline on the Claude Agent SDK: 3 agents, hooks, trace
     ├── config.ts         the app's settings, built from env

@@ -3,61 +3,62 @@ import { describe, expect, it } from "vitest";
 import { investigate } from "@/lib/investigate";
 import { aiModel } from "@/lib/routing";
 
-// The investigation agent on the real API: run with npm run test:live, never
+// The research agent on the real API: run with npm run test:live, never
 // npm test. A scripted model proves the wiring; only a real one shows whether
 // the prompt and the tools work together. Signs in like the web chat: the
-// key, or `ant auth login` without one. No web specialist, so it stays on policy.
+// key, or `ant auth login` without one. One question needs both kinds of
+// source: the purchasing policy (how to buy from a new supplier, who
+// approves) and a public store page (the price).
 
 const MODEL = "claude-haiku-5-5";
-const LIMITS = { steps: 10, dollars: 0.1, seconds: 240 };
+const STORE =
+  "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html";
 
 describe("investigate() on the real API", () => {
-  it(`${MODEL} as analyst and specialist finds the refund limit and reports it`, async () => {
-    const model = aiModel("anthropic", MODEL);
-    const { report, findings, log, cost, total, run } = await investigate(
-      "Can a support agent approve a $250 refund alone?",
-      { analyst: model, specialist: model },
-      { web: false, limits: { analyst: LIMITS } },
-    );
-    const show = log.map((e) =>
-      e.kind === "thought"
-        ? `${e.agent} … ${e.text}`
-        : e.kind === "tool"
-          ? `${e.agent} ${e.failed ? "✗" : "⚙"} ${e.name} ${JSON.stringify(e.input)}`
-          : `${e.agent} ✓ ${e.outcome} ${e.steps} steps`,
+  it(`${MODEL} answers from the purchasing policy and a public store page`, async () => {
+    const { report, findings, log, usage, run } = await investigate(
+      `We want to buy the book on this page for the team: ${STORE}. What does it cost, how do we buy from a new supplier, and who approves it?`,
+      aiModel("anthropic", MODEL),
+      { limits: { dollars: 0.3 } },
     );
     console.info(
-      `${show.join("\n")}\n\n${report}\n\n(${run.stopped}; analyst $${cost.analyst.toFixed(4)}, knowledge $${cost.knowledge.toFixed(4)}; $${total.toFixed(4)} in all)`,
+      `${log
+        .map((e) =>
+          e.kind === "thought"
+            ? `… ${e.text}`
+            : e.kind === "tool"
+              ? `${e.failed ? "✗" : "⚙"} ${e.name} ${JSON.stringify(e.input)}`
+              : `✓ ${e.outcome} ${e.steps} steps`,
+        )
+        .join(
+          "\n",
+        )}\n\n${report}\n\n(${run.stopped}; $${usage.dollars.toFixed(4)})`,
     );
 
     expect(run.stopped).toBe("answered");
-    // The analyst delegated; the specialist searched and read the policy.
-    const tools = log.flatMap((e) =>
-      e.kind === "tool"
-        ? [{ agent: e.agent, name: e.name, input: e.input }]
-        : [],
-    );
+    const tools = log.flatMap((e) => (e.kind === "tool" ? [e] : []));
+    // It read the store page and the purchasing policy.
     expect(
       tools.some(
-        (t) => t.agent === "analyst" && t.name === "ask_knowledge_base",
+        (t) =>
+          (t.name === "read_url" || t.name === "browse_site") &&
+          JSON.stringify(t.input).includes("books.toscrape.com"),
       ),
-    ).toBe(true);
-    expect(
-      tools.some((t) => t.agent === "knowledge" && t.name === "find"),
     ).toBe(true);
     expect(
       tools.some(
         (t) =>
-          t.agent === "knowledge" &&
-          t.name === "cat" &&
-          JSON.stringify(t.input).includes("refunds"),
+          t.name === "cat" && JSON.stringify(t.input).includes("purchasing"),
       ),
     ).toBe(true);
     expect(findings.length).toBeGreaterThan(0);
-    // The answer cites the US$200 per-order limit and a source in brackets.
-    expect(report).toMatch(/\$?200/);
-    expect(report).toMatch(/\[[a-z]+\/[a-z-]+/);
-    expect(cost.knowledge).toBeGreaterThan(0);
-    expect(total).toBeLessThan(0.3);
-  }, 300_000);
+    // The price from the page, the approver and Finance from the policy,
+    // each with a source in brackets.
+    expect(report).toMatch(/51\.77/);
+    expect(report).toMatch(/manager/i);
+    expect(report).toMatch(/Finance/);
+    expect(report).toMatch(/\[policies\/purchasing/);
+    expect(report).toMatch(/\[https:\/\/books\.toscrape\.com/);
+    expect(usage.dollars).toBeLessThan(0.3);
+  }, 360_000);
 });
