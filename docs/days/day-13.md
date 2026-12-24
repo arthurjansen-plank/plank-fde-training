@@ -1,311 +1,339 @@
-# Day 13: Agentic retrieval
+# Dia 13: Recuperação agêntica
 
-> **Dec 14** · PRs [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)–[#114](https://github.com/arthurjansen-plank/plank-fde-training/pull/114) · Linear WB-58 to WB-61
+## O que o curso pedia
+
+Trocar a recuperação top-5 de uma chamada por recuperação agêntica: um agente
+que busca, navega, lê e faz grep numa base de conhecimento maior até achar a
+resposta. Entregas: uma base de 52 documentos em 5 seções, indexada por
+palavras e por vetores; 4 ferramentas no estilo de sistema de arquivos
+(`find`, `ls`, `cat`, `grep`), com conjuntos de cliente e de funcionário
+limitados por seção; e um script `compare:retrieval` com 10 perguntas pelos
+dois caminhos, tokens e as 20 respostas avaliadas. Construímos tudo isso; os
+dois caminhos acertaram 10 de 10.
+
+> **14 dez** · PRs [#108](https://github.com/arthurjansen-plank/plank-fde-training/pull/108)–[#114](https://github.com/arthurjansen-plank/plank-fde-training/pull/114) · Linear WB-58 a WB-61
 >
-> The 9 policies became a **52-document knowledge base** in 5 sections,
-> indexed for search **by words and by meaning**. Models now read it like a
-> **filesystem** (`find`, `ls`, `cat`, `grep`), and each reader sees only its
-> sections. Then the same 10 questions were answered two ways: the **5
-> closest chunks in one call**, and the **investigation agent exploring**
-> with the tools. Both got every question right; the agent cost about 18×
-> the tokens.
+> As 9 políticas viraram uma **base de conhecimento de 52 documentos** em 5
+> seções, indexada para busca **por palavras e por significado**. Os modelos
+> agora a leem como um **sistema de arquivos** (`find`, `ls`, `cat`, `grep`),
+> e cada leitor vê só as suas seções. Depois, as mesmas 10 perguntas foram
+> respondidas de dois jeitos: os **5 chunks mais próximos em uma chamada**, e
+> o **agente de investigação explorando** com as ferramentas. Os dois
+> acertaram todas as perguntas; o agente custou cerca de 18× os tokens.
 
-**Contents**
+**Conteúdo**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [How it fits together](#2-how-it-fits-together)
-3. [Step 1: a 52-document knowledge base (WB-58)](#3-step-1-a-52-document-knowledge-base-wb-58)
-4. [Step 2: words and meaning (WB-59)](#4-step-2-words-and-meaning-wb-59)
-5. [Step 3: the knowledge base as a filesystem (WB-60)](#5-step-3-the-knowledge-base-as-a-filesystem-wb-60)
-6. [Step 4: top-5 against the agent (WB-61)](#6-step-4-top-5-against-the-agent-wb-61)
-7. [The 20 graded answers](#7-the-20-graded-answers)
-8. [What Codex found](#8-what-codex-found)
-9. [How to run it, test it and change it](#9-how-to-run-it-test-it-and-change-it)
-10. [Numbers](#10-numbers)
-11. [What we learned](#11-what-we-learned)
-12. [Open](#12-open)
-13. [File map](#13-file-map)
-
----
-
-## 1. The idea in one minute
-
-| Way                     | What the model gets                              | Calls  | Good when                                                       |
-| ----------------------- | ------------------------------------------------ | ------ | --------------------------------------------------------------- |
-| **Top-k** (classic RAG) | The k chunks closest to the question, pasted in  | 1      | Each answer sits in a few self-contained sections               |
-| **Agentic retrieval**   | Tools to search, list, read and grep, and a goal | 3 to 5 | The answer is spread out, buried, or needs a reference followed |
-
-Search runs two ways under both:
-
-- **By words:** Postgres full-text search (`tsvector`), any word of the
-  question, ranked by how many match.
-- **By meaning:** each chunk's embedding from Voyage AI (`voyage-3.5`, 1,024
-  numbers), compared by cosine distance in pgvector. "My parcel got
-  smashed" finds "damaged on arrival", which shares no word with it.
+1. [A ideia em um minuto](#1-a-ideia-em-um-minuto)
+2. [Como as peças se encaixam](#2-como-as-peças-se-encaixam)
+3. [Passo 1: uma base de conhecimento de 52 documentos (WB-58)](#3-passo-1-uma-base-de-conhecimento-de-52-documentos-wb-58)
+4. [Passo 2: palavras e significado (WB-59)](#4-passo-2-palavras-e-significado-wb-59)
+5. [Passo 3: a base de conhecimento como sistema de arquivos (WB-60)](#5-passo-3-a-base-de-conhecimento-como-sistema-de-arquivos-wb-60)
+6. [Passo 4: top-5 contra o agente (WB-61)](#6-passo-4-top-5-contra-o-agente-wb-61)
+7. [As 20 respostas avaliadas](#7-as-20-respostas-avaliadas)
+8. [O que o Codex encontrou](#8-o-que-o-codex-encontrou)
+9. [Como rodar, testar e mudar](#9-como-rodar-testar-e-mudar)
+10. [Números](#10-números)
+11. [O que aprendemos](#11-o-que-aprendemos)
+12. [Em aberto](#12-em-aberto)
+13. [Mapa de arquivos](#13-mapa-de-arquivos)
 
 ---
 
-## 2. How it fits together
+## 1. A ideia em um minuto
+
+| Jeito                    | O que o modelo recebe                                            | Chamadas | Bom quando                                                           |
+| ------------------------ | ---------------------------------------------------------------- | -------- | -------------------------------------------------------------------- |
+| **Top-k** (RAG clássico) | Os k chunks mais próximos da pergunta, colados no prompt         | 1        | Cada resposta está em poucas seções autossuficientes                 |
+| **Recuperação agêntica** | Ferramentas para buscar, listar, ler e fazer grep, e um objetivo | 3 a 5    | A resposta está espalhada, enterrada, ou exige seguir uma referência |
+
+A busca roda de dois jeitos por baixo dos dois:
+
+- **Por palavras:** busca full-text do Postgres (`tsvector`), qualquer
+  palavra da pergunta, ordenada por quantas batem.
+- **Por significado:** o embedding de cada chunk vindo da Voyage AI
+  (`voyage-3.5`, 1.024 números), comparado por distância de cosseno no
+  pgvector. "My parcel got smashed" acha "damaged on arrival", que não
+  compartilha nenhuma palavra com ela.
+
+---
+
+## 2. Como as peças se encaixam
 
 ```mermaid
 flowchart LR
-  D["content/knowledge/<section>/<slug>.md (52)"] --> C["chunksOf: one chunk per ## section (206)"]
-  C --> I["indexKnowledge: chunks table (tsvector + vector(1024))"]
+  D["content/knowledge/<section>/<slug>.md (52)"] --> C["chunksOf: um chunk por seção ## (206)"]
+  C --> I["indexKnowledge: tabela chunks (tsvector + vector(1024))"]
   I --> F["find(question, embedder, sections)"]
-  F --> T["top-5: 5 chunks, one call"]
+  F --> T["top-5: 5 chunks, uma chamada"]
   F --> K["knowledgeTools: find, ls, cat, grep"]
-  K --> A["investigation agent (all 5 sections)"]
-  K --> W["web chat, reply pipeline (faq + policies)"]
+  K --> A["agente de investigação (as 5 seções)"]
+  K --> W["web chat, pipeline de resposta (faq + policies)"]
 ```
 
 ---
 
-## 3. Step 1: a 52-document knowledge base (WB-58)
+## 3. Passo 1: uma base de conhecimento de 52 documentos (WB-58)
 
 `content/knowledge/<section>/<slug>.md`, front matter `title`, `summary`,
 `owner`, `updated`:
 
-| Section    | Documents | Holds                                                         |
-| ---------- | --------- | ------------------------------------------------------------- |
-| `policies` | 9         | The 8 from Day 4 and refunds from Day 10, moved with `git mv` |
-| `manuals`  | 12        | Billing tool, returns, shipping, escalation, invoices…        |
-| `it`       | 12        | Laptop setup, VPN, password manager, lost device…             |
-| `faq`      | 10        | Customer questions: orders, returns, refunds, warranty…       |
-| `people`   | 9         | First week, benefits, pay, probation, leaving…                |
+| Seção      | Documentos | Contém                                                                      |
+| ---------- | ---------- | --------------------------------------------------------------------------- |
+| `policies` | 9          | As 8 do Dia 4 e a de reembolsos do Dia 10, movidas com `git mv`             |
+| `manuals`  | 12         | Ferramenta de cobrança, devoluções, envio, escalonamento, faturas…          |
+| `it`       | 12         | Configuração do laptop, VPN, gerenciador de senhas, aparelho perdido…       |
+| `faq`      | 10         | Perguntas de clientes: pedidos, devoluções, reembolsos, garantia…           |
+| `people`   | 9          | Primeira semana, benefícios, salário, período de experiência, desligamento… |
 
-- The figures agree everywhere: $200 refunds, 60 days, 1 hour to report a
-  lost device, 25 vacation days.
-- Some answers span documents on purpose, for step 4: a refund is smaller
-  than the price because of the 15% restocking fee (returns manual, refunds
-  FAQ), while the $200 limit is in the policy.
-- **One rule for writers: a heading must stand on its own.** A chunk is one
-  section, and its heading is all the context it carries. 13 policy headings
-  were renamed ("Hotels" → "Hotels and nightly limits").
-- `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
-  `policies.ts` became its view of one section for the `/policies` pages.
+- Os números batem em todo lugar: reembolsos de $200, 60 dias, 1 hora para
+  avisar de um aparelho perdido, 25 dias de férias.
+- Algumas respostas atravessam documentos de propósito, para o passo 4: um
+  reembolso é menor que o preço por causa da taxa de reposição de estoque de
+  15% (manual de devoluções, FAQ de reembolsos), enquanto o limite de $200
+  está na política.
+- **Uma regra para quem escreve: um título precisa se sustentar sozinho.** Um
+  chunk é uma seção, e o título é todo o contexto que ele leva. 13 títulos de
+  política foram renomeados ("Hotels" → "Hotels and nightly limits").
+- `src/lib/knowledge.ts` os lê (`listDocuments`, `getDocument`);
+  `policies.ts` virou sua visão de uma seção para as páginas `/policies`.
 
 ---
 
-## 4. Step 2: words and meaning (WB-59)
+## 4. Passo 2: palavras e significado (WB-59)
 
-| Function                              | Does                                                                                        |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `chunksOf(document)`                  | One chunk per `##` section, id `<path>#<anchor>`; the title and heading go in front         |
-| `indexKnowledge(embedder?)`           | Upserts every chunk into `chunks`, with the vector when an embedder is given                |
-| `find(question, embedder, sections?)` | By meaning when the index has that embedder's vectors, else by words; builds an empty index |
-| `grep(pattern, path?, sections?)`     | A case-insensitive regex over the raw text, each match with its heading and line            |
+| Função                                | Faz                                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `chunksOf(document)`                  | Um chunk por seção `##`, id `<path>#<anchor>`; o título do documento e o da seção vão na frente            |
+| `indexKnowledge(embedder?)`           | Faz upsert de cada chunk em `chunks`, com o vetor quando há um embedder                                    |
+| `find(question, embedder, sections?)` | Por significado quando o índice tem os vetores daquele embedder, senão por palavras; monta um índice vazio |
+| `grep(pattern, path?, sections?)`     | Uma regex sem diferenciar maiúsculas sobre o texto bruto, cada resultado com seu título e linha            |
 
 ```text
 $ npm run knowledge:index
 Indexed 52 documents into 206 chunks, with voyage-3.5 embeddings, in 3.2s.
 ```
 
-**Voyage's free tier allows 3 requests and 10,000 tokens a minute** (#110).
-The first real index was one batch of about 20,000 tokens and got a 429. Now
-batches stop at about 6,000 tokens, and a 429 waits (`Retry-After`, or 20
-seconds × the attempt) and asks again: 6 tries for indexing, 1 for a
-question. If a question still can't be embedded, `find` searches by words.
+**O plano gratuito da Voyage permite 3 requisições e 10.000 tokens por
+minuto** (#110). O primeiro índice real era um lote de cerca de 20.000 tokens
+e recebeu um 429. Agora os lotes param em cerca de 6.000 tokens, e um 429
+espera (`Retry-After`, ou 20 segundos × a tentativa) e pede de novo: 6
+tentativas para indexar, 1 para uma pergunta. Se ainda assim uma pergunta não
+puder virar embedding, `find` busca por palavras.
 
-| Question                                      | Top hit by words                              | By meaning                                      |
+| Pergunta                                      | Primeiro resultado por palavras               | Por significado                                 |
 | --------------------------------------------- | --------------------------------------------- | ----------------------------------------------- |
 | "my parcel got smashed in transit"            | `faq/damaged-items#my-parcel-never-arrived` ✗ | `manuals/damaged-shipments#damaged-on-arrival…` |
-| "How long do I have to report a lost laptop?" | the right section is 4th                      | 3rd                                             |
+| "How long do I have to report a lost laptop?" | a seção certa vem em 4º                       | 3º                                              |
 
-PGlite (the tests' in-memory Postgres) loads pgvector from
-`@electric-sql/pglite-pgvector`; local Postgres needs `brew install pgvector`.
-
----
-
-## 5. Step 3: the knowledge base as a filesystem (WB-60)
-
-`knowledgeTools({ sections, embedder })`, from coarse to fine:
-
-| Tool   | Input                   | Returns                                                                  |
-| ------ | ----------------------- | ------------------------------------------------------------------------ |
-| `find` | `query`, `limit` (≤ 10) | The best sections: path, score, first words                              |
-| `ls`   | `path` (default `/`)    | Sections → documents with summaries → a document's section paths         |
-| `cat`  | `path`                  | One section (`policies/refunds#who-can-refund-what`) or a whole document |
-| `grep` | `pattern`, `path?`      | Matching lines as `path#heading:line: text`                              |
-
-**Who reads what is enforced in the tools, not the prompt.** A path outside
-the reader's sections answers "Nothing at …", exactly like a missing one, so
-a customer can't even learn that `manuals/billing-tool` exists.
-
-| Set               | Used by                                 | Knowledge sections | Also                                                               |
-| ----------------- | --------------------------------------- | ------------------ | ------------------------------------------------------------------ |
-| `employeeTools()` | `npm run chat`, the investigation agent | all 5              | calculator, `read_url`, `save_note`, `web_search` with a Brave key |
-| `customerTools()` | the public web chat                     | `faq`, `policies`  | calculator, `read_url`                                             |
-
-The reply pipeline's researcher gets the customer sections too, since its
-facts go to a customer. `search_knowledge_base` and `read_policy` are gone.
-
-**`grep` runs a regex the model writes, in a public route.** JavaScript's
-`RegExp` has no time limit, and `(a+)+$` can backtrack for hours (ReDoS).
-`grep` now uses [re2js](https://github.com/le0pard/re2js), a port of Google's
-RE2 that matches in linear time whatever the pattern (#112). On a line of
-1,000 `a`s, `(a+)+$` takes 2 ms. Backreferences and lookarounds are refused.
+O PGlite (o Postgres em memória dos testes) carrega o pgvector de
+`@electric-sql/pglite-pgvector`; o Postgres local precisa de
+`brew install pgvector`.
 
 ---
 
-## 6. Step 4: top-5 against the agent (WB-61)
+## 5. Passo 3: a base de conhecimento como sistema de arquivos (WB-60)
 
-`npm run compare:retrieval` (`src/lib/compare-retrieval.ts`) answers 10
-questions both ways, on Haiku, from the same Voyage index:
+`knowledgeTools({ sections, embedder })`, do mais grosso ao mais fino:
 
-- **top-5:** `find` the 5 closest chunks, paste them under their paths into
-  one call (`TOP_K_SYSTEM`: cite the section after each fact).
-- **agent:** the investigation agent with `find`, `ls`, `cat`, `grep`, up
-  to 12 steps, no web.
+| Ferramenta | Entrada                 | Devolve                                                                    |
+| ---------- | ----------------------- | -------------------------------------------------------------------------- |
+| `find`     | `query`, `limit` (≤ 10) | As melhores seções: caminho, pontuação, primeiras palavras                 |
+| `ls`       | `path` (padrão `/`)     | Seções → documentos com resumos → os caminhos das seções de um documento   |
+| `cat`      | `path`                  | Uma seção (`policies/refunds#who-can-refund-what`) ou um documento inteiro |
+| `grep`     | `pattern`, `path?`      | Linhas que batem, como `path#heading:line: text`                           |
 
-Each question was written to trip one way up: the document's words differ
-from the question's, the facts sit in two sections or two documents, a
-threshold must be applied, or the right figure sits next to a similar one.
+**Quem lê o quê é imposto nas ferramentas, não no prompt.** Um caminho fora
+das seções do leitor responde "Nothing at …", exatamente como um que não
+existe, então um cliente nem consegue saber que `manuals/billing-tool`
+existe.
 
-**One grading rule** (`grade`): an answer is correct when it states every
-fact the documents give **and** cites a real section (`<doc>#<anchor>`,
-checked against the index) of a document that holds it. A document's path
-alone, or an anchor that doesn't exist, isn't a citation (#114).
+| Conjunto          | Usado por                                | Seções de conhecimento | Também                                                             |
+| ----------------- | ---------------------------------------- | ---------------------- | ------------------------------------------------------------------ |
+| `employeeTools()` | `npm run chat`, o agente de investigação | as 5                   | calculadora, `read_url`, `save_note`, `web_search` com chave Brave |
+| `customerTools()` | o web chat público                       | `faq`, `policies`      | calculadora, `read_url`                                            |
 
----
+O pesquisador do pipeline de resposta também recebe as seções de cliente, já
+que seus fatos vão para um cliente. `search_knowledge_base` e `read_policy`
+saíram.
 
-## 7. The 20 graded answers
-
-Run on Dec 14 with Voyage embeddings (Q1 to Q8 in one run; Q9 and Q10 again
-alone, after a second run in parallel pushed them over Voyage's rate limit).
-
-| Q   | Question (what it tests)                                                    | Needs                  | top-5                              | agent                                |
-| --- | --------------------------------------------------------------------------- | ---------------------- | ---------------------------------- | ------------------------------------ |
-| 1   | Refund without approval? (one fact, one section)                            | US$200                 | ✓ 1,059 tokens                     | ✓ 16,274 tokens, 4 steps             |
-| 2   | Opened printer, how much back? (restocking fee, other words)                | 15%                    | ✓ 1,169                            | ✓ 18,993, 4 steps                    |
-| 3   | Lost laptop: report by when, loaner when? (two sections)                    | 1 hour, same day       | ✓ 1,076                            | ✓ 18,350, 4 steps                    |
-| 4   | Gym membership paid? ("wellbeing allowance")                                | US$50                  | ✓ 866                              | ✓ 17,067, 4 steps                    |
-| 5   | Unpaid invoice: late fee, hold after? (4 documents)                         | 1.5%, 45 days          | ✓ 1,003                            | ✓ 16,796, 4 steps                    |
-| 6   | VPN app name, session length? (two sections)                                | FieldLink, 12 hours    | ✓ 803                              | ✓ 13,675, 4 steps                    |
-| 7   | Vacation days; do closure days count? (policy + people guide)               | 25, closure days extra | ✓ 814                              | ✓ 16,791, 4 steps                    |
-| 8   | 3-year-old laptop; who approves a US$120 dock? (a threshold)                | 3 years, Operations    | ✓ 973                              | ✓ 18,798, 4 steps                    |
-| 9   | Tracking still for a week: what now, when lost? ("a week" vs business days) | 5 and 10 business days | ✓ 1,126                            | ✓ 18,824, 4 steps                    |
-| 10  | Biggest discount a team lead can give? (20% next to 10%)                    | 20%                    | ✓ 817                              | ✓ 18,415, 4 steps                    |
-|     | **Total**                                                                   |                        | **10/10 · 9,706 tokens · $0.0021** | **10/10 · 173,983 tokens · $0.0218** |
-
-**Questions one approach got wrong: none.** Top-5 answered all 10 in one
-call each; the agent took 4 model calls each (2 `find`s or a `grep`, 2 or
-3 `cat`s, then the report) and used **about 18× the tokens** and 10× the
-dollars for the same grade.
-
-Where the agent's answers differed was **breadth**: it added the next
-rule (Finance replies within 2 days, the warehouse checks returns within
-2 working days) and named what the sources don't say ("whether the
-once-per-90-days limit also applies to team leads"). Top-5 stayed on the
-question. Neither invented a figure.
+**`grep` roda uma regex que o modelo escreve, numa rota pública.** O `RegExp`
+do JavaScript não tem limite de tempo, e `(a+)+$` pode fazer backtracking por
+horas (ReDoS). `grep` agora usa [re2js](https://github.com/le0pard/re2js), um
+port do RE2 do Google que casa em tempo linear qualquer que seja o padrão
+(#112). Numa linha de 1.000 `a`s, `(a+)+$` leva 2 ms. Backreferences e
+lookarounds são recusados.
 
 ---
 
-## 8. What Codex found
+## 6. Passo 4: top-5 contra o agente (WB-61)
 
-| PR   | Finding                                                                    | Outcome                                              |
-| ---- | -------------------------------------------------------------------------- | ---------------------------------------------------- |
-| #111 | `grep` runs any regex the model writes: `(a+)+$` stalls the server (ReDoS) | Fixed in #112 with RE2 (the fix missed #111's merge) |
-| #112 | The first fix, a pattern denylist, still let `a*a*a*a*b` through           | Fixed: the denylist went, RE2 made it unnecessary    |
-| #113 | A document's path with no section counted as a citation                    | Fixed in #114: a citation needs `#<anchor>`          |
-| #113 | A made-up anchor (`policies/refunds#anything`) counted as a citation       | Fixed in #114: the anchor must be a real section     |
+`npm run compare:retrieval` (`src/lib/compare-retrieval.ts`) responde 10
+perguntas dos dois jeitos, no Haiku, a partir do mesmo índice da Voyage:
 
----
+- **top-5:** `find` dos 5 chunks mais próximos, colados sob seus caminhos em
+  uma chamada (`TOP_K_SYSTEM`: citar a seção depois de cada fato).
+- **agente:** o agente de investigação com `find`, `ls`, `cat`, `grep`, até
+  12 passos, sem web.
 
-## 9. How to run it, test it and change it
+Cada pergunta foi escrita para derrubar um dos jeitos: as palavras do
+documento diferem das da pergunta, os fatos estão em duas seções ou dois
+documentos, é preciso aplicar um limite, ou o número certo está ao lado de um
+parecido.
 
-- **Rebuild the index:** `npm run knowledge:index` (with `VOYAGE_API_KEY`
-  for vectors; without it, words only).
-- **The comparison:** `npm run compare:retrieval` (about 10 minutes, $0.03),
-  `-- --only 3` for one question, `-- --words` to compare without Voyage.
-  **Run one at a time:** two runs share Voyage's 3 requests a minute, and the
-  loser falls back to word search without stopping.
-- **Explore as a customer:** `npm run dev`, then ask `/chat` "ls /": you see
-  `policies/` and `faq/` only.
-- **Tests:** `npm test -- src/lib/__tests__/knowledge-tools.test.ts src/lib/__tests__/compare-retrieval.test.ts`.
-- **A new document:** a `.md` under its section with the 4 front matter
-  fields and headings that stand alone (`content/knowledge/CLAUDE.md`), then
-  `npm run knowledge:index`. The content test checks it.
-- **A new question:** add it to `QUESTIONS` with its facts as patterns and
-  the documents that hold them.
+**Uma regra de avaliação** (`grade`): uma resposta está correta quando traz
+todo fato que os documentos dão **e** cita uma seção real (`<doc>#<anchor>`,
+conferida contra o índice) de um documento que o contém. Só o caminho de um
+documento, ou uma âncora que não existe, não é citação (#114).
 
 ---
 
-## 10. Numbers
+## 7. As 20 respostas avaliadas
 
-| Loop (branch → merge)   | Coding | Total | Review rounds |
-| ----------------------- | ------ | ----- | ------------- |
-| WB-58 knowledge base    | 6:17   | 8:09  | 1             |
-| WB-59 index             | 10:25  | 12:38 | 1             |
-| WB-59 Voyage rate limit | 4:06   | 5:39  | 1             |
-| WB-60 filesystem tools  | 19:51  | 22:02 | 3 (Codex: 1)  |
-| WB-61 comparison        | 13:33  | 15:40 | 3 (Codex: 2)  |
-| **Average**             | 10:50  | 12:50 |               |
+Rodado em 14 dez com embeddings da Voyage (Q1 a Q8 numa execução; Q9 e Q10
+de novo, sozinhas, depois que uma segunda execução em paralelo as empurrou
+para além do limite de taxa da Voyage).
 
-The two follow-ups (#112 RE2, #114 grading) were merged outside the timed
-loop.
+| Q   | Pergunta (o que testa)                                                                 | Precisa de          | top-5                              | agente                               |
+| --- | -------------------------------------------------------------------------------------- | ------------------- | ---------------------------------- | ------------------------------------ |
+| 1   | Reembolso sem aprovação? (um fato, uma seção)                                          | US$200              | ✓ 1,059 tokens                     | ✓ 16,274 tokens, 4 passos            |
+| 2   | Impressora aberta, quanto volta? (taxa de reposição, outras palavras)                  | 15%                 | ✓ 1,169                            | ✓ 18,993, 4 passos                   |
+| 3   | Laptop perdido: avisar até quando, substituto quando? (duas seções)                    | 1 hora, mesmo dia   | ✓ 1,076                            | ✓ 18,350, 4 passos                   |
+| 4   | Academia é paga? ("wellbeing allowance")                                               | US$50               | ✓ 866                              | ✓ 17,067, 4 passos                   |
+| 5   | Fatura não paga: multa, bloqueio depois? (4 documentos)                                | 1.5%, 45 dias       | ✓ 1,003                            | ✓ 16,796, 4 passos                   |
+| 6   | Nome do app de VPN, duração da sessão? (duas seções)                                   | FieldLink, 12 horas | ✓ 803                              | ✓ 13,675, 4 passos                   |
+| 7   | Dias de férias; dias de recesso contam? (política + guia de pessoas)                   | 25, recesso à parte | ✓ 814                              | ✓ 16,791, 4 passos                   |
+| 8   | Laptop de 3 anos; quem aprova um dock de US$120? (um limite)                           | 3 anos, Operations  | ✓ 973                              | ✓ 18,798, 4 passos                   |
+| 9   | Rastreio parado há uma semana: e agora, quando é perdido? ("uma semana" vs dias úteis) | 5 e 10 dias úteis   | ✓ 1,126                            | ✓ 18,824, 4 passos                   |
+| 10  | Maior desconto que um líder de time pode dar? (20% ao lado de 10%)                     | 20%                 | ✓ 817                              | ✓ 18,415, 4 passos                   |
+|     | **Total**                                                                              |                     | **10/10 · 9,706 tokens · $0.0021** | **10/10 · 173,983 tokens · $0.0218** |
 
-- Tickets within the 6:00 target: 1 of 5 loops (the rate-limit fix).
-- Knowledge base: 52 documents, 206 chunks; indexing with Voyage, 3.2 s.
-- Tests: **659** offline at the end of the day (602 on Day 12).
-- Code: about 2,600 lines added under `src/` and `cli/` (39 files), plus
-  the 43 new documents.
-- Comparison: top-5 10/10, 9,706 tokens, $0.0021; agent 10/10,
-  173,983 tokens, $0.0218 (Haiku; about 10 minutes, with Voyage paced).
-- Codex: 4 findings, 4 fixed.
+**Perguntas que um dos jeitos errou: nenhuma.** O top-5 respondeu as 10 com
+uma chamada cada; o agente levou 4 chamadas ao modelo cada (2 `find`s ou um
+`grep`, 2 ou 3 `cat`s, depois o relatório) e usou **cerca de 18× os tokens** e
+10× os dólares para a mesma nota.
 
----
-
-## 11. What we learned
-
-- **Write the documents for the chunker.** One topic per section and a
-  heading that stands alone made each chunk a full answer, so plain top-5
-  answered every question, even the ones written to defeat it.
-- **Agentic retrieval buys reach, not accuracy, on a tidy corpus.** The
-  agent got the same grade for about 18× the tokens. It earns its price
-  when the answer is outside the top 5: buried, spread wide, or behind a
-  reference to follow.
-- **Meaning beats words on paraphrase.** "Smashed" finds "damaged" only by
-  meaning; word search still matters for exact figures and names (`grep`).
-- **Put access in the tools.** A path outside your sections answers like a
-  missing one; no prompt can talk its way past that.
-- **A regex from a model is untrusted input.** Use an engine with linear
-  time (RE2), not a denylist of bad patterns.
-- **Grade the citation, not just the figure.** A rule that accepts a
-  document's path or any anchor rewards a model that guesses.
-- **A rate limit is shared.** Two runs on one free key quietly degraded
-  each other; the fallback hid it until we read the log.
+Onde as respostas do agente diferiram foi na **abrangência**: ele acrescentou
+a regra seguinte (o Financeiro responde em até 2 dias, o depósito confere
+devoluções em até 2 dias úteis) e apontou o que as fontes não dizem ("whether
+the once-per-90-days limit also applies to team leads"). O top-5 ficou na
+pergunta. Nenhum dos dois inventou um número.
 
 ---
 
-## 12. Open
+## 8. O que o Codex encontrou
 
-- **The refunds policy contradicts itself:** "Who can refund what" sends
-  US$200.01 to US$1,000 to a team lead; "How to refund" sends anything over
-  your limit to Finance. Found by the investigation agent; not fixed.
-- **Harder questions:** this set never pushed an answer out of the top 5.
-  Questions that need a reference followed, or a figure buried in a long
-  section, would show where the agent earns its tokens.
-- **The fallback to words is silent** to the caller: a comparison run
-  can't tell that some answers used word search. It only logs.
-- **Voyage without a payment method** allows 3 requests a minute; a
-  10-question run takes about 10 minutes.
-- Production still needs `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY` and a hosted
-  Postgres with pgvector on Vercel.
+| PR   | Achado                                                                                | Resultado                                                     |
+| ---- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| #111 | `grep` roda qualquer regex que o modelo escreve: `(a+)+$` trava o servidor (ReDoS)    | Corrigido no #112 com RE2 (a correção perdeu o merge do #111) |
+| #112 | A primeira correção, uma lista de padrões proibidos, ainda deixava passar `a*a*a*a*b` | Corrigido: a lista saiu, o RE2 a tornou desnecessária         |
+| #113 | O caminho de um documento sem seção contava como citação                              | Corrigido no #114: uma citação precisa de `#<anchor>`         |
+| #113 | Uma âncora inventada (`policies/refunds#anything`) contava como citação               | Corrigido no #114: a âncora precisa ser uma seção real        |
 
 ---
 
-## 13. File map
+## 9. Como rodar, testar e mudar
 
-| File                                    | Role                                                                  |
+- **Reconstruir o índice:** `npm run knowledge:index` (com `VOYAGE_API_KEY`
+  para os vetores; sem ela, só palavras).
+- **A comparação:** `npm run compare:retrieval` (cerca de 10 minutos, $0.03),
+  `-- --only 3` para uma pergunta, `-- --words` para comparar sem a Voyage.
+  **Rode uma de cada vez:** duas execuções dividem as 3 requisições por
+  minuto da Voyage, e a perdedora cai para busca por palavras sem parar.
+- **Explorar como cliente:** `npm run dev`, depois pergunte "ls /" no
+  `/chat`: você vê só `policies/` e `faq/`.
+- **Testes:** `npm test -- src/lib/__tests__/knowledge-tools.test.ts src/lib/__tests__/compare-retrieval.test.ts`.
+- **Um novo documento:** um `.md` na sua seção, com os 4 campos de front
+  matter e títulos que se sustentam sozinhos (`content/knowledge/CLAUDE.md`),
+  depois `npm run knowledge:index`. O teste de conteúdo confere.
+- **Uma nova pergunta:** adicione em `QUESTIONS` com seus fatos como padrões
+  e os documentos que os contêm.
+
+---
+
+## 10. Números
+
+| Loop (branch → merge)                    | Código | Total | Rodadas de review |
+| ---------------------------------------- | ------ | ----- | ----------------- |
+| WB-58 base de conhecimento               | 6:17   | 8:09  | 1                 |
+| WB-59 índice                             | 10:25  | 12:38 | 1                 |
+| WB-59 limite de taxa da Voyage           | 4:06   | 5:39  | 1                 |
+| WB-60 ferramentas de sistema de arquivos | 19:51  | 22:02 | 3 (Codex: 1)      |
+| WB-61 comparação                         | 13:33  | 15:40 | 3 (Codex: 2)      |
+| **Média**                                | 10:50  | 12:50 |                   |
+
+Os dois complementos (#112 RE2, #114 avaliação) entraram fora do loop
+cronometrado.
+
+- Tickets dentro da meta de 6:00: 1 de 5 loops (a correção do limite de
+  taxa).
+- Base de conhecimento: 52 documentos, 206 chunks; indexação com Voyage,
+  3.2 s.
+- Testes: **659** offline no fim do dia (602 no Dia 12).
+- Código: cerca de 2.600 linhas adicionadas em `src/` e `cli/` (39
+  arquivos), mais os 43 documentos novos.
+- Comparação: top-5 10/10, 9,706 tokens, $0.0021; agente 10/10,
+  173,983 tokens, $0.0218 (Haiku; cerca de 10 minutos, com a Voyage
+  cadenciada).
+- Codex: 4 achados, 4 corrigidos.
+
+---
+
+## 11. O que aprendemos
+
+- **Escreva os documentos para o chunker.** Um assunto por seção e um título
+  que se sustenta sozinho fizeram de cada chunk uma resposta completa, então
+  o top-5 simples respondeu toda pergunta, até as escritas para derrotá-lo.
+- **Recuperação agêntica compra alcance, não precisão, num corpus
+  arrumado.** O agente tirou a mesma nota por cerca de 18× os tokens. Ele
+  paga o preço quando a resposta está fora do top 5: enterrada, muito
+  espalhada, ou atrás de uma referência a seguir.
+- **Significado vence palavras em paráfrase.** "Smashed" acha "damaged" só
+  por significado; busca por palavras ainda importa para números e nomes
+  exatos (`grep`).
+- **Ponha o acesso nas ferramentas.** Um caminho fora das suas seções
+  responde como um que não existe; nenhum prompt contorna isso.
+- **Uma regex vinda de um modelo é entrada não confiável.** Use um motor de
+  tempo linear (RE2), não uma lista de padrões ruins.
+- **Avalie a citação, não só o número.** Uma regra que aceita o caminho de
+  um documento ou qualquer âncora premia um modelo que chuta.
+- **Um limite de taxa é compartilhado.** Duas execuções numa mesma chave
+  gratuita se degradaram em silêncio; o fallback escondeu isso até lermos o
+  log.
+
+---
+
+## 12. Em aberto
+
+- **A política de reembolsos se contradiz:** "Who can refund what" manda
+  US$200.01 a US$1,000 para um líder de time; "How to refund" manda qualquer
+  coisa acima do seu limite para o Financeiro. Encontrado pelo agente de
+  investigação; não corrigido.
+- **Perguntas mais difíceis:** este conjunto nunca empurrou uma resposta
+  para fora do top 5. Perguntas que exigem seguir uma referência, ou um
+  número enterrado numa seção longa, mostrariam onde o agente vale seus
+  tokens.
+- **O fallback para palavras é silencioso** para quem chama: uma execução de
+  comparação não sabe que algumas respostas usaram busca por palavras. Só
+  fica no log.
+- **A Voyage sem forma de pagamento** permite 3 requisições por minuto; uma
+  execução de 10 perguntas leva cerca de 10 minutos.
+- Produção ainda precisa de `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY` e de um
+  Postgres hospedado com pgvector na Vercel.
+
+---
+
+## 13. Mapa de arquivos
+
+| Arquivo                                 | Papel                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------- |
-| `content/knowledge/<section>/<slug>.md` | The 52 documents                                                      |
-| `content/knowledge/CLAUDE.md`           | Sections, front matter, headings that stand alone                     |
-| `src/lib/knowledge.ts`                  | Read, chunk, index, `find`, `grep`                                    |
-| `src/lib/policies.ts`                   | The `policies` section for the `/policies` pages                      |
-| `src/lib/embeddings.ts`                 | `voyage-3.5` over HTTP: batches, retries, `paced`                     |
-| `src/lib/schema.ts`                     | `vector` extension and the `chunks` table                             |
-| `src/lib/knowledge-tools.ts`            | `find`, `ls`, `cat`, `grep` by section; `customerSections`            |
-| `src/lib/tool.ts`, `src/lib/tools.ts`   | What a tool is; `employeeTools()` and `customerTools()`               |
+| `content/knowledge/<section>/<slug>.md` | Os 52 documentos                                                      |
+| `content/knowledge/CLAUDE.md`           | Seções, front matter, títulos que se sustentam sozinhos               |
+| `src/lib/knowledge.ts`                  | Ler, dividir em chunks, indexar, `find`, `grep`                       |
+| `src/lib/policies.ts`                   | A seção `policies` para as páginas `/policies`                        |
+| `src/lib/embeddings.ts`                 | `voyage-3.5` via HTTP: lotes, novas tentativas, `paced`               |
+| `src/lib/schema.ts`                     | Extensão `vector` e a tabela `chunks`                                 |
+| `src/lib/knowledge-tools.ts`            | `find`, `ls`, `cat`, `grep` por seção; `customerSections`             |
+| `src/lib/tool.ts`, `src/lib/tools.ts`   | O que é uma ferramenta; `employeeTools()` e `customerTools()`         |
 | `src/lib/compare-retrieval.ts`          | `QUESTIONS`, `grade`, `answerTopK`, `answerAgent`, `compareRetrieval` |
 | `cli/knowledge-index.ts`                | `npm run knowledge:index`                                             |
 | `cli/compare-retrieval.ts`              | `npm run compare:retrieval`                                           |

@@ -1,130 +1,142 @@
-# Day 12: The first workflows
+# Dia 12: Os primeiros workflows
 
-> **Dec 14** · PRs [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102)–[#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) · Linear WB-54 to WB-57
+## O que o curso pedia
+
+Sistemas multiagente em dois workflows do WorkBot. O intake é uma função
+simples: um modelo pequeno define título, time e prioridade, exposto como
+`POST /api/intake`. A resposta ao cliente usa quatro agentes (pesquisador,
+redator, editor de segurança e orquestrador) no Claude Agent SDK, com
+guardrails em hooks, handoffs e trace. Entregas: a rota de intake funcionando e
+um `npm run explain` que devolve uma resposta aprovada e rastreada. Construímos
+as duas, mais as ferramentas de conhecimento compartilhadas entre os agentes.
+
+> **14 dez** · PRs [#102](https://github.com/arthurjansen-plank/plank-fde-training/pull/102)–[#106](https://github.com/arthurjansen-plank/plank-fde-training/pull/106) · Linear WB-54 a WB-57
 >
-> Two jobs that need more structure than one agent. A message sent to
-> WorkBot becomes a **triaged request** in the queue: a plain function with 2
-> fixed steps, because a task whose steps never change does not need an
-> agent. A customer's question becomes an **approved reply**: 4 agents on the
-> Claude Agent SDK, where a researcher, a writer and a safety editor each do
-> one part, an orchestrator runs them and sends drafts back, and guardrails
-> written as code reject a bad result.
+> Dois trabalhos que pedem mais estrutura que um agente só. Uma mensagem
+> enviada ao WorkBot vira uma **solicitação triada** na fila: uma função
+> simples com 2 passos fixos, porque uma tarefa cujos passos nunca mudam não
+> precisa de agente. A pergunta de um cliente vira uma **resposta aprovada**:
+> 4 agentes no Claude Agent SDK, em que um pesquisador, um redator e um editor
+> de segurança fazem cada um uma parte, um orquestrador os executa e devolve
+> rascunhos, e guardrails escritos como código rejeitam um resultado ruim.
 
-**Contents**
+**Conteúdo**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [How it fits together](#2-how-it-fits-together)
-3. [Step 1: shared knowledge tools (WB-54)](#3-step-1-shared-knowledge-tools-wb-54)
-4. [Step 2: intake, a workflow without an agent (WB-55)](#4-step-2-intake-a-workflow-without-an-agent-wb-55)
-5. [Step 3: agents, hooks and guardrails (WB-56)](#5-step-3-agents-hooks-and-guardrails-wb-56)
-6. [Step 4: npm run explain (WB-57)](#6-step-4-npm-run-explain-wb-57)
-7. [Also today](#7-also-today)
-8. [What Codex found](#8-what-codex-found)
-9. [How to run it, test it and change it](#9-how-to-run-it-test-it-and-change-it)
-10. [Numbers](#10-numbers)
-11. [What we learned](#11-what-we-learned)
-12. [Open](#12-open)
-13. [File map](#13-file-map)
-
----
-
-## 1. The idea in one minute
-
-| Job                                   | Steps known in advance?                       | Built as                         | Why                                                       |
-| ------------------------------------- | --------------------------------------------- | -------------------------------- | --------------------------------------------------------- |
-| A message becomes a request           | Yes: triage, then file                        | A plain function (`intake`)      | Nothing for a model to decide about _what_ happens        |
-| A ticket's question is investigated   | No                                            | One agent, our own loop (Day 11) | The path depends on what it finds                         |
-| A customer's question becomes a reply | Roughly: research, write, check, maybe revise | 4 agents on the Claude Agent SDK | Specialists, different models, a check before it goes out |
-
-The multi-agent pattern here is an **orchestrator** running a **pipeline**:
-the manager agent hands each part to a specialist, and one agent's output
-feeds the next. The other patterns from the course (swarm: many in
-parallel; debate: agents argue, a judge picks) are not built.
-
-**Framework or own loop?** Day 11 wrote the loop by hand to learn it. Today
-the SDK runs the agents, and our code only defines them and watches them:
-hooks, guardrails and the trace come built in.
+1. [A ideia em um minuto](#1-a-ideia-em-um-minuto)
+2. [Como as peças se encaixam](#2-como-as-peças-se-encaixam)
+3. [Passo 1: ferramentas de conhecimento compartilhadas (WB-54)](#3-passo-1-ferramentas-de-conhecimento-compartilhadas-wb-54)
+4. [Passo 2: intake, um workflow sem agente (WB-55)](#4-passo-2-intake-um-workflow-sem-agente-wb-55)
+5. [Passo 3: agentes, hooks e guardrails (WB-56)](#5-passo-3-agentes-hooks-e-guardrails-wb-56)
+6. [Passo 4: npm run explain (WB-57)](#6-passo-4-npm-run-explain-wb-57)
+7. [Também hoje](#7-também-hoje)
+8. [O que o Codex encontrou](#8-o-que-o-codex-encontrou)
+9. [Como rodar, testar e mudar](#9-como-rodar-testar-e-mudar)
+10. [Números](#10-números)
+11. [O que aprendemos](#11-o-que-aprendemos)
+12. [Em aberto](#12-em-aberto)
+13. [Mapa de arquivos](#13-mapa-de-arquivos)
 
 ---
 
-## 2. How it fits together
+## 1. A ideia em um minuto
+
+| Trabalho                                   | Passos conhecidos de antemão?                              | Construído como                        | Por quê                                                       |
+| ------------------------------------------ | ---------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
+| Uma mensagem vira uma solicitação          | Sim: triar, depois registrar                               | Uma função simples (`intake`)          | Não há nada para um modelo decidir sobre _o que_ acontece     |
+| A pergunta de um ticket é investigada      | Não                                                        | Um agente, nosso próprio loop (Dia 11) | O caminho depende do que ele encontra                         |
+| A pergunta de um cliente vira uma resposta | Mais ou menos: pesquisar, escrever, checar, talvez revisar | 4 agentes no Claude Agent SDK          | Especialistas, modelos diferentes, uma checagem antes de sair |
+
+O padrão multiagente aqui é um **orquestrador** rodando um **pipeline**: o
+agente gerente entrega cada parte a um especialista, e a saída de um agente
+alimenta o próximo. Os outros padrões do curso (swarm: muitos em paralelo;
+debate: agentes discutem, um juiz escolhe) não foram construídos.
+
+**Framework ou loop próprio?** O Dia 11 escreveu o loop à mão para aprender.
+Hoje o SDK roda os agentes, e nosso código só os define e os observa: hooks,
+guardrails e o trace já vêm prontos.
+
+---
+
+## 2. Como as peças se encaixam
 
 ```mermaid
 flowchart LR
-  M["POST /api/intake { message }"] --> T["triage: Haiku fills the Triage schema"]
-  T --> N["NewRequest (the form's schema)"]
+  M["POST /api/intake { message }"] --> T["triage: o Haiku preenche o schema Triage"]
+  T --> N["NewRequest (o schema do formulário)"]
   N --> C["createRequest"]
-  C --> R["201 { request } and request_submitted (channel: api)"]
+  C --> R["201 { request } e request_submitted (channel: api)"]
 ```
 
 ```mermaid
 sequenceDiagram
-  participant O as Orchestrator (Haiku)
+  participant O as Orquestrador (Haiku)
   participant R as researcher (Haiku)
-  participant K as knowledge MCP server
+  participant K as servidor MCP knowledge
   participant W as writer (Sonnet)
   participant E as editor (Sonnet)
-  O->>R: the question
+  O->>R: a pergunta
   R->>K: search_knowledge_base, read_policy
-  R-->>O: facts, each with a [source]
-  Note over O: guardrail: every fact sourced?
-  O->>W: question + facts
-  W-->>O: draft
-  O->>E: question + facts + draft
-  E-->>O: REVISE + numbered edits
-  Note over O: guardrail: edits numbered?
-  O->>W: draft + edits
-  W-->>O: new draft
-  O->>E: new draft
+  R-->>O: fatos, cada um com uma [source]
+  Note over O: guardrail: todo fato tem fonte?
+  O->>W: pergunta + fatos
+  W-->>O: rascunho
+  O->>E: pergunta + fatos + rascunho
+  E-->>O: REVISE + edições numeradas
+  Note over O: guardrail: edições numeradas?
+  O->>W: rascunho + edições
+  W-->>O: novo rascunho
+  O->>E: novo rascunho
   E-->>O: APPROVED
 ```
 
 ---
 
-## 3. Step 1: shared knowledge tools (WB-54)
+## 3. Passo 1: ferramentas de conhecimento compartilhadas (WB-54)
 
-The pipeline's researcher needs the same tools as Day 11's investigation
-agent, so `searchKnowledgeBase` and `readPolicy` moved to
-`src/lib/knowledge-tools.ts`. The investigation agent imports them, and its
-own file defines 2 tools instead of 4. The tests passed unchanged.
+O pesquisador do pipeline precisa das mesmas ferramentas do agente de
+investigação do Dia 11, então `searchKnowledgeBase` e `readPolicy` foram para
+`src/lib/knowledge-tools.ts`. O agente de investigação as importa, e o arquivo
+dele define 2 ferramentas em vez de 4. Os testes passaram sem mudança.
 
-`Tool`'s input became a `z.ZodObject` (generic over its shape), because the
-Agent SDK builds a tool from a schema's `.shape`, the map of its fields.
-Every tool already had an object input; one type in the web chat changed.
+A entrada de `Tool` virou um `z.ZodObject` (genérico sobre seu shape), porque
+o Agent SDK monta uma ferramenta a partir do `.shape` de um schema, o mapa dos
+seus campos. Toda ferramenta já tinha entrada de objeto; um tipo no web chat
+mudou.
 
 ---
 
-## 4. Step 2: intake, a workflow without an agent (WB-55)
+## 4. Passo 2: intake, um workflow sem agente (WB-55)
 
 `src/lib/intake.ts`:
 
-| Function                 | Does                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `Triage`                 | `title`, `body`, `team`, `priority`; each field's description holds the rule          |
-| `triage(message, model)` | `generateText` with `Output.object({ schema: Triage })` on the small model            |
-| `toNewRequest(result)`   | Through `NewRequest`, the form's schema; a title over 120 or a body over 2,000 is cut |
-| `intake(message, model)` | `triage`, then `createRequest`                                                        |
+| Função                   | Faz                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `Triage`                 | `title`, `body`, `team`, `priority`; a descrição de cada campo guarda a regra                               |
+| `triage(message, model)` | `generateText` com `Output.object({ schema: Triage })` no modelo pequeno                                    |
+| `toNewRequest(result)`   | Passa por `NewRequest`, o schema do formulário; um título acima de 120 ou um corpo acima de 2.000 é cortado |
+| `intake(message, model)` | `triage`, depois `createRequest`                                                                            |
 
-**The business rules live in the field descriptions**, the instructions the
-model reads for each field:
+**As regras de negócio ficam nas descrições dos campos**, as instruções que o
+modelo lê para cada campo:
 
-- **team:** finance owns money (expenses, invoices, purchasing, refunds over
-  a support agent's limit); support owns a customer's case; operations owns
-  everything else, the default.
-- **priority:** high when work or a customer is blocked now, low for a
-  nice-to-have, medium otherwise.
-- **body:** the sender's words, without the greeting, sign-off and signature.
+- **team:** finance cuida de dinheiro (despesas, faturas, compras, reembolsos
+  acima do limite de um agente de suporte); support cuida do caso de um
+  cliente; operations cuida de todo o resto, o padrão.
+- **priority:** high quando o trabalho ou um cliente está bloqueado agora, low
+  para algo desejável, medium nos outros casos.
+- **body:** as palavras de quem enviou, sem a saudação, a despedida e a
+  assinatura.
 
-`POST /api/intake` takes `{ message }` of 10 to 10,000 characters. It answers:
+`POST /api/intake` recebe `{ message }` de 10 a 10.000 caracteres. Responde:
 
-- 201 with the request;
-- 400 with the issues;
-- 413 for a body over 64 KB;
-- 429 under the chat's per-visitor limit, since the route is public and calls
-  a model;
-- 502 when the triage is unusable, in which case nothing is filed.
+- 201 com a solicitação;
+- 400 com os problemas;
+- 413 para um corpo acima de 64 KB;
+- 429 sob o limite por visitante do chat, já que a rota é pública e chama um
+  modelo;
+- 502 quando a triagem não serve, caso em que nada é registrado.
 
-`request_submitted` now carries `channel: "api"` (the form sends `"form"`).
+`request_submitted` agora leva `channel: "api"` (o formulário envia `"form"`).
 
 ```text
 $ curl -X POST localhost:3000/api/intake -H 'content-type: application/json' \
@@ -133,66 +145,68 @@ $ curl -X POST localhost:3000/api/intake -H 'content-type: application/json' \
      "team":"operations","priority":"high", ...}}
 ```
 
-The course says "high or normal"; our scale is low/medium/high, so normal is
+O curso diz "high ou normal"; nossa escala é low/medium/high, então normal é
 medium.
 
 ---
 
-## 5. Step 3: agents, hooks and guardrails (WB-56)
+## 5. Passo 3: agentes, hooks e guardrails (WB-56)
 
-`src/lib/explainer.ts`, on `@anthropic-ai/claude-agent-sdk`.
+`src/lib/explainer.ts`, sobre `@anthropic-ai/claude-agent-sdk`.
 
-### The agents
+### Os agentes
 
-| Agent        | Model  | Tools                                  | Prompt in one line                                                         |
-| ------------ | ------ | -------------------------------------- | -------------------------------------------------------------------------- |
-| orchestrator | Haiku  | `Agent` only                           | Run researcher → writer → editor; revise at most twice; end with a verdict |
-| researcher   | Haiku  | `search_knowledge_base`, `read_policy` | One fact per line, each ending with its `[source]`                         |
-| writer       | Sonnet | none                                   | Only the facts; stay on the question; explain the policy rule              |
-| editor       | Sonnet | none                                   | `APPROVED` alone, or `REVISE` with numbered edits                          |
+| Agente       | Modelo | Ferramentas                            | Prompt em uma linha                                                                        |
+| ------------ | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| orchestrator | Haiku  | só `Agent`                             | Rodar researcher → writer → editor; revisar no máximo duas vezes; terminar com um veredito |
+| researcher   | Haiku  | `search_knowledge_base`, `read_policy` | Um fato por linha, cada um terminando com sua `[source]`                                   |
+| writer       | Sonnet | nenhuma                                | Só os fatos; ficar na pergunta; explicar a regra da política                               |
+| editor       | Sonnet | nenhuma                                | `APPROVED` sozinho, ou `REVISE` com edições numeradas                                      |
 
-The knowledge tools reach the SDK through an **in-process MCP server**
-named `knowledge` (`createSdkMcpServer`, the Day 5 protocol inside our own
-process); `sdkToolFrom` turns a `Tool` into an SDK tool from its `.shape`.
+As ferramentas de conhecimento chegam ao SDK por um **servidor MCP em
+processo** chamado `knowledge` (`createSdkMcpServer`, o protocolo do Dia 5
+dentro do nosso próprio processo); `sdkToolFrom` transforma uma `Tool` em
+ferramenta do SDK a partir do seu `.shape`.
 
-### The hooks: code at the door between agents
+### Os hooks: código na porta entre os agentes
 
-The orchestrator starts each subagent through the SDK's `Agent` tool, so a
-hook on that tool sees every handoff.
+O orquestrador inicia cada subagente pela ferramenta `Agent` do SDK, então um
+hook nessa ferramenta vê cada handoff.
 
-| Hook         | When                        | Does                                                                                                 |
-| ------------ | --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `foreground` | Before each `Agent` call    | `updatedInput` with `run_in_background: false`: the orchestrator gets the answer, not a task         |
-| `guardrail`  | After each `Agent` call     | `decision: "block"` with a reason for a fact with no `[source]` or a `REVISE` with no numbered edits |
-| `recorder`   | Before and after every tool | One trace event: time, agent, handoff / returned / tool / result                                     |
+| Hook         | Quando                            | Faz                                                                                                |
+| ------------ | --------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `foreground` | Antes de cada chamada a `Agent`   | `updatedInput` com `run_in_background: false`: o orquestrador recebe a resposta, não uma tarefa    |
+| `guardrail`  | Depois de cada chamada a `Agent`  | `decision: "block"` com um motivo para um fato sem `[source]` ou um `REVISE` sem edições numeradas |
+| `recorder`   | Antes e depois de toda ferramenta | Um evento de trace: hora, agente, handoff / retorno / ferramenta / resultado                       |
 
-A blocked result goes back to the orchestrator with the reason, and it runs
-that subagent again. The guardrails are code, not a model: they can't be
-talked out of a rule.
+Um resultado bloqueado volta ao orquestrador com o motivo, e ele roda aquele
+subagente de novo. Os guardrails são código, não um modelo: não dá para
+convencê-los a abrir mão de uma regra.
 
-### The run's settings
+### As configurações da execução
 
-`explainerOptions()` turns off every built-in tool but `Agent`, allows only
-the knowledge tools, and loads no project settings (`settingSources: []`),
-so the repo's CLAUDE.md and its Prettier hook stay out of the pipeline.
-`model` puts every agent on one model, for a cheap run.
+`explainerOptions()` desliga toda ferramenta embutida exceto `Agent`, permite
+só as ferramentas de conhecimento e não carrega nenhuma configuração do
+projeto (`settingSources: []`), então o CLAUDE.md do repo e seu hook do
+Prettier ficam fora do pipeline. `model` põe todos os agentes em um só modelo,
+para uma execução barata.
 
-### The first reply left out the answer
+### A primeira resposta deixou a resposta de fora
 
-The first real run was approved but never said _why_ the refund was $200:
-the writer's prompt banned "internal details", and the refund approval
-limits fell under it. The writer and editor prompts now say that explaining
-the policy rule (its limits, who approves) is expected; only people's names
-and internal tools stay out.
+A primeira execução real foi aprovada, mas nunca disse _por que_ o reembolso
+foi de $200: o prompt do redator proibia "detalhes internos", e os limites de
+aprovação de reembolso caíam nisso. Os prompts do redator e do editor agora
+dizem que explicar a regra da política (seus limites, quem aprova) é
+esperado; só nomes de pessoas e ferramentas internas ficam de fora.
 
 ---
 
-## 6. Step 4: npm run explain (WB-57)
+## 6. Passo 4: npm run explain (WB-57)
 
-`explain(question, on, run = query, model?)` returns
-`{ approved, reply, trace, cost, turns }`, plus `error` when the run stops
-on a limit. `run` is the SDK's `query`, or in tests a scripted generator
-that plays the SDK and runs the real hooks from the options.
+`explain(question, on, run = query, model?)` devolve
+`{ approved, reply, trace, cost, turns }`, mais `error` quando a execução para
+em um limite. `run` é o `query` do SDK, ou, nos testes, um gerador
+roteirizado que faz o papel do SDK e roda os hooks reais a partir das opções.
 
 ```text
 $ npm run explain "Why was my refund only $200 when I paid $250?"
@@ -214,116 +228,122 @@ approval. Refunds from US$200.01 to US$1,000 need a team lead's approval ...
 (6 turns · $0.0646)
 ```
 
-`parseVerdict` approves only `APPROVED` alone on the first line followed by
-a reply; anything else is `NOT APPROVED`, for a person to check.
+`parseVerdict` só aprova `APPROVED` sozinho na primeira linha seguido de uma
+resposta; qualquer outra coisa é `NOT APPROVED`, para uma pessoa conferir.
 
 ---
 
-## 7. Also today
+## 7. Também hoje
 
-- **#101:** `/admin/assistant` removed. It was the same `Chat` on the same
-  `/api/chat` as `/chat`, with one conversation that wasn't kept.
-- **#103:** every test moved into a `__tests__/` folder beside its code
-  (69 files, `git mv`); the code stayed where it was. Next.js skips folders
-  that start with `_`, so no test becomes a route.
-- **Linear:** the acceptance criteria of WB-46 to WB-55 were ticked (35
-  boxes), and done tickets now get their boxes ticked when they close.
-
----
-
-## 8. What Codex found
-
-| PR   | Finding                                                                  | Outcome                                                               |
-| ---- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| #104 | The title description said under 80 characters, the code cut at 120      | Fixed: the description states the 120 the code enforces               |
-| #104 | Broken JSON would answer 413                                             | False positive: `readJsonBody` returns `null` for it; a test gets 400 |
-| #105 | A researcher fact written as a plain sentence passed without a source    | Fixed: every non-heading line needs a `[source]`                      |
-| #105 | `claude-haiku-5-5` and `claude-sonnet-5-5` are invalid model ids (twice) | False positive: the same ids as `providers.ts`; real runs worked      |
-| #106 | Any text starting with `APPROVED` counted as approved                    | Fixed: `APPROVED` alone, then a non-empty reply                       |
+- **#101:** `/admin/assistant` removido. Era o mesmo `Chat` no mesmo
+  `/api/chat` que `/chat`, com uma conversa que não era guardada.
+- **#103:** todo teste foi para uma pasta `__tests__/` ao lado do seu código
+  (69 arquivos, `git mv`); o código ficou onde estava. O Next.js ignora pastas
+  que começam com `_`, então nenhum teste vira rota.
+- **Linear:** os critérios de aceite de WB-46 a WB-55 foram marcados (35
+  caixas), e tickets concluídos agora têm suas caixas marcadas ao fechar.
 
 ---
 
-## 9. How to run it, test it and change it
+## 8. O que o Codex encontrou
 
-- **Intake:** `npm run dev`, then the `curl` above (keep the JSON on one
-  line, or write line breaks as `\n`).
-- **The pipeline:** `npm run explain "<question>"`, or
-  `npm run explain -- --model claude-haiku-5-5 "<question>"` for about $0.03.
-- **The hook tests:** `npm test -- src/lib/__tests__/explainer.test.ts --reporter=verbose`.
-- **Live:** `npm run test:live -- src/lib/__tests__/intake.live.test.ts src/lib/__tests__/explainer.live.test.ts`.
-- **A new team or priority rule:** change the description in `Triage`.
-- **A new guardrail:** a check in `guardrail` that returns
-  `{ decision: "block", reason }`, and a test that calls it directly.
+| PR   | Achado                                                                            | Resultado                                                                       |
+| ---- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| #104 | A descrição do título dizia menos de 80 caracteres, o código cortava em 120       | Corrigido: a descrição diz os 120 que o código aplica                           |
+| #104 | JSON quebrado responderia 413                                                     | Falso positivo: `readJsonBody` devolve `null` para ele; um teste recebe 400     |
+| #105 | Um fato do pesquisador escrito como frase simples passava sem fonte               | Corrigido: toda linha que não é título precisa de uma `[source]`                |
+| #105 | `claude-haiku-5-5` e `claude-sonnet-5-5` são ids de modelo inválidos (duas vezes) | Falso positivo: os mesmos ids de `providers.ts`; as execuções reais funcionaram |
+| #106 | Qualquer texto começando com `APPROVED` contava como aprovado                     | Corrigido: `APPROVED` sozinho, depois uma resposta não vazia                    |
 
 ---
 
-## 10. Numbers
+## 9. Como rodar, testar e mudar
 
-| Loop (branch → merge) | Coding | Total  | Review rounds |
-| --------------------- | ------ | ------ | ------------- |
-| WB-54 knowledge tools | 3:33   | 5:15   | 1             |
-| WB-55 intake          | 5:46   | 8:42   | 2 (Codex: 2)  |
-| WB-56 pipeline        | 2:48\* | 4:50\* | 2 (Codex: 2)  |
-| WB-57 explain         | 7:02   | 9:51   | 2 (Codex: 1)  |
-| **Average**           | 4:47   | 7:10   |               |
-
-\* The WB-56 branch was started after the code was written, so its clock
-missed most of the coding; the real time was longer.
-
-- Tickets within the 6:00 target: 2 of 4 as measured (WB-54, WB-56\*).
-- Tests: **602** offline at the end of the day; 14 live tests.
-- Costs: a triage on Haiku **$0.0003**; the pipeline **$0.03** all on Haiku,
-  **$0.065** with Sonnet writing and editing (6 turns, about 40 seconds).
-- Code: about 1,700 lines added under `src/` and `cli/` (86 files, the
-  test move included).
-- Codex: 5 findings; 3 fixed, 2 false positives.
+- **Intake:** `npm run dev`, depois o `curl` acima (mantenha o JSON em uma
+  linha, ou escreva as quebras de linha como `\n`).
+- **O pipeline:** `npm run explain "<question>"`, ou
+  `npm run explain -- --model claude-haiku-5-5 "<question>"` por cerca de
+  $0.03.
+- **Os testes dos hooks:** `npm test -- src/lib/__tests__/explainer.test.ts --reporter=verbose`.
+- **Ao vivo:** `npm run test:live -- src/lib/__tests__/intake.live.test.ts src/lib/__tests__/explainer.live.test.ts`.
+- **Uma nova regra de time ou prioridade:** mude a descrição em `Triage`.
+- **Um novo guardrail:** uma checagem em `guardrail` que devolve
+  `{ decision: "block", reason }`, e um teste que a chama diretamente.
 
 ---
 
-## 11. What we learned
+## 10. Números
 
-- **No agent where the steps are fixed.** Intake is 2 known steps; a plain
-  function is cheaper, faster and easier to test than an agent.
-- **A schema's descriptions are the rules.** With structured output, the
-  model reads each field's description; that is where "who owns what" goes.
-- **Guardrails belong in code.** A model can be argued with; a regular
-  expression that wants a `[source]` can't. The orchestrator gets the
-  reason and fixes the step.
-- **Hooks on the handoff tool see everything.** One matcher on `Agent`
-  gives the foreground switch, the guardrail and the trace.
-- **A safety rule can hide the answer.** "No internal details" removed the
-  refund limit, the very thing the customer asked about. Say what _is_
-  allowed, not only what isn't.
-- **Accept only the exact form.** "Starts with APPROVED" let a malformed
-  answer through; an exact header and a non-empty reply don't.
+| Loop (branch → merge)             | Código | Total  | Rodadas de review |
+| --------------------------------- | ------ | ------ | ----------------- |
+| WB-54 ferramentas de conhecimento | 3:33   | 5:15   | 1                 |
+| WB-55 intake                      | 5:46   | 8:42   | 2 (Codex: 2)      |
+| WB-56 pipeline                    | 2:48\* | 4:50\* | 2 (Codex: 2)      |
+| WB-57 explain                     | 7:02   | 9:51   | 2 (Codex: 1)      |
+| **Média**                         | 4:47   | 7:10   |                   |
 
----
+\* A branch do WB-56 foi criada depois que o código já estava escrito, então o
+relógio dela perdeu a maior parte da codificação; o tempo real foi maior.
 
-## 12. Open
-
-- **The pipeline is terminal only:** no route sends a reply to a customer.
-- **Intake has no UI:** it is an API; nothing in the app posts to it yet.
-- **The guardrails check form, not truth:** a `[source]` must exist, but no
-  code checks that the fact is in that policy (the editor does, as a model).
-- **Day 23** builds the same pipeline on LangGraph.js and the OpenAI Agents
-  SDK, to compare.
-- A malformed JSON body on `/api/intake` still says "expected object,
-  received null"; a clearer message is offered, not built.
-- Production still needs `ANTHROPIC_API_KEY` and a hosted Postgres on Vercel.
+- Tickets dentro da meta de 6:00: 2 de 4, como medido (WB-54, WB-56\*).
+- Testes: **602** offline no fim do dia; 14 testes ao vivo.
+- Custos: uma triagem no Haiku **$0.0003**; o pipeline **$0.03** todo no
+  Haiku, **$0.065** com o Sonnet escrevendo e editando (6 turnos, cerca de 40
+  segundos).
+- Código: cerca de 1.700 linhas adicionadas em `src/` e `cli/` (86 arquivos,
+  a mudança dos testes incluída).
+- Codex: 5 achados; 3 corrigidos, 2 falsos positivos.
 
 ---
 
-## 13. File map
+## 11. O que aprendemos
 
-| File                                  | Role                                                                             |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| `src/lib/knowledge-tools.ts`          | `searchKnowledgeBase`, `readPolicy`, shared by every agent                       |
-| `src/lib/tools.ts`                    | `Tool<Shape>`: the input is always a `z.ZodObject`                               |
-| `src/lib/intake.ts`                   | `Triage`, `triage`, `toNewRequest`, `intake`                                     |
-| `src/app/api/intake/`                 | `route.ts` and `types.ts`: `POST /api/intake`                                    |
-| `src/lib/analytics.tsx`               | `request_submitted` gains `channel`                                              |
-| `src/lib/explainer.ts`                | Agents, prompts, MCP server, hooks, `explainerOptions`, `explain`, `formatTrace` |
-| `cli/explain.ts`                      | `npm run explain`                                                                |
-| `src/lib/__tests__/explainer.test.ts` | The hooks, called directly                                                       |
-| `src/lib/__tests__/explain.test.ts`   | End to end on a scripted run                                                     |
-| `src/lib/__tests__/*.live.test.ts`    | `intake.live` and `explainer.live` on Haiku                                      |
+- **Nada de agente onde os passos são fixos.** O intake são 2 passos
+  conhecidos; uma função simples é mais barata, mais rápida e mais fácil de
+  testar que um agente.
+- **As descrições de um schema são as regras.** Com saída estruturada, o
+  modelo lê a descrição de cada campo; é ali que vai "quem cuida do quê".
+- **Guardrails pertencem ao código.** Com um modelo dá para argumentar; com
+  uma expressão regular que exige uma `[source]`, não. O orquestrador recebe o
+  motivo e corrige o passo.
+- **Hooks na ferramenta de handoff veem tudo.** Um matcher em `Agent` dá a
+  troca para primeiro plano, o guardrail e o trace.
+- **Uma regra de segurança pode esconder a resposta.** "Sem detalhes
+  internos" removeu o limite de reembolso, justamente o que o cliente
+  perguntou. Diga o que _é_ permitido, não só o que não é.
+- **Aceite só a forma exata.** "Começa com APPROVED" deixou passar uma
+  resposta malformada; um cabeçalho exato e uma resposta não vazia, não.
+
+---
+
+## 12. Em aberto
+
+- **O pipeline é só de terminal:** nenhuma rota envia uma resposta a um
+  cliente.
+- **O intake não tem UI:** é uma API; nada no app posta nela ainda.
+- **Os guardrails checam a forma, não a verdade:** uma `[source]` precisa
+  existir, mas nenhum código confere que o fato está naquela política (o
+  editor confere, como modelo).
+- **O Dia 23** constrói o mesmo pipeline em LangGraph.js e no OpenAI Agents
+  SDK, para comparar.
+- Um corpo JSON malformado em `/api/intake` ainda diz "expected object,
+  received null"; uma mensagem mais clara foi proposta, não construída.
+- Produção ainda precisa de `ANTHROPIC_API_KEY` e de um Postgres hospedado na
+  Vercel.
+
+---
+
+## 13. Mapa de arquivos
+
+| Arquivo                               | Papel                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/lib/knowledge-tools.ts`          | `searchKnowledgeBase`, `readPolicy`, compartilhados por todos os agentes            |
+| `src/lib/tools.ts`                    | `Tool<Shape>`: a entrada é sempre um `z.ZodObject`                                  |
+| `src/lib/intake.ts`                   | `Triage`, `triage`, `toNewRequest`, `intake`                                        |
+| `src/app/api/intake/`                 | `route.ts` e `types.ts`: `POST /api/intake`                                         |
+| `src/lib/analytics.tsx`               | `request_submitted` ganha `channel`                                                 |
+| `src/lib/explainer.ts`                | Agentes, prompts, servidor MCP, hooks, `explainerOptions`, `explain`, `formatTrace` |
+| `cli/explain.ts`                      | `npm run explain`                                                                   |
+| `src/lib/__tests__/explainer.test.ts` | Os hooks, chamados diretamente                                                      |
+| `src/lib/__tests__/explain.test.ts`   | Ponta a ponta em uma execução roteirizada                                           |
+| `src/lib/__tests__/*.live.test.ts`    | `intake.live` e `explainer.live` no Haiku                                           |

@@ -1,108 +1,115 @@
-# Day 21: One policy for 3 agents
+# Dia 21: Uma política para 3 agentes
 
-> **Dec 18** · PRs [#156](https://github.com/arthurjansen-plank/plank-fde-training/pull/156)–[#163](https://github.com/arthurjansen-plank/plank-fde-training/pull/163) · Linear WB-89 to WB-93
+## O que o curso pedia
+
+O curso pedia uma única política de desenvolvimento com agentes para Claude Code, Codex CLI e OpenCode, e um "cérebro
+da empresa" em notas que os agentes leem quando precisam. A entrega: um guia de uma página no repositório e 3 tarefas
+mergeadas, uma por CLI, com tempo e resultado de cada uma. Fizemos o guia, o `brain/` e as 3 tarefas, mas a tarefa do
+Codex foi para o Claude Code headless: o Codex estava sem cota até 2027-01-02.
+
+> **18 de dez** · PRs [#156](https://github.com/arthurjansen-plank/plank-fde-training/pull/156)–[#163](https://github.com/arthurjansen-plank/plank-fde-training/pull/163) · Linear WB-89 a WB-93
 >
-> Claude Code, Codex and OpenCode now work from the same rules, servers and skills,
-> written in the repository. A `brain/` folder holds what stays true from task to
-> task, and each task went to a different agent, timed.
+> Claude Code, Codex e OpenCode agora trabalham com as mesmas regras, servidores e skills,
+> escritos no repositório. Uma pasta `brain/` guarda o que continua verdade de uma tarefa
+> para outra, e cada tarefa foi para um agente diferente, com tempo medido.
 
-**Contents**
+**Conteúdo**
 
-1. [What we built](#1-what-we-built)
-2. [One policy (WB-89)](#2-one-policy-wb-89)
-3. [The company brain (WB-90)](#3-the-company-brain-wb-90)
-4. [Issues, PRs and 3 agents (WB-91 to WB-93)](#4-issues-prs-and-3-agents-wb-91-to-wb-93)
-5. [Numbers](#5-numbers)
-6. [What we learned](#6-what-we-learned)
-7. [Open](#7-open)
-
----
-
-## 1. What we built
-
-| Ticket | What                                                                           | Agent                    | PR   |
-| ------ | ------------------------------------------------------------------------------ | ------------------------ | ---- |
-| WB-89  | One policy: `AGENTS.md` + `CLAUDE.md`, `.claude/`, `.codex/`, `opencode.jsonc` | Claude Code, interactive | #156 |
-| WB-90  | [The company brain](../../brain/README.md): 5 notes, 16 decisions              | Claude Code, interactive | #157 |
-| WB-91  | The task issue form and the PR template, with a Session section                | Claude Code, headless    | #161 |
-| WB-92  | A test that the 3 configs stay in step                                         | OpenCode, free model     | #162 |
-| WB-93  | [The agentic development guide](../agentic-development.md)                     | Claude Code, interactive | #163 |
+1. [O que construímos](#1-o-que-construímos)
+2. [Uma política (WB-89)](#2-uma-política-wb-89)
+3. [O cérebro da empresa (WB-90)](#3-o-cérebro-da-empresa-wb-90)
+4. [Issues, PRs e 3 agentes (WB-91 a WB-93)](#4-issues-prs-e-3-agentes-wb-91-a-wb-93)
+5. [Números](#5-números)
+6. [O que aprendemos](#6-o-que-aprendemos)
+7. [Em aberto](#7-em-aberto)
 
 ---
 
-## 2. One policy (WB-89)
+## 1. O que construímos
 
-- **`AGENTS.md` is the source.** Each folder with rules has an `AGENTS.md` and a
-  one-line `CLAUDE.md` (`@AGENTS.md`), which Claude Code reads.
-- **The root file was 34.5 KB; Codex reads 32 KB.** Codex warned and dropped the
-  end. The module notes moved to `src/AGENTS.md`; the root is now 16 KB.
-- **The same 5 MCP servers and 6 skills** in all 3 agents; `npm run sync:commands`
-  writes OpenCode's commands from the skills.
-- **Secrets denied to every agent:** reading or editing any `.env` file except
-  `.env.example`, and `rm -rf`.
-
----
-
-## 3. The company brain (WB-90)
-
-`brain/README.md` is an index with a Reviewed date per note: the product, the
-decisions (D1 to D16, each with why, cost and how to reverse it), Fieldstone
-Supply, and the writing and code style. A note unreviewed for 90 days is archived;
-decisions never are. Asked why WorkBot has no sign-in, Claude Code answered from
-the brain alone and cited D4.
+| Ticket | O quê                                                                            | Agente                    | PR   |
+| ------ | -------------------------------------------------------------------------------- | ------------------------- | ---- |
+| WB-89  | Uma política: `AGENTS.md` + `CLAUDE.md`, `.claude/`, `.codex/`, `opencode.jsonc` | Claude Code, interativo   | #156 |
+| WB-90  | [O cérebro da empresa](../../brain/README.md): 5 notas, 16 decisões              | Claude Code, interativo   | #157 |
+| WB-91  | O formulário de issue de tarefa e o template de PR, com uma seção Session        | Claude Code, headless     | #161 |
+| WB-92  | Um teste de que as 3 configs andam juntas                                        | OpenCode, modelo gratuito | #162 |
+| WB-93  | [O guia de desenvolvimento com agentes](../agentic-development.md)               | Claude Code, interativo   | #163 |
 
 ---
 
-## 4. Issues, PRs and 3 agents (WB-91 to WB-93)
+## 2. Uma política (WB-89)
 
-- **Issues:** a form with a required Goal and Acceptance criteria; blank issues off.
-  The day's tasks became issues #158 to #160, closed by their PRs.
-- **PRs:** Brief (`Closes #`), Plan, Session (one row per agent: version, model,
-  link or id) and Checks.
-- **The templates** were written by Claude Code headless (`claude -p`, no shell) in
-  30 s for $0.42. The course gives this task to Codex, which had no quota until
+- **`AGENTS.md` é a fonte.** Cada pasta com regras tem um `AGENTS.md` e um
+  `CLAUDE.md` de uma linha (`@AGENTS.md`), que o Claude Code lê.
+- **O arquivo da raiz tinha 34,5 KB; o Codex lê 32 KB.** O Codex avisou e cortou o
+  final. As notas dos módulos foram para `src/AGENTS.md`; a raiz agora tem 16 KB.
+- **Os mesmos 5 servidores MCP e 6 skills** nos 3 agentes; `npm run sync:commands`
+  escreve os comandos do OpenCode a partir das skills.
+- **Segredos negados a todos os agentes:** ler ou editar qualquer arquivo `.env`, exceto
+  `.env.example`, e `rm -rf`.
+
+---
+
+## 3. O cérebro da empresa (WB-90)
+
+`brain/README.md` é um índice com uma data de revisão (Reviewed) por nota: o produto, as
+decisões (D1 a D16, cada uma com o porquê, o custo e como desfazer), a Fieldstone
+Supply, e o estilo de escrita e de código. Uma nota sem revisão por 90 dias é arquivada;
+decisões nunca são. Perguntado por que o WorkBot não tem login, o Claude Code respondeu
+só com o cérebro e citou a D4.
+
+---
+
+## 4. Issues, PRs e 3 agentes (WB-91 a WB-93)
+
+- **Issues:** um formulário com Goal e Acceptance criteria obrigatórios; issues em branco desligadas.
+  As tarefas do dia viraram as issues #158 a #160, fechadas pelos seus PRs.
+- **PRs:** Brief (`Closes #`), Plan, Session (uma linha por agente: versão, modelo,
+  link ou id) e Checks.
+- **Os templates** foram escritos pelo Claude Code headless (`claude -p`, sem shell) em
+  30 s por $0.42. O curso dá essa tarefa ao Codex, que estava sem cota até
   2027-01-02.
-- **The config test** was written by OpenCode on a free model in 234 s. Its first
-  run failed, rightly: the Codex config merged in #156 wasn't valid TOML.
+- **O teste de config** foi escrito pelo OpenCode num modelo gratuito em 234 s. A primeira
+  execução falhou, com razão: a config do Codex mergeada no #156 não era TOML válido.
 
 ---
 
-## 5. Numbers
+## 5. Números
 
-| What                              | Value                                     |
-| --------------------------------- | ----------------------------------------- |
-| PRs merged                        | 5 (#156, #157, #161, #162, #163)          |
-| Branch to merge                   | 10:06, 7:41, 3:54, 10:30, 4:42            |
-| Root `AGENTS.md`                  | 34,562 → about 16,000 bytes               |
-| Security findings (#156)          | 6: 5 fixed, 1 declined with a reason      |
-| Brain claims the code didn't back | 5, all fixed before merge                 |
-| Config test                       | 245 lines from OpenCode → 89 after review |
-| Tests                             | **993** (990 on Day 20, + 3)              |
+| O quê                                     | Valor                                         |
+| ----------------------------------------- | --------------------------------------------- |
+| PRs mergeados                             | 5 (#156, #157, #161, #162, #163)              |
+| Da branch ao merge                        | 10:06, 7:41, 3:54, 10:30, 4:42                |
+| `AGENTS.md` da raiz                       | 34,562 → cerca de 16,000 bytes                |
+| Achados de segurança (#156)               | 6: 5 corrigidos, 1 recusado com motivo        |
+| Afirmações do cérebro sem apoio no código | 5, todas corrigidas antes do merge            |
+| Teste de config                           | 245 linhas do OpenCode → 89 depois da revisão |
+| Testes                                    | **993** (990 no Dia 20, + 3)                  |
 
-Measured, not estimated: the times come from `npm run loop -- report` and the
-agent runs.
-
----
-
-## 6. What we learned
-
-- **A config nobody checks is broken.** The Codex file looked right and wasn't
-  TOML; only the test, parsing it whole, saw it.
-- **A closed brief runs alone.** The templates took 30 s with no conversation;
-  the open-ended policy work needed review rounds.
-- **Check what an agent writes about the code.** 5 claims in the brain read well
-  and were wrong.
-- **Size limits are silent until they aren't.** Codex's 32 KB cut would have hidden
-  the last rules of `AGENTS.md`.
+Medido, não estimado: os tempos vêm de `npm run loop -- report` e das
+execuções dos agentes.
 
 ---
 
-## 7. Open
+## 6. O que aprendemos
 
-- **Codex is configured, not proven:** the project must be trusted in
-  `~/.codex/config.toml`, then `codex mcp list` and
-  `codex sandbox -P workbot -C . -- cat .env.local` run (guide, section 5).
-- **OpenCode's own deny wasn't shown:** it refused `.env.local` by quoting
-  `AGENTS.md`, not through its permission engine.
-- **The GitHub MCP server fails** in all 3 agents: `GITHUB_PAT` is missing or
-  malformed in the shell.
+- **Uma config que ninguém verifica está quebrada.** O arquivo do Codex parecia certo e não era
+  TOML; só o teste, que o lê inteiro, viu isso.
+- **Um brief fechado roda sozinho.** Os templates levaram 30 s sem conversa;
+  o trabalho aberto da política precisou de rodadas de revisão.
+- **Confira o que um agente escreve sobre o código.** 5 afirmações no cérebro soavam bem
+  e estavam erradas.
+- **Limites de tamanho são silenciosos até deixarem de ser.** O corte de 32 KB do Codex teria escondido
+  as últimas regras do `AGENTS.md`.
+
+---
+
+## 7. Em aberto
+
+- **O Codex está configurado, não comprovado:** o projeto precisa ser marcado como confiável em
+  `~/.codex/config.toml`, e então rodar `codex mcp list` e
+  `codex sandbox -P workbot -C . -- cat .env.local` (guia, seção 5).
+- **O bloqueio próprio do OpenCode não foi demonstrado:** ele recusou `.env.local` citando o
+  `AGENTS.md`, não pelo seu motor de permissões.
+- **O servidor MCP do GitHub falha** nos 3 agentes: `GITHUB_PAT` está ausente ou
+  malformado no shell.

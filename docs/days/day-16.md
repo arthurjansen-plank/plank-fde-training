@@ -1,57 +1,64 @@
-# Day 16: A voice interpreter and a video interpreter
+# Dia 16: um intérprete de voz e um intérprete de vídeo
 
-> **Dec 15** · PRs [#129](https://github.com/arthurjansen-plank/plank-fde-training/pull/129)–[#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132) · Linear WB-70 to WB-73
+## O que o curso pedia
+
+O curso pedia que o WorkBot, que até então só aceitava texto, passasse a receber voz e vídeo.
+A entrega: uma linha de voz em `/voice`, onde quem liga descreve um problema, o WorkBot faz até 2 perguntas e para de falar quando é interrompido;
+e um pipeline de vídeo que corta uma gravação em frames, descreve cada um com um modelo de visão e monta uma linha do tempo, anexada à página de um pedido, com uma caixa de perguntas.
+Construímos as duas partes: `/voice` registra o pedido pela intake do Dia 12, e **Attach a recording** na página do pedido gera a linha do tempo e responde perguntas com o tempo.
+
+> **15 de dez.** · PRs [#129](https://github.com/arthurjansen-plank/plank-fde-training/pull/129)–[#132](https://github.com/arthurjansen-plank/plank-fde-training/pull/132) · Linear WB-70 a WB-73
 >
-> We built **2 interpreters**. The **voice interpreter** turns speech into a
-> conversation: it hears the caller, answers out loud and files a request.
-> The **video interpreter** turns a recording into words: a timeline of
-> what happens, and answers to questions about it, each with a time.
+> Construímos **2 intérpretes**. O **intérprete de voz** transforma fala em
+> conversa: ouve quem liga, responde em voz alta e registra um pedido.
+> O **intérprete de vídeo** transforma uma gravação em palavras: uma linha do
+> tempo do que acontece, e respostas a perguntas sobre ela, cada uma com um tempo.
 >
-> WorkBot learns to **listen, speak and watch**. A caller describes a
-> problem out loud on `/voice`; WorkBot asks at most 2 questions, can be
-> **cut off mid-sentence**, and files the request through Day 12's intake.
-> A recording is cut into **frames by ffmpeg**, described by the small
-> model and turned into a **timeline** that answers questions with a time.
-> On a request's page, **Attach a recording** does it for the ticket.
+> O WorkBot aprende a **ouvir, falar e assistir**. Quem liga descreve um
+> problema em voz alta em `/voice`; o WorkBot faz no máximo 2 perguntas, pode ser
+> **interrompido no meio da frase** e registra o pedido pela intake do Dia 12.
+> Uma gravação é cortada em **frames pelo ffmpeg**, descrita pelo modelo pequeno
+> e transformada numa **linha do tempo** que responde perguntas com um tempo.
+> Na página de um pedido, **Attach a recording** faz isso para o ticket.
 
-**Contents**
+**Sumário**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [How it fits together](#2-how-it-fits-together)
-3. [Voice interpreter, step 1: the call as a state machine (WB-70)](#3-voice-interpreter-step-1-the-call-as-a-state-machine-wb-70)
-4. [Voice interpreter, step 2: the voice line (WB-71)](#4-voice-interpreter-step-2-the-voice-line-wb-71)
-5. [Video interpreter, step 1: a recording, frame by frame (WB-72)](#5-video-interpreter-step-1-a-recording-frame-by-frame-wb-72)
-6. [Video interpreter, step 2: recordings on the request (WB-73)](#6-video-interpreter-step-2-recordings-on-the-request-wb-73)
-7. [What the real runs and Codex found](#7-what-the-real-runs-and-codex-found)
-8. [How to run it, test it and change it](#8-how-to-run-it-test-it-and-change-it)
-9. [What we learned](#9-what-we-learned)
-10. [Open](#10-open)
-11. [File map](#11-file-map)
+1. [A ideia em um minuto](#1-a-ideia-em-um-minuto)
+2. [Como as partes se encaixam](#2-como-as-partes-se-encaixam)
+3. [Intérprete de voz, passo 1: a chamada como máquina de estados (WB-70)](#3-intérprete-de-voz-passo-1-a-chamada-como-máquina-de-estados-wb-70)
+4. [Intérprete de voz, passo 2: a linha de voz (WB-71)](#4-intérprete-de-voz-passo-2-a-linha-de-voz-wb-71)
+5. [Intérprete de vídeo, passo 1: uma gravação, frame a frame (WB-72)](#5-intérprete-de-vídeo-passo-1-uma-gravação-frame-a-frame-wb-72)
+6. [Intérprete de vídeo, passo 2: gravações no pedido (WB-73)](#6-intérprete-de-vídeo-passo-2-gravações-no-pedido-wb-73)
+7. [O que as execuções reais e o Codex encontraram](#7-o-que-as-execuções-reais-e-o-codex-encontraram)
+8. [Como rodar, testar e mudar](#8-como-rodar-testar-e-mudar)
+9. [O que aprendemos](#9-o-que-aprendemos)
+10. [Em aberto](#10-em-aberto)
+11. [Mapa de arquivos](#11-mapa-de-arquivos)
 
 ---
 
-## 1. The idea in one minute
+## 1. A ideia em um minuto
 
-| Interpreter | Takes in                  | Gives back                                           | Where                             | Tickets      |
-| ----------- | ------------------------- | ---------------------------------------------------- | --------------------------------- | ------------ |
-| **Voice**   | A caller speaking         | Spoken questions, then a filed request (team, title) | `/voice`, `POST /api/voice`       | WB-70, WB-71 |
-| **Video**   | A recording (MP4, MOV, …) | A timeline in m:ss spans, and answers with the time  | `npm run video`, `/requests/<id>` | WB-72, WB-73 |
+| Intérprete | Recebe                     | Devolve                                                       | Onde                              | Tickets      |
+| ---------- | -------------------------- | ------------------------------------------------------------- | --------------------------------- | ------------ |
+| **Voz**    | Alguém falando             | Perguntas faladas, depois um pedido registrado (time, título) | `/voice`, `POST /api/voice`       | WB-70, WB-71 |
+| **Vídeo**  | Uma gravação (MP4, MOV, …) | Uma linha do tempo em trechos m:ss, e respostas com o tempo   | `npm run video`, `/requests/<id>` | WB-72, WB-73 |
 
-Both work the same way: turn the input into what a model reads.
+Os dois funcionam do mesmo jeito: transformam a entrada no que um modelo lê.
 
-| Input     | What a model can read  | What turns it into that                                    |
-| --------- | ---------------------- | ---------------------------------------------------------- |
-| A voice   | Text                   | The browser's speech recognition (and synthesis, back out) |
-| A video   | Still images           | ffmpeg: 1 frame every 2 seconds, at most 1024×1024         |
-| Many PNGs | Notes with their times | The small model, 8 frames a call                           |
-| Notes     | A timeline, answers    | A second call (m:ss spans), then questions on the notes    |
+| Entrada     | O que um modelo consegue ler  | O que transforma nisso                                              |
+| ----------- | ----------------------------- | ------------------------------------------------------------------- |
+| Uma voz     | Texto                         | O reconhecimento de fala do navegador (e a síntese, na volta)       |
+| Um vídeo    | Imagens paradas               | ffmpeg: 1 frame a cada 2 segundos, no máximo 1024×1024              |
+| Muitos PNGs | Notas com seus tempos         | O modelo pequeno, 8 frames por chamada                              |
+| Notas       | Uma linha do tempo, respostas | Uma segunda chamada (trechos m:ss), depois perguntas sobre as notas |
 
-Neither is new model magic: each turns the input into what a model already
-reads, then reuses what WorkBot has (intake, `Output.object`, Server Actions).
+Nenhum dos dois é mágica nova de modelo: cada um transforma a entrada no que um
+modelo já lê, e depois reaproveita o que o WorkBot tem (intake, `Output.object`, Server Actions).
 
 ---
 
-## 2. How it fits together
+## 2. Como as partes se encaixam
 
 ```mermaid
 flowchart LR
@@ -74,77 +81,77 @@ flowchart LR
 
 ---
 
-## 3. Voice interpreter, step 1: the call as a state machine (WB-70)
+## 3. Intérprete de voz, passo 1: a chamada como máquina de estados (WB-70)
 
-`src/lib/voice-model.ts` holds the conversation's rules in one pure
-reducer, `next(voice, event)`, with no browser objects in it:
+`src/lib/voice-model.ts` guarda as regras da conversa num único reducer
+puro, `next(voice, event)`, sem nenhum objeto do navegador:
 
-| State       | Event               | Next state   | What changes              |
-| ----------- | ------------------- | ------------ | ------------------------- |
-| `idle`      | `start`             | `listening`  | A new transcript          |
-| `listening` | `heard` (not final) | `listening`  | `interim` shows the words |
-| `listening` | `heard` (final)     | `thinking`   | A caller turn             |
-| `thinking`  | `reply`             | `speaking`   | A WorkBot turn            |
-| `speaking`  | `spoken`            | `listening`  |                           |
-| `speaking`  | `heard`             | as listening | **The interruption**      |
-| any         | `stop`              | `idle`       | The turns stay            |
+| Estado      | Evento              | Próximo estado | O que muda                   |
+| ----------- | ------------------- | -------------- | ---------------------------- |
+| `idle`      | `start`             | `listening`    | Uma nova transcrição         |
+| `listening` | `heard` (não final) | `listening`    | `interim` mostra as palavras |
+| `listening` | `heard` (final)     | `thinking`     | Um turno de quem liga        |
+| `thinking`  | `reply`             | `speaking`     | Um turno do WorkBot          |
+| `speaking`  | `spoken`            | `listening`    |                              |
+| `speaking`  | `heard`             | como listening | **A interrupção**            |
+| qualquer    | `stop`              | `idle`         | Os turnos ficam              |
 
-The interruption is **one branch**: `heard` while `speaking` is handled as
-if `listening`. The page runs the side effects when the state changes, so
-leaving `speaking` is what cancels the speech.
-
----
-
-## 4. Voice interpreter, step 2: the voice line (WB-71)
-
-- **Speech behind 2 interfaces.** `Listener { start(on), stop() }` and
-  `Speaker { speak(text), stop() }`, filled by the Web Speech API
-  (`webSpeechListener`, `webSpeechSpeaker`). Deepgram, Cartesia or
-  ElevenLabs could fill either one. The recognizer restarts on `end` until
-  the call stops, and gives up on a fatal error (mic refused, no audio,
-  Chrome's service unreachable), which switches to the **typed box**.
-- **Effects follow the state.** `thinking` posts the turns to `/api/voice`
-  (aborted if the caller hangs up); `speaking` speaks the last line, and
-  its cleanup cancels it.
-- **Echo guard.** Without headphones the recognizer hears WorkBot itself.
-  `isEcho(heard, line)` ignores a run of words from the line being spoken.
-- **`voiceTurn(turns, model)`** on the small model returns `say` (≤ 300
-  characters) and `done`. After 2 questions it files without asking the
-  model; the **caller's words only** go to intake, and the last line names
-  the team and the title.
-- **`POST /api/voice`** is public: a 32 KB body cap, the chat's rate limit
-  (429 with `Retry-After`), turns that must alternate, caller first and
-  last. A filed request is tracked with the new channel `voice`.
-
-In Chrome (speech faked in the page, everything else real):
-
-| Step                | Result                                                                      |
-| ------------------- | --------------------------------------------------------------------------- |
-| Start the call      | Listening; the waveform drew 6 different pictures in 3 s                    |
-| First line          | "Is anyone blocked from working, or is there a deadline coming up soon?"    |
-| Cut in ("it's the") | Listening at once, speech cancelled, the words in the dashed interim bubble |
-| After 2 questions   | Filed: "HP LaserJet by finance desks prints blank pages…", Operations, High |
-| No speech services  | The same call by typing filed the Zebra label printer request               |
-
-The live test filed the finance printer as open, high priority, for $0.0004.
+A interrupção é **um único ramo**: `heard` durante `speaking` é tratado como
+se fosse `listening`. A página roda os efeitos colaterais quando o estado muda, então
+sair de `speaking` é o que cancela a fala.
 
 ---
 
-## 5. Video interpreter, step 1: a recording, frame by frame (WB-72)
+## 4. Intérprete de voz, passo 2: a linha de voz (WB-71)
 
-- **`extractFrames(file, { every = 2, limit = 60 })`** runs ffmpeg with
-  `fps=1/every` and a scale that fits 1024×1024, writing PNGs to standard
-  output (`image2pipe`): nothing touches the disk. **`splitPngs`** cuts the
-  stream by reading each PNG's chunks up to `IEND`, which can't be fooled by
-  the 8-byte signature turning up inside compressed data.
-- **`describeFrames`** sends 8 frames a call, **each image right after a
-  text part with its time**, so the model can tell them apart and say what
-  changed. A skipped frame keeps its time ("(not described)").
-- **`summarize`** merges frames that show the same thing into m:ss spans,
-  held to the recording's length; **`askRecording`** answers from the notes
-  only, with the time, or says the notes don't show it.
-- **`npm run video <file> [-- --every n --ask "…"]`** prints it all, with
-  tokens and dollars. CI installs ffmpeg: the tests run the real one.
+- **Fala atrás de 2 interfaces.** `Listener { start(on), stop() }` e
+  `Speaker { speak(text), stop() }`, implementadas pela Web Speech API
+  (`webSpeechListener`, `webSpeechSpeaker`). Deepgram, Cartesia ou
+  ElevenLabs poderiam implementar qualquer uma. O reconhecedor reinicia no `end` até
+  a chamada parar, e desiste num erro fatal (microfone recusado, sem áudio,
+  serviço do Chrome inacessível), o que troca para a **caixa de digitação**.
+- **Os efeitos seguem o estado.** `thinking` envia os turnos para `/api/voice`
+  (abortado se quem liga desligar); `speaking` fala a última linha, e
+  o cleanup dele cancela a fala.
+- **Proteção contra eco.** Sem fones, o reconhecedor ouve o próprio WorkBot.
+  `isEcho(heard, line)` ignora uma sequência de palavras da linha sendo falada.
+- **`voiceTurn(turns, model)`** no modelo pequeno devolve `say` (≤ 300
+  caracteres) e `done`. Depois de 2 perguntas, registra sem perguntar ao
+  modelo; **só as palavras de quem liga** vão para a intake, e a última linha diz
+  o time e o título.
+- **`POST /api/voice`** é público: limite de 32 KB no corpo, o rate limit do chat
+  (429 com `Retry-After`), turnos que precisam alternar, começando e terminando
+  com quem liga. Um pedido registrado é rastreado com o novo canal `voice`.
+
+No Chrome (fala simulada na página, todo o resto real):
+
+| Passo                    | Resultado                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| Iniciar a chamada        | Ouvindo; a forma de onda desenhou 6 imagens diferentes em 3 s                    |
+| Primeira linha           | "Is anyone blocked from working, or is there a deadline coming up soon?"         |
+| Interromper ("it's the") | Ouvindo na hora, fala cancelada, as palavras no balão provisório tracejado       |
+| Depois de 2 perguntas    | Registrado: "HP LaserJet by finance desks prints blank pages…", Operations, High |
+| Sem serviços de fala     | A mesma chamada, digitada, registrou o pedido da impressora de etiquetas Zebra   |
+
+O teste ao vivo registrou a impressora do financeiro como aberta, prioridade alta, por $0.0004.
+
+---
+
+## 5. Intérprete de vídeo, passo 1: uma gravação, frame a frame (WB-72)
+
+- **`extractFrames(file, { every = 2, limit = 60 })`** roda o ffmpeg com
+  `fps=1/every` e uma escala que cabe em 1024×1024, escrevendo PNGs na saída
+  padrão (`image2pipe`): nada toca o disco. **`splitPngs`** corta o
+  stream lendo os chunks de cada PNG até o `IEND`, o que não se engana com
+  a assinatura de 8 bytes aparecendo dentro de dados comprimidos.
+- **`describeFrames`** envia 8 frames por chamada, **cada imagem logo depois de
+  uma parte de texto com seu tempo**, para o modelo conseguir distingui-las e dizer o que
+  mudou. Um frame pulado mantém seu tempo ("(not described)").
+- **`summarize`** junta frames que mostram a mesma coisa em trechos m:ss,
+  limitados à duração da gravação; **`askRecording`** responde só a partir das notas,
+  com o tempo, ou diz que as notas não mostram aquilo.
+- **`npm run video <file> [-- --every n --ask "…"]`** imprime tudo, com
+  tokens e dólares. A CI instala o ffmpeg: os testes rodam o ffmpeg real.
 
 ```text
 $ npm run video walk.mp4 -- --ask "What did the second scene say?"
@@ -159,128 +166,128 @@ A: At 0:04, the second scene's title card appeared: a green background reading "
 6553 in / 586 out, $0.0009
 ```
 
-`walk.mp4` comes from `src/test/labeled-video.ts`: Chrome draws each slide,
-ffmpeg joins them. The live test uses the same recording ($0.0010).
+`walk.mp4` vem de `src/test/labeled-video.ts`: o Chrome desenha cada slide,
+o ffmpeg junta. O teste ao vivo usa a mesma gravação ($0.0010).
 
 ---
 
-## 6. Video interpreter, step 2: recordings on the request (WB-73)
+## 6. Intérprete de vídeo, passo 2: gravações no pedido (WB-73)
 
-- **The `recordings` table** keeps what a video became (`scenes`, one note
-  per frame; `summary`, the spans), never the video. Questions read the
-  notes, so a video is read once.
-- **`attachRecording`** checks the file (video, ≤ 50 MB), writes it to a
-  `mkdtemp` folder, reads it, saves, tracks `recording_attached` and calls
-  `refresh()`. A **`finally` removes the folder**, success or not.
-- **`askAboutRecording`** returns `{ question, answer }` for
+- **A tabela `recordings`** guarda o que o vídeo virou (`scenes`, uma nota
+  por frame; `summary`, os trechos), nunca o vídeo. As perguntas leem as
+  notas, então um vídeo é lido uma vez só.
+- **`attachRecording`** confere o arquivo (vídeo, ≤ 50 MB), grava numa
+  pasta `mkdtemp`, lê, salva, rastreia `recording_attached` e chama
+  `refresh()`. Um **`finally` remove a pasta**, dando certo ou não.
+- **`askAboutRecording`** devolve `{ question, answer }` para o
   `useActionState`.
-- **Caps per request:** 3 recordings and 20 questions an hour, with a
-  message when one refuses.
-- **`PendingButton`** (disabled, spinner, busy label) replaces Day 15's
-  Investigate button and serves Attach and Ask. The upload's button opens a
-  hidden file input; choosing a file submits.
-- **50 MB in two places:** `serverActions.bodySizeLimit`, and
-  `proxyClientMaxBodySize`, because `proxy.ts` runs on the request page and
-  keeps only the first 10 MB of a body by default.
+- **Limites por pedido:** 3 gravações e 20 perguntas por hora, com uma
+  mensagem quando um deles recusa.
+- **`PendingButton`** (desabilitado, spinner, rótulo de ocupado) substitui o botão
+  Investigate do Dia 15 e serve Attach e Ask. O botão de upload abre um
+  input de arquivo escondido; escolher um arquivo envia o formulário.
+- **50 MB em dois lugares:** `serverActions.bodySizeLimit` e
+  `proxyClientMaxBodySize`, porque o `proxy.ts` roda na página do pedido e,
+  por padrão, mantém só os primeiros 10 MB de um corpo.
 
-In Chrome, everything real:
+No Chrome, tudo real:
 
-| Step              | Result                                                                      |
-| ----------------- | --------------------------------------------------------------------------- |
-| Choose `walk.mp4` | The button disabled with "Reading the recording…"                           |
-| 4.4 s later       | 0:12 · 6 frames · `0:00–0:04` ALPHA, `0:04–0:08` BRAVO, `0:08–0:12` CHARLIE |
-| Ask about scene 2 | "At 0:04, the second scene's title card read "BRAVO"…"                      |
-| A `notes.txt`     | "notes.txt isn't a video. Attach an MP4, MOV or WebM file."                 |
-| A 19.8 MB video   | Read whole in 11.6 s: 0:20, 10 frames                                       |
-
----
-
-## 7. What the real runs and Codex found
-
-| Where       | Finding                                                                    | Outcome                                                    |
-| ----------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Chrome      | The Start/End button animated its colour when it swapped                   | Fixed: 2 keyed buttons                                     |
-| Chrome      | A failed recognition service (`network`) restarted forever                 | Fixed: a fatal error, the typed box takes over             |
-| `check`     | x264 on every core timed out 7 unrelated tests                             | Fixed: the test encodes on 1 thread, `ultrafast`           |
-| Next.js     | A `"use server"` file may only export async functions                      | The caps stay private constants                            |
-| #130, Codex | The waveform reopened the microphone on every render (P2)                  | Fixed: 5 `getUserMedia` calls for 4 results, now 1         |
-| #130, Codex | Typed input from idle is dropped (P1)                                      | Disproved in Chrome                                        |
-| #130, Codex | The shared chat limit can cut a call short (P1)                            | Kept: a call is 3 requests against 10 a minute             |
-| #131, Codex | Made-up WorkBot turns skip the questions (P1)                              | Fixed: turns must alternate                                |
-| #131, Codex | `getUserMedia` rejection unhandled (P2)                                    | It had a `catch`; fixed the missing `mediaDevices` case    |
-| #132, Codex | ffmpeg time and memory unbounded (P1, P2)                                  | Fixed: 120 s, 200 MB of output, `-t`, 1024×1024            |
-| #132, Codex | 3 recordings per request in all (P1); forged turns; empty caller text (P2) | Declined: the ticket says an hour; no gain; blank is a 400 |
-
-The merge also taught one: deleting `feature-voice-model` with #129's merge
-**closed** #130 instead of retargeting it. Pushing the branch back,
-reopening and pointing it at `main` recovered it; #131 and #132 were moved
-to `main` before their turn.
+| Passo                    | Resultado                                                                   |
+| ------------------------ | --------------------------------------------------------------------------- |
+| Escolher `walk.mp4`      | O botão desabilitado com "Reading the recording…"                           |
+| 4.4 s depois             | 0:12 · 6 frames · `0:00–0:04` ALPHA, `0:04–0:08` BRAVO, `0:08–0:12` CHARLIE |
+| Perguntar sobre a cena 2 | "At 0:04, the second scene's title card read "BRAVO"…"                      |
+| Um `notes.txt`           | "notes.txt isn't a video. Attach an MP4, MOV or WebM file."                 |
+| Um vídeo de 19.8 MB      | Lido inteiro em 11.6 s: 0:20, 10 frames                                     |
 
 ---
 
-## 8. How to run it, test it and change it
+## 7. O que as execuções reais e o Codex encontraram
 
-- **Voice:** open `/voice` in Chrome, with headphones, and press Start the
-  call. Without a microphone, type in the box.
-- **Video:** `brew install ffmpeg`, then `npm run video <file> -- --ask "…"`.
-- **On a request:** open `/requests/<id>`, Attach a recording. A running
-  `next dev` needs a restart for the new `recordings` table and the 50 MB
-  limits.
-- **Tests:** `npm test -- voice video recordings` (the filter matches
-  paths); live: `npm run test:live -- src/lib/__tests__/voice.live.test.ts`
-  and `src/lib/__tests__/video.live.test.ts` (about $0.001 each).
-- **Another speech service:** a new `Listener` or `Speaker`, passed to
-  `VoiceLine` as `makeListener` or `makeSpeaker`. The reducer doesn't change.
-- **Frames at scene changes:** swap `fps` for `select='gt(scene,0.3)'` in
-  `extractFrames`; the rest of the pipeline is the same.
+| Onde        | Achado                                                                               | Resultado                                                         |
+| ----------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Chrome      | O botão Start/End animava a cor ao trocar                                            | Corrigido: 2 botões com key                                       |
+| Chrome      | Um serviço de reconhecimento com falha (`network`) reiniciava para sempre            | Corrigido: erro fatal, a caixa de digitação assume                |
+| `check`     | O x264 em todos os núcleos estourou o tempo de 7 testes sem relação                  | Corrigido: o teste codifica em 1 thread, `ultrafast`              |
+| Next.js     | Um arquivo `"use server"` só pode exportar funções async                             | Os limites ficam como constantes privadas                         |
+| #130, Codex | A forma de onda reabria o microfone a cada render (P2)                               | Corrigido: 5 chamadas a `getUserMedia` para 4 resultados, agora 1 |
+| #130, Codex | Texto digitado a partir de idle é descartado (P1)                                    | Refutado no Chrome                                                |
+| #130, Codex | O limite compartilhado do chat pode cortar uma chamada (P1)                          | Mantido: uma chamada são 3 requisições contra 10 por minuto       |
+| #131, Codex | Turnos inventados do WorkBot pulam as perguntas (P1)                                 | Corrigido: os turnos precisam alternar                            |
+| #131, Codex | Rejeição de `getUserMedia` sem tratamento (P2)                                       | Já tinha um `catch`; corrigido o caso sem `mediaDevices`          |
+| #132, Codex | Tempo e memória do ffmpeg sem limite (P1, P2)                                        | Corrigido: 120 s, 200 MB de saída, `-t`, 1024×1024                |
+| #132, Codex | 3 gravações por pedido no total (P1); turnos forjados; texto vazio de quem liga (P2) | Recusado: o ticket diz por hora; sem ganho; vazio é um 400        |
 
----
-
-## 9. What we learned
-
-- **Put the rules where no browser is.** A pure reducer made the
-  interruption a single tested branch before any microphone existed.
-- **Let effects follow state.** Cancelling speech is a cleanup that runs
-  when the state leaves `speaking`, not a special case.
-- **Never trust the client's history.** A stateless API that counts turns
-  must at least check their order.
-- **Models read pictures, not video.** Sampling, sizing and labelling the
-  frames with their times decides what the model can say.
-- **Bound what a stranger's file can cost.** Time, memory and calls: each
-  needs its own limit, and a message when it says no.
-- **Every layer has a size limit.** The Server Action's and the proxy's
-  differed, and only a real upload over 10 MB showed it.
-- **Retarget a stack before merging it.**
+O merge também ensinou uma: apagar `feature-voice-model` junto com o merge do #129
+**fechou** o #130 em vez de mudar a base dele. Subir a branch de volta,
+reabrir e apontar para `main` recuperou o PR; #131 e #132 foram movidos
+para `main` antes da vez deles.
 
 ---
 
-## 10. Open
+## 8. Como rodar, testar e mudar
 
-- **ffmpeg isn't on Vercel's functions**: recordings work in dev. A static
-  ffmpeg build or a worker would carry them to production.
-- **A real microphone test** remains to be done by hand.
-- **The caps are per server instance**, in memory, like Investigate's.
-- **The browser's speech services** are best in Chrome; other browsers
-  fall back to typing.
+- **Voz:** abra `/voice` no Chrome, com fones, e aperte Start the
+  call. Sem microfone, digite na caixa.
+- **Vídeo:** `brew install ffmpeg`, depois `npm run video <file> -- --ask "…"`.
+- **Num pedido:** abra `/requests/<id>`, Attach a recording. Um `next dev`
+  rodando precisa reiniciar por causa da nova tabela `recordings` e dos limites de
+  50 MB.
+- **Testes:** `npm test -- voice video recordings` (o filtro casa com
+  caminhos); ao vivo: `npm run test:live -- src/lib/__tests__/voice.live.test.ts`
+  e `src/lib/__tests__/video.live.test.ts` (cerca de $0.001 cada).
+- **Outro serviço de fala:** um novo `Listener` ou `Speaker`, passado ao
+  `VoiceLine` como `makeListener` ou `makeSpeaker`. O reducer não muda.
+- **Frames nas mudanças de cena:** troque `fps` por `select='gt(scene,0.3)'` em
+  `extractFrames`; o resto do pipeline é igual.
 
 ---
 
-## 11. File map
+## 9. O que aprendemos
 
-| File                                            | Role                                                                        |
+- **Coloque as regras onde não há navegador.** Um reducer puro fez da
+  interrupção um único ramo testado antes de existir qualquer microfone.
+- **Deixe os efeitos seguirem o estado.** Cancelar a fala é um cleanup que roda
+  quando o estado sai de `speaking`, não um caso especial.
+- **Nunca confie no histórico do cliente.** Uma API sem estado que conta turnos
+  precisa pelo menos conferir a ordem deles.
+- **Modelos leem imagens, não vídeo.** Amostrar, dimensionar e rotular os
+  frames com seus tempos decide o que o modelo consegue dizer.
+- **Limite o quanto o arquivo de um estranho pode custar.** Tempo, memória e chamadas: cada
+  um precisa do seu limite, e de uma mensagem quando ele diz não.
+- **Toda camada tem um limite de tamanho.** O da Server Action e o do proxy
+  eram diferentes, e só um upload real acima de 10 MB mostrou isso.
+- **Mude a base de uma pilha de PRs antes de fazer o merge.**
+
+---
+
+## 10. Em aberto
+
+- **O ffmpeg não existe nas funções da Vercel**: as gravações funcionam em dev. Um build
+  estático do ffmpeg ou um worker as levaria para produção.
+- **Um teste com microfone real** ainda precisa ser feito à mão.
+- **Os limites são por instância do servidor**, em memória, como os do Investigate.
+- **Os serviços de fala do navegador** funcionam melhor no Chrome; outros navegadores
+  caem para a digitação.
+
+---
+
+## 11. Mapa de arquivos
+
+| Arquivo                                         | Papel                                                                       |
 | ----------------------------------------------- | --------------------------------------------------------------------------- |
 | `src/lib/voice-model.ts`                        | `Voice`, `next`, `statusLabel`, `isEcho`                                    |
 | `src/lib/voice.ts`                              | `voiceTurn`, `VoiceReply`, `filedLine`, `clip`                              |
-| `src/app/api/voice/`                            | `POST /api/voice`: schemas, route, tests                                    |
-| `src/components/voice-line.tsx`                 | `/voice`: `Listener`, `Speaker`, waveform, transcript                       |
-| `src/web-speech.d.ts`                           | Types for `SpeechRecognition`                                               |
+| `src/app/api/voice/`                            | `POST /api/voice`: schemas, rota, testes                                    |
+| `src/components/voice-line.tsx`                 | `/voice`: `Listener`, `Speaker`, forma de onda, transcrição                 |
+| `src/web-speech.d.ts`                           | Tipos para `SpeechRecognition`                                              |
 | `src/lib/video.ts`                              | `extractFrames`, `splitPngs`, `describeFrames`, `summarize`, `askRecording` |
 | `cli/video.ts`                                  | `npm run video`                                                             |
-| `src/test/labeled-video.ts`                     | A labeled test recording, drawn by Chrome                                   |
+| `src/test/labeled-video.ts`                     | Uma gravação de teste rotulada, desenhada pelo Chrome                       |
 | `src/lib/recordings.ts`                         | `saveRecording`, `listRecordings`, `getRecording`                           |
-| `src/app/requests/[id]/actions.ts`              | `attachRecording`, `askAboutRecording`, with their caps                     |
-| `src/app/requests/[id]/recordings-section.tsx`  | The Recordings section                                                      |
-| `src/app/requests/[id]/recording-upload.tsx`    | The hidden file input that submits on choice                                |
-| `src/app/requests/[id]/recording-question.tsx`  | The question box and its answer                                             |
-| `src/components/pending-button.tsx`             | Disabled, spinner, busy label (Investigate, Attach, Ask)                    |
-| `docs/design/*voice-line*.html`, `*recordings*` | The 2 screens' designs (also in Figma)                                      |
+| `src/app/requests/[id]/actions.ts`              | `attachRecording`, `askAboutRecording`, com seus limites                    |
+| `src/app/requests/[id]/recordings-section.tsx`  | A seção Recordings                                                          |
+| `src/app/requests/[id]/recording-upload.tsx`    | O input de arquivo escondido que envia ao escolher                          |
+| `src/app/requests/[id]/recording-question.tsx`  | A caixa de pergunta e sua resposta                                          |
+| `src/components/pending-button.tsx`             | Desabilitado, spinner, rótulo de ocupado (Investigate, Attach, Ask)         |
+| `docs/design/*voice-line*.html`, `*recordings*` | Os designs das 2 telas (também no Figma)                                    |

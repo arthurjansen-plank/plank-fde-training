@@ -1,32 +1,42 @@
-# Day 1: the starting app
+# Dia 1: o app inicial
 
-Dec 3–4 · PRs #1–#4 · Linear WB-1 to WB-4
+## O que o curso pedia
 
-## What we built
+- Montar um ciclo de desenvolvimento, da mudança no código ao PR revisado e ao
+  site no ar, que leve minutos. A meta é 10 PRs por hora em features pequenas.
+- Criar o WorkBot (Next.js, TypeScript, Tailwind, shadcn/ui), com um script de
+  check, CI no GitHub Actions e um `AGENTS.md`, e entregar `/api/health`, uma
+  página de configurações e uma landing page pelo ciclo de PR.
+- Nós entregamos essas três páginas em 4 PRs, digitados à mão; o ciclo rápido
+  veio no Dia 2.
 
-- **The project**: Next.js 16, React 19, TypeScript, Tailwind v4 and shadcn/ui,
-  on Node 24, deployed to Vercel. `AGENTS.md` holds the commands and rules.
-- **Configuration** (#1, #2): `src/lib/env.ts` is the only file that reads
-  `process.env`; `src/lib/config.ts` turns it into typed settings.
-- **`/api/health`** (#1, #2): says the app is up and which commit is deployed.
-- **Landing page** (#3) and **`/settings`** (#4): the environment as a badge
-  and the latest Vercel deployments.
+3–4 de dez. · PRs #1–#4 · Linear WB-1 a WB-4
 
-## Numbers
+## O que construímos
 
-- 4 PRs, each typed by hand, command by command: 7:45 per PR on average
-  (15:47, 5:11, 3:30 and 6:31). Day 2 measured and sped this up.
+- **O projeto**: Next.js 16, React 19, TypeScript, Tailwind v4 e shadcn/ui,
+  em Node 24, publicado na Vercel. O `AGENTS.md` guarda os comandos e as regras.
+- **Configuração** (#1, #2): `src/lib/env.ts` é o único arquivo que lê
+  `process.env`; `src/lib/config.ts` transforma isso em configurações tipadas.
+- **`/api/health`** (#1, #2): diz que o app está no ar e qual commit está publicado.
+- **Landing page** (#3) e **`/settings`** (#4): o ambiente como um badge
+  e os últimos deploys da Vercel.
 
-## What we learned
+## Números
 
-- **This Next.js is newer than the examples online.** Read the matching page
-  in `node_modules/next/dist/docs/` before writing code.
-- **One door to the environment.** Reading `process.env` only in `env.ts`
-  (ESLint enforces it) keeps secrets in one reviewed place.
-- **Small first PRs.** Each feature went in on its own PR, so each one could
-  be reviewed and deployed alone.
+- 4 PRs, cada um digitado à mão, comando por comando: 7:45 por PR em média
+  (15:47, 5:11, 3:30 e 6:31). O Dia 2 mediu e acelerou isso.
 
-## Open
+## O que aprendemos
 
-- `/api/health` was prerendered at build time, so it reported the build's
-  commit. Found in Day 3's review and fixed with `await connection()` (#25).
+- **Este Next.js é mais novo que os exemplos da internet.** Leia a página
+  correspondente em `node_modules/next/dist/docs/` antes de escrever código.
+- **Uma única porta para o ambiente.** Ler `process.env` só em `env.ts`
+  (o ESLint garante isso) mantém os segredos num único lugar revisado.
+- **Primeiros PRs pequenos.** Cada feature entrou no seu próprio PR, então
+  cada uma pôde ser revisada e publicada sozinha.
+
+## Em aberto
+
+- `/api/health` era pré-renderizado no build, então mostrava o commit do
+  build. Encontrado na revisão do Dia 3 e corrigido com `await connection()` (#25).
