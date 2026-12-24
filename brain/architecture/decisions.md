@@ -161,7 +161,7 @@ archived.
   (`principles.md`). On the 13 golden answer cases at `e15ccc3`, the delegation scored 1.00 at $0.0302 and 46 s a
   question, one agent on Haiku 0.98 at $0.0023 and 20 s; the gap is under the detectable change (0.04), and the rule,
   written before the run, says a gap under it is no reason to keep the costlier design. A new customer touched 13
-  files; now 1, and the smoke eval stayed within the noise.
+  files; now 1, and the smoke eval stayed within the noise (triage 0.88 on 4 cases, where a change under 0.30 is noise).
 - **Kept, and its cost:** The reply pipeline (`explainer.ts`) keeps its 3 subagents: it runs only in the terminal and
   was not measured. The request page's run reads only `customerSections`: with the web tools in the same context, a
   prompt injection could send internal text out in a URL, so the page's reports can't cite `people/`, `it/` or

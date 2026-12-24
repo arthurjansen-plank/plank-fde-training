@@ -215,14 +215,14 @@ rest stay, each with its reason:
 
 **The customer into configuration** (WB-140, WB-142; #351, #353):
 
-| Measure                      | Before                                                       | After                                                                            |
-| ---------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Files a new customer touches | 13, the name and teams spread through code                   | 1, `content/customer.json`, checked by `Customer` in `customer.ts` when it loads |
-| Lines                        | —                                                            | +451, −61 (the file, its schema and 11 tests are 283; the rest read it)          |
-| Prompts                      | 1 chat prompt, built for one company                         | The same text, built by `systemPromptFor(customer)` for any customer             |
-| Agents                       | No change                                                    | No change                                                                        |
-| Score (`--smoke --runs 1`)   | chat 0.98, triage 0.93 to 0.95, extract 0.98 (last recorded) | chat 0.98, triage 0.88, extract 1.00: within the noise, 0 violations             |
-| Cost and time                | No change: no model call was added                           | No change                                                                        |
+| Measure                      | Before                                                       | After                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Files a new customer touches | 13, the name and teams spread through code                   | 1, `content/customer.json`, checked by `Customer` in `customer.ts` when it loads                                             |
+| Lines                        | —                                                            | +451, −61 (the file, its schema and 11 tests are 283; the rest read it)                                                      |
+| Prompts                      | 1 chat prompt, built for one company                         | The same text, built by `systemPromptFor(customer)` for any customer                                                         |
+| Agents                       | No change                                                    | No change                                                                                                                    |
+| Score (`--smoke --runs 1`)   | chat 0.98, triage 0.93 to 0.95, extract 0.98 (last recorded) | chat 0.98 (11 cases), triage 0.88 ± 0.21 (4), extract 1.00 (4): each change under its noise (0.05, 0.30, 0.00), 0 violations |
+| Cost and time                | No change: no model call was added                           | No change                                                                                                                    |
 
 **The analyst's delegation into one agent** (WB-143 to WB-145; #352, #355, #357):
 
