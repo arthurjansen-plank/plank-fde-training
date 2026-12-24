@@ -187,7 +187,8 @@ prompt before it gets traffic.
 
 WorkBot scored against 7 principles: the 5 architectures to unlearn (microservices, document databases, RAG by
 default, layers, agents that run agents), then config-first and boring technology. Each cost is counted in the code at the audit's commit, not estimated: files a
-change touches, deploys, and what fails.
+change touches, deploys, and what fails. The principles, with a test for each and the 4 questions to ask of any design,
+are in `brain/architecture/principles.md`.
 
 | Principle               | What WorkBot does                                                                                                                                                                             | Cost today                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -209,6 +210,33 @@ rest stay, each with its reason:
 - **The agent frameworks** cost only on an upgrade; they go when D17's comparison is no longer needed.
 - **The reply pipeline** runs only in the terminal; it waits for the analyst's measurement to say whether its
   subagents are worth keeping.
+
+### Before and after the 2 migrations
+
+**The customer into configuration** (WB-140, WB-142; #351, #353):
+
+| Measure                      | Before                                                       | After                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Files a new customer touches | 13, the name and teams spread through code                   | 1, `content/customer.json`, checked by `Customer` in `customer.ts` when it loads                                             |
+| Lines                        | —                                                            | +451, −61 (the file, its schema and 11 tests are 283; the rest read it)                                                      |
+| Prompts                      | 1 chat prompt, built for one company                         | The same text, built by `systemPromptFor(customer)` for any customer                                                         |
+| Agents                       | No change                                                    | No change                                                                                                                    |
+| Score (`--smoke --runs 1`)   | chat 0.98, triage 0.93 to 0.95, extract 0.98 (last recorded) | chat 0.98 (11 cases), triage 0.88 ± 0.21 (4), extract 1.00 (4): each change under its noise (0.05, 0.30, 0.00), 0 violations |
+| Cost and time                | No change: no model call was added                           | No change                                                                                                                    |
+
+**The analyst's delegation into one agent** (WB-143 to WB-145; #352, #355, #357):
+
+| Measure                 | Before: analyst + 2 specialists             | After: one agent                                      |
+| ----------------------- | ------------------------------------------- | ----------------------------------------------------- |
+| `investigate.ts`        | 422 lines                                   | 244 lines                                             |
+| Its tests               | 458 lines, 14 cases                         | 239 lines, the 5 scripted cases and the prompt        |
+| Prompts and agent loops | 3 and 3, 2 sets of limits                   | 1 and 1, one set (15 steps, $0.50, 300 s)             |
+| Log and bill            | An agent column, a cost per agent           | Time and kind; one bill, the browser's calls included |
+| Score (13 answer cases) | 1.00                                        | 0.98 (the gap, 0.02, is under the 0.04 noise)         |
+| Dollars a question      | $0.0302 (Sonnet analyst, Haiku specialists) | $0.0023 (Haiku)                                       |
+| Seconds a question      | 46                                          | 20                                                    |
+
+The branch that made it one agent changed 22 files: +444, −1,362 lines, the deleted comparison script included.
 
 ### One agent or several (WB-143)
 

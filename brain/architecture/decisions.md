@@ -150,3 +150,23 @@ archived.
 - **Costs:** Each judged case costs more, and a Sonnet outage stops the evals instead of falling back to Haiku. In `npm run routes`, Sonnet grades its own
   replies on the chat's large row, which may lift that row's score against Haiku's.
 - **To reverse:** Set `ROUTES` (`judge=anthropic/small`), or change the judge's routes in `src/lib/routing.ts`.
+
+## D20: One research agent, and the customer as configuration
+
+- **Decided:** `investigate` is one agent on Haiku with every research tool (the knowledge tools, `read_url`,
+  `browse_site`, `web_search`, `save_finding`, `write_report`), not an analyst on Sonnet delegating to 2 specialists;
+  the routing table's `research` row puts `anthropic/small` first. The customer (name, assistant, teams, filing,
+  readable sections) is `content/customer.json`, parsed by `src/lib/customer.ts`. (Day 26, 2026-12-24)
+- **Why:** The Day 26 audit (`docs/architecture.md`) found these the 2 costliest departures from the principles
+  (`principles.md`). On the 13 golden answer cases at `e15ccc3`, the delegation scored 1.00 at $0.0302 and 46 s a
+  question, one agent on Haiku 0.98 at $0.0023 and 20 s; the gap is under the detectable change (0.04), and the rule,
+  written before the run, says a gap under it is no reason to keep the costlier design. A new customer touched 13
+  files; now 1, and the smoke eval stayed within the noise (triage 0.88 on 4 cases, where a change under 0.30 is noise).
+- **Kept, and its cost:** The reply pipeline (`explainer.ts`) keeps its 3 subagents: it runs only in the terminal and
+  was not measured. The request page's run reads only `customerSections`: with the web tools in the same context, a
+  prompt injection could send internal text out in a URL, so the page's reports can't cite `people/`, `it/` or
+  `manuals/`. Paired by question, Haiku alone scored lower on 3 of 13 and never higher; 13 cases can't tell that
+  from noise, and web search was off in the run.
+- **To reverse:** Set `ROUTES=research=anthropic/large` for the large model at once. For the delegation, restore
+  `investigate.ts` and its tests from before #357 (`git show bb4b45c^:src/lib/investigate.ts`) and the comparison
+  from #352 to measure again. The customer goes back to code only by undoing #353; a second customer is a second file.
