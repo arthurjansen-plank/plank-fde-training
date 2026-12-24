@@ -600,17 +600,10 @@ retry waits, so they are noisy.
 
 ### One agent or several
 
-`npm run compare:agents` asks the 13 golden answer cases of 3 designs: the research analyst with
-its 2 specialists, as it is (the analyst on the research route, the specialists on the read route),
-and one agent holding the same tools, on the large model and on the small. The judge scores each
-report against the case's criteria. It prints a line per report, then a table: score, dollars and
-seconds per question, each design's means, and the detectable change, 1.96 · sd · √(2/n). A
-difference under it is noise, no reason to keep the costlier design.
-
-```bash
-ROUTES= npm run compare:agents                  # the production routes, every answer case
-npm run compare:agents -- --only refund-approval   # one case
-```
+The research agent is one agent: an analyst that delegated to 2 specialist agents scored 1.00 on
+the 13 golden answer cases, one agent with the same tools on Haiku 0.98, under the noise
+(1.96 · sd · √(2/n) = 0.04), for 13 times less. The table, its commit and the rule written before
+the run are in `docs/architecture.md`; the comparison script was deleted once it decided (D20).
 
 ### Tracing what the model costs
 
