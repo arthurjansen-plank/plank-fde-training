@@ -73,7 +73,7 @@ export function browseSiteTool(options: BrowseSiteOptions) {
       let result: BrowseResult | undefined;
       let failure = "";
       for (let attempt = 1; attempt <= ATTEMPTS && !result; attempt += 1) {
-        // The caller's deadline has passed (the analyst ran out of time):
+        // The caller's deadline has passed (the agent ran out of time):
         // start no Chrome that would outlive the investigation.
         if (signal?.aborted) {
           failure = "the investigation's time ran out";

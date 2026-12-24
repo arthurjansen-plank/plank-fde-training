@@ -154,8 +154,7 @@ runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()`
   `/investigate` in `npm run chat` runs it on the provider's small model (`runInvestigation` in `chat.ts`): one line
   per entry (`formatEntry`: clock, `·` thought, `⚙` tool, `✓` finish), then the report and its cost.
 - `src/lib/reports.ts` files the research agent's reports on requests (`reports` table, cascade on delete): `saveReport` and
-  `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request,
-  saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
+  `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request over `customerSections` only (the page has no sign-in, and the web tools share the agent's context), saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
   throws: when no report is made it returns a message, which `InvestigateForm` (`useActionState`) shows. The page sets
   `maxDuration = 300`; `ResearchSection` shows the latest report, `PendingButton` the pending state.
 - `src/lib/recordings.ts` keeps what a recording became (`recordings` table, cascade on delete: `name`, `seconds`,

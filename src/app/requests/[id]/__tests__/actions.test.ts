@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { investigate, type Investigation } from "@/lib/investigate";
+import { customerSections } from "@/lib/knowledge-tools";
 import { listRecordings, saveRecording } from "@/lib/recordings";
 import { latestReport } from "@/lib/reports";
 import { clearRequests, createRequest, getRequest } from "@/lib/requests";
@@ -103,12 +104,14 @@ describe("investigateRequest", () => {
     expect(await investigateRequest(request.id)).toBeUndefined();
 
     expect(investigate).toHaveBeenCalledOnce();
-    const [question, model] = vi.mocked(investigate).mock.calls[0];
+    const [question, model, options] = vi.mocked(investigate).mock.calls[0];
     expect(question).toBe(
       "Can support refund $250?\n\nOrder 88213, a printer returned opened.",
     );
-    // One agent, on the research route's model.
+    // One agent, on the research route's model, reading only what customers
+    // may: the page has no sign-in.
     expect(model).toBeDefined();
+    expect(options?.sections).toEqual(customerSections);
 
     const report = await latestReport(request.id);
     expect(report).toMatchObject({

@@ -158,7 +158,7 @@ export async function runAgent(options: {
   // so far: they count against the dollar limit with the run's own calls.
   spent?: () => number;
   // Ends the run early, as the time limit does: a caller's own deadline,
-  // such as the analyst's when this run is one of its specialists.
+  // such as a parent run's when this run is a step of it.
   signal?: AbortSignal;
 }): Promise<AgentRun> {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };

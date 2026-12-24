@@ -12,6 +12,7 @@ import { browseSiteTool, type BrowseSiteOptions } from "@/lib/browse-site";
 import { customer } from "@/lib/customer";
 import type { Embedder } from "@/lib/embeddings";
 import { knowledgeTools } from "@/lib/knowledge-tools";
+import type { Section } from "@/lib/knowledge-model";
 import { type Tool, tool } from "@/lib/tool";
 import { readUrlTool, webSearchTool } from "@/lib/tools";
 
@@ -132,6 +133,11 @@ export type InvestigateOptions = {
   embedder?: Embedder | null;
   // false: the knowledge base only, no web tools.
   web?: boolean;
+  // The knowledge sections it may read; every section by default. A caller
+  // without a sign-in passes customerSections: the web tools share the
+  // agent's context, so a prompt injection could send what it read out in
+  // a URL.
+  sections?: readonly Section[];
   // The browser: how to open one and read a page as text (Chrome and
   // readPage by default), and the model that reads the screenshots (the
   // agent's by default).
@@ -147,7 +153,10 @@ export function investigateTools(
   spend: (usage: AgentUsage) => void,
   options: InvestigateOptions = {},
 ): Tool[] {
-  const tools = knowledgeTools({ embedder: options.embedder }) as Tool[];
+  const tools = knowledgeTools({
+    embedder: options.embedder,
+    sections: options.sections,
+  }) as Tool[];
   if (options.web !== false) {
     tools.push(
       readUrlTool() as Tool,

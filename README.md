@@ -289,7 +289,7 @@ FS-88213" ($0.0112 on Haiku, browser included).
 `/cost` counts the run. `npm run test:live` asks the question above on `claude-haiku-5-5` and expects the price from the page, the manager and Finance from the purchasing policy, each with its source in brackets ($0.0035, under the $0.30 the test allows).
 
 **On the request page.** Each request's page (`/requests/<id>`) has a
-Research section. **Investigate** asks the research agent the request's title and details, on the research route's model (Haiku, D20). While it
+Research section. **Investigate** asks the research agent the request's title and details, on the research route's model (Haiku, D20). It reads only the sections customers may read (FAQ and policies): the page has no sign-in, and the agent's web tools could carry what it read out in a URL. While it
 runs, the button is disabled and reads "Investigating…" (`useFormStatus` in
 `src/components/pending-button.tsx`). The report is then filed on the
 request (the `reports` table, `src/lib/reports.ts`) and shown with its date,
