@@ -2118,6 +2118,31 @@ on all 20. `npm run eval -- --gate` decides a merge; CI runs it on every pull re
 
 </details>
 
+<details>
+<summary><b>Day 26</b> · Architecture audit and 2 migrations · PRs #349–#358</summary>
+
+WorkBot scored against 7 principles, each cost counted in files, deploys and failures. The 2 largest migrated: the
+customer became one configuration file, and the research analyst's 2 specialists became one agent after a measurement
+said they didn't pay for themselves.
+
+| Ticket         | What                                                                        | PR         |
+| -------------- | --------------------------------------------------------------------------- | ---------- |
+| WB-139         | The diagram of everything that runs, and the counted cost of each principle | #349       |
+| WB-140, WB-142 | `content/customer.json`, its schema, and every prompt and team read from it | #351, #353 |
+| WB-141, WB-143 | `compare:agents` on 13 answer cases, with a rule written before the run     | #352, #355 |
+| WB-144, WB-145 | `investigate` as one agent on Haiku; the comparison deleted                 | #357       |
+| WB-146         | Before and after, D20, `brain/architecture/principles.md`                   | #358       |
+
+- **Measured:** one agent on Haiku scored 0.98 against the delegation's 1.00, under the 0.04 noise, at $0.0023 a
+  question against $0.0302; a new customer went from 13 files to 1.
+- **Found:** one agent with the web tools and the internal documents in one context could leak them through a URL; the
+  request page now reads only the customer's sections.
+- **Learned:** write the decision rule before the table, and count files instead of estimating.
+
+[Full notes →](docs/days/day-26.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
