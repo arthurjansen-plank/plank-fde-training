@@ -1,5 +1,5 @@
 ---
-description: "Turn a task description into Linear tickets for team WB, one per deliverable, each split into sub-issues of up to 2 hours (no fixed number) - a title that says what to do, a short summary, checkable criteria, type, size, course day, a same-day due date and a Figma link when there is a screen - show them for approval, then create them and copy them into docs/backlog.md. Use for /linear-issue <what to do> or when asked to create Linear tickets."
+description: "Turn a task description into Linear tickets for team WB, one per deliverable, each split into sub-issues of up to 2 hours (no fixed number) - a title that says what to do, a short summary, checkable criteria, type, size, course day, a same-day due date and a Figma link when there is a screen - show them for approval, then create them and copy them into the week file in docs/backlog/. Use for /linear-issue <what to do> or when asked to create Linear tickets."
 ---
 
 <!-- Written by scripts/sync-commands.mjs from .claude/skills/linear-issue/SKILL.md. Edit the skill, then run npm run sync:commands. -->
@@ -10,7 +10,7 @@ Turn `$ARGUMENTS` into one or more Linear issues for team **WB**. If it is
 empty, ask what needs to be done.
 
 Today is !`date +%F`. The course days so far: !`ls docs/days | tr '\n' ' '`.
-The last ticket in the backlog: !`grep -o "^## WB-[0-9]*" docs/backlog.md | tail -1`.
+The last ticket in the backlog: !`grep -ho "^## WB-[0-9]*" docs/backlog/week-*.md | sort -t- -k2 -n | tail -1`.
 
 ## 1. Understand the request
 
@@ -98,8 +98,9 @@ Use the Linear MCP (`mcp__linear__*`):
 
 ## 6. Copy them into the backlog
 
-Add one section per ticket to the end of `docs/backlog.md`, in the existing
-format, with the id Linear gave. Its sub-issues are a list under it, each with
+Add one section per ticket to the end of its week's file, `docs/backlog/week-<n>.md`
+(days `5n-4` to `5n`, by the ticket's **Day**; a new week starts a new file and a row in
+`docs/backlog/README.md`), and a row to that day's table, in the existing format, with the id Linear gave. Its sub-issues are a list under it, each with
 its id, size and criteria (they are not sections of their own):
 
 ```markdown

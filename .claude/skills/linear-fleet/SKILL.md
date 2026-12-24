@@ -30,7 +30,7 @@ Open fleet issues: !`gh issue list --label fleet --state open --json number --jq
 ## 2. One brief per sub-issue
 
 Read the ticket and its sub-issues (`get_issue`, then `list_issues` with
-`parentId`), its section in `docs/backlog.md`, the notes it names in `brain/`,
+`parentId`), its section in `docs/backlog/week-<n>.md`, the notes it names in `brain/`,
 and the code it touches. Then read `.claude/skills/brief/SKILL.md` and follow
 its rules for every brief: a real gap seen in the code, agent-sized, the exact
 section shape, the test first.
@@ -97,8 +97,8 @@ A PR labeled `needs-person` is the owner's: the 3 ways out are in `AGENTS.md`
 - When a sub-issue's GitHub issues are merged, tick its criteria that a merged
   test proved and set it **Done**, with its PRs linked.
 - When every sub-issue is Done, do the person's criteria (the live run, the
-  check against `next dev`), tick the ticket's criteria in Linear and in
-  `docs/backlog.md`, and set the ticket **Done**.
+  check against `next dev`), tick the ticket's criteria in Linear and in its
+  `docs/backlog/week-<n>.md`, and set the ticket **Done**.
 - File the next wave: the sub-issues and tickets that were blocked (step 1).
 
 ## 7. Hand back
