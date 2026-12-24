@@ -1,49 +1,56 @@
-# Day 18: Durable workflows
+# Dia 18: workflows duráveis
 
-> **Dec 16–17** · PRs [#143](https://github.com/arthurjansen-plank/plank-fde-training/pull/143)–[#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) · Linear WB-78 to WB-81
+## O que o curso pedia
+
+O curso pedia para mover o pipeline de documentos do WorkBot para o Inngest, para as execuções sobreviverem a crashes, deploys e longas esperas por revisão humana.
+A entrega: um workflow de aprovação durável (classificar, extrair, validar, pausar para um revisor quando há dúvida, registrar e avisar),
+uma página de admin que recebe lotes de até 10 documentos e mostra o status de cada um, e lembretes diários por cron, no Vercel com Inngest Cloud.
+Construímos o workflow, `/admin/inbox` e os lembretes, e subimos no Inngest Cloud; em produção, porém, nenhum documento foi lido pela IA, porque o app publicado não tem chave da Anthropic.
+
+> **16–17 de dez.** · PRs [#143](https://github.com/arthurjansen-plank/plank-fde-training/pull/143)–[#145](https://github.com/arthurjansen-plank/plank-fde-training/pull/145) · Linear WB-78 a WB-81
 >
-> Day 17 read a document inside one web request: a crash or a deploy lost
-> the work, and nobody could take a day to answer a question. Now
-> [Inngest](https://www.inngest.com) runs it as a **durable workflow**: each
-> step is saved, a run can wait 3 days for a person, and it goes on from the
-> step it was on after a restart.
+> O Dia 17 lia um documento dentro de uma única requisição web: um crash ou um deploy perdia
+> o trabalho, e ninguém podia levar um dia para responder uma pergunta. Agora o
+> [Inngest](https://www.inngest.com) roda isso como um **workflow durável**: cada
+> passo é salvo, uma execução pode esperar 3 dias por uma pessoa, e ela continua do
+> passo onde estava depois de um restart.
 >
-> On `/admin/inbox` you upload a batch, follow each document, and approve or
-> reject the doubtful ones. Reminders go out every morning.
+> Em `/admin/inbox` você sobe um lote, acompanha cada documento e aprova ou
+> rejeita os duvidosos. Os lembretes saem toda manhã.
 
-**Contents**
+**Sumário**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [How it fits together](#2-how-it-fits-together)
-3. [Step 1: the engine (WB-78)](#3-step-1-the-engine-wb-78)
-4. [Step 2: the approval workflow (WB-79)](#4-step-2-the-approval-workflow-wb-79)
-5. [Step 3: the inbox and the reminders (WB-80)](#5-step-3-the-inbox-and-the-reminders-wb-80)
-6. [Step 4: production (WB-81)](#6-step-4-production-wb-81)
-7. [What the reviews and the real runs found](#7-what-the-reviews-and-the-real-runs-found)
-8. [How to run it and change it](#8-how-to-run-it-and-change-it)
-9. [What we learned](#9-what-we-learned)
-10. [Open](#10-open)
-11. [File map](#11-file-map)
+1. [A ideia em um minuto](#1-a-ideia-em-um-minuto)
+2. [Como as partes se encaixam](#2-como-as-partes-se-encaixam)
+3. [Passo 1: o motor (WB-78)](#3-passo-1-o-motor-wb-78)
+4. [Passo 2: o workflow de aprovação (WB-79)](#4-passo-2-o-workflow-de-aprovação-wb-79)
+5. [Passo 3: a inbox e os lembretes (WB-80)](#5-passo-3-a-inbox-e-os-lembretes-wb-80)
+6. [Passo 4: produção (WB-81)](#6-passo-4-produção-wb-81)
+7. [O que as revisões e as execuções reais encontraram](#7-o-que-as-revisões-e-as-execuções-reais-encontraram)
+8. [Como rodar e mudar](#8-como-rodar-e-mudar)
+9. [O que aprendemos](#9-o-que-aprendemos)
+10. [Em aberto](#10-em-aberto)
+11. [Mapa de arquivos](#11-mapa-de-arquivos)
 
 ---
 
-## 1. The idea in one minute
+## 1. A ideia em um minuto
 
-| Part          | What it does                                                  | Where                              | Ticket |
-| ------------- | ------------------------------------------------------------- | ---------------------------------- | ------ |
-| **Engine**    | Keeps each run's place, calls the app for the next step       | `/api/inngest`, `npm run inngest`  | WB-78  |
-| **Approval**  | Reads a document, waits for a person when in doubt, files it  | `src/inngest/document-approval.ts` | WB-79  |
-| **Inbox**     | Upload a batch, follow it, approve or reject, read the outbox | `/admin/inbox`                     | WB-80  |
-| **Reminders** | Every morning: late reviews and old requests                  | `src/inngest/reminders.ts`         | WB-80  |
-| **Cloud**     | The same engine for the deployed app                          | Inngest Cloud, on Vercel           | WB-81  |
+| Parte         | O que faz                                                        | Onde                               | Ticket |
+| ------------- | ---------------------------------------------------------------- | ---------------------------------- | ------ |
+| **Motor**     | Guarda onde cada execução está, chama o app para o próximo passo | `/api/inngest`, `npm run inngest`  | WB-78  |
+| **Aprovação** | Lê um documento, espera uma pessoa quando há dúvida, registra    | `src/inngest/document-approval.ts` | WB-79  |
+| **Inbox**     | Subir um lote, acompanhar, aprovar ou rejeitar, ler a outbox     | `/admin/inbox`                     | WB-80  |
+| **Lembretes** | Toda manhã: revisões atrasadas e pedidos antigos                 | `src/inngest/reminders.ts`         | WB-80  |
+| **Cloud**     | O mesmo motor para o app publicado                               | Inngest Cloud, no Vercel           | WB-81  |
 
-Inngest never runs our code. It remembers where each run is and calls
-`/api/inngest` for one step at a time, so nothing has to stay running while
-a document waits.
+O Inngest nunca roda o nosso código. Ele lembra onde cada execução está e chama
+`/api/inngest` para um passo de cada vez, então nada precisa ficar rodando enquanto
+um documento espera.
 
 ---
 
-## 2. How it fits together
+## 2. Como as partes se encaixam
 
 ```mermaid
 flowchart LR
@@ -63,158 +70,158 @@ flowchart LR
 
 ---
 
-## 3. Step 1: the engine (WB-78)
+## 3. Passo 1: o motor (WB-78)
 
-- **3 events**, each with a Zod schema: `document/received`,
-  `document/reviewed` and `reminders/requested`. They carry ids and
-  decisions, never a file.
-- **Dev mode comes from `NODE_ENV`, not from a missing key.** The ticket's
-  `isDev: !signingKey` would let a deploy that lost its key run any call
-  unsigned.
-- **A production build refuses every unsigned call**: 500 without a key, 401
-  with one. That includes syncs, so no one can register another URL.
-
----
-
-## 4. Step 2: the approval workflow (WB-79)
-
-A step whose result wasn't recorded runs again, so **every write is safe to
-repeat**:
-
-- the request and its record take the inbox row's id, and a second insert
-  returns the first;
-- each message has a key;
-- an event delivered twice finds the row past `received` and stops.
-
-The wait starts together with the request for a review, so a fast answer is
-never missed. A correction may only touch the fields in doubt.
+- **3 eventos**, cada um com um schema Zod: `document/received`,
+  `document/reviewed` e `reminders/requested`. Eles levam ids e
+  decisões, nunca um arquivo.
+- **O modo dev vem do `NODE_ENV`, não de uma chave ausente.** O
+  `isDev: !signingKey` do ticket deixaria um deploy que perdeu a chave rodar qualquer chamada
+  sem assinatura.
+- **Um build de produção recusa toda chamada sem assinatura**: 500 sem chave, 401
+  com chave. Isso inclui os syncs, então ninguém consegue registrar outra URL.
 
 ---
 
-## 5. Step 3: the inbox and the reminders (WB-80)
+## 4. Passo 2: o workflow de aprovação (WB-79)
 
-- **All or nothing:** one bad file, or an engine that doesn't answer, leaves
-  no row behind.
-- **The page follows a run** every 3 seconds, only while one is reading.
-- **A row that waits shows the values that were read**, so a reviewer knows
-  what they approve.
-- **No uploader's id is shown.** It is the visitor's cookie: their identity.
-- **One step per reminder**, so one that fails is the only one sent again.
+Um passo cujo resultado não foi registrado roda de novo, então **toda escrita é segura para
+repetir**:
 
-Live in Chrome, on `next dev`, `npm run inngest` and the real model:
+- o pedido e seu registro usam o id da linha da inbox, e um segundo insert
+  devolve o primeiro;
+- cada mensagem tem uma chave;
+- um evento entregue duas vezes encontra a linha já depois de `received` e para.
 
-| Check                              | Result                                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ |
-| 4 documents at once                | 3 Filed, 1 Needs review; the fastest batch in 5 s                                          |
-| Approve                            | Filed about 1 s later                                                                      |
-| Reject                             | Ended without a request                                                                    |
-| Server killed during `extract`     | After the restart `classify` didn't run again; `extract` passed on its 2nd attempt, 4 of 4 |
-| Reminders                          | 1 for a review made 30 hours old, 4 for old open requests                                  |
-| A renamed program, 11 files, 11 MB | Refused, with the reason                                                                   |
+A espera começa junto com o pedido de revisão, então uma resposta rápida
+nunca se perde. Uma correção só pode mexer nos campos em dúvida.
 
 ---
 
-## 6. Step 4: production (WB-81)
+## 5. Passo 3: a inbox e os lembretes (WB-80)
 
-Inngest's Vercel integration set the two keys, and Inngest Cloud lists the
-app's 3 functions. The first live upload then got **stuck at Received**:
+- **Tudo ou nada:** um arquivo ruim, ou um motor que não responde, não deixa
+  nenhuma linha para trás.
+- **A página acompanha uma execução** a cada 3 segundos, só enquanto alguma está lendo.
+- **Uma linha que espera mostra os valores que foram lidos**, para o revisor saber
+  o que está aprovando.
+- **Nenhum id de quem subiu é mostrado.** Ele é o cookie do visitante: a identidade dele.
+- **Um passo por lembrete**, então só o que falha é enviado de novo.
+
+Ao vivo no Chrome, com `next dev`, `npm run inngest` e o modelo real:
+
+| Verificação                               | Resultado                                                                                 |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 4 documentos de uma vez                   | 3 Filed, 1 Needs review; o lote mais rápido em 5 s                                        |
+| Approve                                   | Filed cerca de 1 s depois                                                                 |
+| Reject                                    | Terminou sem pedido                                                                       |
+| Servidor derrubado durante o `extract`    | Depois do restart, `classify` não rodou de novo; `extract` passou na 2ª tentativa, 4 de 4 |
+| Lembretes                                 | 1 para uma revisão envelhecida para 30 horas, 4 para pedidos abertos antigos              |
+| Um programa renomeado, 11 arquivos, 11 MB | Recusado, com o motivo                                                                    |
+
+---
+
+## 6. Passo 4: produção (WB-81)
+
+A integração do Inngest com o Vercel configurou as duas chaves, e o Inngest Cloud lista as
+3 funções do app. O primeiro upload ao vivo então ficou **preso em Received**:
 
 ```text
 upload    ──▶ server copy A: saves the file in A's memory
 Inngest   ──▶ server copy B: "what document?" → skipped
 ```
 
-Without `DATABASE_URL`, each server copy on Vercel keeps its own in-memory
-database, a gap open since Day 5. After the project's setup was changed and
-redeployed, every page load showed the same rows and a filed request stayed.
+Sem `DATABASE_URL`, cada cópia do servidor no Vercel mantém seu próprio banco
+em memória, uma lacuna aberta desde o Dia 5. Depois que a configuração do projeto foi alterada e
+o deploy refeito, cada carregamento de página mostrou as mesmas linhas e um pedido registrado permaneceu.
 
-| On the deployed app                         | Result                                                  |
-| ------------------------------------------- | ------------------------------------------------------- |
-| Unsigned `POST` and `PUT` to `/api/inngest` | 401                                                     |
-| A filed request, and the inbox's rows       | Kept                                                    |
-| Run the reminders now                       | Completed in Inngest Cloud in 0.9 s                     |
-| A step that keeps failing                   | Retried, then the failure handler marked the row Failed |
-| **A document read by the AI**               | **Not working:** the deployed app has no Anthropic key  |
+| No app publicado                                | Resultado                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| `POST` e `PUT` sem assinatura em `/api/inngest` | 401                                                          |
+| Um pedido registrado, e as linhas da inbox      | Mantidos                                                     |
+| Rodar os lembretes agora                        | Concluído no Inngest Cloud em 0.9 s                          |
+| Um passo que continua falhando                  | Repetido, depois o handler de falha marcou a linha Failed    |
+| **Um documento lido pela IA**                   | **Não funciona:** o app publicado não tem chave da Anthropic |
 
-The owner chose to leave the AI key out of the public site. So WB-81 is
-closed with its second criterion **not met**: no document has reached Filed
-or Needs review in production.
-
----
-
-## 7. What the reviews and the real runs found
-
-| Where          | Finding                                                     | Outcome                                        |
-| -------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| #143, security | Dev mode from a missing key fails open                      | Fixed: `!config.isProduction`                  |
-| #143, security | An unsigned sync could register another URL                 | Fixed: `enableUnauthedSync: false`             |
-| #144, Codex    | A repeated `file` step would file a second request (P1)     | Fixed: the request takes the row's id          |
-| #144, bugs     | A review sent before the wait started was lost              | Fixed: both start together                     |
-| #144, live     | A replayed event reopened a filed document                  | Fixed: `classify` checks the row is `received` |
-| #145, security | A failed run's raw error showed on a public page            | Fixed: a fixed message                         |
-| #145, speed    | A backlog of reviews could pass Inngest's 1,000 steps a run | Fixed: 100 at most                             |
-| Production     | Each server copy had its own database                       | Fixed in the project's setup, not in the code  |
-
-Codex ran out of quota during #144's third round (until 2027-01-02), so
-**it didn't review #145**; the 3 review agents did.
-
-Tests: **896**, up from 852 on Day 17.
+**Decisão:** o dono escolheu deixar a chave de IA fora do site público. Então o WB-81 foi
+fechado com seu segundo critério **não atendido**: nenhum documento chegou a Filed
+ou Needs review em produção.
 
 ---
 
-## 8. How to run it and change it
+## 7. O que as revisões e as execuções reais encontraram
+
+| Onde             | Achado                                                                       | Resultado                                             |
+| ---------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| #143, segurança  | Modo dev a partir de chave ausente falha aberto                              | Corrigido: `!config.isProduction`                     |
+| #143, segurança  | Um sync sem assinatura poderia registrar outra URL                           | Corrigido: `enableUnauthedSync: false`                |
+| #144, Codex      | Um passo `file` repetido registraria um segundo pedido (P1)                  | Corrigido: o pedido usa o id da linha                 |
+| #144, bugs       | Uma revisão enviada antes de a espera começar se perdia                      | Corrigido: os dois começam juntos                     |
+| #144, ao vivo    | Um evento reenviado reabria um documento registrado                          | Corrigido: `classify` confere se a linha é `received` |
+| #145, segurança  | O erro bruto de uma execução falha aparecia numa página pública              | Corrigido: uma mensagem fixa                          |
+| #145, velocidade | Um acúmulo de revisões podia passar dos 1,000 passos por execução do Inngest | Corrigido: no máximo 100                              |
+| Produção         | Cada cópia do servidor tinha seu próprio banco                               | Corrigido na configuração do projeto, não no código   |
+
+O Codex ficou sem cota durante a terceira rodada do #144 (até 2027-01-02), então
+**ele não revisou o #145**; os 3 agentes de revisão revisaram.
+
+Testes: **896**, contra 852 no Dia 17.
+
+---
+
+## 8. Como rodar e mudar
 
 ```bash
 npm run dev       # the app, on :3000
 npm run inngest   # the engine, on :8288, with a dashboard of every run
 ```
 
-- Open `/admin/inbox` and upload a few PDFs or images.
-- The dev engine keeps its waits in memory: restarting **it** forgets the
-  documents that wait. Restarting the app doesn't.
-- **Tests:** `npm test -- inngest inbox`. Use a new `InngestTestEngine` per
-  run: it keeps its step mocks.
-- **A new workflow:** a function in `src/inngest/`, listed in
-  `src/app/api/inngest/route.ts`, or it never runs.
+- Abra `/admin/inbox` e suba alguns PDFs ou imagens.
+- O motor de dev guarda suas esperas em memória: reiniciar **ele** esquece os
+  documentos que esperam. Reiniciar o app não.
+- **Testes:** `npm test -- inngest inbox`. Use um novo `InngestTestEngine` por
+  execução: ele guarda os mocks de passo.
+- **Um novo workflow:** uma função em `src/inngest/`, listada em
+  `src/app/api/inngest/route.ts`, senão ela nunca roda.
 
 ---
 
-## 9. What we learned
+## 9. O que aprendemos
 
-- **A step can run twice.** Give every write an id or a key before relying
-  on retries.
-- **Start waiting before you ask.** A fast answer can beat the wait.
-- **A missing setting must fail closed.** A key that disappears should stop
-  the app, not open it.
-- **Kill the server to prove it's durable.** The trace showed which step ran
-  again and which didn't.
-- **Green health checks can lie.** `/api/health` said `database: ok` while
-  each server copy had a different one.
-- **Test on the deployed app.** Both production problems were invisible on
-  one machine.
-
----
-
-## 10. Open
-
-- **AI in production:** `/admin/inbox` takes files there, but each ends as
-  Failed until `ANTHROPIC_API_KEY` is set. The chat fails for the same reason.
-- **No sign-in:** anyone who can open `/admin/inbox` can read it and approve.
-- **`/api/health` should say when the database is in memory.**
-- **Correcting a field on the page:** the workflow accepts corrections; the
-  page only approves or rejects.
-- **Vercel's limit on a request's size**, about 4.5 MB, is under the page's
-  50 MB a batch.
+- **Um passo pode rodar duas vezes.** Dê a toda escrita um id ou uma chave antes de contar
+  com as novas tentativas.
+- **Comece a esperar antes de perguntar.** Uma resposta rápida pode chegar antes da espera.
+- **Uma configuração ausente precisa falhar fechada.** Uma chave que some deveria parar
+  o app, não abri-lo.
+- **Derrube o servidor para provar que é durável.** O trace mostrou qual passo rodou
+  de novo e qual não.
+- **Health checks verdes podem mentir.** `/api/health` dizia `database: ok` enquanto
+  cada cópia do servidor tinha um banco diferente.
+- **Teste no app publicado.** Os dois problemas de produção eram invisíveis numa
+  máquina só.
 
 ---
 
-## 11. File map
+## 10. Em aberto
 
-| File                                             | Role                                              |
-| ------------------------------------------------ | ------------------------------------------------- |
-| `src/inngest/client.ts`, `src/inngest/events.ts` | The client and the 3 events                       |
-| `src/app/api/inngest/route.ts`                   | Where the engine calls the app                    |
-| `src/inngest/document-approval.ts`               | The approval workflow                             |
-| `src/inngest/reminders.ts`                       | The morning reminders                             |
-| `src/lib/inbox.ts`, `src/lib/notify.ts`          | The documents on their way, and the outbox        |
-| `src/app/admin/inbox/`                           | The page, its table, its outbox and its 3 actions |
+- **IA em produção:** `/admin/inbox` recebe arquivos lá, mas cada um termina como
+  Failed até `ANTHROPIC_API_KEY` ser configurada. O chat falha pelo mesmo motivo.
+- **Sem login:** qualquer um que abra `/admin/inbox` pode ler e aprovar.
+- **`/api/health` deveria dizer quando o banco está em memória.**
+- **Corrigir um campo na página:** o workflow aceita correções; a
+  página só aprova ou rejeita.
+- **O limite do Vercel para o tamanho de uma requisição**, cerca de 4.5 MB, é menor que os
+  50 MB por lote da página.
+
+---
+
+## 11. Mapa de arquivos
+
+| Arquivo                                          | Papel                                           |
+| ------------------------------------------------ | ----------------------------------------------- |
+| `src/inngest/client.ts`, `src/inngest/events.ts` | O client e os 3 eventos                         |
+| `src/app/api/inngest/route.ts`                   | Onde o motor chama o app                        |
+| `src/inngest/document-approval.ts`               | O workflow de aprovação                         |
+| `src/inngest/reminders.ts`                       | Os lembretes da manhã                           |
+| `src/lib/inbox.ts`, `src/lib/notify.ts`          | Os documentos a caminho, e a outbox             |
+| `src/app/admin/inbox/`                           | A página, sua tabela, sua outbox e suas 3 ações |

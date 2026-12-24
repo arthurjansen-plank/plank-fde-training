@@ -1,40 +1,42 @@
-# Course journal
+# Diário do curso
 
-One file per course day: what was built, the numbers, what we learned and
-what was left open. The app has no per-day folders; these notes are the
-record of how it got here. Newest day last.
+Um arquivo por dia do curso: o que o curso pedia, o que construímos, as
+decisões, os números, o que aprendemos e o que ficou em aberto. O app não tem
+pastas por dia; estas notas são o registro de como ele chegou até aqui. O dia
+mais recente fica por último.
 
-| Day                 | Dates     | Theme                                                                             | PRs       |
-| ------------------- | --------- | --------------------------------------------------------------------------------- | --------- |
-| [Day 1](day-1.md)   | Dec 3–4   | The starting app                                                                  | #1–#4     |
-| [Day 2](day-2.md)   | Dec 4     | A timed PR loop, tests and Claude Code tooling                                    | #5–#24    |
-| [Day 3](day-3.md)   | Dec 7     | Linear, MCP servers and the request flow                                          | #25–#37   |
-| [Day 4](day-4.md)   | Dec 7–8   | Parallel sessions, worktrees and a second app                                     | #38–#46   |
-| [Day 5](day-5.md)   | Dec 8     | Postgres, health checks, analytics and MCP servers                                | #49–#56   |
-| [Day 6](day-6.md)   | Dec 8–9   | Model providers, a system prompt and a terminal chat                              | #58–#65   |
-| [Day 7](day-7.md)   | Dec 9     | Tools, a tool loop and a research chain                                           | #66–#69   |
-| [Day 8](day-8.md)   | Dec 9–10  | The web chat on the AI SDK                                                        | #72–#78   |
-| [Day 9](day-9.md)   | Dec 10    | Generative UI with json-render                                                    | #82–#87   |
-| [Day 10](day-10.md) | Dec 10    | Memory and context                                                                | #90–#93   |
-| [Day 11](day-11.md) | Dec 11    | The investigation agent                                                           | #96–#99   |
-| [Day 12](day-12.md) | Dec 14    | The first workflows                                                               | #102–#106 |
-| [Day 13](day-13.md) | Dec 14    | Agentic retrieval                                                                 | #108–#114 |
-| [Day 14](day-14.md) | Dec 14    | Web scraping and browser agents                                                   | #116–#120 |
-| [Day 15](day-15.md) | Dec 15    | The research analyst: specialists, fallback, report                               | #123–#126 |
-| [Day 16](day-16.md) | Dec 15    | A voice interpreter and a video interpreter                                       | #129–#132 |
-| [Day 17](day-17.md) | Dec 16    | A document interpreter                                                            | #136–#139 |
-| [Day 18](day-18.md) | Dec 17    | Durable workflows                                                                 | #143–#145 |
-| [Day 19](day-19.md) | Dec 17    | Production-ready: traces, prompt versions, eval, alerts                           | #147–#150 |
-| [Day 20](day-20.md) | Dec 17    | The midpoint design: architecture, Brief A and its pitch                          | #152–#154 |
-| [Day 21](day-21.md) | Dec 18    | One policy for 3 agents: the brain, templates, config test                        | #156–#163 |
-| [Day 22](day-22.md) | Dec 18–21 | A fleet of coding agents: 50 tasks, a merge queue, a report                       | #219–#278 |
-| [Day 23](day-23.md) | Dec 21–22 | Agent frameworks compared: one agent on LangGraph, the Claude and the OpenAI SDKs | #283–#297 |
-| [Day 24](day-24.md) | Dec 22    | Providers, routing and fallbacks: one table per task, chosen by measurements      | #299–#312 |
-| [Day 25](day-25.md) | Dec 22–23 | Evals as the merge gate: 30 cases a task, a calibrated judge, a required check    | #317–#344 |
+| Dia                 | Datas      | Tema                                                                                     | PRs       |
+| ------------------- | ---------- | ---------------------------------------------------------------------------------------- | --------- |
+| [Dia 1](day-1.md)   | 3–4 dez.   | O app inicial                                                                            | #1–#4     |
+| [Dia 2](day-2.md)   | 4 dez.     | Um ciclo de PR cronometrado, testes e ferramentas do Claude Code                         | #5–#24    |
+| [Dia 3](day-3.md)   | 7 dez.     | Linear, servidores MCP e o fluxo de pedidos                                              | #25–#37   |
+| [Dia 4](day-4.md)   | 7–8 dez.   | Sessões em paralelo, worktrees e um segundo app                                          | #38–#46   |
+| [Dia 5](day-5.md)   | 8 dez.     | Postgres, health checks, analytics e servidores MCP                                      | #49–#56   |
+| [Dia 6](day-6.md)   | 8–9 dez.   | Provedores de modelo, um system prompt e um chat no terminal                             | #58–#65   |
+| [Dia 7](day-7.md)   | 9 dez.     | Ferramentas, um loop de ferramentas e uma cadeia de pesquisa                             | #66–#69   |
+| [Dia 8](day-8.md)   | 9–10 dez.  | O chat web no AI SDK                                                                     | #72–#78   |
+| [Dia 9](day-9.md)   | 10 dez.    | UI generativa com json-render                                                            | #82–#87   |
+| [Dia 10](day-10.md) | 10 dez.    | Memória e contexto                                                                       | #90–#93   |
+| [Dia 11](day-11.md) | 11 dez.    | O agente de investigação                                                                 | #96–#99   |
+| [Dia 12](day-12.md) | 14 dez.    | Os primeiros workflows                                                                   | #102–#106 |
+| [Dia 13](day-13.md) | 14 dez.    | Recuperação agêntica                                                                     | #108–#114 |
+| [Dia 14](day-14.md) | 14 dez.    | Web scraping e agentes de navegador                                                      | #116–#120 |
+| [Dia 15](day-15.md) | 15 dez.    | O analista de pesquisa: especialistas, fallback, relatório                               | #123–#126 |
+| [Dia 16](day-16.md) | 15 dez.    | Um intérprete de voz e um intérprete de vídeo                                            | #129–#132 |
+| [Dia 17](day-17.md) | 16 dez.    | Um intérprete de documentos                                                              | #136–#139 |
+| [Dia 18](day-18.md) | 17 dez.    | Workflows duráveis                                                                       | #143–#145 |
+| [Dia 19](day-19.md) | 17 dez.    | Pronto para produção: traces, versões de prompt, eval, alertas                           | #147–#150 |
+| [Dia 20](day-20.md) | 17 dez.    | O design do meio do curso: arquitetura, o Brief A e o pitch                              | #152–#154 |
+| [Dia 21](day-21.md) | 18 dez.    | Uma política para 3 agentes: o brain, templates, teste de config                         | #156–#163 |
+| [Dia 22](day-22.md) | 18–21 dez. | Uma frota de agentes de código: 50 tarefas, uma fila de merge, um relatório              | #219–#278 |
+| [Dia 23](day-23.md) | 21–22 dez. | Frameworks de agentes comparados: um agente no LangGraph, no SDK da Claude e da OpenAI   | #283–#297 |
+| [Dia 24](day-24.md) | 22 dez.    | Provedores, roteamento e fallbacks: uma tabela por tarefa, escolhida por medições        | #299–#312 |
+| [Dia 25](day-25.md) | 22–23 dez. | Evals como portão de merge: 30 casos por tarefa, um juiz calibrado, um check obrigatório | #317–#344 |
 
-Each file follows the same outline:
+Cada arquivo segue o mesmo roteiro:
 
-1. **What we built**: the pull requests, grouped by feature.
-2. **Numbers**: times, counts and test totals, measured, never estimated.
-3. **What we learned**: what surprised us, and the rule we keep because of it.
-4. **Open**: what the day left for later, and where it is tracked.
+1. **O que o curso pedia**: o objetivo do dia, segundo a página do curso.
+2. **O que construímos**: os pull requests, agrupados por funcionalidade.
+3. **Números**: tempos, contagens e totais de testes, medidos, nunca estimados.
+4. **O que aprendemos**: o que nos surpreendeu, e a regra que mantemos por causa disso.
+5. **Em aberto**: o que o dia deixou para depois, e onde isso é acompanhado.

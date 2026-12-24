@@ -1,106 +1,117 @@
-# Day 2: a timed PR loop, tests and Claude Code tooling
+# Dia 2: um ciclo de PR cronometrado, testes e ferramentas do Claude Code
 
-Dec 4 · PRs #5–#24
+## O que o curso pedia
 
-## What we built
+- Dar ao WorkBot rotinas reutilizáveis do Claude Code, para que código novo,
+  checagens antes do deploy e formatação não dependam da memória de alguém.
+- Entregas: Vitest dentro do check; as skills `/component`, `/api-route` e
+  `/pre-deploy`; 3 subagentes revisores atrás de `/pr-review`; um hook que roda
+  o Prettier; tudo em `.claude/` e descrito no `AGENTS.md`.
+- Fizemos tudo isso e, antes, um script que roda e cronometra o ciclo de PR
+  inteiro (`npm run loop`).
 
-- **`npm run loop`** (#5): one script runs branch → check → push → PR →
-  Codex review → CI → merge, and times each step.
-- **Polish, through the loop** (#6–#11): 404 page, favicon, `robots.txt`,
-  page metadata, footer, and a cached Next.js build in CI. Then the timings
-  and the approval rules written down (#12).
-- **Tests** (#13–#17): Vitest with the `@/` alias, tests for `config` and the
-  `SiteHeader`, and `npm test` inside `npm run check`, so CI runs them.
-- **Skills**, Claude Code commands that follow the project's patterns:
-  - `/component <Name>` (#18): a component from shadcn/ui primitives, with a test.
-  - `/api-route <name> [methods]` (#19): Zod schemas, handlers that answer 400,
-    and tests.
-  - `/pre-deploy` (#20): types, tests, no `console.log`, every variable set.
-  - `/pr-review [number]` (#22): runs the review agents and merges their findings.
-- **Review agents** (#21): `bug-hunter`, `performance-reviewer` and
-  `security-reviewer`, one angle each.
-- **A hook** (#23): Prettier formats every file Claude Code edits.
+4 de dez. · PRs #5–#24
 
-## How fast is the loop?
+## O que construímos
 
-Each PR is timed from branch to merge. The course target is 6 minutes per PR
-(10 PRs an hour).
+- **`npm run loop`** (#5): um script roda branch → check → push → PR →
+  revisão do Codex → CI → merge, e cronometra cada etapa.
+- **Acabamento, pelo ciclo** (#6–#11): página 404, favicon, `robots.txt`,
+  metadados das páginas, rodapé e um build do Next.js em cache no CI. Depois,
+  os tempos e as regras de aprovação por escrito (#12).
+- **Testes** (#13–#17): Vitest com o alias `@/`, testes para `config` e o
+  `SiteHeader`, e `npm test` dentro de `npm run check`, para o CI rodá-los.
+- **Skills**, comandos do Claude Code que seguem os padrões do projeto:
+  - `/component <Name>` (#18): um componente feito com primitivos do shadcn/ui, com teste.
+  - `/api-route <name> [methods]` (#19): schemas Zod, handlers que respondem 400
+    e testes.
+  - `/pre-deploy` (#20): tipos, testes, nenhum `console.log`, toda variável definida.
+  - `/pr-review [number]` (#22): roda os agentes de revisão e junta o que encontraram.
+- **Agentes de revisão** (#21): `bug-hunter`, `performance-reviewer` e
+  `security-reviewer`, um ângulo cada.
+- **Um hook** (#23): o Prettier formata cada arquivo que o Claude Code edita.
 
-**By hand**: I typed every command myself.
+## Quão rápido é o ciclo?
 
-| PR  | Change                 | Time  |
-| --- | ---------------------- | ----- |
-| #1  | Health endpoint        | 15:47 |
-| #2  | Environment and commit | 5:11  |
-| #3  | Landing page           | 3:30  |
-| #4  | Environment badge      | 6:31  |
-|     | **Average**            | 7:45  |
+Cada PR é cronometrado da branch ao merge. A meta do curso é 6 minutos por PR
+(10 PRs por hora).
 
-These times start at the first commit (the branch time wasn't logged), so the
-real times are a little longer.
+**À mão**: eu digitei cada comando.
 
-**With Claude Code**: it ran the whole loop with `npm run loop`, after my go-ahead.
+| PR  | Mudança            | Tempo |
+| --- | ------------------ | ----- |
+| #1  | Endpoint de health | 15:47 |
+| #2  | Ambiente e commit  | 5:11  |
+| #3  | Landing page       | 3:30  |
+| #4  | Badge de ambiente  | 6:31  |
+|     | **Média**          | 7:45  |
 
-| PR  | Change               | Time |
-| --- | -------------------- | ---- |
-| #6  | 404 page             | 0:55 |
-| #7  | Favicon              | 0:57 |
-| #8  | robots.txt           | 1:10 |
-| #9  | Page metadata        | 0:50 |
-| #10 | Footer               | 0:58 |
-| #11 | Build cache in CI    | 1:07 |
-|     | **Average (#6–#10)** | 0:58 |
+Esses tempos começam no primeiro commit (o horário da branch não foi
+registrado), então os tempos reais são um pouco maiores.
 
-#8 ran `ship` twice because the session restarted. All of these were small
-changes, so most of the gain is in the steps around the code.
+**Com o Claude Code**: ele rodou o ciclo inteiro com `npm run loop`, depois do meu ok.
 
-Average time per step for #6–#10, from `npm run loop -- report`:
+| PR  | Mudança              | Tempo |
+| --- | -------------------- | ----- |
+| #6  | Página 404           | 0:55  |
+| #7  | Favicon              | 0:57  |
+| #8  | robots.txt           | 1:10  |
+| #9  | Metadados da página  | 0:50  |
+| #10 | Rodapé               | 0:58  |
+| #11 | Cache de build no CI | 1:07  |
+|     | **Média (#6–#10)**   | 0:58  |
 
-| Step   | What happens                                | Time |
-| ------ | ------------------------------------------- | ---- |
-| check  | lint, format, types and build on my machine | 0:05 |
-| push   | send the branch to GitHub                   | 0:02 |
-| pr     | open the pull request                       | 0:04 |
-| review | Codex reviews the diff                      | 0:09 |
-| ci     | wait for GitHub Actions and Vercel          | 0:17 |
-| merge  | merge, delete the branch, back to `main`    | 0:07 |
-| coding | writing the change, outside the steps above | 0:14 |
+O #8 rodou `ship` duas vezes porque a sessão reiniciou. Todas eram mudanças
+pequenas, então a maior parte do ganho está nas etapas em volta do código.
 
-Every step was already fast. The slowest one, `ci`, is the wait for GitHub
-Actions (about 20 to 30 seconds a run) and the Vercel deploy.
+Tempo médio por etapa para #6–#10, de `npm run loop -- report`:
 
-**What made it faster**
+| Etapa  | O que acontece                                   | Tempo |
+| ------ | ------------------------------------------------ | ----- |
+| check  | lint, formatação, tipos e build na minha máquina | 0:05  |
+| push   | envia a branch para o GitHub                     | 0:02  |
+| pr     | abre o pull request                              | 0:04  |
+| review | o Codex revisa o diff                            | 0:09  |
+| ci     | espera o GitHub Actions e a Vercel               | 0:17  |
+| merge  | merge, apaga a branch, volta para `main`         | 0:07  |
+| coding | escrever a mudança, fora das etapas acima        | 0:14  |
 
-- **One script, not seven commands.** `npm run loop` runs every step, so no
-  time goes to typing commands or remembering the next one.
-- **Problems caught early.** `npm run check` runs before the push and the
-  Codex review before the merge, so CI rarely fails and nothing is done twice.
-- **A cached build in CI (#11).** CI keeps `.next/cache` between runs, so
-  `next build` doesn't start from scratch. A PR can only read the cache saved
-  by `main`, so the gain starts from the PR after #11.
+Toda etapa já era rápida. A mais lenta, `ci`, é a espera pelo GitHub
+Actions (uns 20 a 30 segundos por execução) e pelo deploy na Vercel.
 
-## What we learned
+**O que deixou mais rápido**
 
-- **The gain is around the code, not in it.** The changes were small; the
-  time went to typing commands and remembering the next one. One script
-  removed that: about 8× faster per PR.
-- **Catch problems before the push.** `npm run check` runs locally and Codex
-  reviews before the merge, so CI rarely fails and nothing runs twice.
-- **Approval rules belong in writing.** Claude asks before every commit and
-  merges only an approved PR; `AGENTS.md` says so (#12).
-- **A test must be able to fail.** Every skill ends by breaking one value the
-  test checks, watching it fail, and restoring it. A test that never fails
-  proves nothing.
-- **Write the pattern down once.** A skill turns "how we make an API route"
-  into steps Claude follows the same way every time, so new code matches old.
-- **Reviews work better split by angle.** Three narrow reviewers (bugs,
-  speed, security) find more than one broad one, and `/pr-review` merges
-  their answers by severity.
-- **Let tools fix what humans argue about.** The Prettier hook ends format
-  discussions and keeps `format:check` green.
-- **Repeated query keys are easy to lose.** `Object.fromEntries` keeps only
-  the last `?tag=`; the `/api-route` skill reads every value (#19).
+- **Um script, não sete comandos.** `npm run loop` roda todas as etapas, então
+  não se perde tempo digitando comandos nem lembrando o próximo.
+- **Problemas pegos cedo.** `npm run check` roda antes do push e a revisão do
+  Codex antes do merge, então o CI raramente falha e nada é feito duas vezes.
+- **Um build em cache no CI (#11).** O CI guarda `.next/cache` entre execuções,
+  então `next build` não começa do zero. Um PR só consegue ler o cache salvo
+  pela `main`, então o ganho começa no PR depois do #11.
 
-## Open
+## O que aprendemos
 
-- Nothing blocking. The loop, skills and agents are used from Day 3 on.
+- **O ganho está em volta do código, não nele.** As mudanças eram pequenas; o
+  tempo ia para digitar comandos e lembrar o próximo. Um script tirou isso:
+  cerca de 8× mais rápido por PR.
+- **Pegue os problemas antes do push.** `npm run check` roda localmente e o
+  Codex revisa antes do merge, então o CI raramente falha e nada roda duas vezes.
+- **Regras de aprovação ficam por escrito.** O Claude pergunta antes de cada
+  commit e só faz merge de um PR aprovado; o `AGENTS.md` diz isso (#12).
+- **Um teste precisa poder falhar.** Toda skill termina quebrando um valor que
+  o teste checa, vendo-o falhar e restaurando o valor. Um teste que nunca falha
+  não prova nada.
+- **Escreva o padrão uma vez.** Uma skill transforma "como fazemos uma rota de
+  API" em passos que o Claude segue sempre do mesmo jeito, então o código novo
+  combina com o antigo.
+- **Revisões funcionam melhor divididas por ângulo.** Três revisores estreitos
+  (bugs, velocidade, segurança) encontram mais que um amplo, e `/pr-review`
+  junta as respostas por severidade.
+- **Deixe as ferramentas resolverem o que as pessoas discutem.** O hook do
+  Prettier acaba com as discussões de formatação e mantém o `format:check` verde.
+- **Chaves de query repetidas se perdem fácil.** `Object.fromEntries` guarda só
+  o último `?tag=`; a skill `/api-route` lê todos os valores (#19).
+
+## Em aberto
+
+- Nada bloqueando. O ciclo, as skills e os agentes são usados a partir do Dia 3.

@@ -1,90 +1,108 @@
-# Day 8: The web chat on the AI SDK
+# Dia 8: O chat web no AI SDK
 
-Dec 9–10 · PRs #72–#78 · Linear WB-35 to WB-40
+## O que o curso pedia
 
-## What we built
+Levar o assistente do WorkBot do terminal para o navegador: um chat em
+Next.js no AI SDK da Vercel, com uma rota de streaming que reusa as
+ferramentas do Dia 7, Markdown e blocos de código, chamadas de ferramenta
+visíveis, conversas no `localStorage` e o mesmo assistente num painel do
+console admin, publicado na Vercel. Fizemos isso em WB-35 a WB-40, e
+acrescentamos limites de gasto para a rota pública (WB-40).
 
-| Ticket | What                                                           | PR  |
-| ------ | -------------------------------------------------------------- | --- |
-| WB-35  | `/api/chat` streams replies on Vercel's AI SDK, with the tools | #73 |
-| WB-36  | `/chat`: Markdown, highlighted code and collapsible tool calls | #74 |
-| WB-37  | Conversations kept in `localStorage`, with a sidebar           | #75 |
-| WB-38  | `/admin/assistant`, the same chat in the console               | #76 |
-| WB-40  | Limits on what the public chat can spend                       | #77 |
-| WB-39  | `maxDuration = 60` and the deploy checks                       | #78 |
+9–10 dez · PRs #72–#78 · Linear WB-35 a WB-40
 
-- **Browser sign-in** (#72, before the tickets): `ANTHROPIC_AUTH=login`
-  uses the `ant auth login` token instead of a key, in the terminal and,
-  later, the web route. The local `.env.local` no longer holds a key.
-- **Route** (#73): `src/lib/web-chat.ts` maps the Day 7 tool registry into
-  the SDK's `tool()` shape, so the terminal and the web share one set.
-  `streamText` runs up to 8 steps and answers with
-  `createUIMessageStreamResponse`; messages are checked with
-  `safeValidateUIMessages`. `CHAT_MODEL` must be on the provider's list.
-- **Window** (#74): `useChat` drives `Chat`; each tool part is a `ToolCall`
-  labeled by its state (Calculating…, Done, Failed). The rules (labels,
-  Enter to send, following the stream) live in `src/lib/chat-ui.ts`, tested
-  without React; one test feeds a real stream's snapshots to the renderer.
-- **Conversations** (#75): `useSyncExternalStore` over `localStorage`; the
-  title is the first question. A new id comes from `crypto.randomUUID()`
-  after `io()`, inside `<Suspense>`: the prerendered `/chat` holds only a
-  placeholder, never an id shared by every visitor.
-- **Console** (#76): the same `Chat` with the fixed id `admin-assistant`,
-  so it never mixes with `/chat`'s random ids.
-- **Spend limits** (#77): 10 requests a minute per `visitor` cookie and 30
-  per IP (429 with `Retry-After`), 2,000 output tokens a reply, the last 20
-  messages, a 200 KB body (413, read as a capped stream) and a 4,000
-  character question. Each reply logs a `chat cost` line, never the text.
-  `save_note` writes to the database, so the web leaves it out.
-- **Deploy** (#78): `maxDuration = 60`, since a tool loop can outlast the
-  default function time.
+## O que construímos
 
-## Numbers
+| Ticket | O quê                                                                           | PR  |
+| ------ | ------------------------------------------------------------------------------- | --- |
+| WB-35  | `/api/chat` faz streaming das respostas no AI SDK da Vercel, com as ferramentas | #73 |
+| WB-36  | `/chat`: Markdown, código destacado e chamadas de ferramenta recolhíveis        | #74 |
+| WB-37  | Conversas guardadas no `localStorage`, com uma barra lateral                    | #75 |
+| WB-38  | `/admin/assistant`, o mesmo chat no console                                     | #76 |
+| WB-40  | Limites para o que o chat público pode gastar                                   | #77 |
+| WB-39  | `maxDuration = 60` e as checagens de deploy                                     | #78 |
 
-| Loop (branch → merge) | Coding | Total    |
-| --------------------- | ------ | -------- |
-| WB-35 chat route      | 12:24  | 14:45    |
-| WB-36 chat window     | 958:54 | 961:48   |
-| WB-37 conversations   | 5:25   | 7:20     |
-| WB-38 console         | 2:02   | **3:38** |
-| WB-40 spend limits    | 7:15   | 10:28    |
-| WB-39 deploy          | 27:54  | 28:41    |
-| **Average, no WB-36** | 11:00  | 12:58    |
+- **Login pelo navegador** (#72, antes dos tickets): `ANTHROPIC_AUTH=login`
+  usa o token do `ant auth login` em vez de uma chave, no terminal e,
+  depois, na rota web. O `.env.local` local não guarda mais uma chave.
+- **Rota** (#73): `src/lib/web-chat.ts` mapeia o registro de ferramentas do
+  Dia 7 para o formato `tool()` do SDK, então o terminal e a web
+  compartilham um conjunto só. `streamText` roda até 8 passos e responde
+  com `createUIMessageStreamResponse`; as mensagens são conferidas com
+  `safeValidateUIMessages`. `CHAT_MODEL` tem que estar na lista do provedor.
+- **Janela** (#74): `useChat` controla o `Chat`; cada parte de ferramenta é
+  um `ToolCall` rotulado pelo seu estado (Calculating…, Done, Failed). As
+  regras (rótulos, Enter para enviar, acompanhar o stream) ficam em
+  `src/lib/chat-ui.ts`, testadas sem React; um teste passa os snapshots de
+  um stream real para o renderizador.
+- **Conversas** (#75): `useSyncExternalStore` sobre o `localStorage`; o
+  título é a primeira pergunta. Um id novo vem de `crypto.randomUUID()`
+  depois de `io()`, dentro de `<Suspense>`: o `/chat` pré-renderizado tem só
+  um placeholder, nunca um id compartilhado por todos os visitantes.
+- **Console** (#76): o mesmo `Chat` com o id fixo `admin-assistant`, para
+  nunca se misturar com os ids aleatórios do `/chat`.
+- **Limites de gasto** (#77): 10 requisições por minuto por cookie
+  `visitor` e 30 por IP (429 com `Retry-After`), 2,000 tokens de saída por
+  resposta, as últimas 20 mensagens, um corpo de 200 KB (413, lido como um
+  stream com limite) e uma pergunta de 4,000 caracteres. Cada resposta
+  registra uma linha `chat cost`, nunca o texto. `save_note` grava no banco,
+  então a web o deixa de fora.
+- **Deploy** (#78): `maxDuration = 60`, já que um loop de ferramentas pode
+  passar do tempo padrão de uma função.
 
-- 1 of 6 loops within 6:00. WB-36 waited overnight for approval; WB-39
-  waited for the Vercel settings and a preview check by hand.
-- Tests: 435 offline at the end of the day (385 after Day 7).
-- Codex raised 9 findings: on WB-35, public spend (it became WB-40) and an
-  unchecked `CHAT_MODEL`; one mobile gap on WB-37 (no delete on a phone);
-  on WB-40, unbounded message size and a body read whole before the size
-  check. Two were false positives (a tool error stopping the stream, and
-  Jump to latest not scrolling); one was kept on purpose (invalid requests
-  count toward the rate limit, so they can't flood it).
-- Production: `/api/health` answers `database: ok` on the last commit.
+## Números
 
-## What we learned
+| Loop (branch → merge)  | Código | Total    |
+| ---------------------- | ------ | -------- |
+| WB-35 rota do chat     | 12:24  | 14:45    |
+| WB-36 janela do chat   | 958:54 | 961:48   |
+| WB-37 conversas        | 5:25   | 7:20     |
+| WB-38 console          | 2:02   | **3:38** |
+| WB-40 limites de gasto | 7:15   | 10:28    |
+| WB-39 deploy           | 27:54  | 28:41    |
+| **Média, sem WB-36**   | 11:00  | 12:58    |
 
-- **A public route needs a budget before it ships.** Every request calls a
-  paid model with up to 8 steps; a rate limit, a token cap, a history cap
-  and a size cap each close a different way to run up the bill.
-- **Count the bytes while reading, not after.** `request.text()` holds the
-  whole body before any check; reading the stream stops at the cap even
-  when `Content-Length` lies.
-- **Random values and prerendering don't mix.** With Cache Components, a
-  `randomUUID()` in render would be baked into the static page for every
-  visitor; `io()` inside `<Suspense>` keeps it per visitor, and the build
-  output proves it.
-- **Keep UI rules outside React.** Labels, keys and scroll math as plain
-  functions are tested in milliseconds; the components stay thin.
-- **Vercel previews are private.** Deployment protection answers a 302 to
-  anyone not signed in, so a preview check is the owner's, in a browser.
+- 1 de 6 loops dentro de 6:00. WB-36 esperou a noite toda por aprovação;
+  WB-39 esperou as configurações da Vercel e uma checagem de preview à mão.
+- Testes: 435 offline no fim do dia (385 depois do Dia 7).
+- O Codex levantou 9 achados: no WB-35, gasto público (virou o WB-40) e um
+  `CHAT_MODEL` sem checagem; uma falha no celular no WB-37 (sem apagar num
+  telefone); no WB-40, tamanho de mensagem sem limite e um corpo lido
+  inteiro antes da checagem de tamanho. Dois eram falsos positivos (um erro
+  de ferramenta parando o stream, e o Jump to latest não rolando); um foi
+  mantido de propósito (requisições inválidas contam para o rate limit,
+  então não podem inundá-lo).
+- Produção: `/api/health` responde `database: ok` no último commit.
 
-## Open
+## O que aprendemos
 
-- **Production chat waits for a key:** the Vercel project has no
-  `ANTHROPIC_API_KEY` for Production, so `/api/chat` fails there. Add it
-  (and `CHAT_MODEL=claude-haiku-5-5`), redeploy, and ask a tool question.
-- Rate limits are in memory, one count per server instance; a shared store
-  (Postgres or Vercel KV) is the durable fix.
-- `/admin/assistant` has no sign-in yet, so it uses the public tools.
-- Still no `OPENAI_API_KEY` or `BRAVE_SEARCH_KEY`.
+- **Uma rota pública precisa de um orçamento antes de ir ao ar.** Cada
+  requisição chama um modelo pago com até 8 passos; um rate limit, um teto
+  de tokens, um teto de histórico e um teto de tamanho fecham, cada um, um
+  jeito diferente de inflar a conta.
+- **Conte os bytes enquanto lê, não depois.** `request.text()` guarda o
+  corpo inteiro antes de qualquer checagem; ler o stream para no teto mesmo
+  quando o `Content-Length` mente.
+- **Valores aleatórios e pré-renderização não combinam.** Com Cache
+  Components, um `randomUUID()` no render ficaria gravado na página
+  estática para todos os visitantes; `io()` dentro de `<Suspense>` mantém
+  um por visitante, e a saída do build prova isso.
+- **Mantenha as regras de UI fora do React.** Rótulos, teclas e a conta de
+  rolagem como funções simples são testados em milissegundos; os
+  componentes ficam enxutos.
+- **Os previews da Vercel são privados.** A proteção de deploy responde um
+  302 para quem não está logado, então a checagem de preview é do dono, num
+  navegador.
+
+## Em aberto
+
+- **O chat de produção espera uma chave:** o projeto na Vercel não tem
+  `ANTHROPIC_API_KEY` para Production, então `/api/chat` falha lá.
+  Adicione-a (e `CHAT_MODEL=claude-haiku-5-5`), faça redeploy e faça uma
+  pergunta que use ferramenta.
+- Os rate limits ficam em memória, uma contagem por instância de servidor;
+  um armazenamento compartilhado (Postgres ou Vercel KV) é a correção
+  durável.
+- `/admin/assistant` ainda não tem login, então usa as ferramentas
+  públicas.
+- Ainda sem `OPENAI_API_KEY` ou `BRAVE_SEARCH_KEY`.

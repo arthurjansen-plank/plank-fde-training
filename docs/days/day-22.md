@@ -1,151 +1,161 @@
-# Day 22: A fleet of coding agents
+# Dia 22: Uma frota de agentes de código
 
-> **Dec 18–21** · PRs [#219](https://github.com/arthurjansen-plank/plank-fde-training/pull/219)–[#278](https://github.com/arthurjansen-plank/plank-fde-training/pull/278) · Linear WB-94 to WB-98
+## O que o curso pedia
+
+O curso pedia rodar uma frota de cerca de 50 agentes de código ao mesmo tempo, em tarefas pequenas e bem
+especificadas, e mergear o trabalho com segurança: revisão automática, CI e uma fila de merge em lotes. A entrega: 50
+tarefas viradas issues com label, um `scripts/fleet.mjs` que despacha, revisa, mergeia e reporta, e um `docs/fleet.md`
+com merges por hora, reverts e tempo do brief ao merge. Fizemos as 50 tarefas e todas foram mergeadas; os briefs
+ficaram em `docs/fleet/batch-1.md`, e a via na nuvem não rodou (o dono escolheu rodar só local).
+
+> **18–21 de dez** · PRs [#219](https://github.com/arthurjansen-plank/plank-fde-training/pull/219)–[#278](https://github.com/arthurjansen-plank/plank-fde-training/pull/278) · Linear WB-94 a WB-98
 >
-> 50 small tasks became 50 GitHub issues. Agents in their own worktrees opened a PR each, and a merge queue reviewed
-> them with 4 reviewers, merged the approved ones and checked `main`. All 50 are merged: 43 by the fleet alone, and 7
-> by the owner.
+> 50 tarefas pequenas viraram 50 issues no GitHub. Agentes, cada um na sua worktree, abriram um PR cada, e uma fila de
+> merge os revisou com 4 revisores, mergeou os aprovados e conferiu a `main`. Os 50 estão mergeados: 43 só pela frota,
+> e 7 pelo dono.
 
-**Contents**
+**Conteúdo**
 
-1. [What we built](#1-what-we-built)
-2. [Briefs and issues (WB-94)](#2-briefs-and-issues-wb-94)
-3. [The brief reviewer (WB-95)](#3-the-brief-reviewer-wb-95)
-4. [Dispatch (WB-96)](#4-dispatch-wb-96)
-5. [The merge queue (WB-97)](#5-the-merge-queue-wb-97)
-6. [The run (WB-98)](#6-the-run-wb-98)
-7. [Numbers](#7-numbers)
-8. [What we learned](#8-what-we-learned)
-9. [Open](#9-open)
-
----
-
-## 1. What we built
-
-| Ticket | What                                                                                               | PRs                              |
-| ------ | -------------------------------------------------------------------------------------------------- | -------------------------------- |
-| WB-94  | The `/brief` skill, [50 briefs](../fleet/batch-1.md) and `fleet.mjs file`: one issue per brief     | #219                             |
-| WB-95  | The `brief-reviewer` agent; `/pr-review` runs 4 reviewers and ends with `Verdict:`                 | #220                             |
-| WB-96  | `fleet.mjs dispatch` and `status`: an agent per issue, in its own worktree                         | #222                             |
-| WB-97  | `fleet.mjs merge` and `run`: the review, merge and revert loop; then `requeue` and `/linear-fleet` | #224, #235, #239, #276, #278     |
-| WB-98  | The run on 50 tasks, and [what it taught us](../fleet.md)                                          | 50 fleet PRs, #277, this journal |
+1. [O que construímos](#1-o-que-construímos)
+2. [Briefs e issues (WB-94)](#2-briefs-e-issues-wb-94)
+3. [O revisor de brief (WB-95)](#3-o-revisor-de-brief-wb-95)
+4. [Despacho (WB-96)](#4-despacho-wb-96)
+5. [A fila de merge (WB-97)](#5-a-fila-de-merge-wb-97)
+6. [A execução (WB-98)](#6-a-execução-wb-98)
+7. [Números](#7-números)
+8. [O que aprendemos](#8-o-que-aprendemos)
+9. [Em aberto](#9-em-aberto)
 
 ---
 
-## 2. Briefs and issues (WB-94)
+## 1. O que construímos
 
-- **`/brief`** writes a task an agent can finish alone: one goal, criteria that pass or fail, constraints, the files it
-  changes and reads, and the test to write first.
-- **50 briefs from a survey of 3 areas:** libraries and routes, CLIs and scripts, and pages and components. A second
-  model read them all before any agent started, and found 9 problems, all fixed.
-- **`fleet.mjs file`** refuses a brief with a missing field, 2 briefs that change one file, and any file a fleet task may
-  not touch (`package.json`, `.env*`, `.github/`, `.claude/`). The first rerun filed 3 duplicates, because GitHub's
-  search lags. The script now reads the issues through the REST API.
-
----
-
-## 3. The brief reviewer (WB-95)
-
-The 4th reviewer reads the issue the PR closes, then the tests, then the code. It reports each criterion as
-`[met and tested]`, `[met but untested]` or `[not met]`. `/pr-review`'s last line is exactly `Verdict: approve` or
-`Verdict: request changes`, so a script can read it. On #161 it marked 3 of 3 criteria `[met but untested]`, which was
-right, in 16 s for $0.24.
+| Ticket | O quê                                                                                             | PRs                                |
+| ------ | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| WB-94  | A skill `/brief`, [50 briefs](../fleet/batch-1.md) e `fleet.mjs file`: uma issue por brief        | #219                               |
+| WB-95  | O agente `brief-reviewer`; `/pr-review` roda 4 revisores e termina com `Verdict:`                 | #220                               |
+| WB-96  | `fleet.mjs dispatch` e `status`: um agente por issue, na sua própria worktree                     | #222                               |
+| WB-97  | `fleet.mjs merge` e `run`: o ciclo de revisão, merge e revert; depois `requeue` e `/linear-fleet` | #224, #235, #239, #276, #278       |
+| WB-98  | A execução das 50 tarefas, e [o que ela nos ensinou](../fleet.md)                                 | 50 PRs da frota, #277, este jornal |
 
 ---
 
-## 4. Dispatch (WB-96)
+## 2. Briefs e issues (WB-94)
 
-- Each open `fleet` issue gets a worktree on `fleet/<issue>` and a headless `claude -p` on Sonnet, with no MCP servers.
-- **The security review found 2 high findings.** An agent could read the main checkout's `.env.local`, and the
-  dispatcher's whole environment reached the agents. Both are fixed. The agent's tools are scoped to its worktree, the
-  env files are denied by absolute path (tested live), and only 9 variables pass to the agent. Only the dispatcher opens
-  the PR, after checking that the agent changed nothing outside its brief.
-- **The cloud lane never ran.** `claude --cloud` asks to upload the repo, and the owner chose a local-only run.
-
----
-
-## 5. The merge queue (WB-97)
-
-GitHub's merge queue needs an organization's repo, so `fleet.mjs merge` is our own:
-
-- It reviews up to 6 PRs with green CI in parallel, and comments each review.
-- It squash-merges an approved PR only at the commit that was reviewed.
-- It checks `main` after the batch: `npm run check`, plus the eval smoke (5 answer cases).
-- A real failure, seen twice, reverts the last merge through a PR and reopens its issue.
-- A request for changes gets 1 retry session. A second one labels the PR `needs-person`.
-- `run` repeats dispatch, merge and status every 2 minutes, then prints the report.
-
-The run found 6 problems in the queue itself, each fixed with a test:
-
-| Problem                                                   | Fix                                                                           |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| A `git fetch` with no time limit froze the run for 70 min | 2 minutes for every `gh` and `git` call                                       |
-| Finished agents stayed as zombies and held their slots    | `ps` decides who is alive, and the run reaps its agents                       |
-| `main`'s tests only timed out, and the queue reverted F12 | When every failure is a timeout, it's the machine: nothing is reverted (#239) |
-| An agent pushed a branch with no commit                   | It counts as a failed start, and the task is retried                          |
-| 6 agents running the full check drove the load to 150     | Agents run their own test, lint and typecheck; CI runs the full check         |
-| Vercel's deploy limit read as a red CI                    | Only the `check` job is CI (#276)                                             |
-
-The course's 3 ways out of `needs-person` are merge it, push a fix, or close it for a better brief. The 3rd had no
-command, so `requeue F07` was added (#235). `/linear-fleet` (#278) now turns open Linear tickets into briefs and issues
-in waves, as the next batch's way in.
+- **`/brief`** escreve uma tarefa que um agente consegue terminar sozinho: um objetivo, critérios que passam ou falham,
+  restrições, os arquivos que ela muda e lê, e o teste a escrever primeiro.
+- **50 briefs a partir de um levantamento de 3 áreas:** bibliotecas e rotas, CLIs e scripts, e páginas e componentes.
+  Um segundo modelo leu todos antes de qualquer agente começar, e achou 9 problemas, todos corrigidos.
+- **`fleet.mjs file`** recusa um brief com campo faltando, 2 briefs que mudam o mesmo arquivo, e qualquer arquivo que
+  uma tarefa da frota não pode tocar (`package.json`, `.env*`, `.github/`, `.claude/`). A primeira reexecução criou 3
+  duplicatas, porque a busca do GitHub tem atraso. O script agora lê as issues pela API REST.
 
 ---
 
-## 6. The run (WB-98)
+## 3. O revisor de brief (WB-95)
 
-- **Pilot of 10:** 9 merged alone, and 1 went to a person (F36). The other 40 ran next, with `--local 6`.
-- **9 PRs went to a person.** 5 were correct code held up only by `[met but untested]` criteria that no unit test can
-  hold, and the owner merged them. 4 had real issues:
-  - F49 expected the wrong error string, so its test passed while the feature didn't work;
-  - F48's criterion was too narrow for the right fix;
-  - F38 announced nothing to a screen reader;
-  - F11 was blocked by an older flaw in the database MCP.
-
-  The owner had them fixed, 2 of them by correcting the brief, and the queue then approved and merged them.
-
-- **The reviews caught what CI didn't:** 3 real bugs, and a way to leave the database MCP's read-only transaction. That
-  flaw is now WB-104, which is in the next batch.
-- [The full write-up](../fleet.md) covers the shapes that worked, the ones that didn't, and what the next 50 should
-  look like.
+O 4º revisor lê a issue que o PR fecha, depois os testes, depois o código. Ele reporta cada critério como
+`[met and tested]`, `[met but untested]` ou `[not met]`. A última linha do `/pr-review` é exatamente `Verdict: approve`
+ou `Verdict: request changes`, para que um script consiga ler. No #161 ele marcou 3 de 3 critérios como
+`[met but untested]`, o que estava certo, em 16 s por $0.24.
 
 ---
 
-## 7. Numbers
+## 4. Despacho (WB-96)
 
-| What             | Value                                                            |
-| ---------------- | ---------------------------------------------------------------- |
-| Tasks merged     | **50 of 50**: 43 by the queue, 7 by the owner                    |
-| Start to merge   | median 48 min, p90 107 min                                       |
-| Merges per hour  | 0.7, with 70 min stalled on a stuck `git fetch`                  |
-| Reverts          | 1, a false one (test timeouts), and the change came back         |
-| Retries          | 18 tasks got one                                                 |
-| Agent sessions   | 78, **$22.17** in all                                            |
-| Day 22's own PRs | 9, branch to merge from 3:52 to 12:23 (WB-96's PR waited 3 days) |
-| Tests            | **1,175** (993 on Day 21)                                        |
-
-Measured, not estimated: `node scripts/fleet.mjs report`, the agents' session logs, and `npm run loop -- report`.
+- Cada issue `fleet` aberta ganha uma worktree em `fleet/<issue>` e um `claude -p` headless no Sonnet, sem servidores
+  MCP.
+- **A revisão de segurança achou 2 problemas graves.** Um agente podia ler o `.env.local` do checkout principal, e todo
+  o ambiente do despachante chegava aos agentes. Os dois estão corrigidos. As ferramentas do agente ficam restritas à
+  sua worktree, os arquivos env são negados por caminho absoluto (testado ao vivo), e só 9 variáveis passam para o
+  agente. Só o despachante abre o PR, depois de conferir que o agente não mudou nada fora do seu brief.
+- **A via na nuvem nunca rodou.** `claude --cloud` pede para enviar o repo, e o dono escolheu rodar só local.
 
 ---
 
-## 8. What we learned
+## 5. A fila de merge (WB-97)
 
-- **The brief is the contract, and it can be wrong.** In half the PRs that went to a person, the fix was in the brief,
-  not the code. A brief that expects the wrong value passes a test for a broken feature.
-- **A criterion needs a test, or it blocks.** "Nothing else changed" and "`npm run check` passes" read well, and the
-  reviewer can't mark them tested.
-- **One laptop is not 6 CI runners.** The fleet's own load caused the timeouts, the false revert and the 30-minute
-  check loops.
-- **Small, closed tasks run alone.** With one function, one failing test and one file, the work took 1 to 2 minutes of
-  agent time and passed the first review.
-- **The review is worth its cost.** 4 reviewers caught bugs that green CI let through, and one security flaw older than
-  the fleet.
+A merge queue do GitHub exige um repo de organização, então `fleet.mjs merge` é nossa:
+
+- Ela revisa até 6 PRs com CI verde em paralelo, e comenta cada revisão.
+- Ela faz squash-merge de um PR aprovado só no commit que foi revisado.
+- Ela confere a `main` depois do lote: `npm run check`, mais o smoke do eval (5 casos de resposta).
+- Uma falha real, vista duas vezes, reverte o último merge por um PR e reabre a sua issue.
+- Um pedido de mudanças ganha 1 sessão de nova tentativa. Um segundo põe no PR o label `needs-person`.
+- `run` repete dispatch, merge e status a cada 2 minutos, e depois imprime o relatório.
+
+A execução achou 6 problemas na própria fila, cada um corrigido com um teste:
+
+| Problema                                                        | Correção                                                                         |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Um `git fetch` sem limite de tempo travou a execução por 70 min | 2 minutos para toda chamada de `gh` e `git`                                      |
+| Agentes terminados ficavam como zumbis e seguravam suas vagas   | `ps` decide quem está vivo, e a execução recolhe seus agentes                    |
+| Os testes da `main` só davam timeout, e a fila reverteu a F12   | Quando toda falha é timeout, é a máquina: nada é revertido (#239)                |
+| Um agente fez push de uma branch sem commit                     | Conta como início falho, e a tarefa é tentada de novo                            |
+| 6 agentes rodando o check completo levaram a carga a 150        | Os agentes rodam seu próprio teste, lint e typecheck; o CI roda o check completo |
+| O limite de deploy da Vercel aparecia como CI vermelho          | Só o job `check` conta como CI (#276)                                            |
+
+As 3 saídas do `needs-person` no curso são: mergear, enviar uma correção, ou fechar em troca de um brief melhor. A 3ª
+não tinha comando, então `requeue F07` foi adicionado (#235). `/linear-fleet` (#278) agora transforma tickets abertos
+do Linear em briefs e issues em ondas, como porta de entrada do próximo lote.
 
 ---
 
-## 9. Open
+## 6. A execução (WB-98)
 
-- **The cloud lane** needs the repo connected to Claude Code on the web. Until then, `--cloud 12` can't run.
-- **Vercel's daily deploy limit** blocked production deploys for 24 h: the fleet's PRs used it up.
-- **WB-104** (one statement only in the database MCP) is running in the fleet's next batch, with WB-99.
-- **`brief to merge`** reads 67.7 h because the issues waited 3 days to run. Batch 2 will show the real number.
+- **Piloto de 10:** 9 mergeados sozinhos, e 1 foi para uma pessoa (F36). Os outros 40 rodaram em seguida, com
+  `--local 6`.
+- **9 PRs foram para uma pessoa.** 5 eram código correto, travado só por critérios `[met but untested]` que nenhum
+  teste unitário consegue cobrir, e o dono os mergeou. 4 tinham problemas reais:
+  - F49 esperava a string de erro errada, então seu teste passava enquanto a funcionalidade não funcionava;
+  - o critério da F48 era estreito demais para a correção certa;
+  - F38 não anunciava nada para um leitor de tela;
+  - F11 estava bloqueada por uma falha antiga no MCP do banco de dados.
+
+  O dono mandou corrigi-los, 2 deles corrigindo o brief, e a fila então os aprovou e mergeou.
+
+- **As revisões pegaram o que o CI não pegou:** 3 bugs reais, e um jeito de sair da transação somente leitura do MCP do
+  banco. Essa falha agora é o WB-104, que está no próximo lote.
+- [O relato completo](../fleet.md) cobre os formatos que funcionaram, os que não funcionaram, e como os próximos 50
+  devem ser.
+
+---
+
+## 7. Números
+
+| O quê                 | Valor                                                                |
+| --------------------- | -------------------------------------------------------------------- |
+| Tarefas mergeadas     | **50 de 50**: 43 pela fila, 7 pelo dono                              |
+| Do início ao merge    | mediana 48 min, p90 107 min                                          |
+| Merges por hora       | 0.7, com 70 min parados num `git fetch` travado                      |
+| Reverts               | 1, falso (timeouts de teste), e a mudança voltou                     |
+| Novas tentativas      | 18 tarefas ganharam uma                                              |
+| Sessões de agente     | 78, **$22.17** no total                                              |
+| PRs do próprio Dia 22 | 9, da branch ao merge de 3:52 a 12:23 (o PR do WB-96 esperou 3 dias) |
+| Testes                | **1,175** (993 no Dia 21)                                            |
+
+Medido, não estimado: `node scripts/fleet.mjs report`, os logs de sessão dos agentes e `npm run loop -- report`.
+
+---
+
+## 8. O que aprendemos
+
+- **O brief é o contrato, e ele pode estar errado.** Em metade dos PRs que foram para uma pessoa, a correção estava no
+  brief, não no código. Um brief que espera o valor errado faz passar o teste de uma funcionalidade quebrada.
+- **Um critério precisa de um teste, ou ele bloqueia.** "Nada mais mudou" e "`npm run check` passa" soam bem, e o
+  revisor não consegue marcá-los como testados.
+- **Um laptop não é 6 runners de CI.** A carga da própria frota causou os timeouts, o revert falso e os loops de check
+  de 30 minutos.
+- **Tarefas pequenas e fechadas rodam sozinhas.** Com uma função, um teste falhando e um arquivo, o trabalho levou de 1
+  a 2 minutos de tempo de agente e passou na primeira revisão.
+- **A revisão vale o que custa.** 4 revisores pegaram bugs que o CI verde deixou passar, e uma falha de segurança mais
+  antiga que a frota.
+
+---
+
+## 9. Em aberto
+
+- **A via na nuvem** precisa do repo conectado ao Claude Code na web. Até lá, `--cloud 12` não roda.
+- **O limite diário de deploy da Vercel** bloqueou deploys de produção por 24 h: os PRs da frota o esgotaram.
+- **WB-104** (só um comando por vez no MCP do banco) está rodando no próximo lote da frota, com o WB-99.
+- **`brief to merge`** marca 67.7 h porque as issues esperaram 3 dias para rodar. O lote 2 vai mostrar o número real.

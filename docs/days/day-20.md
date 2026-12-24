@@ -1,115 +1,122 @@
-# Day 20: The midpoint design
+# Dia 20: o design da metade do curso
 
-> **Dec 17** · PRs [#152](https://github.com/arthurjansen-plank/plank-fde-training/pull/152)–[#154](https://github.com/arthurjansen-plank/plank-fde-training/pull/154) · Linear WB-86 to WB-88
+## O que o curso pedia
+
+Na metade do curso, o pedido era documentar o WorkBot como ele está: o que roda, onde fica o estado, qual modelo faz o quê, e por quê.
+A entrega: `docs/architecture.md` (2-3 páginas, com diagrama Mermaid, tabela de agentes, fluxos de dados, escolhas, tradeoffs e lacunas), e, para um de três briefs de startup, um documento de design com 5 features de IA priorizadas, um MVP e o plano de um pitch de 5 minutos.
+O teste: alguém (ou um agente) deve responder perguntas sobre o sistema só com o texto.
+Escrevemos os dois documentos, escolhemos a plataforma de suporte, e um agente com só a arquitetura respondeu certo as 4 perguntas do curso.
+
+> **17 de dez.** · PRs [#152](https://github.com/arthurjansen-plank/plank-fde-training/pull/152)–[#154](https://github.com/arthurjansen-plank/plank-fde-training/pull/154) · Linear WB-86 a WB-88
 >
-> No new features today. WorkBot now has a document that explains how it fits
-> together, and the same parts became a design, a plan and a pitch for an online
-> store that wants 80% of its support replies automated.
+> Nenhuma feature nova hoje. O WorkBot agora tem um documento que explica como as partes
+> se encaixam, e as mesmas partes viraram um design, um plano e um pitch para uma loja
+> online que quer 80% das respostas de suporte automatizadas.
 
-**Contents**
+**Sumário**
 
-1. [What we wrote](#1-what-we-wrote)
-2. [WorkBot's architecture (WB-86)](#2-workbots-architecture-wb-86)
-3. [The support platform (WB-87)](#3-the-support-platform-wb-87)
-4. [The plan and the pitch (WB-88)](#4-the-plan-and-the-pitch-wb-88)
-5. [What the reviews found](#5-what-the-reviews-found)
-6. [What we learned](#6-what-we-learned)
-7. [Open](#7-open)
-
----
-
-## 1. What we wrote
-
-| Document                                         | For whom                                | Ticket       |
-| ------------------------------------------------ | --------------------------------------- | ------------ |
-| [`docs/architecture.md`](../architecture.md)     | The engineer who changes WorkBot next   | WB-86        |
-| [`docs/design/brief-a.md`](../design/brief-a.md) | The store's founder and their engineers | WB-87, WB-88 |
+1. [O que escrevemos](#1-o-que-escrevemos)
+2. [A arquitetura do WorkBot (WB-86)](#2-a-arquitetura-do-workbot-wb-86)
+3. [A plataforma de suporte (WB-87)](#3-a-plataforma-de-suporte-wb-87)
+4. [O plano e o pitch (WB-88)](#4-o-plano-e-o-pitch-wb-88)
+5. [O que as revisões encontraram](#5-o-que-as-revisões-encontraram)
+6. [O que aprendemos](#6-o-que-aprendemos)
+7. [Em aberto](#7-em-aberto)
 
 ---
 
-## 2. WorkBot's architecture (WB-86)
+## 1. O que escrevemos
 
-One diagram, the agents and what ends each run, the data, the path of a chat
-message and of a document, 6 tradeoffs, and what happens when each part fails.
-
-- **WorkBot is a hybrid:** the chat is one agent with tools, the research analyst
-  delegates to 2 specialists, and documents go through a fixed workflow.
-- **The model provider has no fallback.** It is the largest gap after sign-in.
-- **Tried, not assumed:** with the database unreachable, the chat still replied in
-  0.9 s, without memory.
-
-An agent given only this file answered the course's 4 questions correctly.
+| Documento                                        | Para quem                                       | Ticket       |
+| ------------------------------------------------ | ----------------------------------------------- | ------------ |
+| [`docs/architecture.md`](../architecture.md)     | O engenheiro que vai mudar o WorkBot em seguida | WB-86        |
+| [`docs/design/brief-a.md`](../design/brief-a.md) | O fundador da loja e seus engenheiros           | WB-87, WB-88 |
 
 ---
 
-## 3. The support platform (WB-87)
+## 2. A arquitetura do WorkBot (WB-86)
 
-The brief: 10,000 tickets a day, 80% of replies automated, quality held.
+Um diagrama, os agentes e o que encerra cada execução, os dados, o caminho de uma mensagem
+do chat e de um documento, 6 tradeoffs, e o que acontece quando cada parte falha.
 
-- **3 workflows** (resolve, escalate, learn) and **4 agents** (triage, resolver,
-  actor, judge). Only the resolver chooses its own steps.
-- **The AI proposes, code decides.** Refunds, the approval limit and the confidence
-  bar are rules in code.
-- **A kind of ticket earns automatic replies** with 300 drafts in a row and none
-  wrong. A kind that is really wrong 1% of the time passes that only 4.9% of the time.
+- **O WorkBot é um híbrido:** o chat é um agente com ferramentas, o analista de pesquisa
+  delega para 2 especialistas, e os documentos passam por um workflow fixo.
+- **O provedor de modelo não tem fallback.** É a maior lacuna depois do login.
+- **Testado, não suposto:** com o banco inacessível, o chat ainda respondeu em
+  0.9 s, sem memória.
 
----
-
-## 4. The plan and the pitch (WB-88)
-
-5 features in 8 weeks; the first 3 are the first version. The pitch has 6 parts and
-300 seconds, about 107 words a minute.
-
-| Case                                         | AI cost a day |
-| -------------------------------------------- | ------------- |
-| As assumed: 20% hard tickets, 1 message each | $98           |
-| 35% hard tickets                             | $163          |
-| 2 messages a ticket                          | $196          |
-| Both                                         | $326          |
-
-The budget is $250, so the last case is over it, and the document says so. These are
-estimates from assumed token counts, not measurements.
+Um agente que recebeu só este arquivo respondeu certo as 4 perguntas do curso.
 
 ---
 
-## 5. What the reviews found
+## 3. A plataforma de suporte (WB-87)
 
-Agents that read only the document, as the store's CTO and as its founder. The
-code reviewers weren't run, because no code changed, and Codex had no quota.
+O brief: 10,000 tickets por dia, 80% das respostas automatizadas, qualidade mantida.
 
-| Where         | Finding                                                                  | Outcome                                     |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
-| #152          | Nobody could tell who the reviewers are, or what Postgres failing breaks | Clarified                                   |
-| #153, round 1 | A customer's second message was dropped as a duplicate                   | Fixed: replies are keyed by message         |
-| #153, round 1 | A stolen mailbox could redirect a parcel                                 | Fixed: an address change waits for a person |
-| #153, round 2 | That fix let a second message refund the same return twice               | Fixed: actions are keyed by order line      |
-| #154          | The plan needed more checking hours than it asked for                    | Fixed: the ask names them                   |
-| #154          | "$440 with the large model" used different counts from the table         | Fixed: about $290                           |
-
-The last fixes in #153 and #154 weren't reviewed again.
-
-Tests: **990**, the same as Day 19.
+- **3 workflows** (resolver, escalar, aprender) e **4 agentes** (triagem, resolvedor,
+  executor, juiz). Só o resolvedor escolhe os próprios passos.
+- **A IA propõe, o código decide.** Reembolsos, o limite de aprovação e a barra de
+  confiança são regras no código.
+- **Um tipo de ticket ganha respostas automáticas** com 300 rascunhos seguidos e nenhum
+  errado. Um tipo que erra de verdade 1% das vezes só passa nisso 4.9% das vezes.
 
 ---
 
-## 6. What we learned
+## 4. O plano e o pitch (WB-88)
 
-- **Give the document to someone who has nothing else.** It finds the gaps that the
-  author fills in without noticing.
-- **A fix needs a review too.** The worst finding of round 2 came from round 1's fix.
-- **Say what code can't promise.** "Always goes to a person" is false when a model
-  decides what the message is about.
-- **Compute the claim.** The $440 sounded right until it was counted like the table.
-- **80% is a goal, not a date.** With the assumed split, simple tickets alone end
-  under it.
+5 features em 8 semanas; as 3 primeiras são a primeira versão. O pitch tem 6 partes e
+300 segundos, cerca de 107 palavras por minuto.
+
+| Caso                                                   | Custo de IA por dia |
+| ------------------------------------------------------ | ------------------- |
+| Como suposto: 20% de tickets difíceis, 1 mensagem cada | $98                 |
+| 35% de tickets difíceis                                | $163                |
+| 2 mensagens por ticket                                 | $196                |
+| Os dois                                                | $326                |
+
+O orçamento é $250, então o último caso passa dele, e o documento diz isso. São
+estimativas a partir de contagens de tokens supostas, não medições.
 
 ---
 
-## 7. Open
+## 5. O que as revisões encontraram
 
-- **The pitch hasn't been given aloud.** Its time comes from a word count.
-- **The design is paper.** Its split of tickets, token counts and limits need the
-  store's real tickets.
-- **WorkBot's gaps,** in the order to add them: sign-in, a fallback chain, a circuit
-  breaker, a shared rate limit, transcripts, a response cache.
-- **Day 40** reads both documents again.
+Agentes que leram só o documento, no papel de CTO da loja e de fundador. Os
+revisores de código não rodaram, porque nenhum código mudou, e o Codex estava sem cota.
+
+| Onde           | Achado                                                                             | Resultado                                          |
+| -------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------- |
+| #152           | Ninguém sabia dizer quem são os revisores, nem o que quebra se o Postgres falhar   | Esclarecido                                        |
+| #153, rodada 1 | A segunda mensagem de um cliente era descartada como duplicada                     | Corrigido: as respostas têm chave por mensagem     |
+| #153, rodada 1 | Uma caixa de email roubada poderia redirecionar uma encomenda                      | Corrigido: uma troca de endereço espera uma pessoa |
+| #153, rodada 2 | Essa correção deixava uma segunda mensagem reembolsar a mesma devolução duas vezes | Corrigido: as ações têm chave por linha do pedido  |
+| #154           | O plano precisava de mais horas de conferência do que pedia                        | Corrigido: o pedido diz quantas                    |
+| #154           | "$440 with the large model" usava contagens diferentes das da tabela               | Corrigido: cerca de $290                           |
+
+As últimas correções do #153 e do #154 não foram revisadas de novo.
+
+Testes: **990**, os mesmos do Dia 19.
+
+---
+
+## 6. O que aprendemos
+
+- **Entregue o documento a alguém que não tem mais nada.** Essa pessoa acha as lacunas que o
+  autor preenche sem perceber.
+- **Uma correção também precisa de revisão.** O pior achado da rodada 2 veio da correção da rodada 1.
+- **Diga o que o código não pode prometer.** "Sempre vai para uma pessoa" é falso quando um modelo
+  decide do que se trata a mensagem.
+- **Faça a conta da afirmação.** Os $440 pareciam certos até serem contados como na tabela.
+- **80% é uma meta, não uma data.** Com a divisão suposta, só os tickets simples ficam
+  abaixo disso.
+
+---
+
+## 7. Em aberto
+
+- **O pitch ainda não foi apresentado em voz alta.** O tempo dele vem de uma contagem de palavras.
+- **O design está no papel.** A divisão de tickets, as contagens de tokens e os limites precisam dos
+  tickets reais da loja.
+- **As lacunas do WorkBot,** na ordem em que devem entrar: login, uma cadeia de fallback, um circuit
+  breaker, um rate limit compartilhado, transcrições, um cache de respostas.
+- **O Dia 40** relê os dois documentos.

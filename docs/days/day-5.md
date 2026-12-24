@@ -1,98 +1,112 @@
-# Day 5: Postgres, health checks, analytics and MCP servers
+# Dia 5: Postgres, health checks, analytics e servidores MCP
 
-Dec 8 · PRs #49–#56 · Linear WB-12 to WB-16, WB-25, WB-26
+## O que o curso pedia
 
-## What we built
+- Fazer as solicitações sobreviverem a reinícios, levando-as para o Postgres, e
+  dar ao Claude Code acesso seguro aos dados e ao analytics por servidores MCP
+  próprios.
+- Entregas: um servidor MCP do banco só de leitura (garantido na conexão, não no
+  prompt); um servidor MCP do PostHog com `get-events`, `get-event-definitions`
+  e `check-event-fired`; 4 eventos do funil de entrada; testes, `/api/health`,
+  páginas de erro e 404.
+- Entregamos tudo isso, e o servidor do PostHog achou falhas reais no funil, que
+  corrigimos (#56). Produção ainda não tem Postgres.
 
-| Ticket | What                                                                | PR       |
-| ------ | ------------------------------------------------------------------- | -------- |
-| WB-12  | Requests stored in Postgres: `src/lib/db.ts`, `schema.ts`, local PG | #49      |
-| WB-13  | `/api/health` checks the database (200 or 503); `error.tsx`         | #50      |
-| WB-25  | A `/health` page and `npm run health` for the terminal              | #51      |
-| WB-14  | A read-only database MCP server (built by a parallel session)       | #52      |
-| WB-15  | The intake funnel in PostHog: a `visitor` cookie and `track()`      | #53      |
-| WB-26  | Edit a request at `/requests/<id>/edit`                             | #54      |
-| WB-16  | A PostHog MCP server; the funnel gaps it found, fixed               | #55, #56 |
+8 de dez. · PRs #49–#56 · Linear WB-12 a WB-16, WB-25, WB-26
 
-- **Postgres** (#49): one file talks to the database, `query(text, params)`.
-  It uses a Postgres server when `DATABASE_URL` is a `postgres://` URL, and
-  an embedded one (PGlite, in `.data/pg`) otherwise. Tests use a fresh
-  in-memory database each run. The table is created on connect, safe to run
-  again.
-- **Health** (#50, #51): `/api/health` makes one database call (`select 1`,
-  5 s timeout). It answers 503 when the database is down; `error.tsx` shows
-  an error id, never the message. `/health` shows the same check as a page,
-  and `npm run health` prints it in one line, with exit code 1 when it fails.
-- **Analytics** (#53): `src/proxy.ts` gives each visitor an anonymous id in
-  a cookie. `track()` sends `request_form_viewed`, `request_submitted`,
-  `request_viewed` and `request_status_changed` to PostHog after the page is
-  sent, with ids and categories only, never typed text. A type lists every
-  event, so a new event or property that isn't declared doesn't compile.
-- **MCP servers** (#52, #55): `database` reads Postgres in a rolled-back
-  `READ ONLY` transaction; `posthog` reads events through PostHog's API with
-  3 tools (`get-events`, `get-event-definitions`, `check-event-fired`). Both
-  are functions that take their dependencies, so tests talk to them in
-  memory.
-- **The MCP server found real gaps** (#56): on the real PostHog project it
-  showed one extra `request_viewed` per status change: `refresh()`
-  re-renders the page in the Server Action's response, and that render
-  counted as a visit. Renders that answer an action (`Next-Action` header) no
-  longer count. `request_status_changed` now carries `from`. A second run,
-  read through the server, showed one view and both status changes.
+## O que construímos
 
-## Numbers
+| Ticket | O quê                                                                      | PR       |
+| ------ | -------------------------------------------------------------------------- | -------- |
+| WB-12  | Solicitações guardadas no Postgres: `src/lib/db.ts`, `schema.ts`, PG local | #49      |
+| WB-13  | `/api/health` checa o banco (200 ou 503); `error.tsx`                      | #50      |
+| WB-25  | Uma página `/health` e `npm run health` para o terminal                    | #51      |
+| WB-14  | Um servidor MCP do banco só de leitura (feito por uma sessão paralela)     | #52      |
+| WB-15  | O funil de entrada no PostHog: um cookie `visitor` e `track()`             | #53      |
+| WB-26  | Editar uma solicitação em `/requests/<id>/edit`                            | #54      |
+| WB-16  | Um servidor MCP do PostHog; as falhas do funil que ele achou, corrigidas   | #55, #56 |
 
-| Loop (branch → merge)     | Coding | Total    |
-| ------------------------- | ------ | -------- |
-| WB-12 Postgres store      | 16:20  | 17:06    |
-| WB-13 health and errors   | 4:47   | 6:43     |
-| WB-25 health page and CLI | 3:06   | **4:33** |
-| WB-15 PostHog funnel      | 8:39   | 9:59     |
-| WB-26 edit a request      | 5:11   | **5:59** |
-| WB-16 PostHog MCP server  | 3:46   | 6:06     |
-| WB-16 funnel gaps         | 2:34   | **4:15** |
-| **Average**               | 6:20   | **7:49** |
+- **Postgres** (#49): um arquivo fala com o banco, `query(text, params)`.
+  Ele usa um servidor Postgres quando `DATABASE_URL` é uma URL `postgres://`, e
+  um embutido (PGlite, em `.data/pg`) caso contrário. Os testes usam um banco
+  novo em memória a cada execução. A tabela é criada na conexão, e é seguro
+  rodar de novo.
+- **Health** (#50, #51): `/api/health` faz uma chamada ao banco (`select 1`,
+  timeout de 5 s). Responde 503 quando o banco está fora; `error.tsx` mostra um
+  id de erro, nunca a mensagem. `/health` mostra a mesma checagem como página,
+  e `npm run health` a imprime em uma linha, com exit code 1 quando falha.
+- **Analytics** (#53): `src/proxy.ts` dá a cada visitante um id anônimo num
+  cookie. `track()` envia `request_form_viewed`, `request_submitted`,
+  `request_viewed` e `request_status_changed` ao PostHog depois que a página é
+  enviada, só com ids e categorias, nunca texto digitado. Um tipo lista todos os
+  eventos, então um evento ou propriedade novo que não foi declarado não compila.
+- **Servidores MCP** (#52, #55): `database` lê o Postgres numa transação
+  `READ ONLY` desfeita com rollback; `posthog` lê eventos pela API do PostHog
+  com 3 ferramentas (`get-events`, `get-event-definitions`, `check-event-fired`).
+  Os dois são funções que recebem suas dependências, então os testes falam com
+  eles em memória.
+- **O servidor MCP achou falhas reais** (#56): no projeto real do PostHog ele
+  mostrou um `request_viewed` a mais por mudança de status: `refresh()`
+  renderiza a página de novo na resposta da Server Action, e essa renderização
+  contava como visita. Renderizações que respondem a uma action (header
+  `Next-Action`) não contam mais. `request_status_changed` agora leva `from`.
+  Uma segunda rodada, lida pelo servidor, mostrou uma visualização e as duas
+  mudanças de status.
 
-- 3 of 7 loops within the 6:00 target. Coding was the slowest step every
-  time (it includes waiting for approvals and for API keys); the scripted
-  steps took 1:29 on average, with CI the slowest of them (up to 1:35).
-- Tests: from 142 to 230. New suites were checked by planting bugs on
-  purpose; the only one missed removed a guard that a second layer also
-  enforces.
-- Codex review caught a database driver that answers `"1"` instead of `1`
-  (#50) and a PostHog client that would send the personal key to any host
-  (#55); both fixed. One finding (#54) was a false positive, proven on the
-  built app before merging.
+## Números
 
-## What we learned
+| Ciclo (branch → merge)        | Coding | Total    |
+| ----------------------------- | ------ | -------- |
+| WB-12 store no Postgres       | 16:20  | 17:06    |
+| WB-13 health e erros          | 4:47   | 6:43     |
+| WB-25 página de health e CLI  | 3:06   | **4:33** |
+| WB-15 funil no PostHog        | 8:39   | 9:59     |
+| WB-26 editar uma solicitação  | 5:11   | **5:59** |
+| WB-16 servidor MCP do PostHog | 3:46   | 6:06     |
+| WB-16 falhas do funil         | 2:34   | **4:15** |
+| **Média**                     | 6:20   | **7:49** |
 
-- **`.env.local` beats `.env`, even when empty.** An empty `POSTHOG_KEY=`
-  in `.env.local` hid the real key in `.env`. One file now holds them all.
-- **Detect Vercel with `VERCEL=1`.** `VERCEL_ENV` also appears in a local
-  `.env` copied from Vercel, which made the local app use an in-memory
-  database.
-- **Never name a component `Error`.** It shadowed the global `Error` inside
-  `error.tsx`, and the error id never showed.
-- **PostHog has three key types.** `phc_` is the project key (sends events,
-  public); `phx_` is a personal key (reads data, secret, needs read scopes);
-  `phs_` is a project secret (not used here). The wrong type failed twice
-  before the right one.
-- **Secrets drift into the wrong file.** The personal keys were pasted into
-  `.env.example`, which is committed. A check by prefix and length, never
-  printing values, found them before any commit.
-- **Analytics needs its own tests against real data.** Unit tests passed
-  while every status change counted an extra view; only reading the real
-  events, through the MCP server, showed it.
-- **Local test runs send real events.** A built app started for a test reads
-  `.env.local`, so it posts to the real PostHog project. Leave `POSTHOG_KEY`
-  empty when testing.
-- **A parallel session can take a ticket.** WB-14 was built and merged by
-  another session while this one worked on the funnel; the loop only noticed
-  it at the next pull.
+- 3 de 7 ciclos dentro da meta de 6:00. Coding foi a etapa mais lenta todas as
+  vezes (inclui esperar aprovações e chaves de API); as etapas do script levaram
+  1:29 em média, com o CI o mais lento delas (até 1:35).
+- Testes: de 142 para 230. As suítes novas foram checadas plantando bugs de
+  propósito; o único não pego removia uma proteção que uma segunda camada também
+  garante.
+- A revisão do Codex pegou um driver de banco que responde `"1"` em vez de `1`
+  (#50) e um cliente do PostHog que mandaria a chave pessoal para qualquer host
+  (#55); ambos corrigidos. Um apontamento (#54) era falso positivo, provado no
+  app compilado antes do merge.
 
-## Open
+## O que aprendemos
 
-- **Production still has no Postgres.** Vercel has no `DATABASE_URL`, so
-  each function uses its own in-memory database and pages can disagree, as
-  on Day 3. It needs a hosted Postgres, which is the owner's decision.
-- `POSTHOG_KEY` is not set on Vercel yet, so production sends no events.
+- **`.env.local` vence `.env`, mesmo vazio.** Um `POSTHOG_KEY=` vazio no
+  `.env.local` escondeu a chave real do `.env`. Agora um único arquivo guarda
+  todas.
+- **Detecte a Vercel com `VERCEL=1`.** `VERCEL_ENV` também aparece num `.env`
+  local copiado da Vercel, o que fez o app local usar um banco em memória.
+- **Nunca chame um componente de `Error`.** Ele escondeu o `Error` global dentro
+  de `error.tsx`, e o id do erro nunca aparecia.
+- **O PostHog tem três tipos de chave.** `phc_` é a chave do projeto (envia
+  eventos, pública); `phx_` é uma chave pessoal (lê dados, secreta, precisa de
+  escopos de leitura); `phs_` é um segredo do projeto (não usado aqui). O tipo
+  errado falhou duas vezes antes do certo.
+- **Segredos escorregam para o arquivo errado.** As chaves pessoais foram coladas
+  no `.env.example`, que vai para o commit. Uma checagem por prefixo e tamanho,
+  sem nunca imprimir os valores, as achou antes de qualquer commit.
+- **Analytics precisa de testes próprios contra dados reais.** Os testes de
+  unidade passavam enquanto cada mudança de status contava uma visualização a
+  mais; só ler os eventos reais, pelo servidor MCP, mostrou isso.
+- **Testes locais mandam eventos reais.** Um app compilado iniciado para um
+  teste lê o `.env.local`, então envia para o projeto real do PostHog. Deixe
+  `POSTHOG_KEY` vazio ao testar.
+- **Uma sessão paralela pode pegar um ticket.** O WB-14 foi feito e teve merge
+  por outra sessão enquanto esta trabalhava no funil; o ciclo só percebeu no
+  pull seguinte.
+
+## Em aberto
+
+- **Produção ainda não tem Postgres.** A Vercel não tem `DATABASE_URL`, então
+  cada função usa seu próprio banco em memória e as páginas podem discordar, como
+  no Dia 3. Precisa de um Postgres hospedado, o que é decisão do dono.
+- `POSTHOG_KEY` ainda não está definido na Vercel, então produção não envia
+  eventos.

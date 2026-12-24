@@ -1241,7 +1241,7 @@ npm run loop -- report               # time per step, and the slowest one
 
 Timings go to `.loop/log.jsonl`, which stays on your machine.
 How much faster this made each PR, step by step, is in
-[Day 2's notes](docs/days/day-2.md#how-fast-is-the-loop).
+[Day 2's notes](docs/days/day-2.md#quão-rápido-é-o-ciclo).
 
 ### Parallel sessions in worktrees
 
@@ -1263,7 +1263,7 @@ git worktree prune                    # forget folders deleted by hand
   `git stash pop`.
 - Merge one PR at a time and move the next branch onto the new `main` first.
 - Parallel is as fast as its slowest session: Day 4 measured
-  [12:58 per feature in parallel against 6:36 alone](docs/days/day-4.md#numbers).
+  [12:58 per feature in parallel against 6:36 alone](docs/days/day-4.md#números).
 
 ### Working with Claude Code
 

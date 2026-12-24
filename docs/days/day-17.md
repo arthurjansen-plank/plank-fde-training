@@ -1,49 +1,56 @@
-# Day 17: A document interpreter
+# Dia 17: um intérprete de documentos
 
-> **Dec 16** · PRs [#136](https://github.com/arthurjansen-plank/plank-fde-training/pull/136)–[#139](https://github.com/arthurjansen-plank/plank-fde-training/pull/139) · Linear WB-74 to WB-77
+## O que o curso pedia
+
+O curso pedia para tirar dados tipados e validados de documentos (faturas, emails, formulários) com schemas Zod, nova tentativa quando falha e uma confiança por campo.
+A entrega: um motor de extração com 4 schemas (vagas, faturas, emails, cartas ou formulários), medido em 18 documentos rotulados,
+e o WorkBot recebendo um documento e registrando como pedido para o time certo, com os campos duvidosos marcados para revisão humana.
+Fizemos as quatro partes: os schemas, o motor com validação e nova tentativa, o eval (87 de 90 campos) e **File it from a document** em `/requests/new`.
+
+> **16 de dez.** · PRs [#136](https://github.com/arthurjansen-plank/plank-fde-training/pull/136)–[#139](https://github.com/arthurjansen-plank/plank-fde-training/pull/139) · Linear WB-74 a WB-77
 >
-> After the voice and video interpreters, a **document interpreter**: an
-> invoice, an email, a letter or a job posting, as a PDF, an image, a text
-> or a page, becomes a **typed record**. Each field has a confidence, and
-> the doubtful ones go to a person.
+> Depois dos intérpretes de voz e de vídeo, um **intérprete de documentos**: uma
+> fatura, um email, uma carta ou uma vaga, em PDF, imagem, texto
+> ou página, vira um **registro tipado**. Cada campo tem uma confiança, e
+> os duvidosos vão para uma pessoa.
 >
-> The model fills a **Zod schema**, not free text. When its record doesn't
-> fit, the validation error goes back to it, up to 3 attempts. An **eval on
-> 18 labeled documents** puts a number on it. On `/requests/new`, **File it
-> from a document** turns a PDF into a request for the right team, with the
-> record on the request and **Check** on the fields to review.
+> O modelo preenche um **schema Zod**, não texto livre. Quando o registro não
+> encaixa, o erro de validação volta para ele, até 3 tentativas. Um **eval em
+> 18 documentos rotulados** coloca um número nisso. Em `/requests/new`, **File it
+> from a document** transforma um PDF num pedido para o time certo, com o
+> registro no pedido e **Check** nos campos a revisar.
 
-**Contents**
+**Sumário**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [How it fits together](#2-how-it-fits-together)
-3. [Step 1: the 4 schemas (WB-74)](#3-step-1-the-4-schemas-wb-74)
-4. [Step 2: the engine, with validation and retry (WB-75)](#4-step-2-the-engine-with-validation-and-retry-wb-75)
-5. [Step 3: the eval on 18 documents (WB-76)](#5-step-3-the-eval-on-18-documents-wb-76)
-6. [Step 4: documents filed as requests (WB-77)](#6-step-4-documents-filed-as-requests-wb-77)
-7. [What the real runs and Codex found](#7-what-the-real-runs-and-codex-found)
-8. [How to run it, test it and change it](#8-how-to-run-it-test-it-and-change-it)
-9. [What we learned](#9-what-we-learned)
-10. [Open](#10-open)
-11. [File map](#11-file-map)
+1. [A ideia em um minuto](#1-a-ideia-em-um-minuto)
+2. [Como as partes se encaixam](#2-como-as-partes-se-encaixam)
+3. [Passo 1: os 4 schemas (WB-74)](#3-passo-1-os-4-schemas-wb-74)
+4. [Passo 2: o motor, com validação e nova tentativa (WB-75)](#4-passo-2-o-motor-com-validação-e-nova-tentativa-wb-75)
+5. [Passo 3: o eval em 18 documentos (WB-76)](#5-passo-3-o-eval-em-18-documentos-wb-76)
+6. [Passo 4: documentos registrados como pedidos (WB-77)](#6-passo-4-documentos-registrados-como-pedidos-wb-77)
+7. [O que as execuções reais e o Codex encontraram](#7-o-que-as-execuções-reais-e-o-codex-encontraram)
+8. [Como rodar, testar e mudar](#8-como-rodar-testar-e-mudar)
+9. [O que aprendemos](#9-o-que-aprendemos)
+10. [Em aberto](#10-em-aberto)
+11. [Mapa de arquivos](#11-mapa-de-arquivos)
 
 ---
 
-## 1. The idea in one minute
+## 1. A ideia em um minuto
 
-| Step        | Takes in                          | Gives back                                           | Where                  | Ticket |
-| ----------- | --------------------------------- | ---------------------------------------------------- | ---------------------- | ------ |
-| **Schemas** | —                                 | 4 Zod schemas the model fills in                     | `document-model.ts`    | WB-74  |
-| **Engine**  | A text, a URL, a PDF or an image  | The kind, a record, a confidence per field, `review` | `npm run extract`      | WB-75  |
-| **Eval**    | 18 labeled documents              | Kinds right and fields right, with the percentage    | `npm run extract:eval` | WB-76  |
-| **Intake**  | A PDF or image on `/requests/new` | A request for the right team, with its record        | `POST /api/documents`  | WB-77  |
+| Passo       | Recebe                                  | Devolve                                                | Onde                   | Ticket |
+| ----------- | --------------------------------------- | ------------------------------------------------------ | ---------------------- | ------ |
+| **Schemas** | —                                       | 4 schemas Zod que o modelo preenche                    | `document-model.ts`    | WB-74  |
+| **Motor**   | Um texto, uma URL, um PDF ou uma imagem | O tipo, um registro, uma confiança por campo, `review` | `npm run extract`      | WB-75  |
+| **Eval**    | 18 documentos rotulados                 | Tipos certos e campos certos, com a porcentagem        | `npm run extract:eval` | WB-76  |
+| **Intake**  | Um PDF ou imagem em `/requests/new`     | Um pedido para o time certo, com seu registro          | `POST /api/documents`  | WB-77  |
 
-The model reads PDFs and images itself, so there is **no OCR and no
-pdf-parse**: a file goes in as a file part.
+O próprio modelo lê PDFs e imagens, então **não há OCR nem
+pdf-parse**: um arquivo entra como file part.
 
 ---
 
-## 2. How it fits together
+## 2. Como as partes se encaixam
 
 ```mermaid
 flowchart LR
@@ -58,45 +65,45 @@ flowchart LR
   Q --> V["/requests/&lt;id&gt;: Documents, Check"]
 ```
 
-It is the routing workflow: a cheap first call names the kind, and the kind
-picks the schema of the second call.
+É o workflow de roteamento: uma primeira chamada barata diz o tipo, e o tipo
+escolhe o schema da segunda chamada.
 
 ---
 
-## 3. Step 1: the 4 schemas (WB-74)
+## 3. Passo 1: os 4 schemas (WB-74)
 
-`src/lib/document-model.ts` holds `Invoice`, `Email`, `Letter` (letters and
-filled forms) and `JobPosting`, keyed by kind in `schemas`.
+`src/lib/document-model.ts` guarda `Invoice`, `Email`, `Letter` (cartas e
+formulários preenchidos) e `JobPosting`, por tipo em `schemas`.
 
-- **Every field has a `describe()`**, which the model reads as the JSON
-  Schema's description. A test walks each schema and fails on any field
-  without one. It caught a real slip: `describe()` before `nullable()` put
-  the description inside the `anyOf`, where it doesn't belong to the field.
-- **`nullable()` where a document may be silent** (a due date, a tax), so
-  the model has an honest answer instead of inventing one.
-- **Enums say what each value means.** "complaint: something went wrong …
-  even if it also asks for a fix or a refund" keeps a damaged delivery a
-  complaint.
-- **Zod checks the format:** dates as `YYYY-MM-DD`, currencies as ISO 4217,
-  amounts as numbers.
+- **Todo campo tem um `describe()`**, que o modelo lê como a descrição do JSON
+  Schema. Um teste percorre cada schema e falha em qualquer campo
+  sem descrição. Ele pegou um deslize real: `describe()` antes de `nullable()` colocava
+  a descrição dentro do `anyOf`, onde ela não pertence ao campo.
+- **`nullable()` onde um documento pode não dizer** (uma data de vencimento, um imposto), para
+  o modelo ter uma resposta honesta em vez de inventar uma.
+- **Os enums dizem o que cada valor significa.** "complaint: something went wrong …
+  even if it also asks for a fix or a refund" mantém uma entrega danificada como
+  reclamação.
+- **O Zod confere o formato:** datas como `YYYY-MM-DD`, moedas como ISO 4217,
+  valores como números.
 
 ---
 
-## 4. Step 2: the engine, with validation and retry (WB-75)
+## 4. Passo 2: o motor, com validação e nova tentativa (WB-75)
 
-`extract(source, schema, model, { attempts, threshold })` in
-`src/lib/extract.ts` wraps the schema as `{ data, confidence: [{ field,
-score }] }` and calls `Output.object`.
+`extract(source, schema, model, { attempts, threshold })` em
+`src/lib/extract.ts` embrulha o schema como `{ data, confidence: [{ field,
+score }] }` e chama `Output.object`.
 
-- **Retry with the error.** On `NoObjectGeneratedError`, the raw text goes
-  back as an assistant message, then "That did not match the schema:
-  `<reason>`", where the reason lists each Zod issue with its path. After 3
-  calls it throws `ExtractionError`. Any other error (a 529, the network)
-  passes straight through after 1 call.
-- **`review`** lists the fields under 0.7, or with no score.
-- **`classify`** is a one-field enum whose descriptions are `KIND_LABELS`.
-- **`prepare`** fetches a URL once through `web.ts`, so classify and
-  extract read the same page.
+- **Nova tentativa com o erro.** Num `NoObjectGeneratedError`, o texto bruto volta
+  como mensagem do assistente, depois "That did not match the schema:
+  `<reason>`", onde o motivo lista cada problema do Zod com seu caminho. Depois de 3
+  chamadas, lança `ExtractionError`. Qualquer outro erro (um 529, a rede)
+  passa direto depois de 1 chamada.
+- **`review`** lista os campos abaixo de 0.7, ou sem nota.
+- **`classify`** é um enum de um campo só cujas descrições são `KIND_LABELS`.
+- **`prepare`** busca uma URL uma vez só através de `web.ts`, então classify e
+  extract leem a mesma página.
 
 ```text
 $ npm run extract content/eval/documents/email-1.txt
@@ -105,144 +112,144 @@ email (classified)
 1 attempt · $0.0005
 ```
 
-The live test rendered an invoice to a PDF and a form to a PNG with Chrome;
-all fields came back right, for $0.0014.
+O teste ao vivo renderizou uma fatura em PDF e um formulário em PNG com o Chrome;
+todos os campos voltaram certos, por $0.0014.
 
 ---
 
-## 5. Step 3: the eval on 18 documents (WB-76)
+## 5. Passo 3: o eval em 18 documentos (WB-76)
 
-`content/eval/documents` holds 18 documents and `expected.json`:
+`content/eval/documents` guarda 18 documentos e `expected.json`:
 
-| Kind     | Documents                                                                         |
-| -------- | --------------------------------------------------------------------------------- |
-| Invoices | A table (USD), prose (EUR), UK dates (GBP), a paid receipt, a bilingual one (BRL) |
-| Emails   | A complaint, an FYI, a question, a past-due reminder, a leave request             |
-| Jobs     | Hourly (USD, NOK), monthly (BRL), yearly (EUR, GBP); remote, hybrid, onsite       |
-| Letters  | A lease renewal, a filled IT access form, a fire inspection notice                |
+| Tipo    | Documentos                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------- |
+| Faturas | Uma tabela (USD), prosa (EUR), datas no formato do Reino Unido (GBP), um recibo pago, uma bilíngue (BRL) |
+| Emails  | Uma reclamação, um FYI, uma pergunta, um lembrete de atraso, um pedido de férias                         |
+| Vagas   | Por hora (USD, NOK), mensal (BRL), anual (EUR, GBP); remota, híbrida, presencial                         |
+| Cartas  | Uma renovação de aluguel, um formulário de acesso de TI preenchido, um aviso de inspeção de incêndio     |
 
-`npm run extract:eval` has Chrome render each one (a PDF for an invoice, a
-PNG otherwise, so the repo keeps no binaries), classifies it, extracts it
-with **its expected kind's schema** (so a wrong kind doesn't hide the field
-score) and compares field by field with `same`.
+`npm run extract:eval` faz o Chrome renderizar cada um (um PDF para uma fatura, um
+PNG nos outros casos, para o repositório não guardar binários), classifica, extrai
+com **o schema do tipo esperado** (para um tipo errado não esconder a nota dos
+campos) e compara campo a campo com `same`.
 
-Each document scores 5 fields, 90 in all, with job titles labeled whole
-and each email's list of requests (`actions`) scored.
+Cada documento pontua 5 campos, 90 no total, com títulos de vagas rotulados inteiros
+e a lista de pedidos de cada email (`actions`) pontuada.
 
-| Run | Kinds right     | Fields right   | Cost    | Time |
-| --- | --------------- | -------------- | ------- | ---- |
-| 1   | 18 of 18 (100%) | 87 of 90 (97%) | $0.0121 | 23 s |
-| 2   | 18 of 18 (100%) | 87 of 90 (97%) | $0.0123 | 22 s |
+| Execução | Tipos certos    | Campos certos  | Custo   | Tempo |
+| -------- | --------------- | -------------- | ------- | ----- |
+| 1        | 18 de 18 (100%) | 87 de 90 (97%) | $0.0121 | 23 s  |
+| 2        | 18 de 18 (100%) | 87 de 90 (97%) | $0.0123 | 22 s  |
 
-The same as the course's reference run (87 of 90). The 3 misses are free-text
-request lists: the model writes "Approve annual leave from Monday 4 January
-… in the HR system" for "approve the leave in the HR system", the same
-request in other words, which containment can't match.
+Igual à execução de referência do curso (87 de 90). Os 3 erros são listas de pedidos
+em texto livre: o modelo escreve "Approve annual leave from Monday 4 January
+… in the HR system" para "approve the leave in the HR system", o mesmo
+pedido em outras palavras, que a comparação por contenção não consegue casar.
 
-**The labels came first.** The first version of the set scored 95 fields
-and read 100%: titles matched by a shorter label, and no free-text lists. It
-measured less, not better. Relabeled to the reference's rules, one more
-label failed (a form's `requested`: "access", which the form never states)
-and was replaced by one it does state.
+**Os rótulos vieram primeiro.** A primeira versão do conjunto pontuava 95 campos
+e dava 100%: títulos casados por um rótulo mais curto, e nenhuma lista em texto livre. Ela
+media menos, não melhor. Rotulado de novo com as regras da referência, mais um
+rótulo falhou (o `requested` de um formulário: "access", que o formulário nunca diz)
+e foi trocado por um que ele diz.
 
 ---
 
-## 6. Step 4: documents filed as requests (WB-77)
+## 6. Passo 4: documentos registrados como pedidos (WB-77)
 
 - **`toRequest`**:
-  - an invoice goes to **finance**, titled "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35";
-  - an email's complaint or question goes to **support**, at the email's urgency;
-  - everything else goes to **operations**.
-- **`ingest`** runs prepare, classify, extract, `createRequest` and `saveDocument`. If the document can't be saved, the request is deleted, so no request is left without its record.
-- **The `documents` table** keeps the kind, name, data, confidence and review (cascade on delete). The file itself isn't kept.
-- **`POST /api/documents`** takes `{text}`, `{url}` or form-data `document`, with the chat's rate limit and a 110 s deadline. It answers 201, 400, 413, 429, 502 or 504.
-- **`FileUpload`** is Day 16's recording upload, generalized. It serves both Attach a recording and **File it from a document**, whose Server Action redirects to the new request.
-- **The Documents section** shows each field, its confidence, and **Check** on each field in `review`.
+  - uma fatura vai para **finance**, com o título "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35";
+  - a reclamação ou pergunta de um email vai para **support**, com a urgência do email;
+  - todo o resto vai para **operations**.
+- **`ingest`** roda prepare, classify, extract, `createRequest` e `saveDocument`. Se o documento não puder ser salvo, o pedido é apagado, então nenhum pedido fica sem seu registro.
+- **A tabela `documents`** guarda o tipo, nome, dados, confiança e revisão (cascade on delete). O arquivo em si não é guardado.
+- **`POST /api/documents`** recebe `{text}`, `{url}` ou form-data `document`, com o rate limit do chat e um prazo de 110 s. Responde 201, 400, 413, 429, 502 ou 504.
+- **`FileUpload`** é o upload de gravação do Dia 16, generalizado. Serve tanto Attach a recording quanto **File it from a document**, cuja Server Action redireciona para o novo pedido.
+- **A seção Documents** mostra cada campo, sua confiança, e **Check** em cada campo de `review`.
 
-In Chrome, everything real:
+No Chrome, tudo real:
 
-| Step                           | Result                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| Choose `invoice-1.pdf`         | The button disabled with "Reading the document…"                                   |
-| 3.9 s later                    | `/requests/<id>`: "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35" · Finance |
-| Documents                      | 9 fields, 96–98%: nothing to check on a clean invoice                              |
-| `POST {text}` of the complaint | 201: "Order 88213 arrived damaged - clinic opens Thursday" · support · high        |
-| `POST {url}` on localhost      | 400                                                                                |
-
----
-
-## 7. What the real runs and Codex found
-
-| Where       | Finding                                                                          | Outcome                                                   |
-| ----------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Test        | `describe()` before `nullable()` hid the description in the `anyOf`              | Fixed: `describe()` last; a test checks every field       |
-| #137, Codex | A URL was fetched twice, for classify and extract (P2)                           | Fixed: `prepare` fetches once                             |
-| #137, Codex | `attempts: 0` threw a misleading `ExtractionError` (P2)                          | Fixed: a `RangeError` before any call                     |
-| #137, Codex | Provider and network errors retried and masked (P1)                              | Disproved: a test shows a 529 passes through after 1 call |
-| Chrome      | A running dev server lacked the new table; a request was left without its record | Fixed: `ingest` deletes the request when the save fails   |
-| #139, Codex | The Server Action had no deadline for up to 4 model calls (P1)                   | Fixed: 110 s; a message, or 504 on the route              |
-| #139, Codex | A file's declared type was trusted (P2)                                          | Fixed: `sniff` reads the first bytes                      |
-
-Codex found nothing on #136 and #138: 5 findings in all, 4 fixed and 1
-disproved.
+| Passo                       | Resultado                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| Escolher `invoice-1.pdf`    | O botão desabilitado com "Reading the document…"                                   |
+| 3.9 s depois                | `/requests/<id>`: "Pay Acme Supplies Co. invoice INV-4471, USD 1,551.35" · Finance |
+| Documents                   | 9 campos, 96–98%: nada a conferir numa fatura limpa                                |
+| `POST {text}` da reclamação | 201: "Order 88213 arrived damaged - clinic opens Thursday" · support · high        |
+| `POST {url}` em localhost   | 400                                                                                |
 
 ---
 
-## 8. How to run it, test it and change it
+## 7. O que as execuções reais e o Codex encontraram
 
-- **One document:** `npm run extract <file or url> [-- --as invoice]`.
-- **The eval:** `npm run extract:eval [-- --only invoice-2]`, about $0.012.
-- **On the site:** `/requests/new`, File it from a document. A running
-  `next dev` needs a restart (or a fresh connection) for the `documents`
-  table.
-- **Tests:** `npm test -- document extract` (the filter matches paths, and
-  the tests live in `__tests__/`); live: `npm run test:live --
+| Onde        | Achado                                                                          | Resultado                                                        |
+| ----------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Teste       | `describe()` antes de `nullable()` escondia a descrição no `anyOf`              | Corrigido: `describe()` por último; um teste confere todo campo  |
+| #137, Codex | Uma URL era buscada duas vezes, para classify e extract (P2)                    | Corrigido: `prepare` busca uma vez                               |
+| #137, Codex | `attempts: 0` lançava um `ExtractionError` enganoso (P2)                        | Corrigido: um `RangeError` antes de qualquer chamada             |
+| #137, Codex | Erros do provedor e da rede eram repetidos e mascarados (P1)                    | Refutado: um teste mostra que um 529 passa direto após 1 chamada |
+| Chrome      | Um dev server rodando não tinha a nova tabela; um pedido ficou sem seu registro | Corrigido: `ingest` apaga o pedido quando o save falha           |
+| #139, Codex | A Server Action não tinha prazo para até 4 chamadas ao modelo (P1)              | Corrigido: 110 s; uma mensagem, ou 504 na rota                   |
+| #139, Codex | Confiava-se no tipo declarado de um arquivo (P2)                                | Corrigido: `sniff` lê os primeiros bytes                         |
+
+O Codex não achou nada no #136 nem no #138: 5 achados no total, 4 corrigidos e 1
+refutado.
+
+---
+
+## 8. Como rodar, testar e mudar
+
+- **Um documento:** `npm run extract <file or url> [-- --as invoice]`.
+- **O eval:** `npm run extract:eval [-- --only invoice-2]`, cerca de $0.012.
+- **No site:** `/requests/new`, File it from a document. Um `next dev`
+  rodando precisa reiniciar (ou de uma conexão nova) por causa da tabela
+  `documents`.
+- **Testes:** `npm test -- document extract` (o filtro casa com caminhos, e
+  os testes ficam em `__tests__/`); ao vivo: `npm run test:live --
 src/lib/__tests__/extract.live.test.ts`.
-- **A new kind:** a schema in `document-model.ts` (described, with
-  `nullable()` where it may be silent), a `KIND_LABELS` line, a case in
-  `toRequest`, and labeled documents in the eval.
+- **Um novo tipo:** um schema em `document-model.ts` (descrito, com
+  `nullable()` onde o documento pode não dizer), uma linha em `KIND_LABELS`, um caso em
+  `toRequest`, e documentos rotulados no eval.
 
 ---
 
-## 9. What we learned
+## 9. O que aprendemos
 
-- **Descriptions are the prompt.** The model reads the schema; a field
-  without a description is a field it guesses.
-- **Let the model say "not stated".** `nullable()` beats an invented date.
-- **Feed the error back.** A validation error with its path is a precise
-  instruction for the next attempt.
-- **A grader must fail things.** Tests for what `same` refuses keep the
-  eval from passing everything.
-- **Know what the number measures.** Lenient labels read 95 of 95; labels
-  as strict as the reference's read 87 of 90. The engine didn't change.
-- **Two writes that belong together must fail together.**
-- **Trust bytes, not names.** A file's type is what its first bytes say.
-
----
-
-## 10. Open
-
-- **The Check badge on a real document**: the clean invoice had nothing
-  doubtful. A blurry photo or a handwritten form would show it.
-- **A harder eval set**: scans, handwriting, multi-page PDFs; a model
-  grader for free-text lists.
-- **The 0.7 threshold** is a guess; the eval could tune it.
-- **The rate limit** is per server instance, in memory, like the chat's.
+- **As descrições são o prompt.** O modelo lê o schema; um campo
+  sem descrição é um campo que ele chuta.
+- **Deixe o modelo dizer "não informado".** `nullable()` é melhor que uma data inventada.
+- **Devolva o erro.** Um erro de validação com seu caminho é uma instrução
+  precisa para a próxima tentativa.
+- **Um avaliador precisa reprovar coisas.** Testes do que `same` recusa impedem
+  o eval de aprovar tudo.
+- **Saiba o que o número mede.** Rótulos tolerantes davam 95 de 95; rótulos
+  tão rígidos quanto os da referência dão 87 de 90. O motor não mudou.
+- **Duas escritas que andam juntas precisam falhar juntas.**
+- **Confie nos bytes, não nos nomes.** O tipo de um arquivo é o que seus primeiros bytes dizem.
 
 ---
 
-## 11. File map
+## 10. Em aberto
 
-| File                                                                 | Role                                                                |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `src/lib/document-model.ts`                                          | The 4 schemas, `KINDS`, `KIND_LABELS`                               |
-| `src/lib/extract.ts`                                                 | `Source`, `prepare`, `content`, `extract`, `classify`, `reasonOf`   |
-| `cli/extract.ts`                                                     | `npm run extract`                                                   |
-| `content/eval/documents/`                                            | 18 labeled documents and `expected.json`                            |
-| `src/lib/extract-eval.ts`, `cli/extract-eval.ts`                     | `same`, `score`, the rows and totals; `npm run extract:eval`        |
-| `src/lib/documents.ts`                                               | `toRequest`, `sniff`, `fileSource`, `ingest`, the `documents` table |
-| `src/app/api/documents/`                                             | `POST /api/documents`: schemas, route, tests                        |
-| `src/app/requests/new/actions.ts`                                    | `submitDocument`                                                    |
-| `src/components/file-upload.tsx`                                     | `FileUpload` (recordings and documents)                             |
-| `src/app/requests/[id]/documents-section.tsx`, `document-fields.tsx` | The Documents section, Check badges                                 |
-| `docs/design/file-documents-as-requests.html`                        | The screens' design (also in Figma)                                 |
+- **O selo Check num documento real**: a fatura limpa não tinha nada
+  duvidoso. Uma foto borrada ou um formulário escrito à mão mostrariam.
+- **Um conjunto de eval mais difícil**: digitalizações, letra à mão, PDFs de várias páginas; um
+  avaliador por modelo para listas em texto livre.
+- **O limite de 0.7** é um chute; o eval poderia ajustá-lo.
+- **O rate limit** é por instância do servidor, em memória, como o do chat.
+
+---
+
+## 11. Mapa de arquivos
+
+| Arquivo                                                              | Papel                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `src/lib/document-model.ts`                                          | Os 4 schemas, `KINDS`, `KIND_LABELS`                               |
+| `src/lib/extract.ts`                                                 | `Source`, `prepare`, `content`, `extract`, `classify`, `reasonOf`  |
+| `cli/extract.ts`                                                     | `npm run extract`                                                  |
+| `content/eval/documents/`                                            | 18 documentos rotulados e `expected.json`                          |
+| `src/lib/extract-eval.ts`, `cli/extract-eval.ts`                     | `same`, `score`, as linhas e os totais; `npm run extract:eval`     |
+| `src/lib/documents.ts`                                               | `toRequest`, `sniff`, `fileSource`, `ingest`, a tabela `documents` |
+| `src/app/api/documents/`                                             | `POST /api/documents`: schemas, rota, testes                       |
+| `src/app/requests/new/actions.ts`                                    | `submitDocument`                                                   |
+| `src/components/file-upload.tsx`                                     | `FileUpload` (gravações e documentos)                              |
+| `src/app/requests/[id]/documents-section.tsx`, `document-fields.tsx` | A seção Documents, selos Check                                     |
+| `docs/design/file-documents-as-requests.html`                        | O design das telas (também no Figma)                               |
