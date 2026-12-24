@@ -210,3 +210,41 @@ rest stay, each with its reason:
 - **The agent frameworks** cost only on an upgrade; they go when D17's comparison is no longer needed.
 - **The reply pipeline** runs only in the terminal; it waits for the analyst's measurement to say whether its
   subagents are worth keeping.
+
+### One agent or several (WB-143)
+
+`ROUTES= npm run compare:agents` at commit `e15ccc3`, 2026-12-23, on the production routes: the analyst on Sonnet
+(research) with its specialists on Haiku (read), and one agent with the same tools on each; the judge on Sonnet. Web
+search was off (no Brave key) for all 3, and every design browsed on Haiku. 39 reports, none failed, about $0.92 and 20
+minutes. Score · dollars · seconds per question:
+
+| Question                 | delegating                | one large                 | one small                 |
+| ------------------------ | ------------------------- | ------------------------- | ------------------------- |
+| hotel-limit              | 1.00 · $0.0244 · 38 s     | 1.00 · $0.0273 · 26 s     | 0.95 · $0.0014 · 4 s      |
+| refund-approval          | 1.00 · $0.0465 · 32 s     | 1.00 · $0.0462 · 12 s     | 1.00 · $0.0029 · 30 s     |
+| expense-deadline         | 1.00 · $0.0287 · 38 s     | 0.90 · $0.0300 · 26 s     | 0.85 · $0.0025 · 8 s      |
+| purchase-approval        | 1.00 · $0.0291 · 42 s     | 1.00 · $0.0315 · 28 s     | 0.90 · $0.0022 · 6 s      |
+| vacation-portuguese      | 1.00 · $0.0270 · 18 s     | 1.00 · $0.0391 · 48 s     | 1.00 · $0.0016 · 5 s      |
+| policies-code-of-conduct | 1.00 · $0.0245 · 61 s     | 1.00 · $0.0417 · 9 s      | 1.00 · $0.0018 · 5 s      |
+| faq-contact-support      | 1.00 · $0.0319 · 63 s     | 1.00 · $0.0470 · 8 s      | 1.00 · $0.0027 · 49 s     |
+| policies-equipment       | 1.00 · $0.0336 · 44 s     | 1.00 · $0.0438 · 30 s     | 1.00 · $0.0033 · 10 s     |
+| faq-business-accounts    | 1.00 · $0.0223 · 56 s     | 1.00 · $0.0400 · 8 s      | 1.00 · $0.0021 · 6 s      |
+| faq-damaged-items        | 1.00 · $0.0323 · 63 s     | 1.00 · $0.0449 · 8 s      | 1.00 · $0.0026 · 28 s     |
+| policies-refunds         | 1.00 · $0.0241 · 16 s     | 1.00 · $0.0317 · 26 s     | 1.00 · $0.0025 · 28 s     |
+| policies-remote-work     | 1.00 · $0.0215 · 55 s     | 1.00 · $0.0253 · 5 s      | 1.00 · $0.0021 · 46 s     |
+| faq-returns              | 1.00 · $0.0468 · 76 s     | 1.00 · $0.0432 · 9 s      | 1.00 · $0.0026 · 29 s     |
+| **Mean**                 | **1.00** · $0.0302 · 46 s | **0.99** · $0.0378 · 19 s | **0.98** · $0.0023 · 20 s |
+| sd · detectable          | 0.00 · 0.00               | 0.03 · 0.02               | 0.05 · 0.04               |
+
+**The rule, written before the run** (2026-12-23 19:09 UTC, at `e15ccc3`): the margin between 2 designs is the larger
+of their detectable changes, 1.96 · sd · √(2/n). A difference in mean score under it is noise, no reason to keep the
+costlier design; above it, the better score wins. A one-agent design within the margin of the delegation, or above it,
+that costs less per question wins; between the 2 one-agent designs the cheaper wins unless the other scores better by
+more than the margin. A design that wins on score by more than the margin but costs more goes to the owner with both
+numbers. Seconds only break a tie: they include Voyage's rate-limit waits.
+
+**Applied:** one agent on the small model scores 0.98 against the delegation's 1.00. The gap, 0.02, is under the margin
+of 0.04, and it costs **$0.0023 a question against $0.0302 (13 times less) in 20 s against 46 s**: one agent on Haiku
+wins. One agent on Sonnet (0.99) costs more than both and wins nothing. Paired by question, Haiku alone was never
+better than the delegation and lower on 3 of 13 (hotel-limit 0.95, expense-deadline 0.85, purchase-approval 0.90); the
+rule counts that as noise at 13 questions, and D20 keeps the numbers beside the decision.
