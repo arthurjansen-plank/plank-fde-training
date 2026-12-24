@@ -145,18 +145,16 @@ runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()`
   returns `find` (top 10 paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
   A path outside the sections is "not found", the same as a missing one. `customerSections` comes from
   `content/customer.json` (`faq` and `policies`): all the public web chat and the reply pipeline's researcher may read.
-- `src/lib/investigate.ts` is the research analyst on `runAgent`: `investigate(question, { analyst, specialist },
-options)`. The analyst delegates to 2 specialists, each a tool whose run is its own `runAgent` on the small
-  model (`specialist()`): `ask_knowledge_base` (`find`, `ls`, `cat`, `grep`, every section) first, `ask_web`
-  (`read_url`, `browse_site`, `web_search` with `BRAVE_SEARCH_KEY`) only for gaps. All 3 share one findings list
-  (`save_finding`; each specialist starts from "Known so far"), and each logs typed `Entry` records (agent,
-  time) and its own cost. Limits: 8 steps, $0.20, 90 s a specialist; 15, $0.50, 300 s the analyst, whose
-  deadline also stops a running specialist (`runAgent`'s `signal`). A run cut short returns `partialReport`.
-  `/investigate` in `npm run chat` runs it (`runInvestigation` in `chat.ts`): one line per entry (`formatEntry`:
-  clock, agent, `·` thought, `⚙` tool, `✓` finish), then the cost by agent and in all; it records each agent's tokens.
-- `src/lib/reports.ts` files the analyst's reports on requests (`reports` table, cascade on delete): `saveReport` and
-  `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request,
-  saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
+- `src/lib/investigate.ts` is the research agent, one `runAgent` loop: `investigate(question, model, options)` with the
+  knowledge tools (every section), `read_url`, `browse_site`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`
+  and `write_report`; `web: false` keeps it to the knowledge base. The log is typed `Entry` records (time, no agent)
+  and the bill is one `usage`, the browser's model calls included and counted against its limits (15 steps, $0.50,
+  300 s). A run cut short returns `partialReport`. It was an analyst with 2 specialist agents; one agent on Haiku
+  scored within the noise for 13 times less (D20): a second agent comes back only when an eval shows it helps.
+  `/investigate` in `npm run chat` runs it on the provider's small model (`runInvestigation` in `chat.ts`): one line
+  per entry (`formatEntry`: clock, `·` thought, `⚙` tool, `✓` finish), then the report and its cost.
+- `src/lib/reports.ts` files the research agent's reports on requests (`reports` table, cascade on delete): `saveReport` and
+  `latestReport`. `investigateRequest(id)` in `src/app/requests/[id]/actions.ts` runs `investigate` on the request over `customerSections` only (the page has no sign-in, and the web tools share the agent's context), saves, tracks `request_investigated` and calls `refresh()`; keep its per-request limit (3 an hour). It never
   throws: when no report is made it returns a message, which `InvestigateForm` (`useActionState`) shows. The page sets
   `maxDuration = 300`; `ResearchSection` shows the latest report, `PendingButton` the pending state.
 - `src/lib/recordings.ts` keeps what a recording became (`recordings` table, cascade on delete: `name`, `seconds`,

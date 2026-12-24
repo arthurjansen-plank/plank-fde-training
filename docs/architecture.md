@@ -53,19 +53,18 @@ are off there and run locally.
 
 The system is a hybrid: each job uses the simplest pattern that does it.
 
-| Agent                                                  | Pattern                                     | Model                                       | Tools                                                                                  | What ends a run                                                |
-| ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Chat** (`web-chat.ts`)                               | One agent with tools                        | Haiku                                       | `find`, `ls`, `cat`, `grep` over the FAQ and policies; calculator; `read_url`          | The answer, or 8 model calls                                   |
-| **Research analyst** (`investigate.ts`)                | An orchestrator with 2 specialists          | Haiku                                       | `ask_knowledge_base`, `ask_web`, `save_finding`                                        | The report, or 15 steps, $0.50 or 300 s                        |
-| ↳ **Knowledge** and **web** specialists                | An agent the analyst calls as a tool        | Haiku                                       | Knowledge: the 4 document tools, every section. Web: `read_url`, `browse_site`, search | The answer, or 8 steps, $0.20 or 90 s each                     |
-| **Browser** (`browse.ts`)                              | A loop of screenshot, then one action       | Haiku                                       | Click, type, scroll in Chrome                                                          | Done, gave up, or 8 steps (15 in the terminal)                 |
-| **Reply pipeline** (`explainer.ts`, terminal only)     | Orchestrator, researcher, writer and editor | Haiku; Sonnet for the writer and the editor | Only the researcher has tools: the 4 document tools over the FAQ and policies          | The editor approves, 2 revisions, or 20 turns. No dollar limit |
-| **Document approval** (`inngest/document-approval.ts`) | An event-driven workflow, not an agent      | Haiku, 2 calls                              | None: the steps are fixed                                                              | Filed, rejected, failed, or expired after 3 days               |
+| Agent                                                  | Pattern                                     | Model                                       | Tools                                                                                   | What ends a run                                                |
+| ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Chat** (`web-chat.ts`)                               | One agent with tools                        | Haiku                                       | `find`, `ls`, `cat`, `grep` over the FAQ and policies; calculator; `read_url`           | The answer, or 8 model calls                                   |
+| **Research agent** (`investigate.ts`)                  | One agent with tools                        | Haiku                                       | The 4 document tools (every section), `read_url`, `browse_site`, search, `save_finding` | The report, or 15 steps, $0.50 or 300 s                        |
+| **Browser** (`browse.ts`)                              | A loop of screenshot, then one action       | Haiku                                       | Click, type, scroll in Chrome                                                           | Done, gave up, or 8 steps (15 in the terminal)                 |
+| **Reply pipeline** (`explainer.ts`, terminal only)     | Orchestrator, researcher, writer and editor | Haiku; Sonnet for the writer and the editor | Only the researcher has tools: the 4 document tools over the FAQ and policies           | The editor approves, 2 revisions, or 20 turns. No dollar limit |
+| **Document approval** (`inngest/document-approval.ts`) | An event-driven workflow, not an agent      | Haiku, 2 calls                              | None: the steps are fixed                                                               | Filed, rejected, failed, or expired after 3 days               |
 
 - **Chat is one agent** because a person waits for it, and one model with 6 tools
   answers in about a second.
-- **The analyst delegates** because reading documents and reading the web need
-  different tools, and each specialist's long reading stays out of the others' context.
+- **Research is one agent** because one agent with every tool scored within the noise of an analyst
+  delegating to 2 specialists, for 13 times less (D20, "One agent or several" below).
 - **The reply pipeline has an editor** because its text goes to a customer.
 - **Documents use a workflow** because the steps never change and one of them
   waits days for a person.
@@ -148,7 +147,7 @@ and facts about the person from Postgres.
 - **LangGraph.js over the Claude and OpenAI agent SDKs** for a new agent (D17), because it sent the
   fewest tokens on the same 5 topics and resumes a killed run, at the price of writing the graph by hand
   (`docs/frameworks.md`).
-- **Our own agent loop over a framework** for the analyst, because we need limits
+- **Our own agent loop over a framework** for the research agent, because we need limits
   in dollars and seconds, at the price of maintaining it.
 - **Conversations in the browser over the database**, because there is no sign-in
   and less personal data to protect, at the price of losing them on another device.
@@ -168,7 +167,7 @@ and facts about the person from Postgres.
 | A workflow step        | Retried 3 times from that step. Repeating a step never files or sends twice                                                                                             |
 
 **Also in place:** 20 AI requests per 5 minutes for each visitor and 60 for each
-address; spending limits on the analyst; only public web addresses can be
+address; spending limits on the research agent; only public web addresses can be
 fetched; an admin password for prompt changes; an hourly watch that alerts when
 over 10% of calls fail or the day passes $5; and 12 golden cases to score a
 prompt before it gets traffic.

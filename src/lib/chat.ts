@@ -10,8 +10,6 @@ import {
   type ToolCall,
 } from "@/lib/providers";
 import {
-  type Agent,
-  AGENTS,
   type Entry,
   type InvestigateOptions,
   investigate,
@@ -233,13 +231,13 @@ export async function runResearch(
   return answer;
 }
 
-// One log entry on one line: the clock and the agent, then · for a thought,
+// One log entry on one line: the clock, then · for a thought,
 // ⚙ (✗ when it failed) for a tool call, or ✓ for a finish with its steps
 // and dollars. Entries are typed records; this is the only place that turns
 // them into text.
 export function formatEntry(entry: Entry): string {
   const clock = entry.at.toTimeString().slice(0, 8);
-  const head = `${clock} ${entry.agent.padEnd(9)}`;
+  const head = clock;
   switch (entry.kind) {
     case "thought":
       return `${head} · ${oneLine(entry.text, 200)}`;
@@ -250,25 +248,15 @@ export function formatEntry(entry: Entry): string {
   }
 }
 
-// The bill by agent and in all, on one line.
-export function formatAgentCost(
-  cost: Record<Agent, number>,
-  total: number,
-): string {
-  return `Cost: ${AGENTS.map((a) => `${a} ${dollars(cost[a])}`).join(" · ")} · total ${dollars(total)}`;
-}
-
-// Runs /investigate: the analyst and its 2 specialists, one line per log
-// entry as it happens (thoughts and tool calls dimmed), then the report and
-// the cost by agent. Each agent's tokens are recorded on the session, so
-// /cost counts them.
+// Runs /investigate: the research agent, one line per log entry as it
+// happens (thoughts and tool calls dimmed), then the report and its cost.
+// Its tokens are recorded on the session, so /cost counts them.
 export async function runInvestigation(
   session: Session,
   question: string,
   write: (text: string) => void,
   options: {
-    analyst: { model: LanguageModel; id: string };
-    specialist: { model: LanguageModel; id: string };
+    model: { model: LanguageModel; id: string };
     limits?: InvestigateOptions["limits"];
     braveSearchKey?: string;
   },
@@ -276,9 +264,9 @@ export async function runInvestigation(
 ): Promise<string> {
   const dim = (line: string) =>
     color ? `${DIM}${line}${RESET}\n` : `${line}\n`;
-  const { report, usage, run, cost, total } = await investigate(
+  const { report, usage, run } = await investigate(
     question,
-    { analyst: options.analyst.model, specialist: options.specialist.model },
+    options.model.model,
     {
       limits: options.limits,
       braveSearchKey: options.braveSearchKey,
@@ -292,13 +280,8 @@ export async function runInvestigation(
       },
     },
   );
-  await session.record(options.analyst.id, usage.analyst, "investigate");
-  for (const agent of ["knowledge", "web"] as const) {
-    if (usage[agent].inputTokens > 0) {
-      await session.record(options.specialist.id, usage[agent], "investigate");
-    }
-  }
+  await session.record(options.model.id, usage, "investigate");
   write(`\n${report}\n\n`);
-  write(`${formatAgentCost(cost, total)} (${run.stopped})\n`);
+  write(`Cost: ${dollars(usage.dollars)} (${run.stopped})\n`);
   return report;
 }

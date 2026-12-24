@@ -85,19 +85,15 @@ async function main() {
     }
     if (command?.investigate) {
       try {
-        // The analyst runs on the session's model, the specialists on the
-        // provider's small one, all on the AI SDK.
+        // On the provider's small model: one agent on it scored within the
+        // noise of the delegation, for 13 times less (D20).
         const small = MODEL_SIZES[session.provider].small;
         await runInvestigation(
           session,
           command.investigate,
           (text) => process.stdout.write(text),
           {
-            analyst: {
-              model: aiModel(session.provider, session.model, { auth }),
-              id: session.model,
-            },
-            specialist: {
+            model: {
               model: aiModel(session.provider, small, { auth }),
               id: small,
             },

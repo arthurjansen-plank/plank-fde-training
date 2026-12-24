@@ -68,11 +68,8 @@ Do not add a pnpm or yarn lockfile.
 - `npm run chat [-- --provider --model --effort --temperature --max-tokens --auth]` talks to WorkBot in the terminal.
 - `npm run knowledge:index` rebuilds the knowledge base's search index (52 documents → chunks).
 - `npm run compare:retrieval [-- --words --only <n>]` answers 10 questions by top-5 retrieval and by the
-  research analyst (knowledge specialist only), with grades and tokens; each row ends with both columns' dollars
+  research agent (knowledge base only), with grades and tokens; each row ends with both columns' dollars
   (`formatRow` in `src/lib/compare-retrieval.ts`; Haiku, about $0.07).
-- `npm run compare:agents [-- --only <id>]` asks the 13 golden answer cases of the analyst with its 2 specialists and of
-  one agent with the same tools on the large and the small model; the judge scores each, then a table of score,
-  dollars and seconds per question, the means and 1.96·sd·√(2/n) (`src/lib/compare-agents.ts`; about $1).
 - `npm run frameworks [-- --only langgraph|claude|openai --topic <id> --thread <id>]` runs the research agent on
   LangGraph.js, the Claude Agent SDK and the OpenAI Agents SDK over the 5 topics in `content/eval/topics.json`: a row
   per run (time, tool calls, tokens, dollars, findings), totals per framework with the change against each one's

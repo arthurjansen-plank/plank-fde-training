@@ -10,6 +10,7 @@ import { z } from "zod";
 import { track } from "@/lib/analytics";
 import { config } from "@/lib/config";
 import { investigate } from "@/lib/investigate";
+import { customerSections } from "@/lib/knowledge-tools";
 import { rateLimiter } from "@/lib/rate-limit";
 import { getRecording, saveRecording } from "@/lib/recordings";
 import { saveReport } from "@/lib/reports";
@@ -96,20 +97,21 @@ export async function investigateRequest(
     const result = await withTrace(
       { tenant: "admin", name: "investigate" },
       () =>
-        investigate(
-          question,
-          { analyst: modelFor("research"), specialist: modelFor("read") },
-          { braveSearchKey: config.braveSearchKey },
-        ),
+        investigate(question, modelFor("research"), {
+          braveSearchKey: config.braveSearchKey,
+          // The page has no sign-in: only what customers may read, so a
+          // prompt injection has nothing internal to send out.
+          sections: customerSections,
+        }),
     );
     await saveReport(request.id, {
       report: result.report,
       findings: result.findings,
-      dollars: result.total,
+      dollars: result.usage.dollars,
     });
     await track("request_investigated", {
       requestId: request.id,
-      dollars: result.total,
+      dollars: result.usage.dollars,
       findings: result.findings.length,
       outcome: result.run.stopped,
     });

@@ -40,13 +40,15 @@ export const ROUTE_NAMES: readonly Route[] = [
   "openai/large",
 ];
 
-// Small models chat, extract and read; large ones lay out pages, write
-// reports and triage, where Haiku put a request on the wrong team or priority
-// 4 times as often (D18; the measurements are in docs/routing.md).
+// Small models chat, extract, read and research; large ones lay out pages and
+// triage, where Haiku put a request on the wrong team or priority 4 times as
+// often (D18; the measurements are in docs/routing.md). Research: one agent on
+// Haiku scored 0.98 on the 13 answer cases against the delegation's 1.00,
+// under the 0.04 noise, for $0.0023 a question against $0.0302 (D20).
 export const routes: Record<Task, readonly Route[]> = {
   chat: ["anthropic/small", "anthropic/large"],
   generate: ["anthropic/large", "anthropic/small"],
-  research: ["anthropic/large", "anthropic/small"],
+  research: ["anthropic/small", "anthropic/large"],
   summarize: ["anthropic/small", "anthropic/large"],
   extract: ["anthropic/small", "anthropic/large"],
   triage: ["anthropic/large", "anthropic/small"],
