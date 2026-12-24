@@ -1,7 +1,7 @@
 # Fieldstone Supply, the customer
 
 Fieldstone Supply sells and ships supplies to consumers and to business accounts, from its own warehouse.
-It is the course's customer: no contract exists. What it asked for is the backlog (`docs/backlog.md`), one
+It is the course's customer: no contract exists. What it asked for is the backlog (`docs/backlog/`), one
 ticket each, and what WorkBot does today is [product/workbot.md](../product/workbot.md).
 
 ## Its teams

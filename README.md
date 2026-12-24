@@ -1503,7 +1503,7 @@ One change per commit. The subject line follows this pattern:
 | `[CHORE]`   | upkeep with no app change: dependencies, CI, tooling, config | `[CHORE] Move shadcn to devDependencies`                |
 
 - **Ticket id:** when the commit works on a ticket in
-  [`docs/backlog.md`](docs/backlog.md), end the subject with its id, like
+  [`docs/backlog/`](docs/backlog/README.md), end the subject with its id, like
   `(WB-6)`. That links the commit to the ticket's acceptance criteria. Ticket
   ids go in commit subjects only, never in code.
 - **Short:** at most 72 characters, in English, starting with a verb (Add,

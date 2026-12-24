@@ -157,7 +157,7 @@ Do not add a pnpm or yarn lockfile.
 - Do write the subject as `[TYPE] Short message (WB-<n>)`, in English, imperative,
   at most 72 characters. TYPE is one of: CREATE, UPDATE, FIX, IMPROVE, REMOVE,
   DOCS, TEST, CHORE (see `README.md`, "Commit messages").
-- Do add the ticket id from `docs/backlog.md` when the commit works on a ticket.
+- Do add the ticket id from `docs/backlog/` when the commit works on a ticket.
   Ticket ids go in commit subjects only, never in code.
 - Do name branches `feature-<name>-<detail>`, in lowercase kebab-case.
 - Don't commit `.env` files, secrets or build output.
@@ -209,7 +209,8 @@ Do not add a pnpm or yarn lockfile.
 - `scripts/` holds dev scripts that run with Node, outside the app.
 - `site/` is the public site, a second Next.js app and npm workspace (`workbot-site`).
   Read `site/AGENTS.md` before changing it; the root tsconfig and ESLint skip it.
-- `docs/backlog.md` copies the Linear tickets (team WB), one `## WB-<n>:` section each.
+- `docs/backlog/` copies the Linear tickets (team WB): `week-<n>.md` holds course days `5n-4` to `5n`
+  (its day tables, then one `## WB-<n>:` section each, by the ticket's Day); `README.md` is the index.
 - `docs/agentic-development.md` is how we work with the 3 agents: the policy, the brain, issue to PR, and how
   to check each agent loads the policy.
 - `docs/architecture.md` explains the system in 3 pages: the agents, data, tradeoffs and what is missing. Update it
