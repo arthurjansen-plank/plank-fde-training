@@ -11,7 +11,7 @@ work that follows the same steps every time; WorkBot runs those steps and brings
 | `/chat`                                 | Anyone, no sign-in                             | Questions answered from the FAQ and policies, with the source                              |
 | `/voice`                                | Anyone; speak, or type when there is no speech | Describe a problem out loud; WorkBot asks up to 2 questions and files it                   |
 | `/requests`, `/requests/new`            | Employees                                      | File, follow and edit work requests; file one from a document                              |
-| `/requests/<id>`                        | Anyone, no sign-in (meant for the owning team) | Status, the analyst's report (Investigate), recordings                                     |
+| `/requests/<id>`                        | Anyone, no sign-in (meant for the owning team) | Status, the research agent's report (Investigate), recordings                              |
 | `/policies`                             | Employees                                      | The company policies, read as pages                                                        |
 | `/dashboards`                           | Anyone, today                                  | A dashboard, form or timeline built from the live requests                                 |
 | `/admin/inbox`                          | Reviewers                                      | Upload documents, approve or reject the doubtful ones                                      |
