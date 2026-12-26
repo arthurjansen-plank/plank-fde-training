@@ -11,3 +11,12 @@
 {"at":"2026-12-23T16:53:48.434Z","commit":"83d8bcd","task":"chat","smoke":false,"mean":0.9764516129032258,"margin":0.023377281517066795,"cases":31}
 {"at":"2026-12-23T16:53:48.435Z","commit":"83d8bcd","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
 {"at":"2026-12-23T16:53:48.435Z","commit":"83d8bcd","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2026-12-24T04:42:28.783Z","commit":"cb8e751","task":"chat","smoke":false,"mean":0.9651612903225807,"margin":0.03680014565210459,"cases":31}
+{"at":"2026-12-24T04:42:28.784Z","commit":"cb8e751","task":"triage","smoke":false,"mean":0.95,"margin":0.053676810635506285,"cases":30}
+{"at":"2026-12-24T04:42:28.784Z","commit":"cb8e751","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2026-12-25T04:43:56.836Z","commit":"18ee224","task":"chat","smoke":false,"mean":0.9667741935483872,"margin":0.03818113320166816,"cases":31}
+{"at":"2026-12-25T04:43:56.836Z","commit":"18ee224","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
+{"at":"2026-12-25T04:43:56.836Z","commit":"18ee224","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2026-12-26T04:35:21.331Z","commit":"18ee224","task":"chat","smoke":false,"mean":0.9796774193548387,"margin":0.02245155190346588,"cases":31}
+{"at":"2026-12-26T04:35:21.331Z","commit":"18ee224","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
+{"at":"2026-12-26T04:35:21.331Z","commit":"18ee224","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
