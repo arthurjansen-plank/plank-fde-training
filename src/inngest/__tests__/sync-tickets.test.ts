@@ -33,9 +33,17 @@ describe("the ticket sync", () => {
     ]);
   });
 
+  it("retries a failed pull 3 times, one run at a time", () => {
+    expect(syncTickets.opts).toMatchObject({
+      retries: 3,
+      concurrency: { limit: 1 },
+    });
+  });
+
   it("skips without a repository", async () => {
     github.githubEnabled.mockReturnValue(false);
     expect(await run()).toEqual({ skipped: true });
+    expect(github.githubConnect).not.toHaveBeenCalled();
     expect(tickets.pullTickets).not.toHaveBeenCalled();
   });
 
