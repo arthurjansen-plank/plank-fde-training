@@ -35,6 +35,7 @@ export const MAX_STEPS = 8;
 // change ever added it there. The terminal gets employeeTools().
 export const PRIVATE_TOOLS = new Set([
   "save_note",
+  "find_ticket",
   "file_ticket",
   "comment_on_ticket",
 ]);

@@ -26,9 +26,10 @@ describe.skipIf(!githubEnabled())("the ticket tools on GitHub", () => {
       key,
     };
 
-    const first = await file.run(input);
-    const number = Number(/#(\d+)/.exec(first)?.[1]);
+    let number = 0;
     try {
+      const first = await file.run(input);
+      number = Number(/#(\d+)/.exec(first)?.[1]);
       expect(number).toBeGreaterThan(0);
       const again = await file.run(input);
       expect(again).toContain(`#${number}`);
@@ -38,18 +39,34 @@ describe.skipIf(!githubEnabled())("the ticket tools on GitHub", () => {
       expect(await comment.run(note)).toContain(`#${number}`);
       expect(await comment.run(note)).toMatch(/already/);
     } finally {
-      if (number > 0) {
-        const { owner, repo } = githubRepo();
-        await withMcp(githubConnect, (mcp) =>
-          mcp.call("issue_write", {
+      // Close what was filed, even when a step after the filing failed: by
+      // the number it returned, or else by its key line.
+      const { owner, repo } = githubRepo();
+      await withMcp(githubConnect, async (mcp) => {
+        if (!(number > 0)) {
+          const recent = JSON.parse(
+            await mcp.call("list_issues", {
+              owner,
+              repo,
+              orderBy: "CREATED_AT",
+              direction: "DESC",
+              perPage: 20,
+            }),
+          ) as { issues: { number: number; body?: string | null }[] };
+          number =
+            recent.issues.find((i) => i.body?.includes(`(${key}).`))?.number ??
+            0;
+        }
+        if (number > 0) {
+          await mcp.call("issue_write", {
             method: "update",
             owner,
             repo,
             issue_number: number,
             state: "closed",
-          }),
-        );
-      }
+          });
+        }
+      });
       await query("DELETE FROM filings WHERE key LIKE $1", [`${key}%`]);
     }
   });
