@@ -7,19 +7,42 @@ import type { Mcp } from "@/lib/mcp";
 // through GitHub's MCP server a page at a time, asking only for what changed
 // since the last pull. The assistant searches the copy, not GitHub.
 
-const nullish = <T extends z.ZodType>(schema: T) =>
-  schema.nullish().transform((value) => value ?? undefined);
+// Text from outside people is cut to a size, never rejected: one long issue
+// must not stop a pull.
+const MAX_TITLE = 500;
+const MAX_BODY = 65_536;
+const MAX_PAGES = 200;
+
+// A name as a string or as an object with one field, as the REST and GraphQL
+// shapes of GitHub differ.
+const named = (field: "name" | "login") =>
+  z
+    .union([z.string(), z.object({ [field]: z.string() })])
+    .transform((value) =>
+      typeof value === "string"
+        ? value
+        : (value as Record<string, string>)[field],
+    );
 
 const GithubIssue = z.object({
   number: z.number().int(),
-  title: z.string(),
-  body: z.string().nullish(),
+  title: z.string().transform((title) => title.slice(0, MAX_TITLE)),
+  body: z
+    .string()
+    .nullish()
+    .transform((body) => body?.slice(0, MAX_BODY)),
   state: z.string(),
-  labels: z.array(z.object({ name: z.string() })).nullish(),
-  assignees: z.array(z.object({ login: z.string() })).nullish(),
-  assignee: z.object({ login: z.string() }).nullish(),
+  labels: z.array(named("name")).nullish(),
+  assignees: z.array(named("login")).nullish(),
+  assignee: named("login").nullish(),
   updated_at: z.string(),
-  html_url: nullish(z.string()),
+  // Only an https link is kept; anything else is rebuilt from the number.
+  html_url: z
+    .string()
+    .nullish()
+    .transform((url) =>
+      url && url.length <= 2048 && url.startsWith("https://") ? url : undefined,
+    ),
 });
 export type GithubIssue = z.infer<typeof GithubIssue>;
 
@@ -65,7 +88,7 @@ export async function* issuePages(
   { owner, repo, since }: Repo & { since?: string },
 ): AsyncGenerator<GithubIssue[]> {
   let after: string | undefined;
-  for (;;) {
+  for (let n = 0; n < MAX_PAGES; n += 1) {
     const text = await mcp.call("list_issues", {
       owner,
       repo,
@@ -78,8 +101,12 @@ export async function* issuePages(
     const { issues, pageInfo } = parsePage(text);
     yield issues;
     if (!pageInfo?.hasNextPage || !pageInfo.endCursor) return;
+    if (pageInfo.endCursor === after) {
+      throw new Error("list_issues returned the same cursor twice");
+    }
     after = pageInfo.endCursor;
   }
+  throw new Error(`list_issues went past ${MAX_PAGES} pages`);
 }
 
 export const Ticket = z.object({
@@ -125,12 +152,34 @@ async function latestUpdate(source: string): Promise<string | undefined> {
   return latest ? toDate(latest).toISOString() : undefined;
 }
 
-async function save({ owner, repo }: Repo, issue: GithubIssue) {
+// One statement for a whole page; a repeated issue keeps its last copy.
+async function savePage({ owner, repo }: Repo, issues: GithubIssue[]) {
   const source = `${owner}/${repo}`;
-  const assignee = issue.assignees?.[0]?.login ?? issue.assignee?.login;
+  const byNumber = new Map(issues.map((issue) => [issue.number, issue]));
+  if (byNumber.size === 0) return;
+  const params: unknown[] = [];
+  const rows = [...byNumber.values()].map((issue) => {
+    const assignee = issue.assignees?.[0] ?? issue.assignee;
+    params.push(
+      `${source}#${issue.number}`,
+      source,
+      issue.number,
+      issue.title,
+      issue.body ?? "",
+      issue.state.toLowerCase(),
+      assignee ?? null,
+      JSON.stringify(issue.labels ?? []),
+      issue.html_url ??
+        `https://github.com/${owner}/${repo}/issues/${issue.number}`,
+      new Date(issue.updated_at).toISOString(),
+    );
+    const n = params.length - 10;
+    const ph = (i: number) => `$${n + i}`;
+    return `(${[1, 2, 3, 4, 5, 6, 7].map(ph).join(", ")}, ${ph(8)}::jsonb, ${ph(9)}, ${ph(10)})`;
+  });
   await query(
     `INSERT INTO tickets (id, source, number, title, body, state, assignee, labels, link, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)
+     VALUES ${rows.join(", ")}
      ON CONFLICT (id) DO UPDATE SET
        title = excluded.title,
        body = excluded.body,
@@ -139,19 +188,7 @@ async function save({ owner, repo }: Repo, issue: GithubIssue) {
        labels = excluded.labels,
        link = excluded.link,
        updated_at = excluded.updated_at`,
-    [
-      `${source}#${issue.number}`,
-      source,
-      issue.number,
-      issue.title,
-      issue.body ?? "",
-      issue.state.toLowerCase(),
-      assignee ?? null,
-      JSON.stringify((issue.labels ?? []).map((label) => label.name)),
-      issue.html_url ??
-        `https://github.com/${owner}/${repo}/issues/${issue.number}`,
-      new Date(issue.updated_at).toISOString(),
-    ],
+    params,
   );
 }
 
@@ -162,10 +199,8 @@ export async function pullTickets(mcp: Mcp, repo: Repo): Promise<number> {
   const since = await latestUpdate(source);
   let count = 0;
   for await (const page of issuePages(mcp, { ...repo, since })) {
-    for (const issue of page) {
-      await save(repo, issue);
-      count += 1;
-    }
+    await savePage(repo, page);
+    count += page.length;
   }
   await query(
     `INSERT INTO syncs (source, pulled_at, count) VALUES ($1, $2, $3)
@@ -187,16 +222,21 @@ export async function listTickets(source: string): Promise<Ticket[]> {
 }
 
 // Tickets whose title or body holds every word, 10 at most.
-export async function findTickets(words: string[]): Promise<Ticket[]> {
+export async function findTickets(
+  words: string[],
+  source?: string,
+): Promise<Ticket[]> {
   const terms = words.map((word) => word.trim()).filter(Boolean);
+  if (terms.length === 0) return [];
   const escape = (word: string) => word.replace(/[\\%_]/g, "\\$&");
   const where = terms
     .map((_, i) => `(title ILIKE $${i + 1} OR body ILIKE $${i + 1})`)
     .join(" AND ");
   const rows = await query(
-    `SELECT ${COLUMNS} FROM tickets ${where ? `WHERE ${where}` : ""}
+    `SELECT ${COLUMNS} FROM tickets
+     WHERE ${where}${source ? ` AND source = $${terms.length + 1}` : ""}
      ORDER BY updated_at DESC, number DESC LIMIT 10`,
-    terms.map((word) => `%${escape(word)}%`),
+    [...terms.map((word) => `%${escape(word)}%`), ...(source ? [source] : [])],
   );
   return rows.map(toTicket);
 }

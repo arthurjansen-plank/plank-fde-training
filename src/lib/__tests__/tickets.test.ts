@@ -5,7 +5,13 @@ import { z } from "zod";
 
 import { query } from "@/lib/db";
 import { connectMcp } from "@/lib/mcp";
-import { findTickets, lastSync, listTickets, pullTickets } from "@/lib/tickets";
+import {
+  findTickets,
+  issuePages,
+  lastSync,
+  listTickets,
+  pullTickets,
+} from "@/lib/tickets";
 
 type Issue = {
   number: number;
@@ -30,6 +36,7 @@ const issue = (number: number, title: string, updated: string): Issue => ({
 });
 
 let issues: Issue[];
+let raw: string | undefined;
 let calls: Record<string, unknown>[];
 
 async function fakeGithub() {
@@ -49,6 +56,9 @@ async function fakeGithub() {
     },
     async (args) => {
       calls.push(args);
+      if (raw !== undefined) {
+        return { content: [{ type: "text" as const, text: raw }] };
+      }
       const since = args.since;
       const matching = issues
         .filter((i) => !since || new Date(i.updated_at) >= new Date(since))
@@ -82,7 +92,9 @@ const REPO = { owner: "acme", repo: "app" };
 beforeEach(async () => {
   await query("DELETE FROM tickets");
   await query("DELETE FROM syncs");
+  await query("DELETE FROM filings");
   calls = [];
+  raw = undefined;
   issues = [
     issue(1, "Printer jams on floor two", "2026-01-01T10:00:00Z"),
     issue(2, "VPN drops every hour", "2026-01-02T10:00:00Z"),
@@ -154,7 +166,113 @@ describe("pullTickets", () => {
   });
 });
 
+describe("issuePages", () => {
+  it("asks for 100 oldest-updated issues a page", async () => {
+    const mcp = await fakeGithub();
+    for await (const page of issuePages(mcp, REPO)) void page;
+    expect(calls[0]).toMatchObject({
+      perPage: 100,
+      orderBy: "UPDATED_AT",
+      direction: "ASC",
+    });
+    await mcp.close();
+  });
+
+  it("throws when a page does not parse", async () => {
+    const mcp = await fakeGithub();
+    raw = JSON.stringify({ issues: [{ number: "x" }] });
+    await expect(pullTickets(mcp, REPO)).rejects.toThrow(/unexpected page/);
+    raw = "not json";
+    await expect(pullTickets(mcp, REPO)).rejects.toThrow(/not JSON/);
+    await mcp.close();
+  });
+
+  it("stops a server that repeats its cursor", async () => {
+    const mcp = await fakeGithub();
+    raw = JSON.stringify({
+      issues: [],
+      pageInfo: { hasNextPage: true, endCursor: "same" },
+    });
+    await expect(pullTickets(mcp, REPO)).rejects.toThrow(/same cursor/);
+    expect(calls).toHaveLength(2);
+    await mcp.close();
+  });
+
+  it("accepts plain-string names, cuts long titles, keeps only https links", async () => {
+    const mcp = await fakeGithub();
+    raw = JSON.stringify({
+      issues: [
+        {
+          number: 9,
+          title: "x".repeat(900),
+          body: null,
+          state: "OPEN",
+          labels: ["bug", { name: "ui" }],
+          assignees: ["ana"],
+          updated_at: "2026-01-05T10:00:00Z",
+          html_url: "javascript:alert(1)",
+        },
+      ],
+    });
+    await pullTickets(mcp, REPO);
+    const [row] = await listTickets("acme/app");
+    expect(row).toMatchObject({
+      labels: ["bug", "ui"],
+      assignee: "ana",
+      link: "https://github.com/acme/app/issues/9",
+    });
+    expect(row?.title).toHaveLength(500);
+    await mcp.close();
+  });
+});
+
+describe("listTickets, lastSync and filings", () => {
+  it("lists the newest update first and a search holds 10 at most", async () => {
+    const mcp = await fakeGithub();
+    issues = [
+      issue(1, "Old one", "2026-01-20T10:00:00Z"),
+      ...Array.from({ length: 12 }, (_, i) =>
+        issue(
+          i + 2,
+          `Printer ${i}`,
+          `2026-01-${String(i + 1).padStart(2, "0")}T10:00:00Z`,
+        ),
+      ),
+    ];
+    await pullTickets(mcp, REPO);
+    expect((await listTickets("acme/app"))[0]?.number).toBe(1);
+    expect(await findTickets(["printer"])).toHaveLength(10);
+    await mcp.close();
+  });
+
+  it("lastSync is undefined for an unknown source", async () => {
+    expect(await lastSync("nobody/nothing")).toBeUndefined();
+  });
+
+  it("filings has a (kind, key) primary key", async () => {
+    const insert = (kind: string, key: string) =>
+      query(
+        "INSERT INTO filings (kind, key, number, link, claimed_at) VALUES ($1, $2, NULL, NULL, now())",
+        [kind, key],
+      );
+    await insert("invoice", "a");
+    await insert("email", "a");
+    await expect(insert("invoice", "a")).rejects.toThrow();
+    await query("DELETE FROM filings");
+  });
+});
+
 describe("findTickets", () => {
+  it("finds nothing for no words, and can be limited to a source", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    expect(await findTickets([])).toEqual([]);
+    expect(await findTickets(["  "])).toEqual([]);
+    expect(await findTickets(["vpn"], "acme/app")).toHaveLength(1);
+    expect(await findTickets(["vpn"], "other/repo")).toHaveLength(0);
+    await mcp.close();
+  });
+
   it("matches every word", async () => {
     const mcp = await fakeGithub();
     await pullTickets(mcp, REPO);
