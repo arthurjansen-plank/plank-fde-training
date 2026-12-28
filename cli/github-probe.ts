@@ -29,27 +29,34 @@ async function timed<T>(label: string, fn: () => Promise<T>) {
   return value;
 }
 
-const [owner, repo] = (env.githubRepo ?? "").split("/");
-if (!env.githubToken || !owner || !repo) {
-  throw new Error(
-    "Set GITHUB_TOKEN and GITHUB_REPO (owner/name) in .env.local.",
+async function main() {
+  const [owner, repo] = (env.githubRepo ?? "").split("/");
+  if (!env.githubToken || !owner || !repo) {
+    throw new Error(
+      "Set GITHUB_TOKEN and GITHUB_REPO (owner/name) in .env.local.",
+    );
+  }
+
+  const client = await timed("connect", () => connect(env.githubToken ?? ""));
+  const { tools } = await timed("list tools", () => client.listTools());
+  console.log(tools.map((tool) => tool.name).join(", "));
+  const page = await timed("list_issues, 1 page of 100", () =>
+    client.callTool({
+      name: "list_issues",
+      arguments: { owner, repo, perPage: 100 },
+    }),
+  );
+  console.log(JSON.stringify(page.content).slice(0, 600));
+  await client.close();
+
+  await connect(`ghp_${"0".repeat(36)}`).then(
+    (bad) =>
+      bad.close().then(() => console.log("bad token: connected (unexpected)")),
+    (error: Error) => console.log(`bad token: ${error.message}`),
   );
 }
 
-const client = await timed("connect", () => connect(env.githubToken ?? ""));
-const { tools } = await timed("list tools", () => client.listTools());
-console.log(tools.map((tool) => tool.name).join(", "));
-const page = await timed("list_issues, 1 page of 100", () =>
-  client.callTool({
-    name: "list_issues",
-    arguments: { owner, repo, perPage: 100 },
-  }),
-);
-console.log(JSON.stringify(page.content).slice(0, 600));
-await client.close();
-
-await connect("not-a-token").then(
-  (bad) =>
-    bad.close().then(() => console.log("bad token: connected (unexpected)")),
-  (error: Error) => console.log(`bad token: ${error.message}`),
-);
+main().catch((error: Error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

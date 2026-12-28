@@ -20,10 +20,11 @@ flowchart TB
   end
   cli["Terminal (cli/)<br/>npm run chat, explain, extract, eval"]
   config["Configuration the code reads<br/>content/knowledge (52 files), content/eval,<br/>routing table (ROUTES), prompt versions"]
-  engine["Inngest Cloud: queue and engine<br/>document approval, reminders, watch"]
+  engine["Inngest Cloud: queue and engine<br/>document approval, reminders, watch, ticket sync"]
   db[("Postgres (Neon) + pgvector<br/>rows, JSONB, uploaded files")]
   models["Models: Claude Haiku and Sonnet<br/>(OpenAI with its key)"]
   out["Voyage AI · Brave Search · public web pages and Chrome · PostHog"]
+  tickets["Ticketing: GitHub issues<br/>through GitHub's MCP server (token)"]
   subgraph coding["Coding CLIs: Claude Code, Codex, OpenCode"]
     mcpr["MCP servers, remote<br/>Linear, GitHub, Figma"]
     mcpl["MCP servers, local (mcp/)<br/>database (read-only), PostHog"]
@@ -37,6 +38,7 @@ flowchart TB
   engine -- "runs each step through /api/inngest" --> core
   core --> models
   core --> out
+  core -- "sync reads; file and comment, once per key" --> tickets
   site -. "a link" .-> web
   mcpl --> db
   mcpl --> out
@@ -53,13 +55,14 @@ are off there and run locally.
 
 The system is a hybrid: each job uses the simplest pattern that does it.
 
-| Agent                                                  | Pattern                                     | Model                                       | Tools                                                                                   | What ends a run                                                |
-| ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Chat** (`web-chat.ts`)                               | One agent with tools                        | Haiku                                       | `find`, `ls`, `cat`, `grep` over the FAQ and policies; calculator; `read_url`           | The answer, or 8 model calls                                   |
-| **Research agent** (`investigate.ts`)                  | One agent with tools                        | Haiku                                       | The 4 document tools (every section), `read_url`, `browse_site`, search, `save_finding` | The report, or 15 steps, $0.50 or 300 s                        |
-| **Browser** (`browse.ts`)                              | A loop of screenshot, then one action       | Haiku                                       | Click, type, scroll in Chrome                                                           | Done, gave up, or 8 steps (15 in the terminal)                 |
-| **Reply pipeline** (`explainer.ts`, terminal only)     | Orchestrator, researcher, writer and editor | Haiku; Sonnet for the writer and the editor | Only the researcher has tools: the 4 document tools over the FAQ and policies           | The editor approves, 2 revisions, or 20 turns. No dollar limit |
-| **Document approval** (`inngest/document-approval.ts`) | An event-driven workflow, not an agent      | Haiku, 2 calls                              | None: the steps are fixed                                                               | Filed, rejected, failed, or expired after 3 days               |
+| Agent                                                  | Pattern                                     | Model                                       | Tools                                                                                                                          | What ends a run                                                |
+| ------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| **Chat** (`web-chat.ts`)                               | One agent with tools                        | Haiku                                       | `find`, `ls`, `cat`, `grep` over the FAQ and policies; calculator; `read_url`                                                  | The answer, or 8 model calls                                   |
+| **Research agent** (`investigate.ts`)                  | One agent with tools                        | Haiku                                       | The 4 document tools (every section), `read_url`, `browse_site`, search, `save_finding`                                        | The report, or 15 steps, $0.50 or 300 s                        |
+| **Browser** (`browse.ts`)                              | A loop of screenshot, then one action       | Haiku                                       | Click, type, scroll in Chrome                                                                                                  | Done, gave up, or 8 steps (15 in the terminal)                 |
+| **Reply pipeline** (`explainer.ts`, terminal only)     | Orchestrator, researcher, writer and editor | Haiku; Sonnet for the writer and the editor | Only the researcher has tools: the 4 document tools over the FAQ and policies                                                  | The editor approves, 2 revisions, or 20 turns. No dollar limit |
+| **Employee chat** (`session.ts`, terminal)             | One agent with tools                        | Haiku                                       | The chat's tools over every section, `save_note`, search; with a repository, `find_ticket`, `file_ticket`, `comment_on_ticket` | The answer                                                     |
+| **Document approval** (`inngest/document-approval.ts`) | An event-driven workflow, not an agent      | Haiku, 2 calls                              | None: the steps are fixed                                                                                                      | Filed, rejected, failed, or expired after 3 days               |
 
 - **Chat is one agent** because a person waits for it, and one model with 6 tools
   answers in about a second.
@@ -94,6 +97,8 @@ All the server's data lives in one Postgres database, reached only through
   `content/knowledge/`. The files are the source; the index can be rebuilt.
 - **Memory:** `memories`, one short fact per row about a visitor, and `notes`.
 - **Operations:** `traces` (cost and time of each call, never its text) and `prompts`.
+- **Tickets:** `tickets`, a copy of the ticketing system's issues pulled every 15 minutes (`syncs` says when), and
+  `filings`, one row per write to it, so a key writes once (`docs/integrations.md`).
 
 Conversations are **not** in the database: the browser keeps them in `localStorage`.
 
@@ -125,15 +130,16 @@ and facts about the person from Postgres.
 
 ## Technology
 
-| Part       | Choice                                      | Why                                                     |
-| ---------- | ------------------------------------------- | ------------------------------------------------------- |
-| App        | Next.js 16, React 19, TypeScript            | Pages and API in one project and one deploy             |
-| Models     | Claude through the AI SDK                   | One interface, so a provider is a setting               |
-| Pipeline   | Claude Agent SDK                            | Subagents, and hooks that check each handoff            |
-| New agents | LangGraph.js (D17)                          | Fewest tokens, and a killed run continues (checkpoints) |
-| Workflows  | Inngest                                     | Saved steps, retries, schedules and long waits          |
-| Data       | Postgres with pgvector; PGlite in the tests | Rows, word search and vectors in one place              |
-| Boundaries | Zod                                         | Bad input, and bad model output, is refused on arrival  |
+| Part         | Choice                                      | Why                                                          |
+| ------------ | ------------------------------------------- | ------------------------------------------------------------ |
+| App          | Next.js 16, React 19, TypeScript            | Pages and API in one project and one deploy                  |
+| Models       | Claude through the AI SDK                   | One interface, so a provider is a setting                    |
+| Pipeline     | Claude Agent SDK                            | Subagents, and hooks that check each handoff                 |
+| New agents   | LangGraph.js (D17)                          | Fewest tokens, and a killed run continues (checkpoints)      |
+| Workflows    | Inngest                                     | Saved steps, retries, schedules and long waits               |
+| Data         | Postgres with pgvector; PGlite in the tests | Rows, word search and vectors in one place                   |
+| Boundaries   | Zod                                         | Bad input, and bad model output, is refused on arrival       |
+| Integrations | The vendor's own MCP server (D21)           | The vendor keeps the tools; we keep the sync and the 3 tools |
 
 ## Tradeoffs
 

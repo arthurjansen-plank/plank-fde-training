@@ -170,3 +170,19 @@ archived.
 - **To reverse:** Set `ROUTES=research=anthropic/large` for the large model at once. For the delegation, restore
   `investigate.ts` and its tests from before #357 (`git show bb4b45c^:src/lib/investigate.ts`) and the comparison
   from #352 to measure again. The customer goes back to code only by undoing #353; a second customer is a second file.
+
+## D21: The vendor's own MCP server, and the sync built here
+
+- **Decided:** WorkBot reaches the ticketing system (GitHub issues) through GitHub's own MCP server with one
+  fine-grained token (`GITHUB_TOKEN`, `GITHUB_REPO`), keeps a copy in Postgres pulled every 15 minutes
+  (`tickets.ts`, `sync-tickets.ts`), and gives the model 3 tools of its own (`find_ticket`, `file_ticket`,
+  `comment_on_ticket`), each write once per key (`filings.ts`). A platform (Composio, Nango) is for the long tail.
+  (Day 27, 2026-12-28)
+- **Why:** The vendor's server needed only a token and answered in about 2 s (`docs/integrations.md`, measured); of
+  what a platform adds beyond the sign-in, WorkBot needed only the sync, and that was 287 lines here. Our 3 tools
+  keep the names, inputs and descriptions ours, and a copy keeps search working when the token or GitHub fails.
+- **Kept, and its cost:** One token files as its owner, so GitHub can't tell who asked; per-person sign-in waits for
+  accounts (D4). We own the sync's code and its first backfill. A change to GitHub's tool schemas breaks our adapter
+  (the live test shows it). Composio and Nango were judged from their documentation, not run.
+- **To reverse:** Unset `GITHUB_TOKEN` or `GITHUB_REPO` and the ticket tools, the sync and the page's table turn off.
+  To remove it, revert the Day 27 PRs (#362 to #377) and drop the `tickets`, `syncs` and `filings` tables.
