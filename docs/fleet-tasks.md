@@ -107,3 +107,102 @@ calls, and no `since` in either. "the next pull sends the latest updated_at and 
 issue (new `updated_at`), pulls again, and expects that `since` and the row's state `closed`. "a pull with nothing new
 records its time" expects `lastSync` to move and its count to be 0. "findTickets matches every word" expects one
 issue for 2 words from its title. They fail today because `src/lib/tickets.ts` doesn't exist.
+
+## F72: Pull the tickets every 15 minutes with Inngest
+
+### Goal
+
+The copy of the tickets stays fresh without anyone pressing a button: an Inngest function pulls what changed every 15
+minutes, and on demand. A failed pull (an expired token, GitHub down) is retried by Inngest while searches keep reading
+the last copy. Part of WB-148: Sync GitHub issues into Postgres.
+
+### Acceptance criteria
+
+- [ ] `src/inngest/events.ts` adds `ticketsSyncRequested` (`tickets/sync-requested`, no data), in the style of
+      `watchRequested`.
+- [ ] `src/inngest/sync-tickets.ts` exports `syncTickets`, created with `retries: 3` and 2 triggers:
+      a cron every 15 minutes and `ticketsSyncRequested`. When `githubEnabled()` is false it returns `{ skipped: true }` and runs no step;
+      otherwise one step, `pull`, runs `withMcp(githubConnect, (mcp) => pullTickets(mcp, githubRepo()))` and the
+      function returns `{ pulled }`.
+- [ ] `src/app/api/inngest/route.ts` serves it beside the other functions.
+- [ ] The tests below pass, and `npm run check` passes.
+
+### Constraints
+
+Change only the files below. Read the settings only through `githubEnabled()` and `githubRepo()` in `@/lib/github`. No
+network in the tests: mock `@/lib/github` and `@/lib/tickets`. Keep the route's comment and `enableUnauthedSync: false`.
+
+### Related code and docs
+
+- changes: `src/inngest/events.ts`
+- changes: `src/inngest/sync-tickets.ts`
+- changes: `src/inngest/__tests__/sync-tickets.test.ts`
+- changes: `src/app/api/inngest/route.ts`
+- reads: `src/inngest/watch.ts`
+- reads: `src/inngest/__tests__/watch.test.ts`
+- reads: `src/lib/tickets.ts`
+- reads: `src/lib/github.ts`
+- reads: `src/AGENTS.md`
+
+### Test
+
+Write first, in `src/inngest/__tests__/sync-tickets.test.ts`, with `InngestTestEngine` (a new engine per test).
+"skips without a repository" mocks `githubEnabled` to false and expects `{ skipped: true }` and `pullTickets` never
+called. "pulls with one" mocks it to true, `githubConnect` to a fake `Mcp` and `pullTickets` to 3, and expects
+`{ pulled: 3 }`, `pullTickets` called with the fake and `githubRepo()`'s value, and the fake closed. They fail today
+because `src/inngest/sync-tickets.ts` doesn't exist.
+
+## F73: Show the synced tickets at /admin/tickets
+
+### Goal
+
+An admin sees the copy of the ticketing system, when it was last pulled, and can pull now, so they can tell whether
+what the assistant searches is fresh. The screen follows the Figma frame linked on WB-148
+(`docs/design/sync-github-issues-into-postgres.html`). Part of WB-148: Sync GitHub issues into Postgres.
+
+### Acceptance criteria
+
+- [ ] `/admin/tickets` (a Server Component, `await connection()` first) shows, when `githubEnabled()`: the repository
+      (`owner/name`), the number of tickets and the time of the last pull with its count (`lastSync`), and a table of
+      `listTickets(source)`: number, title, state (a badge), assignee or "—", labels and updated time, each row linking
+      to the issue in a new tab. Without a repository it says how to set one (`GITHUB_TOKEN` and `GITHUB_REPO`) and
+      shows no table; with one and no pull yet it says "Not pulled yet".
+- [ ] A "Sync now" button runs `syncNow` in `src/app/admin/tickets/actions.ts` (a Server Action through
+      `useActionState` and `PendingButton`): it pulls as the Inngest function does
+      (`withMcp`, `githubConnect`, `pullTickets`), calls `refresh()`, and returns a message instead of throwing ("Pulled 2 changes.", or "The pull
+      failed: <reason>"). It allows 12 pulls an hour (`rateLimiter`), because the page has no sign-in.
+- [ ] `ADMIN_LINKS` in `src/app/admin/admin-nav.tsx` gets `{ href: "/admin/tickets", label: "Tickets" }` after
+      Prompts, and its test checks the link.
+- [ ] `README.md`'s admin pages and its Integrations section say what `/admin/tickets` shows.
+- [ ] The tests below pass, and `npm run check` passes.
+
+### Constraints
+
+Change only the files below. Style with Tailwind and the shadcn components already in `src/components/ui/` (`Table`,
+`Badge`, `Card`), like `/admin/evals`. Never show a token. No network in the tests: mock `@/lib/github` and
+`@/lib/tickets`. Read `node_modules/next/dist/docs/` for Server Actions and `connection` first.
+
+### Related code and docs
+
+- changes: `src/app/admin/tickets/page.tsx`
+- changes: `src/app/admin/tickets/actions.ts`
+- changes: `src/app/admin/tickets/sync-form.tsx`
+- changes: `src/app/admin/tickets/__tests__/actions.test.ts`
+- changes: `src/app/admin/admin-nav.tsx`
+- changes: `src/app/admin/__tests__/admin-nav.test.tsx`
+- changes: `README.md`
+- reads: `src/app/admin/evals/page.tsx`
+- reads: `src/app/admin/inbox/actions.ts`
+- reads: `src/app/admin/prompts/actions.ts`
+- reads: `src/components/pending-button.tsx`
+- reads: `src/lib/tickets.ts`
+- reads: `src/lib/github.ts`
+- reads: `docs/design/sync-github-issues-into-postgres.html`
+
+### Test
+
+Write first, in `src/app/admin/tickets/__tests__/actions.test.ts`. "says how to set a repository" mocks
+`githubEnabled` to false and expects `syncNow` to return a message naming `GITHUB_REPO` without pulling. "pulls and
+refreshes" expects `pullTickets` called once, `refresh` called, and "Pulled 2 changes." for 2. "reports a failed pull"
+makes `githubConnect` reject with "unauthorized" and expects a message with that reason, not a throw. "allows 12 an
+hour" expects the 13th call to be refused. They fail today because `src/app/admin/tickets/actions.ts` doesn't exist.
