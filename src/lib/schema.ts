@@ -188,4 +188,39 @@ CREATE TABLE IF NOT EXISTS prompts (
   created_at timestamptz NOT NULL,
   PRIMARY KEY (name, version)
 );
+
+-- A copy of a ticketing system's issues (src/lib/tickets.ts), so the assistant
+-- searches a table instead of waiting on GitHub. id is owner/repo#number;
+-- labels is a jsonb array of names. syncs says when each source was last
+-- pulled, and filings (nothing writes it yet) claims a filing once per key.
+CREATE TABLE IF NOT EXISTS tickets (
+  id         text PRIMARY KEY,
+  source     text NOT NULL,
+  number     integer NOT NULL,
+  title      text NOT NULL,
+  body       text NOT NULL DEFAULT '',
+  state      text NOT NULL,
+  assignee   text,
+  labels     jsonb NOT NULL DEFAULT '[]'::jsonb,
+  link       text NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS tickets_by_source
+  ON tickets (source, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS syncs (
+  source    text PRIMARY KEY,
+  pulled_at timestamptz NOT NULL,
+  count     integer NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS filings (
+  kind       text NOT NULL,
+  key        text NOT NULL,
+  number     integer,
+  link       text,
+  claimed_at timestamptz NOT NULL,
+  PRIMARY KEY (kind, key)
+);
 `;
