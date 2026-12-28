@@ -33,7 +33,11 @@ export const MAX_STEPS = 8;
 // customer sections and nothing that writes or searches the web. As a
 // second guard, a tool that writes (save_note, WB-40) is dropped even if a
 // change ever added it there. The terminal gets employeeTools().
-export const PRIVATE_TOOLS = new Set(["save_note"]);
+export const PRIVATE_TOOLS = new Set([
+  "save_note",
+  "file_ticket",
+  "comment_on_ticket",
+]);
 
 export function publicTools(): Tool[] {
   return customerTools().filter((t) => !PRIVATE_TOOLS.has(t.name));

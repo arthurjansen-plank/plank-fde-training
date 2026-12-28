@@ -28,6 +28,17 @@ describe("the tool sets", () => {
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
   });
 
+  it("adds the ticket tools only with a repository", () => {
+    expect(
+      employeeTools({ tickets: true })
+        .map((t) => t.name)
+        .slice(-3),
+    ).toEqual(["find_ticket", "file_ticket", "comment_on_ticket"]);
+    expect(employeeTools({ tickets: false }).map((t) => t.name)).not.toContain(
+      "find_ticket",
+    );
+  });
+
   it("adds web_search for employees only when a Brave key is set", () => {
     const names = employeeTools({ braveSearchKey: "k" }).map((t) => t.name);
     expect(names.at(-1)).toBe("web_search");
