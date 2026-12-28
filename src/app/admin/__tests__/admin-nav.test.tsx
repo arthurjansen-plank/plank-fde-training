@@ -31,6 +31,7 @@ describe("AdminNav", () => {
     expect(markup).toContain('href="/admin/traces"');
     expect(markup).toContain('href="/admin/evals"');
     expect(markup).toContain('href="/admin/prompts"');
+    expect(markup).toContain('href="/admin/tickets"');
     expect(markup).toContain('href="/admin/settings"');
   });
 
