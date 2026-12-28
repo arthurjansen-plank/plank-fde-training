@@ -37,8 +37,8 @@ package (`@modelcontextprotocol/sdk` is installed). Nothing calls these function
 - changes: `src/lib/mcp.ts`
 - changes: `src/lib/github.ts`
 - changes: `src/lib/__tests__/mcp.test.ts`
-- reads: `src/mcp/__tests__/database.test.ts` (how the repo links an in-memory client and server)
-- reads: `cli/github-probe.ts` (the same connection, written with the SDK directly)
+- reads: `src/mcp/__tests__/database.test.ts`
+- reads: `cli/github-probe.ts`
 - reads: `docs/integrations.md`
 - reads: `src/AGENTS.md`
 
