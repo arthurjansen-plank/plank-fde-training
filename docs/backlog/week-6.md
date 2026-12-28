@@ -10,14 +10,14 @@ The WorkBot tickets of course days 26 to 30. The index and the rules are in [REA
 | [WB-137](#wb-137-move-the-customer-into-configuration)              | Move the customer into configuration              | Done   | split | none  | [#351](https://github.com/arthurjansen-plank/plank-fde-training/pull/351), [#353](https://github.com/arthurjansen-plank/plank-fde-training/pull/353)                                                                            |
 | [WB-138](#wb-138-decide-one-agent-or-several-by-an-eval)            | Decide one agent or several by an eval            | Done   | split | none  | [#352](https://github.com/arthurjansen-plank/plank-fde-training/pull/352), [#355](https://github.com/arthurjansen-plank/plank-fde-training/pull/355), [#357](https://github.com/arthurjansen-plank/plank-fde-training/pull/357) |
 
-### Day 27: a ticketing system through the vendor's MCP server (0 of 4 done)
+### Day 27: a ticketing system through the vendor's MCP server (4 of 4 done)
 
-| ID                                                                       | Title                                                  | Status | Size  | Figma                                                                               | PRs |
-| ------------------------------------------------------------------------ | ------------------------------------------------------ | ------ | ----- | ----------------------------------------------------------------------------------- | --- |
-| [WB-147](#wb-147-connect-workbot-to-githubs-mcp-server)                  | Connect WorkBot to GitHub's MCP server                 | Todo   | M     | none                                                                                |     |
-| [WB-148](#wb-148-sync-github-issues-into-postgres)                       | Sync GitHub issues into Postgres                       | Todo   | M     | [/admin/tickets](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=131-2) |     |
-| [WB-149](#wb-149-give-the-chat-3-ticket-tools-that-write-once-per-key)   | Give the chat 3 ticket tools that write once per key   | Todo   | split | none                                                                                |     |
-| [WB-150](#wb-150-compare-the-3-integration-routes-and-record-the-choice) | Compare the 3 integration routes and record the choice | Todo   | M     | none                                                                                |     |
+| ID                                                                       | Title                                                  | Status | Size  | Figma                                                                               | PRs              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------ | ------ | ----- | ----------------------------------------------------------------------------------- | ---------------- |
+| [WB-147](#wb-147-connect-workbot-to-githubs-mcp-server)                  | Connect WorkBot to GitHub's MCP server                 | Done   | M     | none                                                                                | #362, #364, #378 |
+| [WB-148](#wb-148-sync-github-issues-into-postgres)                       | Sync GitHub issues into Postgres                       | Done   | M     | [/admin/tickets](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=131-2) | #367, #371, #372 |
+| [WB-149](#wb-149-give-the-chat-3-ticket-tools-that-write-once-per-key)   | Give the chat 3 ticket tools that write once per key   | Done   | split | none                                                                                | #374, #375, #377 |
+| [WB-150](#wb-150-compare-the-3-integration-routes-and-record-the-choice) | Compare the 3 integration routes and record the choice | Done   | M     | none                                                                                | #378             |
 
 ## WB-136: Audit WorkBot against the architecture principles
 
@@ -130,7 +130,7 @@ The research analyst hands its work to 2 specialist agents, and no eval ever ask
 
 ## WB-147: Connect WorkBot to GitHub's MCP server
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 27
 - **Type:** Feature
@@ -142,17 +142,17 @@ WorkBot connects to the ticketing system (GitHub issues) through the vendor's ow
 
 ### Acceptance criteria
 
-- [ ] `docs/integrations.md` has the route table (each system, its route: Composio, Nango or the vendor's MCP server, what the route needs, measured or from the documentation) and a flow showing the copy, the tools and which arrow carries a write.
-- [ ] `src/lib/mcp.ts`: `connectMcp(transport)` gives the tools, a call (joins the text parts, throws the server's message on an error) and a close; `remote(url, token, headers)`; `withMcp(connect, fn)` closes even when `fn` throws.
-- [ ] `src/lib/github.ts`: `githubEnabled()` reads `GITHUB_TOKEN` and `GITHUB_REPO` (in `env.ts` and `.env.example`); `githubConnect()` sends the issues toolset header.
-- [ ] A test on an in-memory connection to a test server with 2 tools, one that echoes and one that fails.
-- [ ] The probe script prints a page of real issues with the times to connect, list the tools and read the page; a bad token prints unauthorized.
+- [x] `docs/integrations.md` has the route table (each system, its route: Composio, Nango or the vendor's MCP server, what the route needs, measured or from the documentation) and a flow showing the copy, the tools and which arrow carries a write.
+- [x] `src/lib/mcp.ts`: `connectMcp(transport)` gives the tools, a call (joins the text parts, throws the server's message on an error) and a close; `remote(url, token, headers)`; `withMcp(connect, fn)` closes even when `fn` throws.
+- [x] `src/lib/github.ts`: `githubEnabled()` reads `GITHUB_TOKEN` and `GITHUB_REPO` (in `env.ts` and `.env.example`); `githubConnect()` sends the issues toolset header.
+- [x] A test on an in-memory connection to a test server with 2 tools, one that echoes and one that fails.
+- [x] The probe script prints a page of real issues with the times to connect, list the tools and read the page; a bad token prints unauthorized.
 
 **Notes:** The owner adds the token and repository to `.env.local`; no agent reads that file.
 
 ## WB-148: Sync GitHub issues into Postgres
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 27
 - **Type:** Feature
@@ -164,18 +164,18 @@ A copy of the tickets in Postgres lets the assistant search a table instead of w
 
 ### Acceptance criteria
 
-- [ ] `src/lib/schema.ts` adds `tickets` (one shape: number, title, body, state, assignee, labels, link, `updated_at`, under its source), `syncs` (each source's last pull and count) and `filings`.
-- [ ] `src/lib/tickets.ts`: `pullTickets` reads the issues a page at a time and upserts each one; the first pull fetches everything, later pulls send the latest `updated_at` stored. Also `listTickets`, `findTickets(words)` and `lastSync`.
-- [ ] `src/inngest/sync-tickets.ts` runs every 15 minutes and on an event, and does nothing when no repository is configured.
-- [ ] `/admin/tickets` shows the copy and when it was last pulled, with a Sync now button.
-- [ ] Tests on a fake GitHub that returns 2 issues a page: the first pull fetches 3 issues over 2 pages; after one is closed, the next pull updates it; a pull with nothing new still records its time.
-- [ ] Live: `/admin/tickets` shows the repository's issues with their state.
+- [x] `src/lib/schema.ts` adds `tickets` (one shape: number, title, body, state, assignee, labels, link, `updated_at`, under its source), `syncs` (each source's last pull and count) and `filings`.
+- [x] `src/lib/tickets.ts`: `pullTickets` reads the issues a page at a time and upserts each one; the first pull fetches everything, later pulls send the latest `updated_at` stored. Also `listTickets`, `findTickets(words)` and `lastSync`.
+- [x] `src/inngest/sync-tickets.ts` runs every 15 minutes and on an event, and does nothing when no repository is configured.
+- [x] `/admin/tickets` shows the copy and when it was last pulled, with a Sync now button.
+- [x] Tests on a fake GitHub that returns 2 issues a page: the first pull fetches 3 issues over 2 pages; after one is closed, the next pull updates it; a pull with nothing new still records its time.
+- [x] Live: `/admin/tickets` shows the repository's issues with their state.
 
 **Notes:** Depends on WB-147.
 
 ## WB-149: Give the chat 3 ticket tools that write once per key
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** split
 - **Day:** 27
 - **Type:** Feature
@@ -187,25 +187,25 @@ The employee chat gets 3 tools instead of the vendor's 10: `find_ticket`, `file_
 
 ### Acceptance criteria
 
-- [ ] In the employee chat, the assistant searches before it files, files once, and reports the number and link.
-- [ ] The same key again returns the first filing.
-- [ ] The issue's last line is "Filed by WorkBot (<key>)."
+- [x] In the employee chat, the assistant searches before it files, files once, and reports the number and link.
+- [x] The same key again returns the first filing.
+- [x] The issue's last line is "Filed by WorkBot (<key>)."
 
 ### Sub-issues
 
-- [ ] **WB-151** Make every ticket write happen once per key · Size: M
-  - [ ] Tests: the same key returns the first result; 2 writes with one key at the same time make one ticket; a write that fails before it is made frees its key; a write in flight is reported as such.
-  - [ ] A claim with no result after 5 minutes, or a write whose response was lost, is first looked up in GitHub by its signature line, and written only when nothing exists under the key; each case has a test.
-- [ ] **WB-152** Add find, file and comment tools to the chat · Size: M
-  - [ ] `find_ticket` reads the copy and says so when nothing matches; `file_ticket` and `comment_on_ticket` take a key and a dry run and write through the server; each description says what it does, what it changes and what not to do.
-  - [ ] Tests: a dry run files nothing, a filing ends with the key line, a comment is made once per key.
-  - [ ] `src/lib/github.ts` is in the eval workflow's trigger paths; a live test files, repeats, comments and closes its issue.
+- [x] **WB-151** Make every ticket write happen once per key · Size: M
+  - [x] Tests: the same key returns the first result; 2 writes with one key at the same time make one ticket; a write that fails before it is made frees its key; a write in flight is reported as such.
+  - [x] A claim with no result after 5 minutes, or a write whose response was lost, is first looked up in GitHub by its signature line, and written only when nothing exists under the key; each case has a test.
+- [x] **WB-152** Add find, file and comment tools to the chat · Size: M
+  - [x] `find_ticket` reads the copy and says so when nothing matches; `file_ticket` and `comment_on_ticket` take a key and a dry run and write through the server; each description says what it does, what it changes and what not to do.
+  - [x] Tests: a dry run files nothing, a filing ends with the key line, a comment is made once per key.
+  - [x] `src/lib/github.ts` is in the eval workflow's trigger paths; a live test files, repeats, comments and closes its issue.
 
 **Notes:** Depends on WB-148; WB-152 depends on WB-151. Nothing closes, reassigns or deletes a ticket.
 
 ## WB-150: Compare the 3 integration routes and record the choice
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 27
 - **Type:** Feature
@@ -217,10 +217,10 @@ So the next system picks its route from evidence, not a sales page. GitHub's ser
 
 ### Acceptance criteria
 
-- [ ] `docs/integrations.md`: what was built, the tool table, and the comparison on time to a first working call, per-user sign-in, control over the tool definitions, what breaks when a token expires, coverage and cost, each entry labeled measured, from documentation, or unknown.
-- [ ] A reader with a token can reproduce the measured column from the document's commands.
-- [ ] The choice, and what is out of scope with the reason (a CRM through Composio, calendar reminders, a person's own sign-in).
-- [ ] D21 in `brain/architecture/decisions.md`: the choice, its costs, how to turn it off (unset the token) and how to remove it (revert the code and tables).
-- [ ] README paragraph, the architecture tools row and data bullet, and `AGENTS.md` updated.
+- [x] `docs/integrations.md`: what was built, the tool table, and the comparison on time to a first working call, per-user sign-in, control over the tool definitions, what breaks when a token expires, coverage and cost, each entry labeled measured, from documentation, or unknown.
+- [x] A reader with a token can reproduce the measured column from the document's commands.
+- [x] The choice, and what is out of scope with the reason (a CRM through Composio, calendar reminders, a person's own sign-in).
+- [x] D21 in `brain/architecture/decisions.md`: the choice, its costs, how to turn it off (unset the token) and how to remove it (revert the code and tables).
+- [x] README paragraph, the architecture tools row and data bullet, and `AGENTS.md` updated.
 
 **Notes:** Depends on WB-149. Composio and Nango from documentation unless the owner has accounts.

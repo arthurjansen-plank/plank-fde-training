@@ -2167,6 +2167,29 @@ said they didn't pay for themselves.
 
 </details>
 
+<details>
+<summary><b>Day 27</b> · A ticketing system through the vendor's MCP server · PRs #361–#378</summary>
+
+WorkBot files and finds tickets in GitHub issues through GitHub's own MCP server, keeps a copy in Postgres pulled every
+15 minutes, and writes each ticket or comment once per key. The 3 routes (the vendor's server, Composio, Nango) are
+compared in `docs/integrations.md`, and D21 records the choice. The code came from the fleet (F70 to F75).
+
+| Ticket                 | What                                                                              | PR               |
+| ---------------------- | --------------------------------------------------------------------------------- | ---------------- |
+| WB-147                 | The MCP client, the GitHub connection and `npm run github:probe`                  | #362, #364, #378 |
+| WB-148                 | `tickets` and `syncs`, the 15-minute Inngest sync, `/admin/tickets`               | #367, #371, #372 |
+| WB-149, WB-151, WB-152 | `once` per key (`filings`), and `find_ticket`, `file_ticket`, `comment_on_ticket` | #374, #375, #377 |
+| WB-150                 | The comparison, D21 and the architecture                                          | #378             |
+
+- **Measured:** connecting takes 0.7–0.8 s, listing the 11 tools 0.4–0.5 s, a page of issues 0.5–0.8 s; asked twice
+  with one key, the chat filed ticket #2 once.
+- **Found:** the probe had never run (top-level await under CommonJS), though its client's tests passed.
+- **Learned:** run the command, not only its tests; and trust the tool log over the model's summary of it.
+
+[Full notes →](docs/days/day-27.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
