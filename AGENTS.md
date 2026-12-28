@@ -77,6 +77,8 @@ Do not add a pnpm or yarn lockfile.
   (`src/lib/frameworks/history.ts`), with `--note "<text>"`; `--vs <YYYY-MM-DD>` and `--days <n>` only read it.
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
+- `npm run github:probe` connects to GitHub's MCP server with `GITHUB_TOKEN`, lists its tools, reads a page of
+  `GITHUB_REPO`'s issues and tries a bad token, timing each step (`cli/github-probe.ts`; `docs/integrations.md`).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
   screenshots (`browse()` in `src/lib/browse.ts`; Haiku, about $0.002 for the portal fixture). Keep the `--`.
 - `npm run video <file> [-- --every <s> --limit <n> --ask "<question>" --model <id>]` reads a recording into a

@@ -803,6 +803,15 @@ not on Vercel's functions yet.
 Video generation (Runway, Luma, Kling) was an overview topic only: nothing
 in WorkBot generates video.
 
+### Integrations
+
+WorkBot reaches the customer's own systems by the route each one needs
+(`docs/integrations.md`): today the ticketing system, GitHub issues, through
+GitHub's own MCP server. `npm run github:probe` checks the connection before
+any product code: it lists the server's tools, reads a page of `GITHUB_REPO`'s
+issues and tries a bad token, with each step's time. It needs `GITHUB_TOKEN` and
+`GITHUB_REPO` (owner/name) in `.env.local`.
+
 ### Scraper
 
 `npm run scrape <url>` reads a public page and prints the records on it that
