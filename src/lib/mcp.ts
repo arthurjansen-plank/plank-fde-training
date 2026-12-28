@@ -10,6 +10,8 @@ export type Mcp = {
   close: () => Promise<void>;
 };
 
+const TIMEOUT = { timeout: 15_000 };
+
 type Part = { type: string; text?: string };
 
 function textOf(content: unknown): string {
@@ -20,19 +22,26 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
+function failure(name: string, content: unknown): string {
+  return textOf(content) || `Tool ${name} failed: ${JSON.stringify(content)}`;
+}
+
 // Connects an SDK client over the transport and lists the server's tools.
 export async function connectMcp(transport: Transport): Promise<Mcp> {
   const client = new Client({ name: "workbot", version: "1.0.0" });
-  await client.connect(transport);
+  await client.connect(transport, TIMEOUT);
   try {
-    const { tools } = await client.listTools();
+    const { tools } = await client.listTools(undefined, TIMEOUT);
     return {
       tools,
       async call(name, args = {}) {
-        const result = await client.callTool({ name, arguments: args });
-        const text = textOf(result.content);
-        if (result.isError) throw new Error(text);
-        return text;
+        const result = await client.callTool(
+          { name, arguments: args },
+          undefined,
+          TIMEOUT,
+        );
+        if (result.isError) throw new Error(failure(name, result.content));
+        return textOf(result.content);
       },
       close: () => client.close(),
     };
@@ -48,7 +57,11 @@ export function remote(
   token: string,
   headers: Record<string, string> = {},
 ) {
-  return new StreamableHTTPClientTransport(new URL(url), {
+  const target = new URL(url);
+  if (target.protocol !== "https:") {
+    throw new Error("A remote MCP server must use https.");
+  }
+  return new StreamableHTTPClientTransport(target, {
     requestInit: { headers: { Authorization: `Bearer ${token}`, ...headers } },
   });
 }

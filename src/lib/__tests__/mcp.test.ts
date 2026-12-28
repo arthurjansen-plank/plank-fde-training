@@ -8,8 +8,13 @@ const mockEnv = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/env", () => mockEnv);
 
-import { githubEnabled, githubRepo } from "@/lib/github";
-import { connectMcp, withMcp } from "@/lib/mcp";
+import {
+  GITHUB_MCP_URL,
+  githubConnect,
+  githubEnabled,
+  githubRepo,
+} from "@/lib/github";
+import { connectMcp, remote, withMcp } from "@/lib/mcp";
 
 async function linked() {
   const server = new McpServer({ name: "test", version: "1.0.0" });
@@ -23,6 +28,10 @@ async function linked() {
       ],
     }),
   );
+  server.registerTool("empty", {}, async () => ({
+    isError: true,
+    content: [{ type: "resource_link" as const, uri: "file:///x", name: "x" }],
+  }));
   server.registerTool("fail", {}, async () => ({
     isError: true,
     content: [{ type: "text" as const, text: "boom" }],
@@ -35,7 +44,11 @@ async function linked() {
 describe("MCP client", () => {
   it("lists the tools", async () => {
     const mcp = await connectMcp(await linked());
-    expect(mcp.tools.map((t) => t.name).sort()).toEqual(["echo", "fail"]);
+    expect(mcp.tools.map((t) => t.name).sort()).toEqual([
+      "echo",
+      "empty",
+      "fail",
+    ]);
     await mcp.close();
   });
 
@@ -48,6 +61,12 @@ describe("MCP client", () => {
   it("throws the server's message", async () => {
     const mcp = await connectMcp(await linked());
     await expect(mcp.call("fail", {})).rejects.toThrow("boom");
+    await mcp.close();
+  });
+
+  it("names the tool when an error has no text", async () => {
+    const mcp = await connectMcp(await linked());
+    await expect(mcp.call("empty", {})).rejects.toThrow("Tool empty failed");
     await mcp.close();
   });
 
@@ -94,5 +113,56 @@ describe("the GitHub connection", () => {
     mockEnv.env = { githubToken: "t", githubRepo: "acme/app" };
     expect(githubEnabled()).toBe(true);
     expect(githubRepo()).toEqual({ owner: "acme", repo: "app" });
+  });
+});
+
+describe("remote", () => {
+  function firstRequest(fetchMock: ReturnType<typeof vi.fn>) {
+    const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    return { url: String(url), headers: new Headers(init.headers) };
+  }
+
+  it("sends the bearer token and the extra headers", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const transport = remote("https://example.com/mcp", "tok", {
+        "X-A": "b",
+      });
+      await transport.start();
+      await transport.send({ jsonrpc: "2.0", method: "notifications/ping" });
+      const { url, headers } = firstRequest(fetchMock);
+      expect(url).toBe("https://example.com/mcp");
+      expect(headers.get("authorization")).toBe("Bearer tok");
+      expect(headers.get("x-a")).toBe("b");
+      await transport.close();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("refuses a URL that is not https", () => {
+    expect(() => remote("http://example.com/mcp", "tok")).toThrow("https");
+  });
+
+  it("connects GitHub to its URL with the token and the issues toolset", async () => {
+    mockEnv.env = { githubToken: "t", githubRepo: "acme/app" };
+    expect(GITHUB_MCP_URL).toBe("https://api.githubcopilot.com/mcp/");
+    const fetchMock = vi.fn(async () => new Response("no", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await expect(githubConnect()).rejects.toThrow();
+      const { url, headers } = firstRequest(fetchMock);
+      expect(url).toBe(GITHUB_MCP_URL);
+      expect(headers.get("authorization")).toBe("Bearer t");
+      expect(headers.get("x-mcp-toolsets")).toBe("issues");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("throws without a token", () => {
+    mockEnv.env = { githubRepo: "acme/app" };
+    expect(() => githubConnect()).toThrow("GITHUB_TOKEN");
   });
 });
