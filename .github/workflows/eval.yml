@@ -41,13 +41,14 @@ jobs:
         with:
           fetch-depth: 0
       # The files the evals measure: a prompt, a tool, a model, the knowledge
-      # base, an eval and this workflow.
+      # base, an eval and this workflow. github.ts holds the ticket tools'
+      # descriptions, and a tool description is a prompt.
       - name: Decide whether the evals must run
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           EVAL_PATHS: >-
-            ^(src/lib/(system-prompt|prompts|tools?|knowledge[^/]*|web-chat|routing|providers|fallback|intake|extract|document-model|eval[^/]*|extract-eval|scoreboard)\.ts|cli/eval\.ts|content/(knowledge|eval)/.*|\.github/workflows/eval\.yml)$
+            ^(src/lib/(system-prompt|prompts|tools?|knowledge[^/]*|web-chat|routing|providers|fallback|intake|extract|document-model|eval[^/]*|extract-eval|scoreboard|github)\.ts|cli/eval\.ts|content/(knowledge|eval)/.*|\.github/workflows/eval\.yml)$
         run: |
           changed=$(git diff --name-only "$BASE"...HEAD)
           if printf '%s\n' "$changed" | grep -Eq "$EVAL_PATHS"; then
