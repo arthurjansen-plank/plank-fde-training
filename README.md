@@ -818,6 +818,14 @@ and a table of them (number, title, state, assignee, labels, updated, a link to
 the issue). "Sync now" pulls again, up to 12 times an hour. Without
 `GITHUB_TOKEN` and `GITHUB_REPO` it says how to set them.
 
+An Inngest function pulls the same copy every 15 minutes, one run at a time. In
+the terminal chat, `find_ticket` searches the copy, and `file_ticket` and
+`comment_on_ticket` write through GitHub's server once per key: the same key
+returns the first result, the body's last line is `Filed by WorkBot (<key>).`,
+and `dry_run` shows the write without making it. Nothing closes, reassigns or
+deletes a ticket. `docs/integrations.md` compares this route with Composio and
+Nango, each entry marked measured, from the docs, or unknown (D21).
+
 ### Scraper
 
 `npm run scrape <url>` reads a public page and prints the records on it that

@@ -225,6 +225,12 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   http(s) request from the route through `web.ts` (`guardedFetch`; the start site on its pinned addresses):
   Chrome would resolve a name again (DNS rebinding), and `route()` doesn't see the redirects it follows.
   `route()` doesn't see WebSockets either: `routeWebSocket` closes every one.
+- `src/lib/mcp.ts` is our MCP client (`connectMcp`, `remote`: https only, `withMcp`: closes on a throw);
+  `src/lib/github.ts` connects to GitHub's MCP server with the issues toolset when `githubEnabled()` and holds the
+  ticket tools (`githubTools`). `src/lib/tickets.ts` keeps the copy (`tickets`, `syncs`: `pullTickets` asks only for
+  what changed); `src/inngest/sync-tickets.ts` pulls it every 15 minutes, one run at a time. `src/lib/filings.ts`'s
+  `once(kind, key, write, find)` makes a write once per key: a crashed or lost write is looked up, never repeated
+  blindly. Ticket titles are written by others: `find_ticket` marks them as data. See `docs/integrations.md`, D21.
 - `src/lib/browse.ts` is the screenshot loop: `browse(goal, start, model, browser, { maxSteps, on })` sends the
   task, address, actions so far and a PNG, gets one `Action` (a discriminated union, each with a `why`) through
   `Output.object`, and runs it. It ends on `done`, `give_up` or "Stopped after N steps"; a failed action goes
