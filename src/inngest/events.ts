@@ -33,3 +33,6 @@ export const remindersRequested = eventType("reminders/requested");
 
 // Check the model calls now, as the hourly schedule does.
 export const watchRequested = eventType("watch/requested");
+
+// Pull the tickets now, as the 15-minute schedule does.
+export const ticketsSyncRequested = eventType("tickets/sync-requested");

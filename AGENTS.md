@@ -77,6 +77,10 @@ Do not add a pnpm or yarn lockfile.
   (`src/lib/frameworks/history.ts`), with `--note "<text>"`; `--vs <YYYY-MM-DD>` and `--days <n>` only read it.
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
+- `npm run github:probe` connects to GitHub's MCP server with `GITHUB_TOKEN`, lists its tools, reads a page of
+  `GITHUB_REPO`'s issues and tries a bad token, timing each step (`cli/github-probe.ts`; `docs/integrations.md`).
+- A tool that writes to a customer's system takes a `key` and a `dry_run`, goes through `once` in `src/lib/filings.ts`,
+  ends its write with a line naming WorkBot and the key, and is listed in `PRIVATE_TOOLS` (D21).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from
   screenshots (`browse()` in `src/lib/browse.ts`; Haiku, about $0.002 for the portal fixture). Keep the `--`.
 - `npm run video <file> [-- --every <s> --limit <n> --ask "<question>" --model <id>]` reads a recording into a
@@ -119,8 +123,8 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 4 review agents and merges their findings; its last line is
   exactly `Verdict: approve` or `Verdict: request changes` (`parseVerdict` in `scripts/fleet.mjs` reads it).
-- `/linear-issue <task>` (a Claude Code skill) drafts Linear tickets, one per deliverable, each split into sub-issues of
-  up to 2 hours (as many as it needs), all due the day they start; it asks, then creates them.
+- `/linear-issue <task>` (a Claude Code skill) drafts Linear tickets, one per deliverable, split into sub-issues of up to
+  2 hours only when it is more than one such PR, all due the day they start; it asks, then creates them.
 - `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
 - `/linear-fleet [WB-n ...]` (a Claude Code skill) writes a brief per unblocked sub-issue in `docs/fleet-tasks.md`, does

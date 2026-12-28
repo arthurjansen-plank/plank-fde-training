@@ -14,7 +14,7 @@ import {
 
 describe("the tool sets", () => {
   it("gives employees the knowledge tools, calculator, read_url and save_note, with unique snake_case names", () => {
-    const names = employeeTools({}).map((t) => t.name);
+    const names = employeeTools({ tickets: false }).map((t) => t.name);
     expect(names).toEqual([
       "find",
       "ls",
@@ -28,8 +28,21 @@ describe("the tool sets", () => {
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
   });
 
+  it("adds the ticket tools only with a repository", () => {
+    expect(
+      employeeTools({ tickets: true })
+        .map((t) => t.name)
+        .slice(-3),
+    ).toEqual(["find_ticket", "file_ticket", "comment_on_ticket"]);
+    expect(employeeTools({ tickets: false }).map((t) => t.name)).not.toContain(
+      "find_ticket",
+    );
+  });
+
   it("adds web_search for employees only when a Brave key is set", () => {
-    const names = employeeTools({ braveSearchKey: "k" }).map((t) => t.name);
+    const names = employeeTools({ braveSearchKey: "k", tickets: false }).map(
+      (t) => t.name,
+    );
     expect(names.at(-1)).toBe("web_search");
   });
 
@@ -54,7 +67,7 @@ describe("the tool sets", () => {
       type: "object",
       required: ["text"],
     });
-    for (const t of employeeTools({ braveSearchKey: "k" })) {
+    for (const t of employeeTools({ braveSearchKey: "k", tickets: false })) {
       expect(inputJsonSchema(t)).not.toHaveProperty("$schema");
     }
   });
@@ -62,7 +75,7 @@ describe("the tool sets", () => {
   it("says when to call each tool, not only what it does", () => {
     expect(calculator.description).toContain("Call it for any calculation");
     expect(saveNoteTool.description).toContain("Call it when");
-    for (const t of employeeTools({ braveSearchKey: "k" })) {
+    for (const t of employeeTools({ braveSearchKey: "k", tickets: false })) {
       expect(t.description).toMatch(/Call it /);
     }
   });

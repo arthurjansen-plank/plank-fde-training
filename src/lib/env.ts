@@ -49,6 +49,10 @@ export const env = {
   braveSearchKey: process.env.BRAVE_SEARCH_KEY,
   // Optional: Voyage AI, for the knowledge base's embeddings (src/lib/embeddings.ts). Server-only.
   voyageApiKey: process.env.VOYAGE_API_KEY,
+  // Optional: the ticketing system, a GitHub repository (owner/name) reached
+  // through GitHub's MCP server (src/lib/github.ts). Server-only.
+  githubToken: process.env.GITHUB_TOKEN,
+  githubRepo: process.env.GITHUB_REPO,
   inngestEventKey: process.env.INNGEST_EVENT_KEY,
   inngestSigningKey: process.env.INNGEST_SIGNING_KEY,
   // Optional: who may change the prompts in production (src/lib/admin.ts). Server-only.

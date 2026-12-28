@@ -3,6 +3,7 @@ import { serve } from "inngest/next";
 import { documentApproval } from "@/inngest/document-approval";
 import { inngest } from "@/inngest/client";
 import { reminders } from "@/inngest/reminders";
+import { syncTickets } from "@/inngest/sync-tickets";
 import { watch } from "@/inngest/watch";
 
 // /api/inngest: where the engine (the dev server, or Inngest Cloud) learns the
@@ -13,6 +14,6 @@ import { watch } from "@/inngest/watch";
 // without the key, every call is refused.
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [documentApproval, reminders, watch],
+  functions: [documentApproval, reminders, syncTickets, watch],
   enableUnauthedSync: false,
 });
