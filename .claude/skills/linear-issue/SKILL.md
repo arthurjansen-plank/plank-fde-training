@@ -1,6 +1,6 @@
 ---
 name: linear-issue
-description: Turn a task description into Linear tickets for team WB, one per deliverable, each split into sub-issues of up to 2 hours (no fixed number) - a title that says what to do, a short summary, checkable criteria, type, size, course day, a same-day due date and a Figma link when there is a screen - show them for approval, then create them and copy them into the week file in docs/backlog/. Use for /linear-issue <what to do> or when asked to create Linear tickets.
+description: Turn a task description into Linear tickets for team WB, one per deliverable, split into sub-issues only when it is more than one PR of up to 2 hours - a title that says what to do, a short summary, checkable criteria, type, size, course day, a same-day due date and a Figma link when there is a screen - show them for approval, then create them and copy them into the week file in docs/backlog/. Use for /linear-issue <what to do> or when asked to create Linear tickets.
 argument-hint: <what needs to be done>
 ---
 
@@ -17,15 +17,17 @@ The last ticket in the backlog: !`grep -ho "^## WB-[0-9]*" docs/backlog/week-*.m
 - Read the request, and any course page, notes or pasted text that came with
   it. Find what someone must **deliver**, not the steps to study.
 - A **ticket** is one deliverable, one outcome the owner can check ("the chat
-  falls back when a model is down"). Its **sub-issues** are the pieces of work
-  that build it, each one PR, small enough to finish in **2 hours at most**.
-- There is no fixed number of either: as many tickets as there are
-  deliverables, as many sub-issues as a ticket needs. Merge a piece too small
-  to stand alone into its neighbor. A ticket that is one piece has no
-  sub-issues: the ticket is the piece.
+  falls back when a model is down"). As many tickets as there are deliverables.
+- **No sub-issues by default.** A ticket that fits one PR of **2 hours at
+  most** is the piece itself: it gets a size and no sub-issues.
+- Split a ticket into **sub-issues** only when it doesn't fit: more than 2
+  hours, or parts that must merge separately (one depends on another, or they
+  could run in parallel). Each sub-issue is one PR of 2 hours at most. Merge a
+  piece too small to stand alone into its neighbor; never split into one
+  sub-issue, or to fill a list.
 - If the goal or the scope is unclear, ask **one** short question.
 
-## 2. Draft each ticket and its sub-issues
+## 2. Draft each ticket (and its sub-issues, if it has any)
 
 | Field    | Rule                                                                                                                                                                  |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,14 +41,15 @@ The last ticket in the backlog: !`grep -ho "^## WB-[0-9]*" docs/backlog/week-*.m
 | Figma    | A link when the work adds or changes a screen; otherwise `none` (see step 4).                                                                                         |
 | Notes    | Optional, one line each: a dependency ("Depends on <title>"), what is out of scope, a risk, a secret that must stay in `.env.local`. Leave it out when there is none. |
 
-A ticket's criteria are covered by its sub-issues' criteria: map each one to a
-sub-issue, or mark it for the person (a live run, a decision). Keep the
+When a ticket has sub-issues, its criteria are covered by theirs: map each one
+to a sub-issue, or mark it for the person (a live run, a decision). Keep the
 description short. No headings beyond **Acceptance criteria**, no "Background"
 or "Overview", nothing a reviewer would skip.
 
 ## 3. Show the drafts and wait
 
-Show every ticket in this shape, then ask with **AskUserQuestion**:
+Show every ticket in this shape (a ticket without sub-issues drops the
+**Sub-issues** list and puts `Size: S|M` in its first line), then ask with **AskUserQuestion**:
 "Criar", "Mudar algo" or "Cancelar". Create nothing before the owner says so.
 
 ```markdown
@@ -58,7 +61,7 @@ Show every ticket in this shape, then ask with **AskUserQuestion**:
 
 - [ ] <criterion>
 
-**Sub-issues**
+**Sub-issues** (only when split)
 
 1. **<Title>** · Size: M · <one-sentence summary>
    - [ ] <criterion>
@@ -80,7 +83,7 @@ approves the drafts:
 3. If Figma refuses (plan limit, not signed in), link the HTML file instead
    and say so. Never block the issue on Figma.
 
-## 5. Create the tickets and sub-issues
+## 5. Create the tickets (and sub-issues)
 
 Use the Linear MCP (`mcp__linear__*`):
 
@@ -88,7 +91,7 @@ Use the Linear MCP (`mcp__linear__*`):
   the draft.
 - The ticket first. Labels: the type and the day (and the size, when it has no
   sub-issues). If `Day <n>` does not exist yet, create it first, with no group.
-- Then each sub-issue, with `parentId` set to the ticket. Labels: the type,
+- Then each sub-issue, if it has any, with `parentId` set to the ticket. Labels: the type,
   the size and the day. Its description: its summary and criteria, as
   approved.
 - When one piece depends on another, create the first one first and add the
@@ -100,8 +103,9 @@ Use the Linear MCP (`mcp__linear__*`):
 
 Add one section per ticket to the end of its week's file, `docs/backlog/week-<n>.md`
 (days `5n-4` to `5n`, by the ticket's **Day**; a new week starts a new file and a row in
-`docs/backlog/README.md`), and a row to that day's table, in the existing format, with the id Linear gave. Its sub-issues are a list under it, each with
-its id, size and criteria (they are not sections of their own):
+`docs/backlog/README.md`), and a row to that day's table, in the existing format, with the id Linear gave. Sub-issues, if any, are a list under it, each with
+its id, size and criteria (they are not sections of their own); without them, leave out the
+`### Sub-issues` heading:
 
 ```markdown
 ## WB-<n>: <Title>
@@ -120,7 +124,7 @@ its id, size and criteria (they are not sections of their own):
 
 - [ ] <criterion>
 
-### Sub-issues
+### Sub-issues (only when split)
 
 - [ ] **WB-<n>** <Title> · Size: M
   - [ ] <criterion>
@@ -133,4 +137,4 @@ Don't commit: AGENTS.md says commit only with the owner's OK.
 ## 7. Hand back
 
 One line per ticket, `WB-<n> · <Title> · <labels> · due <date> · <url>`, then
-one indented line per sub-issue: `WB-<n> · <Title> · Size: <S|M>`.
+one indented line per sub-issue, if any: `WB-<n> · <Title> · Size: <S|M>`.

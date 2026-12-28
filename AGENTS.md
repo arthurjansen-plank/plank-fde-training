@@ -119,8 +119,8 @@ Do not add a pnpm or yarn lockfile.
 - `/pre-deploy` (a Claude Code skill) checks types, tests, `console.log` and env variables.
 - `/pr-review [number]` (a Claude Code skill) runs the 4 review agents and merges their findings; its last line is
   exactly `Verdict: approve` or `Verdict: request changes` (`parseVerdict` in `scripts/fleet.mjs` reads it).
-- `/linear-issue <task>` (a Claude Code skill) drafts Linear tickets, one per deliverable, each split into sub-issues of
-  up to 2 hours (as many as it needs), all due the day they start; it asks, then creates them.
+- `/linear-issue <task>` (a Claude Code skill) drafts Linear tickets, one per deliverable, split into sub-issues of up to
+  2 hours only when it is more than one such PR, all due the day they start; it asks, then creates them.
 - `/brief <gap or area>` (a Claude Code skill) writes agent-sized task briefs into `docs/fleet-tasks.md`: one goal,
   checkable criteria, constraints, `changes:`/`reads:` files and the test to write first.
 - `/linear-fleet [WB-n ...]` (a Claude Code skill) writes a brief per unblocked sub-issue in `docs/fleet-tasks.md`, does
