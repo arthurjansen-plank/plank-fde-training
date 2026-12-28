@@ -14,17 +14,16 @@ GitHub's MCP server.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/mcp.ts` exports `connectMcp(transport)`, which connects an SDK `Client` and returns `{ tools, call,
-    close }`: `tools` is the server's tool list, `call(name, args)` returns the result's text parts joined with a
-      newline and throws an `Error` with the server's text when the result has `isError`, and `close()` closes the
-      client.
+- [ ] `src/lib/mcp.ts` exports `connectMcp(transport)`, which connects an SDK `Client` and returns `tools` (the server's
+      tool list), `call(name, args)` and `close()`. `call` returns the result's text parts joined with a newline, and
+      throws an `Error` with the server's text when the result has `isError`.
 - [ ] `src/lib/mcp.ts` exports `remote(url, token, headers)`, a `StreamableHTTPClientTransport` that sends
       `Authorization: Bearer <token>` plus the given headers on every request, and `withMcp(connect, fn)`, which opens a
       connection, runs `fn(mcp)`, returns its value, and closes the connection even when `fn` throws.
 - [ ] `src/lib/github.ts` exports `GITHUB_MCP_URL` (`https://api.githubcopilot.com/mcp/`), `githubEnabled()` (true only
       when `env.githubToken` is set and `env.githubRepo` is `owner/name`), `githubRepo()` (`{ owner, repo }`, throwing
-      when not configured) and `githubConnect()` (`connectMcp(remote(GITHUB_MCP_URL, token, { "X-MCP-Toolsets": "issues"
-    }))`).
+      when not configured) and `githubConnect()`, which connects to that URL with the token and the header
+      `X-MCP-Toolsets: issues`.
 - [ ] The tests below pass, and `npm run check` passes.
 
 ### Constraints
