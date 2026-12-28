@@ -119,6 +119,7 @@ describe("database MCP server", () => {
     expect(tables.map((t: { name: string }) => t.name)).toEqual([
       "chunks",
       "documents",
+      "filings",
       "inbox",
       "memories",
       "notes",
@@ -127,6 +128,8 @@ describe("database MCP server", () => {
       "recordings",
       "reports",
       "requests",
+      "syncs",
+      "tickets",
       "traces",
     ]);
     const requests = tables.find(
@@ -175,6 +178,7 @@ describe("database MCP server", () => {
       tables: [
         "chunks",
         "documents",
+        "filings",
         "inbox",
         "memories",
         "notes",
@@ -183,6 +187,8 @@ describe("database MCP server", () => {
         "recordings",
         "reports",
         "requests",
+        "syncs",
+        "tickets",
         "traces",
       ],
     });
