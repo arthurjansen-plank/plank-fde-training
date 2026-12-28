@@ -206,3 +206,54 @@ Write first, in `src/app/admin/tickets/__tests__/actions.test.ts`. "says how to 
 refreshes" expects `pullTickets` called once, `refresh` called, and "Pulled 2 changes." for 2. "reports a failed pull"
 makes `githubConnect` reject with "unauthorized" and expects a message with that reason, not a throw. "allows 12 an
 hour" expects the 13th call to be refused. They fail today because `src/app/admin/tickets/actions.ts` doesn't exist.
+
+## F74: Make every ticket write happen once per key
+
+### Goal
+
+A write to the ticketing system (a new issue, a comment) happens once per idempotency key, however often the model or
+the workflow engine repeats the call: the same key returns the first result, and a crash or a lost response never
+makes a second issue. Part of WB-151: Make every ticket write happen once per key.
+
+### Acceptance criteria
+
+- [ ] `src/lib/filings.ts` exports `once(kind, key, write, find)`. `kind` is `"issue"` or `"comment"`, `write()` makes
+      the write and returns `{ number, link }`, and `find()` looks in the ticketing system for a write already made
+      under the key and returns `{ number, link }` or `undefined`. It returns a discriminated union on `status`: `made`
+      or `repeat` with `number` and `link`, or `in_flight`.
+- [ ] Before writing it claims `(kind, key)` in `filings` with one `INSERT … ON CONFLICT DO NOTHING`, and after the
+      write it records `number` and `link`. A key with a recorded result returns `repeat` with it, and writes nothing.
+      A key claimed less than 5 minutes ago with no result returns `in_flight`.
+- [ ] A claim older than 5 minutes with no result (a crashed write) is taken over (one `UPDATE` that matches the old
+      `claimed_at`, so 2 callers can't both take it), then `find()` runs first, and `write()` only when it finds
+      nothing.
+- [ ] When `write()` throws, `find()` runs: a write that reached the ticketing system is recorded and returned as
+      `made`; otherwise the claim is deleted (the key is free again) and the error is thrown.
+- [ ] The tests below pass, and `npm run check` passes.
+
+### Constraints
+
+Change only the files below. `once` knows nothing about GitHub: the caller passes `write` and `find`. SQL values as
+`$1` params only; parse each `filings` row with Zod. `filings` is its own module so the ticket sync stays apart from the writes. No network in the tests.
+
+### Related code and docs
+
+- changes: `src/lib/filings.ts`
+- changes: `src/lib/__tests__/filings.test.ts`
+- reads: `src/lib/tickets.ts`
+- reads: `src/lib/schema.ts`
+- reads: `src/inngest/document-approval.ts`
+- reads: `docs/integrations.md`
+- reads: `src/AGENTS.md`
+
+### Test
+
+Write first, in `src/lib/__tests__/filings.test.ts`, with `write` and `find` as `vi.fn()`.
+"the same key returns the first result" expects `made`, then `repeat` with the same number and one `write` call. "2
+calls at once make one write" runs 2 `once` with one key through `Promise.all` and expects one `write` call. "a
+failed write frees its key" makes `write` throw and `find` return `undefined`, expects the error, then a second call
+to write. "a write in flight" expects `in_flight` for a fresh claim with no result. "a stale claim is found, not made
+again" ages a claim past 5 minutes with SQL, makes `find` return an issue, and expects `made` with it and no `write`.
+"a lost response is found" makes `write` throw after `find` would see the issue, and expects `made` with no second
+write. "a comment under a key the filing used" expects both kinds to write once each. They fail today because `once`
+doesn't exist.
