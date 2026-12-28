@@ -4,6 +4,7 @@ import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
 import { config } from "@/lib/config";
 import type { Embedder } from "@/lib/embeddings";
 import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
+import { githubEnabled, githubTools } from "@/lib/github";
 import { NOTE_MAX_LENGTH, saveNote } from "@/lib/notes";
 import { type Tool, tool } from "@/lib/tool";
 import { readPage, searchWeb, type WebOptions } from "@/lib/web";
@@ -102,6 +103,8 @@ export type ToolSetOptions = {
   // The embedder find uses; embedder() (Voyage, with its key) by default,
   // null for words only.
   embedder?: Embedder | null;
+  // The find, file and comment tools for tickets; on with a repository.
+  tickets?: boolean;
 };
 
 const defaults = (): ToolSetOptions => ({
@@ -121,6 +124,7 @@ export function employeeTools(options: ToolSetOptions = defaults()): Tool[] {
   if (options.braveSearchKey) {
     tools.push(webSearchTool(options.braveSearchKey) as Tool);
   }
+  if (options.tickets ?? githubEnabled()) tools.push(...githubTools());
   return tools;
 }
 
