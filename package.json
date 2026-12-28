@@ -31,6 +31,7 @@
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
     "scrape": "tsx --env-file-if-exists=.env.local cli/scrape.ts",
+    "github:probe": "tsx --env-file-if-exists=.env.local cli/github-probe.ts",
     "video": "tsx --env-file-if-exists=.env.local cli/video.ts",
     "browse": "tsx --env-file-if-exists=.env.local cli/browse.ts",
     "sync:commands": "node scripts/sync-commands.mjs"
