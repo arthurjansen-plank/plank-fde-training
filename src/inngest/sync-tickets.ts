@@ -10,6 +10,9 @@ import { withMcp } from "@/lib/mcp";
 import { pullTickets, reconcileTickets } from "@/lib/tickets";
 
 const NIGHTLY = "0 3 * * *";
+// Every 15 minutes, except 3:00, when the reconciliation runs instead.
+const PULLS = "*/15 0-2,4-23 * * *";
+const PULLS_AT_3 = "15,30,45 3 * * *";
 
 // Pulls the repository's issues into the tickets table every 15 minutes, or
 // now on tickets/sync-requested. At 3:00 UTC, or on
@@ -23,7 +26,8 @@ export const syncTickets = inngest.createFunction(
     retries: 3,
     concurrency: { limit: 1 },
     triggers: [
-      cron("*/15 * * * *"),
+      cron(PULLS),
+      cron(PULLS_AT_3),
       cron(NIGHTLY),
       ticketsSyncRequested,
       ticketsReconcileRequested,

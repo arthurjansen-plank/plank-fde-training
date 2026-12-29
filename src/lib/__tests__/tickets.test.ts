@@ -42,6 +42,8 @@ const issue = (number: number, title: string, updated: string): Issue => ({
 let issues: Issue[];
 let raw: string | undefined;
 let calls: Record<string, unknown>[];
+// The call of list_issues that fails, counted from 1.
+let failAt: number | undefined;
 
 async function fakeGithub() {
   const server = new McpServer({ name: "github", version: "1.0.0" });
@@ -60,6 +62,9 @@ async function fakeGithub() {
     },
     async (args) => {
       calls.push(args);
+      if (calls.length === failAt) {
+        return { content: [{ type: "text" as const, text: "not json" }] };
+      }
       if (raw !== undefined) {
         return { content: [{ type: "text" as const, text: raw }] };
       }
@@ -100,6 +105,7 @@ beforeEach(async () => {
   await query("DELETE FROM ticket_events");
   calls = [];
   raw = undefined;
+  failAt = undefined;
   issues = [
     issue(1, "Printer jams on floor two", "2026-01-01T10:00:00Z"),
     issue(2, "VPN drops every hour", "2026-01-02T10:00:00Z"),
@@ -362,6 +368,30 @@ describe("lag and reconciliation", () => {
     await mcp.close();
   });
 
+  it("a first pull that failed halfway is still the backfill", async () => {
+    const mcp = await fakeGithub();
+    failAt = 2;
+    await expect(pullTickets(mcp, REPO)).rejects.toThrow(/not JSON/);
+    expect(await listTickets("acme/app")).toHaveLength(2);
+    expect(await pullTickets(mcp, REPO)).toBe(2);
+    expect(await listTickets("acme/app")).toHaveLength(3);
+    expect(await events("lag")).toEqual([]);
+    await mcp.close();
+  });
+
+  it("two pulls at once log each arrival once", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    issues[0] = { ...issues[0], updated_at: "2026-01-04T10:00:00Z" };
+    issues.push(issue(4, "Door stuck", "2026-01-05T10:00:00Z"));
+    await Promise.all([pullTickets(mcp, REPO), pullTickets(mcp, REPO)]);
+    expect((await events("lag")).map((row) => row.ticket_id)).toEqual([
+      "github:acme/app#1",
+      "github:acme/app#4",
+    ]);
+    await mcp.close();
+  });
+
   it("lagSummary gives the size, the medians and the counts in a window", async () => {
     const now = new Date("2026-02-01T12:00:00Z");
     expect(await lagSummary(24, now)).toEqual({
@@ -382,12 +412,16 @@ describe("lag and reconciliation", () => {
     await logLag("pull", [aged(-5000), aged(90 * 86_400_000)], now);
     await logLag("pull", [aged(500)], new Date("2026-01-01T00:00:00Z"));
     await logLag("pull", [], now);
+    // One change missed long before the window, one inside it.
+    issues[0] = { ...issues[0], updated_at: "2026-01-04T10:00:00Z" };
+    await reconcileTickets(mcp, REPO, new Date("2026-01-04T11:00:00Z"));
+    issues[1] = { ...issues[1], updated_at: "2026-01-05T10:00:00Z" };
     issues.pop();
     await reconcileTickets(mcp, REPO, now);
     expect(await lagSummary(24, now)).toEqual({
       size: 2,
       lag: { webhook: 2000, pull: 2_147_483_647 / 2 },
-      missed: 0,
+      missed: 1,
       gone: 1,
     });
     await mcp.close();

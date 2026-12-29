@@ -44,7 +44,8 @@ beforeEach(() => {
 describe("the ticket sync", () => {
   it("runs every 15 minutes, at night and on request", () => {
     expect(syncTickets.opts.triggers).toMatchObject([
-      { cron: "*/15 * * * *" },
+      { cron: "*/15 0-2,4-23 * * *" },
+      { cron: "15,30,45 3 * * *" },
       { cron: "0 3 * * *" },
       { event: "tickets/sync-requested" },
       { event: "tickets/reconcile-requested" },
@@ -72,12 +73,14 @@ describe("the ticket sync", () => {
     const fake = connected();
     tickets.pullTickets.mockResolvedValue(3);
     expect(await run()).toEqual({ pulled: 3 });
-    expect(
-      await run({
-        name: "inngest/scheduled.timer",
-        data: { cron: "*/15 * * * *" },
-      }),
-    ).toEqual({ pulled: 3 });
+    for (const schedule of ["*/15 0-2,4-23 * * *", "15,30,45 3 * * *"]) {
+      expect(
+        await run({
+          name: "inngest/scheduled.timer",
+          data: { cron: schedule },
+        }),
+      ).toEqual({ pulled: 3 });
+    }
     expect(tickets.pullTickets).toHaveBeenCalledWith(fake, github.githubRepo());
     expect(tickets.reconcileTickets).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalled();
