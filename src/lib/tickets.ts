@@ -386,6 +386,16 @@ export async function listTickets(source: string): Promise<Ticket[]> {
   return rows.map(toTicket);
 }
 
+// The people tickets of a source are assigned to, each once.
+export async function ticketAssignees(source: string): Promise<string[]> {
+  const rows = await query(
+    `SELECT DISTINCT assignee FROM tickets
+     WHERE source = $1 AND assignee IS NOT NULL ORDER BY assignee`,
+    [source],
+  );
+  return rows.map((row) => z.string().parse(row.assignee));
+}
+
 // Tickets whose title or body holds every word, 10 at most.
 export async function findTickets(
   words: string[],

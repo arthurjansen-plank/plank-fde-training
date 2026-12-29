@@ -38,13 +38,23 @@ function merge(older: Contact, newer: Contact): Contact {
 }
 
 // Writes the contacts in one statement; a field a copy lacks keeps the value
-// already known.
-export async function upsertContacts(contacts: Contact[]): Promise<void> {
+// already known. With keepKnown, a known value also wins over a new one: for
+// copies nobody vouched for, such as an uploaded document's sender, which
+// anyone can claim to be. They can fill a blank, never change a known detail.
+export async function upsertContacts(
+  contacts: Contact[],
+  { keepKnown = false }: { keepKnown?: boolean } = {},
+): Promise<void> {
   // One statement can't touch a row twice, so repeats are merged first.
   const byId = new Map<string, Contact>();
   for (const contact of contacts) {
     const seen = byId.get(contact.id);
-    byId.set(contact.id, seen ? merge(seen, contact) : contact);
+    const merged = !seen
+      ? contact
+      : keepKnown
+        ? { ...merge(contact, seen), seenAt: contact.seenAt }
+        : merge(seen, contact);
+    byId.set(contact.id, merged);
   }
   if (byId.size === 0) return;
   const params: unknown[] = [];
@@ -68,10 +78,13 @@ export async function upsertContacts(contacts: Contact[]): Promise<void> {
     `INSERT INTO contacts (${COLUMNS})
      VALUES ${rows.join(", ")}
      ON CONFLICT (id) DO UPDATE SET
-       name = COALESCE(excluded.name, contacts.name),
-       email = COALESCE(excluded.email, contacts.email),
-       phone = COALESCE(excluded.phone, contacts.phone),
-       company = COALESCE(excluded.company, contacts.company),
+       ${["name", "email", "phone", "company"]
+         .map((field) =>
+           keepKnown
+             ? `${field} = COALESCE(contacts.${field}, excluded.${field})`
+             : `${field} = COALESCE(excluded.${field}, contacts.${field})`,
+         )
+         .join(",\n       ")},
        source = excluded.source,
        raw = excluded.raw,
        seen_at = GREATEST(excluded.seen_at, contacts.seen_at)`,

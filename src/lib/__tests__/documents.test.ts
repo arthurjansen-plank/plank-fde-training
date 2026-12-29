@@ -14,6 +14,7 @@ vi.mock("@/lib/db", async (importOriginal) => {
 });
 
 import {
+  documentRecords,
   fileSource,
   ingest,
   isTimeout,
@@ -226,6 +227,24 @@ describe("the documents table", () => {
     expect(await listDocuments("not-a-uuid")).toEqual([]);
     await clearRequests();
     expect(await listDocuments(request.id)).toEqual([]);
+  });
+
+  it("documentRecords lists each stored record with its kind", async () => {
+    const request = await createRequest({ title: "Pay Acme", team: "finance" });
+    const invoice = { kind: "invoice" as const, data: { vendor: "Acme" } };
+    const mail = { kind: "email" as const, data: { from: "d@example.com" } };
+    for (const record of [invoice, mail]) {
+      await saveDocument(request.id, {
+        ...record,
+        name: "a.pdf",
+        confidence: {},
+        review: [],
+      });
+    }
+    const newest = { ...mail, request_id: request.id };
+    const oldest = { ...invoice, request_id: request.id };
+    expect(await documentRecords()).toEqual([newest, oldest]);
+    expect(await documentRecords(1)).toEqual([newest]);
   });
 });
 

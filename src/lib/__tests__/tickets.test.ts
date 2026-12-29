@@ -14,6 +14,7 @@ import {
   logLag,
   pullTickets,
   reconcileTickets,
+  ticketAssignees,
   upsertTickets,
 } from "@/lib/tickets";
 
@@ -253,6 +254,19 @@ describe("listTickets, lastSync and filings", () => {
     await pullTickets(mcp, REPO);
     expect((await listTickets("acme/app"))[0]?.number).toBe(1);
     expect(await findTickets(["printer"])).toHaveLength(10);
+    await mcp.close();
+  });
+
+  it("ticketAssignees names each assignee of a source once", async () => {
+    const mcp = await fakeGithub();
+    issues = [
+      issue(1, "One", "2026-01-01T10:00:00Z"),
+      issue(2, "Two", "2026-01-02T10:00:00Z"),
+      { ...issue(3, "Three", "2026-01-03T10:00:00Z"), assignees: [] },
+    ];
+    await pullTickets(mcp, REPO);
+    expect(await ticketAssignees("acme/app")).toEqual(["ana"]);
+    expect(await ticketAssignees("nobody/nothing")).toEqual([]);
     await mcp.close();
   });
 

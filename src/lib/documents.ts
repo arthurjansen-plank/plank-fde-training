@@ -238,6 +238,24 @@ export async function listDocuments(
   return rows.map(toDocument);
 }
 
+const DocumentRecord = StoredDocument.pick({ kind: true, data: true }).extend({
+  request_id: z.uuid(),
+});
+export type DocumentRecord = z.infer<typeof DocumentRecord>;
+
+// Every stored document's record, newest first: the ticket sync takes the
+// senders from them.
+export async function documentRecords(limit = 1000): Promise<DocumentRecord[]> {
+  const rows = await query(
+    `SELECT kind, data, request_id FROM documents
+     ORDER BY created_at DESC, seq DESC LIMIT $1`,
+    [limit],
+  );
+  return rows.map((row) =>
+    DocumentRecord.parse({ ...row, data: json(row.data) }),
+  );
+}
+
 // --- an uploaded file ------------------------------------------------------------------
 
 // A PDF or a photo of a page is well under this; a larger file is refused
