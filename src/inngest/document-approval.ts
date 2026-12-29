@@ -23,7 +23,7 @@ import { modelFor } from "@/lib/routing";
 //                                                                 ├─ reject ─▶ reject
 //                                                                 └─ 3 days ─▶ expire
 //
-// An invoice the rules flag (content/rules.json) is doubtful too: its total is
+// An invoice the rules flag (content/rules.rules) is doubtful too: its total is
 // checked by the flag's recipient, not by "reviewers".
 //
 // A step can run again when its result wasn't recorded, so every write is

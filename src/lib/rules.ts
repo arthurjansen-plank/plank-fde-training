@@ -1,70 +1,49 @@
-import { z } from "zod";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-import raw from "../../content/rules.json";
-import { customer } from "@/lib/customer";
+import {
+  checkRules,
+  parseRules as readRules,
+  type Rule,
+} from "@/lib/rule-language";
 
 // What has a right answer is decided here, by an ordered rule, before the model
-// sees the record: content/rules.json, parsed when this module loads. It works
-// on plain records, and returns every change so it can be stored with them.
+// sees the record: the .rules files, read when this module loads. It works on
+// plain records, and returns every change so it can be stored with them.
 
-const id = z.string().min(1);
-// Lowercase letters only: each word goes into a regular expression as it is.
-const Word = z.string().regex(/^[a-z]+$/, "A word is letters a to z only");
+export { checkRules as parseRules, type Rule };
 
-const Rule = z.discriminatedUnion("kind", [
-  z.strictObject({
-    id,
-    on: z.literal("contact"),
-    kind: z.literal("phone"),
-    countryCode: z.string().regex(/^[1-9]\d{0,2}$/),
-  }),
-  z.strictObject({
-    id,
-    on: z.literal("contact"),
-    kind: z.literal("company_from_email"),
-    personalDomains: z.array(z.string().min(1)),
-  }),
-  z.strictObject({
-    id,
-    on: z.literal("ticket"),
-    kind: z.literal("route"),
-    team: z.string(),
-    words: z.array(Word).min(1),
-  }),
-  z.strictObject({
-    id,
-    on: z.literal("invoice"),
-    kind: z.literal("flag_over"),
-    over: z.number(),
-    flag: z.string().min(1),
-  }),
+// Each file is parsed on its own, so an error names it; then the whole list is
+// checked, for an id used in 2 files.
+export function loadRules(sources: { file: string; text: string }[]): Rule[] {
+  return checkRules(
+    sources.flatMap(({ file, text }) => {
+      try {
+        return readRules(text);
+      } catch (error) {
+        throw new Error(`${file}: ${(error as Error).message}`, {
+          cause: error,
+        });
+      }
+    }),
+  );
+}
+
+// The product's rules, then the customer's routing rules. Each path is written
+// out, so the build can trace these 2 files and not the whole project.
+export const rules = loadRules([
+  {
+    file: "content/rules.rules",
+    text: readFileSync(path.resolve("content", "rules.rules"), "utf8"),
+  },
+  {
+    file: "content/customers/fieldstone.rules",
+    text: readFileSync(
+      path.resolve("content", "customers", "fieldstone.rules"),
+      "utf8",
+    ),
+  },
 ]);
-
-export type Rule = z.infer<typeof Rule>;
-
-const Rules = z.array(Rule).superRefine((list, ctx) => {
-  const teams = new Set(customer.teams.map((team) => team.id));
-  const seen = new Set<string>();
-  list.forEach((rule, i) => {
-    if (seen.has(rule.id))
-      ctx.addIssue({
-        code: "custom",
-        path: [i, "id"],
-        message: `Rule "${rule.id}": the id is used twice`,
-      });
-    seen.add(rule.id);
-    if (rule.kind === "route" && !teams.has(rule.team))
-      ctx.addIssue({
-        code: "custom",
-        path: [i, "team"],
-        message: `Rule "${rule.id}": no team "${rule.team}"`,
-      });
-  });
-});
-
-export const parseRules = (input: unknown): Rule[] => Rules.parse(input);
-
-export const rules = parseRules(raw);
 
 type Data = Record<string, unknown>;
 
