@@ -124,6 +124,30 @@ describe("save_note", () => {
   });
 });
 
+describe("read_url's cache", () => {
+  it("read_url states the page's age and reads it once", async () => {
+    let fetches = 0;
+    const read = readUrlTool({
+      fetch: async () => {
+        fetches += 1;
+        return new Response("Opening hours: 9 to 5.", {
+          headers: { "content-type": "text/plain" },
+        });
+      },
+      lookup: async () => ["93.184.216.34"],
+    });
+    const url = "https://example.com/hours";
+
+    const first = await read.run({ url });
+    const second = await read.run({ url });
+
+    expect(first).toMatch(/^As of \d{2}:\d{2} UTC:/);
+    expect(first).toContain("Opening hours: 9 to 5.");
+    expect(second).toBe(first);
+    expect(fetches).toBe(1);
+  });
+});
+
 describe("the web tools and a caller's signal", () => {
   // A fetch that records the signal it got and waits until it aborts.
   function hangingFetch(seen: AbortSignal[]): typeof fetch {

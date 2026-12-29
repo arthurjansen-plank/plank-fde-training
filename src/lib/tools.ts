@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { cached } from "@/lib/cache";
 import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
 import { config } from "@/lib/config";
 import type { Embedder } from "@/lib/embeddings";
@@ -53,19 +54,31 @@ export const saveNoteTool = tool({
   },
 });
 
+// How long read_url serves its saved copy of a page before fetching a new one.
+const PAGE_MAX_AGE_MS = 60 * 60 * 1000;
+
 export function readUrlTool(options: WebOptions = {}) {
   return tool({
     name: "read_url",
     description:
-      "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused.",
+      "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused. The answer starts with when the page was fetched, as it may be a saved copy: tell the person that time.",
     input: z.object({
       url: z.string().min(1).describe("The full URL, starting with https://."),
     }),
     async run({ url }, run) {
-      const page = await readPage(url, { ...options, signal: run?.signal });
+      const { value: page, at } = await cached(
+        `read_url:${url}`,
+        PAGE_MAX_AGE_MS,
+        (background) =>
+          readPage(url, {
+            ...options,
+            signal: background ? undefined : run?.signal,
+          }),
+      );
+      const asOf = `As of ${new Date(at).toISOString().slice(11, 16)} UTC:`;
       const header = page.title ? `${page.title}\n${page.url}` : page.url;
       const note = page.truncated ? "\n[Cut at 8,000 characters.]" : "";
-      return `${header}\n\n${page.text || "(The page has no text.)"}${note}`;
+      return `${asOf}\n${header}\n\n${page.text || "(The page has no text.)"}${note}`;
     },
   });
 }

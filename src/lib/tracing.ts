@@ -38,6 +38,11 @@ export function withTrace<T>(trace: TraceContext, fn: () => T): T {
   return context.run(trace, fn);
 }
 
+// Whom the calls here are for: the tenant of the withTrace around them.
+export function currentTenant(): string {
+  return context.getStore()?.tenant ?? "none";
+}
+
 export type Call = TraceContext & {
   model: string;
   usage: Parameters<typeof costOf>[1];
