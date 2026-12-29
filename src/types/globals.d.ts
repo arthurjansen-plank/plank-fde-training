@@ -5,11 +5,4 @@
 // The database connection (src/lib/db.ts), opened on the first query.
 // Only `declare var` adds a typed property to globalThis; let and const don't.
 // eslint-disable-next-line no-var
-declare var workbotDb:
-  | Promise<{
-      query(
-        text: string,
-        params: unknown[],
-      ): Promise<Record<string, unknown>[]>;
-    }>
-  | undefined;
+declare var workbotDb: Promise<import("@/lib/db").Connection> | undefined;
