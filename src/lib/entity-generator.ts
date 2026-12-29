@@ -1,3 +1,8 @@
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+
+import { format, resolveConfig } from "prettier";
+
 import {
   Entity,
   type EntityInput,
@@ -5,10 +10,10 @@ import {
   maxOf,
 } from "@/lib/entity-model";
 
-// Turns a description of a record into the files a hand-written one takes,
-// as text: nothing is written here. Names are checked by Entity before they
-// reach SQL or code; free text (labels, options, defaults) goes in only as a
-// JSON literal.
+// Turns a description of a record into the files a hand-written one takes:
+// generate and index give them as text, sync writes or checks them. Names are
+// checked by Entity before they reach SQL or code; free text (labels, options,
+// defaults) goes in only as a JSON literal.
 
 export type GeneratedFile = { path: string; content: string };
 
@@ -590,4 +595,122 @@ export function index(inputs: EntityInput[]): GeneratedFile[] {
       content: `export const PAGES: readonly { href: string; label: string }[] = [\n${pages.join("\n")}\n];\n`,
     },
   ];
+}
+
+// Where generated files live, so where one without a description is looked for.
+const GENERATED_IN = ["src/lib/entities", "src/app/api", "src/app/admin"];
+
+const firstLine = (source: string) =>
+  `Generated from content/entities/${source} by npm run generate. Do not edit.`;
+
+// A file whose first line is one firstLine() writes.
+const IS_GENERATED =
+  /^(\/\/|--) Generated from content\/entities\/([a-z]+\.json)? by npm run generate\. Do not edit\.\r?\n/;
+
+// A planned file as it goes on disk: its first line, then Prettier's format.
+// Prettier has no parser for SQL.
+async function finished(
+  { path, content }: GeneratedFile,
+  source: string,
+  root: string,
+): Promise<GeneratedFile> {
+  if (path.endsWith(".sql")) {
+    return { path, content: `-- ${firstLine(source)}\n${content}` };
+  }
+  const filepath = join(root, path);
+  const options = await resolveConfig(filepath);
+  const text = `// ${firstLine(source)}\n${content}`;
+  return { path, content: await format(text, { ...options, filepath }) };
+}
+
+const absent = (error: unknown) =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
+
+async function readIfThere(file: string): Promise<string | undefined> {
+  try {
+    return await readFile(file, "utf8");
+  } catch (error) {
+    if (absent(error)) return undefined;
+    throw error;
+  }
+}
+
+// The generated files on disk, as paths from root, sorted.
+async function generatedFiles(root: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const folder of GENERATED_IN) {
+    const entries = await readdir(join(root, folder), {
+      recursive: true,
+      withFileTypes: true,
+    }).catch((error: unknown) => {
+      if (absent(error)) return [];
+      throw error;
+    });
+    for (const entry of entries) {
+      if (!entry.isFile()) continue;
+      const file = join(entry.parentPath, entry.name);
+      if (IS_GENERATED.test(await readFile(file, "utf8"))) {
+        found.push(relative(root, file));
+      }
+    }
+  }
+  return found.sort();
+}
+
+export type Difference = {
+  path: string;
+  reason: "differs" | "missing" | "orphan";
+};
+
+export type SyncResult = {
+  written: string[];
+  removed: string[];
+  // How the disk differed from the descriptions when sync began.
+  differing: Difference[];
+};
+
+// Makes the generated files under root match the descriptions. With check, it
+// only says what differs.
+export async function sync(
+  descriptions: EntityInput[],
+  { root, check }: { root: string; check: boolean },
+): Promise<SyncResult> {
+  // First: it refuses 2 entities that would share files.
+  const indexed = index(descriptions);
+  const planned = await Promise.all([
+    ...descriptions.flatMap((description) => {
+      const source = `${Entity.parse(description).name}.json`;
+      return generate(description).map((file) => finished(file, source, root));
+    }),
+    ...indexed.map((file) => finished(file, "", root)),
+  ]);
+
+  const differing: Difference[] = [];
+  const changed: GeneratedFile[] = [];
+  for (const file of planned) {
+    const current = await readIfThere(join(root, file.path));
+    if (current === file.content) continue;
+    changed.push(file);
+    differing.push({
+      path: file.path,
+      reason: current === undefined ? "missing" : "differs",
+    });
+  }
+  const paths = new Set(planned.map((file) => file.path));
+  const orphans = (await generatedFiles(root)).filter((p) => !paths.has(p));
+  differing.push(
+    ...orphans.map((path) => ({ path, reason: "orphan" as const })),
+  );
+  if (check) return { written: [], removed: [], differing };
+
+  for (const { path, content } of changed) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), content);
+  }
+  for (const path of orphans) await rm(join(root, path));
+  return {
+    written: changed.map((file) => file.path),
+    removed: orphans,
+    differing,
+  };
 }
