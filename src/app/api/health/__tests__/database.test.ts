@@ -1,9 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Connection } from "@/lib/db";
+import { SCHEMA } from "@/lib/schema";
+
 // /api/health against real databases, with nothing mocked but connection():
 // the in-memory Postgres the tests use, and a server that refuses connections.
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
+
+// A stand-in connection that answers with \`query\`, its schema already applied.
+function fake(query: Connection["query"]): Promise<Connection> {
+  return Promise.resolve({
+    query,
+    exec: async () => {},
+    schema: SCHEMA,
+    ready: Promise.resolve(),
+  });
+}
 
 async function loadGET(databaseUrl: string) {
   vi.stubEnv("DATABASE_URL", databaseUrl);
@@ -56,9 +69,7 @@ describe("/api/health with a real database", () => {
 describe("checkDatabase", () => {
   it("gives up on a database that never answers, after the timeout", async () => {
     const { checkDatabase } = await import("@/lib/db");
-    globalThis.workbotDb = Promise.resolve({
-      query: () => new Promise<never>(() => {}),
-    });
+    globalThis.workbotDb = fake(() => new Promise<never>(() => {}));
     const started = Date.now();
     expect(await checkDatabase(50)).toBe(false);
     expect(Date.now() - started).toBeLessThan(1000);
@@ -67,16 +78,14 @@ describe("checkDatabase", () => {
   it("accepts the answer as a number or as text, whatever the driver returns", async () => {
     const { checkDatabase } = await import("@/lib/db");
     for (const ok of [1, "1"]) {
-      globalThis.workbotDb = Promise.resolve({ query: async () => [{ ok }] });
+      globalThis.workbotDb = fake(async () => [{ ok }]);
       expect(await checkDatabase()).toBe(true);
     }
   });
 
   it("is false when select 1 comes back with the wrong answer", async () => {
     const { checkDatabase } = await import("@/lib/db");
-    globalThis.workbotDb = Promise.resolve({
-      query: async () => [{ ok: 0 }],
-    });
+    globalThis.workbotDb = fake(async () => [{ ok: 0 }]);
     expect(await checkDatabase()).toBe(false);
   });
 });

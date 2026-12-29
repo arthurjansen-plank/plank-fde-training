@@ -11,9 +11,29 @@ import { SCHEMA } from "@/lib/schema";
 
 export type Row = Record<string, unknown>;
 
-type Connection = {
+export type Connection = {
   query(text: string, params: unknown[]): Promise<Row[]>;
+  // Runs SQL text that may hold several statements, without params.
+  exec(text: string): Promise<void>;
+  // The schema this connection has applied (or is applying), and when it is done.
+  schema: string;
+  ready: Promise<void>;
 };
+
+// Applies the schema to a connection whose schema is another one: at the
+// first connect, and in dev when a merged migration changes SCHEMA under a
+// running server (hot reload brings the new code, not a new connection).
+// Concurrent queries wait on one run. A failed run is forgotten, to retry.
+function applySchema(db: Connection): Promise<void> {
+  if (db.schema !== SCHEMA) {
+    db.schema = SCHEMA;
+    db.ready = db.exec(SCHEMA).catch((error: unknown) => {
+      db.schema = "";
+      throw error;
+    });
+  }
+  return db.ready;
+}
 
 async function connect(database: Database): Promise<Connection> {
   if (database.driver === "postgres") {
@@ -25,12 +45,18 @@ async function connect(database: Database): Promise<Connection> {
       connect_timeout: 5,
       onnotice: () => {},
     });
-    await sql.unsafe(SCHEMA);
-    return {
+    const db: Connection = {
       // unsafe() only means "raw SQL text": values still travel as $1, $2.
       query: async (text, params) =>
         (await sql.unsafe(text, params as never[])) as unknown as Row[],
+      exec: async (text) => {
+        await sql.unsafe(text);
+      },
+      schema: "",
+      ready: Promise.resolve(),
     };
+    await applySchema(db);
+    return db;
   }
 
   const { PGlite } = await import("@electric-sql/pglite");
@@ -42,21 +68,29 @@ async function connect(database: Database): Promise<Connection> {
   const pglite = await PGlite.create(database.dataDir, {
     extensions: { vector },
   });
-  await pglite.exec(SCHEMA);
-  return {
+  const db: Connection = {
     query: async (text, params) => (await pglite.query<Row>(text, params)).rows,
+    exec: async (text) => {
+      await pglite.exec(text);
+    },
+    schema: "",
+    ready: Promise.resolve(),
   };
+  await applySchema(db);
+  return db;
 }
 
 // One connection per server process, kept on globalThis because Next.js
 // bundles each route on its own (its type is in src/types/globals.d.ts).
 // A failed connection is forgotten, so the next query tries again.
-function connection(): Promise<Connection> {
+async function connection(): Promise<Connection> {
   globalThis.workbotDb ??= connect(config.database).catch((error: unknown) => {
     globalThis.workbotDb = undefined;
     throw error;
   });
-  return globalThis.workbotDb;
+  const db = await globalThis.workbotDb;
+  await applySchema(db);
+  return db;
 }
 
 // Runs one SQL statement and returns its rows. Pass values as params

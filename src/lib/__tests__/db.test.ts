@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// A running dev server keeps its connection across hot reloads, so a merged
+// migration changes SCHEMA under it. The schema here is a getter, so a test
+// can change it the way a merge does.
+const schema = vi.hoisted(() => ({ text: "" }));
+vi.mock("@/lib/schema", () => ({
+  get SCHEMA() {
+    return schema.text;
+  },
+}));
+
+afterEach(() => {
+  globalThis.workbotDb = undefined;
+});
+
+describe("query", () => {
+  it("applies a changed schema to the open connection before the next query", async () => {
+    schema.text = "CREATE TABLE IF NOT EXISTS probe (x int);";
+    const { query } = await import("@/lib/db");
+    await query("insert into probe values (1)");
+    const opened = globalThis.workbotDb;
+
+    schema.text += " ALTER TABLE probe ADD COLUMN IF NOT EXISTS team text;";
+    const rows = await query("select x, team from probe");
+
+    expect(rows).toEqual([{ x: 1, team: null }]);
+    expect(globalThis.workbotDb).toBe(opened); // the same connection, not a new one
+  });
+
+  it("runs a changed schema once when queries arrive together", async () => {
+    schema.text = "CREATE TABLE IF NOT EXISTS runs (n int);";
+    const { query } = await import("@/lib/db");
+    await query("select 1");
+
+    schema.text += " INSERT INTO runs VALUES (1);";
+    await Promise.all([
+      query("select 1"),
+      query("select 1"),
+      query("select 1"),
+    ]);
+
+    expect(await query("select count(*)::int as n from runs")).toEqual([
+      { n: 1 },
+    ]);
+  });
+
+  it("tries a failed schema again on the next query", async () => {
+    schema.text = "CREATE TABLE IF NOT EXISTS later (x int);";
+    const { query } = await import("@/lib/db");
+    await query("select 1");
+
+    schema.text += " ALTER TABLE missing ADD COLUMN y int;";
+    await expect(query("select 1")).rejects.toThrow(/missing/);
+
+    schema.text = "CREATE TABLE IF NOT EXISTS later (x int);";
+    expect(await query("select 1 as ok")).toEqual([{ ok: 1 }]);
+  });
+});

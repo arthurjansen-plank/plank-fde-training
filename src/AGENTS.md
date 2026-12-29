@@ -8,6 +8,8 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
 - `src/lib/env.ts` is the only file that reads `process.env`.
 - `src/lib/db.ts` is the only file that talks to the database; call `query(text, params)`.
   Tables live in `src/lib/schema.ts`, as statements safe to run again (IF NOT EXISTS).
+  A changed `SCHEMA` runs again on the open connection before the next query, so a running dev
+  server picks up a merged migration without a restart.
 - `src/proxy.ts` runs before each page (Next.js 16's name for middleware); it sets the
   anonymous `visitor` cookie. Keep it self-contained: it imports nothing from `src/`.
 - `src/lib/visitor.ts` is the only place that reads that cookie: `visitorId(request?)` gives the visitor's
