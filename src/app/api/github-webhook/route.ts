@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
 import { env } from "@/lib/env";
-import { deleteTickets, logLag, upsertTickets } from "@/lib/tickets";
+import { tooLarge } from "@/lib/request-body";
+import { deleteTickets, logLag, receiveTickets } from "@/lib/tickets";
 import { fromIssue } from "@/lib/unified";
 
 import {
@@ -38,11 +39,36 @@ function signed(body: string, signature: string | null): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+// An issue's body is 65,536 characters at most, so a delivery is far smaller.
+const MAX_BYTES = 1024 * 1024;
+
+// The body as text, or undefined once it passes MAX_BYTES: it is read before
+// the signature can be checked, so anyone can send one.
+async function readText(request: Request): Promise<string | undefined> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BYTES) {
+        await reader.cancel();
+        return undefined;
+      }
+      chunks.push(value);
+    }
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 // POST /api/github-webhook: 200 when the copy changed; 204 for another event or
 // repository; 400 for a body that isn't an issues payload; 401 for a delivery
-// GitHub didn't sign.
+// GitHub didn't sign; 413 for one too large to read.
 export async function POST(request: Request): Promise<Response> {
-  const text = await request.text();
+  const text = await readText(request);
+  if (text === undefined) return tooLarge(MAX_BYTES);
   if (!signed(text, request.headers.get("x-hub-signature-256"))) {
     return unauthorized();
   }
@@ -72,11 +98,11 @@ export async function POST(request: Request): Promise<Response> {
     return badRequest(error.issues);
   }
 
-  if (action === "deleted") {
+  // A transferred issue has left this repository.
+  if (action === "deleted" || action === "transferred") {
     await deleteTickets([ticket.id]);
   } else {
-    await upsertTickets([ticket]);
-    await logLag("webhook", [ticket]);
+    await logLag("webhook", await receiveTickets([ticket]));
   }
   const body: GithubWebhookResponse = { id: ticket.id };
   return Response.json(body);

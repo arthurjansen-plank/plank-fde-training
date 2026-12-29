@@ -16,6 +16,7 @@ export const GithubWebhookResponse = z.object({ id: z.string() });
 export type GithubWebhookResponse = z.infer<typeof GithubWebhookResponse>;
 
 // 400: what was wrong with a signed body. 401: an unsigned one, without issues.
+// 413: a body too large to read.
 export const ErrorResponse = z.object({
   error: z.string(),
   issues: z

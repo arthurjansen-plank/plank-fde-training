@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { query } from "@/lib/db";
-import { listTickets } from "@/lib/tickets";
+import { listTickets, pullTickets } from "@/lib/tickets";
 
 import { POST } from "../route";
 import { ErrorResponse, GithubWebhookResponse } from "../types";
@@ -57,7 +57,28 @@ const events = () => query("SELECT path, kind, ticket_id FROM ticket_events");
 beforeEach(async () => {
   await query("DELETE FROM tickets");
   await query("DELETE FROM ticket_events");
+  await query("DELETE FROM syncs");
 });
+
+// GitHub's list_issues over these issues, honoring `since`.
+const github = (issues: (typeof issue)[]) => ({
+  call: async (_name: string, args?: Record<string, unknown>) =>
+    JSON.stringify({
+      issues: issues.filter(
+        (i) =>
+          String(args?.since ?? "") <= new Date(i.updated_at).toISOString(),
+      ),
+    }),
+  tools: [],
+  close: async () => {},
+});
+const REPO = { owner: "acme", repo: "app" };
+const at = (number: number, updated: number) => ({
+  ...issue,
+  number,
+  updated_at: new Date(updated).toISOString(),
+});
+const numbers = async () => (await stored()).map((t) => t.number).sort();
 
 describe("POST /api/github-webhook", () => {
   it("stores a signed issue and logs its lag", async () => {
@@ -107,6 +128,54 @@ describe("POST /api/github-webhook", () => {
     expect(response.status).toBe(200);
     GithubWebhookResponse.parse(await response.json());
     expect(await stored()).toEqual([]);
+  });
+
+  it("deletes a transferred issue", async () => {
+    await POST(post(delivery("opened")));
+
+    const response = await POST(post(delivery("transferred")));
+
+    expect(response.status).toBe(200);
+    expect(await stored()).toEqual([]);
+  });
+
+  it("logs a lag only for a delivery newer than the copy", async () => {
+    await POST(post(delivery("edited")));
+    await POST(post(delivery("edited")));
+    await POST(
+      post(delivery("labeled", { updated_at: "2026-12-29T09:00:00Z" })),
+    );
+
+    expect(await events()).toHaveLength(1);
+  });
+
+  it("does not move the pull past an issue whose delivery was lost", async () => {
+    const hour = 3_600_000;
+    const issues = [at(1, Date.now() - 2 * hour)];
+    await pullTickets(github(issues), REPO);
+    // Issue 2's delivery is lost; issue 3's, sent later, arrives.
+    issues.push(at(2, Date.now() + 1), at(3, Date.now() + 2));
+    await POST(post(delivery("opened", issues[2])));
+
+    await pullTickets(github(issues), REPO);
+
+    expect(await numbers()).toEqual([1, 2, 3]);
+  });
+
+  it("does not cut the first pull short", async () => {
+    const issues = [at(1, Date.now() - 1000), at(2, Date.now())];
+    await POST(post(delivery("opened", issues[1])));
+
+    await pullTickets(github(issues), REPO);
+
+    expect(await numbers()).toEqual([1, 2]);
+  });
+
+  it("refuses a body too large to read", async () => {
+    const response = await POST(post("x".repeat(1024 * 1024 + 1)));
+
+    expect(response.status).toBe(413);
+    ErrorResponse.parse(await response.json());
   });
 
   it("accepts labels as names and as objects", async () => {
