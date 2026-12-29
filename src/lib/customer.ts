@@ -3,6 +3,7 @@ import { z } from "zod";
 import raw from "../../content/customer.json";
 import { INTENTS } from "@/lib/document-model";
 import { SECTIONS } from "@/lib/knowledge-model";
+import { Overrides } from "@/lib/settings";
 
 // The customer WorkBot runs for, as configuration: content/customer.json.
 // What varies from one customer to the next lives there; the code reads it.
@@ -58,6 +59,8 @@ export const Customer = z
     defaultTeam: TeamId,
     // The knowledge base's sections a customer may read: the public chat's.
     customerSections: z.array(z.enum(SECTIONS)).min(1),
+    // What this customer changes of the product's defaults (settings.ts).
+    settings: Overrides.optional(),
   })
   .superRefine((customer, ctx) => {
     const ids = customer.teams.map((team) => team.id);

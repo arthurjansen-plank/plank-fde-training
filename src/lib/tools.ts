@@ -55,8 +55,6 @@ export const saveNoteTool = tool({
   },
 });
 
-// How long read_url serves its saved copy of a page before fetching a new one.
-const PAGE_MAX_AGE_MS = 60 * 60 * 1000;
 // readPage doesn't cut a page's title, and the cache holds on to it.
 const TITLE_MAX_LENGTH = 300;
 
@@ -84,7 +82,7 @@ export function readUrlTool({
     async run({ url }, run) {
       const { value: page, at } = await cached(
         `read_url:${url}`,
-        PAGE_MAX_AGE_MS,
+        config.settings.pageMaxAgeMinutes * 60 * 1000,
         async (background) => {
           const page = await readPage(url, {
             ...options,
