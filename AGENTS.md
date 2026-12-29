@@ -79,6 +79,8 @@ Do not add a pnpm or yarn lockfile.
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run github:probe` connects to GitHub's MCP server with `GITHUB_TOKEN`, lists its tools, reads a page of
   `GITHUB_REPO`'s issues and tries a bad token, timing each step (`cli/github-probe.ts`; `docs/integrations.md`).
+- A record from another system maps onto `Ticket` or `Contact` in `src/lib/unified.ts` before it is stored, with the
+  provider's record whole in `raw`; what has a right answer is a rule in `content/rules.json`, not a prompt (D22).
 - A tool that writes to a customer's system takes a `key` and a `dry_run`, goes through `once` in `src/lib/filings.ts`,
   ends its write with a line naming WorkBot and the key, and is listed in `PRIVATE_TOOLS` (D21).
 - `npm run browse -- --start <url> "<task>" [--model <id> --max-steps <n> --show]` drives Chrome toward a task from

@@ -233,6 +233,14 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   what changed); `src/inngest/sync-tickets.ts` pulls it every 15 minutes, one run at a time. `src/lib/filings.ts`'s
   `once(kind, key, write, find)` makes a write once per key: a crashed or lost write is looked up, never repeated
   blindly. Ticket titles are written by others: `find_ticket` marks them as data. See `docs/integrations.md`, D21.
+- `src/lib/unified.ts` is the one shape per record: `Ticket` (`fromIssue`, `fromRequest`) and `Contact` (`fromLogin`,
+  `fromDocument`), each with the provider's record in `raw`; it runs the rules on the way in. `src/lib/rules.ts` parses
+  `content/rules.json` when it loads (a duplicate id or an unknown team stops it); `applyRules(on, record)` returns the
+  record and each change. `src/lib/contacts.ts` writes and finds contacts (`keepKnown`: a document's sender only fills
+  blanks). `tickets.ts` logs each path's lag in `ticket_events` (`logLag`, `reconcileTickets`, `lagSummary`);
+  `POST /api/github-webhook` checks GitHub's signature before it parses. See `docs/data-layer.md`, D22.
+- `src/lib/cache.ts` is the in-memory cache: `cached(key, maxAgeMs, fetch)` per tenant (500 entries), stale while it
+  refreshes, each read logged (`cacheSummary`, the last 1,000). `read_url` keeps a page an hour and says its age.
 - `src/lib/browse.ts` is the screenshot loop: `browse(goal, start, model, browser, { maxSteps, on })` sends the
   task, address, actions so far and a PNG, gets one `Action` (a discriminated union, each with a `why`) through
   `Output.object`, and runs it. It ends on `done`, `give_up` or "Stopped after N steps"; a failed action goes

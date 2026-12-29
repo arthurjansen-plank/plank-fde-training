@@ -814,9 +814,21 @@ issues and tries a bad token, with each step's time. It needs `GITHUB_TOKEN` and
 
 `/admin/tickets` shows the copy of that repository's issues in Postgres: the
 repository, how many tickets, when they were last pulled and how many changed,
-and a table of them (number, title, state, assignee, labels, updated, a link to
-the issue). "Sync now" pulls again, up to 12 times an hour. Without
+4 cards (the copy's size, the median lag by webhook and by pull, what
+reconciliation fixed in the last day, and the page cache's hit rate), and a
+table of them (number, title, state, assignee, labels, updated, a link to the
+issue). "Sync now" pulls again and "Reconcile now" reads every issue and fixes
+what the pulls missed, together up to 12 times an hour. Without
 `GITHUB_TOKEN` and `GITHUB_REPO` it says how to set them.
+
+The copy stays fresh 3 ways (`docs/data-layer.md`): the 15-minute pull,
+`POST /api/github-webhook` for GitHub's signed `issues` deliveries (set
+`GITHUB_WEBHOOK_SECRET` here and in the repository's webhook), and a
+reconciliation at 03:00 UTC. Every issue and request becomes one `Ticket`, and
+every assignee and document sender one `Contact`, which `find_contact` searches
+(a phone typed any way). The rules in `content/rules.json` run first: a ticket's
+team from its words, a phone in E.164, a company from an email's domain, and an
+invoice over $5,000 held for the finance lead (D22).
 
 An Inngest function pulls the same copy every 15 minutes, one run at a time. In
 the terminal chat, `find_ticket` searches the copy, and `file_ticket` and
@@ -1316,7 +1328,7 @@ It stops for me only where it matters:
 | `/admin/traces`       | Page | Traces: what every model call of the last 24 hours cost, how long it took, whom it served and what failed                                    |
 | `/admin/evals`        | Page | Evals: each task's last run, baseline and trend, every run against the 0.70 floor, today's failed calls, the frameworks and the fleet        |
 | `/admin/prompts`      | Page | Prompts: the versions of the system prompt, each one's share of the traffic, and a form to add one                                           |
-| `/admin/tickets`      | Page | Tickets: the copy of the repository's issues, when it was last pulled, and a Sync now button                                                 |
+| `/admin/tickets`      | Page | Tickets: the copy of the repository's issues, its lag by path, reconciliation and the page cache, Sync now and Reconcile now                 |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |

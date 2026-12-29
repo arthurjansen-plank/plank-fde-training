@@ -186,3 +186,22 @@ archived.
   (the live test shows it). Composio and Nango were judged from their documentation, not run.
 - **To reverse:** Unset `GITHUB_TOKEN` or `GITHUB_REPO` and the ticket tools, the sync and the page's table turn off.
   To remove it, revert the Day 27 PRs (#362 to #377) and drop the `tickets`, `syncs` and `filings` tables.
+
+## D22: One shape per record, 3 paths to keep it fresh, and rules before the model
+
+- **Decided:** Every source maps onto `Ticket` or `Contact` (`src/lib/unified.ts`) with its record kept whole in
+  `raw`; the ticket copy is kept fresh by a 15-minute pull, GitHub's webhook and a nightly reconciliation, each logging
+  how far behind it left the copy (`ticket_events`, shown on `/admin/tickets`); what has a right answer (a phone's
+  format, a company from a domain, a team from a title's words, an invoice over a threshold) is an ordered rule in
+  `content/rules.json` that runs before the model sees the record. Public pages are cached an hour per tenant and say
+  their age. (Day 28, 2026-12-29)
+- **Why:** One shape means the tools, rules and dashboard are written once for every source. A pull alone leaves the
+  copy up to 15 minutes behind; a webhook alone misses what isn't delivered; reconciliation finds both, and the logged
+  lag replaces a guess (`docs/data-layer.md`, measured). A rule is free, instant and testable where a model is none of
+  these.
+- **Kept, and its cost:** 3 paths are 3 pieces of code to keep working. The webhook needs a public address and a
+  shared secret. Rules are a table someone must keep true; only the team's rule is stored with the record. A
+  document's sender can only fill a contact's blanks, so a real change of phone needs a person.
+- **To reverse:** Remove the webhook route and the nightly trigger to go back to the pull alone; empty
+  `content/rules.json` to stop the rules. To remove it all, revert the Day 28 PRs (#386 to #412) and drop the
+  `contacts` and `ticket_events` tables and the 4 columns added to `tickets`.
