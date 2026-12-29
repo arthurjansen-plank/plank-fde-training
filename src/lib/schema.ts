@@ -238,4 +238,18 @@ CREATE TABLE IF NOT EXISTS filings (
   claimed_at timestamptz NOT NULL,
   PRIMARY KEY (kind, key)
 );
+
+-- The people in the data (src/lib/contacts.ts): a login at a source, or a
+-- sender named in a document. id says which, so the two never merge.
+CREATE TABLE IF NOT EXISTS contacts (
+  id      text PRIMARY KEY,
+  kind    text NOT NULL,
+  name    text,
+  email   text,
+  phone   text,
+  company text,
+  source  text NOT NULL,
+  raw     jsonb NOT NULL DEFAULT '{}'::jsonb,
+  seen_at timestamptz NOT NULL
+);
 `;

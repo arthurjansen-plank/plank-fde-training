@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cached } from "@/lib/cache";
 import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
 import { config } from "@/lib/config";
+import { contactTools } from "@/lib/contacts";
 import type { Embedder } from "@/lib/embeddings";
 import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
 import { githubEnabled, githubTools } from "@/lib/github";
@@ -159,6 +160,7 @@ export function employeeTools(options: ToolSetOptions = defaults()): Tool[] {
     tools.push(webSearchTool(options.braveSearchKey) as Tool);
   }
   if (options.tickets ?? githubEnabled()) tools.push(...githubTools());
+  tools.push(...contactTools());
   return tools;
 }
 

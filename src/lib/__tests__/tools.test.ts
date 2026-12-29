@@ -23,6 +23,7 @@ describe("the tool sets", () => {
       "calculator",
       "read_url",
       "save_note",
+      "find_contact",
     ]);
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
@@ -32,8 +33,13 @@ describe("the tool sets", () => {
     expect(
       employeeTools({ tickets: true })
         .map((t) => t.name)
-        .slice(-3),
-    ).toEqual(["find_ticket", "file_ticket", "comment_on_ticket"]);
+        .slice(-4),
+    ).toEqual([
+      "find_ticket",
+      "file_ticket",
+      "comment_on_ticket",
+      "find_contact",
+    ]);
     expect(employeeTools({ tickets: false }).map((t) => t.name)).not.toContain(
       "find_ticket",
     );
@@ -43,7 +49,7 @@ describe("the tool sets", () => {
     const names = employeeTools({ braveSearchKey: "k", tickets: false }).map(
       (t) => t.name,
     );
-    expect(names.at(-1)).toBe("web_search");
+    expect(names.slice(-2)).toEqual(["web_search", "find_contact"]);
   });
 
   it("gives customers the knowledge tools, calculator and read_url: no notes, no web search", () => {

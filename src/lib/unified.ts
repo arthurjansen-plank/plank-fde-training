@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import type { DocumentKind } from "@/lib/document-model";
 import type { WorkRequest } from "@/lib/request-model";
 
 // One ticket shape for every source, so the tools and rules are written once.
@@ -103,5 +104,94 @@ export function fromRequest(request: WorkRequest): Ticket {
     // A request records no edit time: its filing time is the latest known.
     updatedAt: new Date(request.createdAt),
     receivedAt: new Date(),
+  });
+}
+
+// Someone who appears in the data: a login at a source, or a person named in a
+// document. One row each (src/lib/contacts.ts).
+export const Contact = z.object({
+  // login:<source>:<login>, email:<address> or name:<lower-cased name>. The
+  // kinds never share a prefix, so a login never merges with a sender.
+  id: z.string(),
+  kind: z.enum(["login", "person"]),
+  name: z.string().nullable(),
+  email: z.string().toLowerCase().nullable(),
+  phone: z.string().nullable(),
+  company: z.string().nullable(),
+  source: z.string(),
+  raw: z.record(z.string(), z.unknown()),
+  seenAt: z.date(),
+});
+export type Contact = z.infer<typeof Contact>;
+
+export function fromLogin(source: string, login: string): Contact {
+  return Contact.parse({
+    id: `login:${source}:${login}`,
+    kind: "login",
+    name: login,
+    email: null,
+    phone: null,
+    company: null,
+    source,
+    raw: { login },
+    seenAt: new Date(),
+  });
+}
+
+// Text from a document, cut to a size; blank is the same as not there.
+const stated = z
+  .string()
+  .nullish()
+  .transform((text) => text?.trim().slice(0, MAX_TITLE) || null);
+
+// "Name <address>", or either one alone.
+function mailbox(text: string | null) {
+  if (!text) return { name: null, email: null };
+  const named = /^([^<]*)<\s*([^<>\s]+@[^<>\s]+)\s*>/.exec(text);
+  if (named) {
+    const name = named[1].replace(/"/g, "").trim();
+    return { name: name || null, email: named[2] };
+  }
+  return /^[^<>\s]+@[^<>\s]+$/.test(text)
+    ? { name: null, email: text }
+    : { name: text, email: null };
+}
+
+const Sender = z
+  .object({ from: stated })
+  .transform(({ from }) => ({ ...mailbox(from), phone: null, company: null }));
+
+// Who sent each kind of document; a job posting has no sender.
+const SENDERS = {
+  invoice: z
+    .object({ vendor: stated, vendor_email: stated, vendor_phone: stated })
+    .transform((invoice) => ({
+      name: invoice.vendor,
+      email: invoice.vendor_email,
+      phone: invoice.vendor_phone,
+      company: invoice.vendor,
+    })),
+  email: Sender,
+  letter: Sender,
+  job: null,
+} satisfies Record<DocumentKind, unknown>;
+
+export function fromDocument(
+  kind: DocumentKind,
+  record: unknown,
+  source: string,
+): Contact | null {
+  const sender = SENDERS[kind]?.parse(record);
+  if (!sender) return null;
+  const email = sender.email?.toLowerCase() ?? null;
+  if (!email && !sender.name) return null;
+  return Contact.parse({
+    ...sender,
+    id: email ? `email:${email}` : `name:${sender.name?.toLowerCase()}`,
+    kind: "person",
+    email,
+    source,
+    raw: record,
+    seenAt: new Date(),
   });
 }

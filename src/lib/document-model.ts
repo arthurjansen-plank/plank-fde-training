@@ -36,6 +36,12 @@ const maybeAmount = (what: string) =>
     .nullable()
     .describe(`${amountRule(what)} null when the document doesn't state it.`);
 
+const maybeContact = (what: string) =>
+  z
+    .string()
+    .nullable()
+    .describe(`${what}. null when the document doesn't state it.`);
+
 // --- invoice -----------------------------------------------------------------
 
 export const InvoiceLine = z.object({
@@ -56,6 +62,12 @@ export const Invoice = z.object({
     .describe(
       "Who issued the invoice and is to be paid: the company's name as printed, without its address.",
     ),
+  vendor_email: maybeContact(
+    "The email address of who issued the invoice, as printed. Not the customer's address",
+  ),
+  vendor_phone: maybeContact(
+    "The phone number of who issued the invoice, as printed. Not the customer's number",
+  ),
   number: z
     .string()
     .nullable()

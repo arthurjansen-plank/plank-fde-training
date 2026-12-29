@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { contactTools, findContacts, upsertContacts } from "@/lib/contacts";
+import { query } from "@/lib/db";
+import { type Contact, fromDocument, fromLogin } from "@/lib/unified";
+import { DAMAGED_DELIVERY } from "@/test/documents";
+
+const sender = (from: string) =>
+  fromDocument("email", { ...DAMAGED_DELIVERY, from }, "inbox") as Contact;
+
+const ids = async () =>
+  (await query("SELECT id FROM contacts ORDER BY id")).map((row) => row.id);
+
+beforeEach(async () => {
+  await query("DELETE FROM contacts");
+});
+
+describe("upsertContacts", () => {
+  it("a sender seen twice is one row", async () => {
+    await upsertContacts([sender("Ana <ANA@Acme.com>")]);
+    await upsertContacts([sender("Ana <ANA@Acme.com>")]);
+    expect(await ids()).toEqual(["email:ana@acme.com"]);
+  });
+
+  it("takes the same sender twice in one call", async () => {
+    await upsertContacts([
+      sender("Ana <ana@acme.com>"),
+      sender("ana@acme.com"),
+    ]);
+    expect(await findContacts(["ana"])).toMatchObject([{ name: "Ana" }]);
+  });
+
+  it("keeps the stored value of a field the new copy lacks", async () => {
+    await upsertContacts([sender("Ana <ana@acme.com>")]);
+    await upsertContacts([sender("ana@acme.com")]);
+    expect(await findContacts(["ana"])).toMatchObject([
+      { name: "Ana", email: "ana@acme.com" },
+    ]);
+  });
+
+  it("a login and a sender never merge", async () => {
+    await upsertContacts([
+      fromLogin("acme/app", "ana"),
+      sender("ana@acme.com"),
+    ]);
+    expect(await ids()).toEqual(["email:ana@acme.com", "login:acme/app:ana"]);
+  });
+
+  it("writes nothing for an empty list", async () => {
+    await upsertContacts([]);
+    expect(await ids()).toEqual([]);
+  });
+});
+
+describe("find_contact", () => {
+  const [find] = contactTools();
+
+  beforeEach(async () => {
+    await upsertContacts([
+      sender("Ana Silva <ana@acme.com>"),
+      sender("Bo <bo@other.example>"),
+    ]);
+  });
+
+  it("find_contact finds by words", async () => {
+    const answer = await find.run({ words: "silva ACME" });
+    expect(answer).toContain("Ana Silva");
+    expect(answer).toContain("ana@acme.com");
+    expect(answer).not.toContain("bo@other.example");
+  });
+
+  it("says so when none match", async () => {
+    await expect(find.run({ words: "nobody" })).resolves.toBe(
+      'No contact matched "nobody".',
+    );
+  });
+
+  it("takes % as text and gives 10 at most", async () => {
+    expect(await findContacts(["%"])).toEqual([]);
+    await upsertContacts(
+      Array.from({ length: 12 }, (_, i) => sender(`p${i}@many.example`)),
+    );
+    expect(await findContacts(["many"])).toHaveLength(10);
+  });
+});
