@@ -23,11 +23,12 @@ export type Connection = {
 // Applies the schema to a connection whose schema is another one: at the
 // first connect, and in dev when a merged migration changes SCHEMA under a
 // running server (hot reload brings the new code, not a new connection).
-// Concurrent queries wait on one run. A failed run is forgotten, to retry.
+// Concurrent queries wait on one run. A failed run is forgotten, to retry,
+// even one whose exec throws before it returns a promise.
 function applySchema(db: Connection): Promise<void> {
   if (db.schema !== SCHEMA) {
     db.schema = SCHEMA;
-    db.ready = db.exec(SCHEMA).catch((error: unknown) => {
+    db.ready = (async () => db.exec(SCHEMA))().catch((error: unknown) => {
       db.schema = "";
       throw error;
     });
