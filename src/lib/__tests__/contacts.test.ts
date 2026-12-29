@@ -53,6 +53,25 @@ describe("upsertContacts", () => {
     ]);
   });
 
+  it("with keepKnown, a new copy fills blanks but never changes a known detail", async () => {
+    await upsertContacts([sender("Ana <ana@acme.com>")]);
+    await upsertContacts(
+      [sender("Mallory <ana@acme.com>"), sender("Eve <ana@acme.com>")],
+      { keepKnown: true },
+    );
+    expect(await findContacts(["ana@acme.com"])).toMatchObject([
+      { name: "Ana" },
+    ]);
+
+    await upsertContacts([sender("bo@acme.com")]);
+    await upsertContacts(
+      [sender("Bo <bo@acme.com>"), sender("Eve <bo@acme.com>")],
+      { keepKnown: true },
+    );
+    // The first copy fills the blank; the later one in the same call doesn't.
+    expect(await findContacts(["bo@acme.com"])).toMatchObject([{ name: "Bo" }]);
+  });
+
   it("a login and a sender never merge", async () => {
     await upsertContacts([
       fromLogin("acme/app", "ana"),

@@ -11,7 +11,7 @@ const github = vi.hoisted(() => ({
 const tickets = vi.hoisted(() => ({
   pullTickets: vi.fn(),
   reconcileTickets: vi.fn(),
-  listTickets: vi.fn(),
+  ticketAssignees: vi.fn(),
   upsertTickets: vi.fn(),
 }));
 const requests = vi.hoisted(() => ({ listRequests: vi.fn() }));
@@ -67,7 +67,7 @@ beforeEach(() => {
   github.githubRepo.mockReturnValue({ owner: "acme", repo: "app" });
   requests.listRequests.mockResolvedValue([]);
   documents.documentRecords.mockResolvedValue([]);
-  tickets.listTickets.mockResolvedValue([]);
+  tickets.ticketAssignees.mockResolvedValue([]);
 });
 
 describe("the ticket sync", () => {
@@ -94,10 +94,7 @@ describe("the ticket sync", () => {
     documents.documentRecords.mockResolvedValue([
       email("Dana Reyes <dana@example.com>"),
     ]);
-    tickets.listTickets.mockResolvedValue([
-      { source: "acme/app", assignee: "octocat" },
-      { source: "acme/app", assignee: null },
-    ]);
+    tickets.ticketAssignees.mockResolvedValue(["octocat"]);
 
     for (const event of [REQUESTED, ...NIGHT]) {
       expect(await run(event)).toEqual({ requests: 1, contacts: 2 });
@@ -110,12 +107,18 @@ describe("the ticket sync", () => {
         title: REQUEST.title,
       }),
     ]);
-    expect(tickets.listTickets).toHaveBeenCalledWith("acme/app");
+    expect(tickets.ticketAssignees).toHaveBeenCalledWith("acme/app");
+    // A document's sender only fills blanks; a login is written as it is.
+    expect(contacts.upsertContacts).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          id: "email:dana@example.com",
+          source: "workbot",
+        }),
+      ],
+      { keepKnown: true },
+    );
     expect(contacts.upsertContacts).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: "email:dana@example.com",
-        source: "workbot",
-      }),
       expect.objectContaining({ id: "login:acme/app:octocat" }),
     ]);
     expect(github.githubConnect).not.toHaveBeenCalled();
@@ -123,16 +126,19 @@ describe("the ticket sync", () => {
     expect(tickets.reconcileTickets).not.toHaveBeenCalled();
   });
 
-  it("lets the newest document win for a sender seen twice", async () => {
+  it("writes a sender's documents oldest first, keeping what is known", async () => {
     github.githubEnabled.mockReturnValue(false);
     documents.documentRecords.mockResolvedValue([
       email("New Name <dana@example.com>"),
       email("Old Name <dana@example.com>"),
     ]);
     expect(await run()).toEqual({ requests: 0, contacts: 1 });
-    // upsertContacts lets a later copy override an earlier one.
-    const [written] = contacts.upsertContacts.mock.calls[0];
-    expect(written.at(-1).name).toBe("New Name");
+    const [written, options] = contacts.upsertContacts.mock.calls[0];
+    expect(written.map((c: { name: string }) => c.name)).toEqual([
+      "Old Name",
+      "New Name",
+    ]);
+    expect(options).toEqual({ keepKnown: true });
   });
 
   it("maps the contacts without a repository name", async () => {
@@ -141,24 +147,39 @@ describe("the ticket sync", () => {
       throw new Error("Set GITHUB_REPO to owner/name.");
     });
     expect(await run()).toEqual(NONE);
-    expect(tickets.listTickets).not.toHaveBeenCalled();
+    expect(tickets.ticketAssignees).not.toHaveBeenCalled();
   });
 
-  it("pulls on request and every 15 minutes", async () => {
+  it("pulls on request and every 15 minutes, mapping only on request", async () => {
     const fake = connected();
     tickets.pullTickets.mockResolvedValue(3);
     expect(await run()).toEqual({ ...NONE, pulled: 3 });
+    expect(requests.listRequests).toHaveBeenCalledTimes(1);
     for (const schedule of ["*/15 0-2,4-23 * * *", "15,30,45 3 * * *"]) {
       expect(
         await run({
           name: "inngest/scheduled.timer",
           data: { cron: schedule },
         }),
-      ).toEqual({ ...NONE, pulled: 3 });
+      ).toEqual({ pulled: 3 });
     }
+    // The 15-minute pulls map nothing: the same rows 96 times a day.
+    expect(requests.listRequests).toHaveBeenCalledTimes(1);
+    expect(documents.documentRecords).toHaveBeenCalledTimes(1);
     expect(tickets.pullTickets).toHaveBeenCalledWith(fake, github.githubRepo());
     expect(tickets.reconcileTickets).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalled();
+  });
+
+  it("skips a 15-minute pull without a ticketing system", async () => {
+    github.githubEnabled.mockReturnValue(false);
+    expect(
+      await run({
+        name: "inngest/scheduled.timer",
+        data: { cron: "*/15 0-2,4-23 * * *" },
+      }),
+    ).toEqual({ skipped: true });
+    expect(requests.listRequests).not.toHaveBeenCalled();
   });
 
   it("reconciles at night and on request", async () => {

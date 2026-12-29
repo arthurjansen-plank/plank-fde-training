@@ -11,9 +11,9 @@ import { githubConnect, githubEnabled, githubRepo } from "@/lib/github";
 import { withMcp } from "@/lib/mcp";
 import { listRequests } from "@/lib/requests";
 import {
-  listTickets,
   pullTickets,
   reconcileTickets,
+  ticketAssignees,
   upsertTickets,
 } from "@/lib/tickets";
 import { fromDocument, fromLogin, fromRequest } from "@/lib/unified";
@@ -48,28 +48,29 @@ function repoName(): string | undefined {
 // assignees, and returns how many people there were.
 async function mapContacts(): Promise<number> {
   const source = repoName();
-  const [records, tickets] = await Promise.all([
+  const [records, assignees] = await Promise.all([
     documentRecords(),
-    source ? listTickets(source) : [],
+    source ? ticketAssignees(source) : [],
   ]);
-  const contacts = [
-    // Oldest first: upsertContacts lets a later copy override an earlier one.
-    ...records
-      .reverse()
-      .map(({ kind, data }) => fromDocument(kind, data, "workbot")),
-    ...tickets.map(({ source, assignee }) =>
-      assignee ? fromLogin(source, assignee) : null,
-    ),
-  ].filter((contact) => contact !== null);
-  await upsertContacts(contacts);
-  return new Set(contacts.map((contact) => contact.id)).size;
+  // Anyone can upload a document naming any sender, so a sender's details
+  // already known are kept: a document only fills blanks, oldest first.
+  const senders = records
+    .reverse()
+    .map(({ kind, data }) => fromDocument(kind, data, "workbot"))
+    .filter((contact) => contact !== null);
+  const logins = source
+    ? assignees.map((login) => fromLogin(source, login))
+    : [];
+  await upsertContacts(senders, { keepKnown: true });
+  await upsertContacts(logins);
+  return new Set([...senders, ...logins].map((contact) => contact.id)).size;
 }
 
-// Every 15 minutes, or now on tickets/sync-requested, maps WorkBot's requests
-// into the tickets table and the people in the data into contacts, then pulls
-// the repository's issues. At 3:00 UTC, or on tickets/reconcile-requested, it
-// reconciles instead of pulling: it reads every issue and fixes what the pulls
-// missed. Without a ticketing system only the mapping runs. A failed run (an
+// Every 15 minutes it pulls the repository's issues. At 3:00 UTC, or on
+// tickets/reconcile-requested, it reconciles instead: it reads every issue and
+// fixes what the pulls missed. At 3:00 and on either request it first maps
+// WorkBot's requests into the tickets table and the people in the data into
+// contacts. Without a ticketing system only the mapping runs. A failed run (an
 // expired token, GitHub down) is retried by Inngest; searches keep reading the
 // last copy. One run at a time: a slow pull and the next one would fetch the
 // same changes.
@@ -87,15 +88,20 @@ export const syncTickets = inngest.createFunction(
     ],
   },
   async ({ event, step }) => {
-    const mapped = {
-      requests: await step.run("requests", mapRequests),
-      contacts: await step.run("contacts", mapContacts),
-    };
-    if (!githubEnabled()) return mapped;
     // A cron's event (inngest/scheduled.timer) carries the schedule that fired.
+    const schedule = (event.data as { cron?: string } | undefined)?.cron;
     const nightly =
-      event.name === ticketsReconcileRequested.name ||
-      (event.data as { cron?: string } | undefined)?.cron === NIGHTLY;
+      event.name === ticketsReconcileRequested.name || schedule === NIGHTLY;
+    // The 15-minute pulls only pull: mapping every request and document 96
+    // times a day would rewrite the same rows and keep the database awake.
+    const mapping = nightly || event.name === ticketsSyncRequested.name;
+    const mapped = mapping
+      ? {
+          requests: await step.run("requests", mapRequests),
+          contacts: await step.run("contacts", mapContacts),
+        }
+      : {};
+    if (!githubEnabled()) return mapping ? mapped : { skipped: true };
     if (nightly) {
       const fixed = await step.run("reconcile", () =>
         withMcp(githubConnect, (mcp) => reconcileTickets(mcp, githubRepo())),
