@@ -75,6 +75,16 @@ describe("generate", () => {
     }
   });
 
+  it.each(["case", "new", "list", "res", "post"])(
+    "keeps the generated test valid for an entity named %s",
+    (name) => {
+      const out = files({ ...vendor, name, plural: `${name}s` });
+      const test = out.get(`src/app/api/${name}s/__tests__/route.test.ts`);
+      expect(test).toContain(`const { ${name}: record } =`);
+      expect(test).toContain("expect(record).toMatchObject(valid)");
+    },
+  );
+
   it("refuses a description the model refuses", () => {
     expect(() => generate({ ...vendor, plural: "x; DROP TABLE y" })).toThrow();
   });
@@ -88,5 +98,14 @@ describe("index", () => {
     expect(pages.path).toBe("src/lib/entities/pages.ts");
     expect(pages.content).toContain('href: "/admin/vendors"');
     expect(pages.content).toContain(JSON.stringify(vendor.label));
+  });
+
+  it("refuses 2 entities with one name or plural", () => {
+    expect(() => index([vendor, { ...vendor, plural: "sellers" }])).toThrow(
+      'name "vendor"',
+    );
+    expect(() => index([vendor, { ...vendor, name: "seller" }])).toThrow(
+      'plural "vendors"',
+    );
   });
 });

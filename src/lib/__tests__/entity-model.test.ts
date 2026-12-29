@@ -63,6 +63,8 @@ describe("Entity", () => {
     [{ name: "code", type: "text", max: 2, default: "abc" }, /code.*default/],
     [{ name: "createdAt", type: "date" }, /createdAt.*taken/],
     [{ name: "password", type: "text" }, /password.*taken/],
+    [{ name: "code", type: "text", default: "a".repeat(201) }, /code.*default/],
+    [{ name: "since", type: "date", default: "0000-01-01" }, /since.*default/],
   ])("refuses the field %o", (field, message) => {
     expect(refusal(field)).toMatch(message);
   });
@@ -72,6 +74,7 @@ describe("Entity", () => {
     { name: "tables" },
     { plural: "vendor-list" },
     { plural: "vendor" },
+    { plural: "references" },
     { access: "everyone" },
     { fields: [] },
     { fields: [{ name: "company_name", type: "text", required: true }] },

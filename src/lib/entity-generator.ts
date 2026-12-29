@@ -1,4 +1,9 @@
-import { Entity, type EntityInput, type Field } from "@/lib/entity-model";
+import {
+  Entity,
+  type EntityInput,
+  type Field,
+  maxOf,
+} from "@/lib/entity-model";
 
 // Turns a description of a record into the files a hand-written one takes,
 // as text: nothing is written here. Names are checked by Entity before they
@@ -6,10 +11,6 @@ import { Entity, type EntityInput, type Field } from "@/lib/entity-model";
 // JSON literal.
 
 export type GeneratedFile = { path: string; content: string };
-
-// How long a text may be when its field doesn't say.
-const MAX_TEXT = 200;
-const MAX_MULTILINE = 2000;
 
 const q = (value: unknown) => JSON.stringify(value);
 const pascal = (word: string) => word[0].toUpperCase() + word.slice(1);
@@ -19,9 +20,6 @@ const column = (name: string) =>
 // "contactEmail" reads "Contact email".
 const title = (name: string) =>
   pascal(name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`));
-
-const maxOf = (field: Field) =>
-  field.max ?? (field.multiline ? MAX_MULTILINE : MAX_TEXT);
 
 // A boolean is always true or false; anything else not required may be empty.
 const nullable = (field: Field) => !field.required && field.type !== "boolean";
@@ -537,10 +535,10 @@ describe("/api/${plural}", () => {
   it("creates a record from the required fields", async () => {
     const res = await POST(post(valid));
     expect(res.status).toBe(201);
-    const { ${name} } = ${One}Response.parse(await res.json());
-    expect(${name}).toMatchObject(valid);
+    const { ${name}: record } = ${One}Response.parse(await res.json());
+    expect(record).toMatchObject(valid);
     const list = ${Many}Response.parse(await (await GET()).json());
-    expect(list.${plural}).toContainEqual(${name});
+    expect(list.${plural}).toContainEqual(record);
   });
 
   it("is refused without ${first}", async () => {
@@ -571,6 +569,12 @@ export function generate(input: EntityInput): GeneratedFile[] {
 // The 2 files the hand-written code imports, for every entity together.
 export function index(inputs: EntityInput[]): GeneratedFile[] {
   const entities = inputs.map((input) => Entity.parse(input));
+  // A repeat would overwrite the other's files and skip its table.
+  for (const key of ["name", "plural"] as const) {
+    const values = entities.map((entity) => entity[key]);
+    const twice = values.find((value, i) => values.indexOf(value) !== i);
+    if (twice) throw new Error(`Two entities have the ${key} "${twice}".`);
+  }
   const tables = entities.map((entity) => `  \`${table(entity)}\`,`);
   const pages = entities.map(
     ({ plural, label }) =>

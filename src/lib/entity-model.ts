@@ -45,8 +45,29 @@ const TAKEN_NAMES = new Set([
   "string",
 ]);
 
+// Words Postgres won't take as an unquoted table name.
+const RESERVED = new Set(
+  `all analyse analyze and any array as asc asymmetric authorization binary
+  both case cast check collate collation column concurrently constraint create
+  cross default deferrable desc distinct do else end except false fetch for
+  foreign freeze from full grant group having ilike in initially inner
+  intersect into is isnull join lateral leading left like limit localtime
+  localtimestamp natural not notnull null offset on only or order outer
+  overlaps placing primary references returning right select similar some
+  symmetric table tablesample then to trailing true union unique user using
+  variadic verbose when where window with`.split(/\s+/),
+);
+
+// How long a text may be when its field doesn't say.
+const MAX_TEXT = 200;
+const MAX_MULTILINE = 2000;
+
+export const maxOf = (field: Field) =>
+  field.max ?? (field.multiline ? MAX_MULTILINE : MAX_TEXT);
+
 // Why a field's default doesn't fit it, if it doesn't.
-function badDefault({ type, max, options, default: value }: Field) {
+function badDefault(field: Field) {
+  const { type, options, default: value } = field;
   if (value === undefined) return undefined;
   if (type === "number") return typeof value !== "number" && "is not a number";
   if (type === "boolean")
@@ -54,11 +75,15 @@ function badDefault({ type, max, options, default: value }: Field) {
   if (typeof value !== "string") return "is not text";
   if (type === "choice")
     return !options?.includes(value) && "is not one of its options";
-  if (type === "date")
-    return !z.iso.date().safeParse(value).success && "is not a YYYY-MM-DD date";
+  if (type === "date") {
+    // Postgres has no year 0.
+    const real =
+      z.iso.date().safeParse(value).success && !value.startsWith("0000");
+    return !real && "is not a YYYY-MM-DD date";
+  }
   if (type === "email")
     return !z.email().safeParse(value).success && "is not an email address";
-  return max !== undefined && value.length > max && "is longer than its max";
+  return value.length > maxOf(field) && "is longer than its max";
 }
 
 const lowercase = z.string().regex(/^[a-z]+$/, "Use lowercase letters only.");
@@ -81,6 +106,10 @@ export const Entity = z
     }
     if (entity.name === entity.plural) {
       refuse(`The name and the plural are both "${entity.name}".`);
+    }
+
+    if (RESERVED.has(entity.plural)) {
+      refuse(`The plural "${entity.plural}" is a reserved word in SQL.`);
     }
 
     const seen = new Set<string>();
