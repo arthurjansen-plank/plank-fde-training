@@ -41,6 +41,8 @@ export const env = {
   // Optional: "login" signs in to Anthropic with `ant auth login` instead of a key.
   anthropicAuth: process.env.ANTHROPIC_AUTH,
   openaiApiKey: process.env.OPENAI_API_KEY,
+  // Optional: the customer a deployment serves, content/customers/<id>.json. Server-only.
+  customer: process.env.CUSTOMER,
   // Optional: task=provider/size pairs that put a route first (src/lib/routing.ts). Server-only.
   routes: process.env.ROUTES,
   // Optional: providers or model ids that fail on purpose (src/lib/routing.ts). Server-only.

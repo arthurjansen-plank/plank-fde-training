@@ -75,6 +75,10 @@ Do not add a pnpm or yarn lockfile.
   per run (time, tool calls, tokens, dollars, findings), totals per framework with the change against each one's
   previous run, reports in `.data/frameworks/` (Haiku). Each run appends to `docs/frameworks-history.jsonl`
   (`src/lib/frameworks/history.ts`), with `--note "<text>"`; `--vs <YYYY-MM-DD>` and `--days <n>` only read it.
+- `npm run generate [-- --check]` writes the files of each entity described in `content/entities/` (`cli/generate.ts`);
+  `--check` fails when a generated file differs from its description or has none. Never edit a generated file.
+- `npm run rule "<what the rule should do>" [-- --approve]` asks the model for one rule in the rule language, shows what
+  it would change, and with `--approve` adds it to the customer's rules (`cli/rule.ts`).
 - `npm run scrape <url> [-- --pages <n> --limit <n> --delay <s> --model <id>]` prints the supplier records on a public
   page as JSON, following its next links (`scrape()` in `src/lib/scrape.ts`; Haiku, about $0.001 a page).
 - `npm run github:probe` connects to GitHub's MCP server with `GITHUB_TOKEN`, lists its tools, reads a page of

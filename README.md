@@ -1134,6 +1134,8 @@ tests need no server. The table is created on the first connection, from
 | `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment                             |
 | `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                                         |
 | `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")                             |
+| `npm run generate`    | Write each entity's files from `content/entities/`; `-- --check` fails on a difference          |
+| `npm run rule`        | Ask the model for a rule in the rule language; `-- --approve` adds it to the customer's file    |
 | `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                               |
 
 Stop the dev server with **Ctrl + C**.

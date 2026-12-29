@@ -20,6 +20,8 @@
     "chat": "tsx --env-file-if-exists=.env.local cli/chat.ts",
     "explain": "tsx --env-file-if-exists=.env.local cli/explain.ts",
     "extract": "tsx --env-file-if-exists=.env.local cli/extract.ts",
+    "generate": "tsx cli/generate.ts",
+    "rule": "tsx --env-file-if-exists=.env.local cli/rule.ts",
     "extract:eval": "tsx --env-file-if-exists=.env.local cli/extract-eval.ts",
     "eval": "tsx --env-file-if-exists=.env.local cli/eval.ts",
     "eval:calibrate": "tsx --env-file-if-exists=.env.local cli/eval-calibrate.ts",
