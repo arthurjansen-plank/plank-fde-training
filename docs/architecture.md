@@ -97,8 +97,12 @@ All the server's data lives in one Postgres database, reached only through
   `content/knowledge/`. The files are the source; the index can be rebuilt.
 - **Memory:** `memories`, one short fact per row about a visitor, and `notes`.
 - **Operations:** `traces` (cost and time of each call, never its text) and `prompts`.
-- **Tickets:** `tickets`, a copy of the ticketing system's issues pulled every 15 minutes (`syncs` says when), and
-  `filings`, one row per write to it, so a key writes once (`docs/integrations.md`).
+- **Tickets:** `tickets`, one `Ticket` shape for GitHub's issues and WorkBot's requests, with the team a rule gave
+  each; kept fresh by a 15-minute pull, GitHub's webhook and a nightly reconciliation, each logging its lag in
+  `ticket_events` (`syncs` says when the last pull ran); and `filings`, one row per write to the ticketing system, so a
+  key writes once (`docs/integrations.md`, `docs/data-layer.md`).
+- **Contacts:** `contacts`, one `Contact` per person in the data: ticket assignees and the senders of documents, a
+  sender keyed by email. The rules in `content/rules.json` clean phones and companies before they are stored (D22).
 
 Conversations are **not** in the database: the browser keeps them in `localStorage`.
 
