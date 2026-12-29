@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import raw from "../../../content/rules.json";
@@ -155,6 +156,11 @@ describe("parseRules", () => {
     expect(error.message).toContain("letters a to z");
   });
 
+  it("points at an empty domain", () => {
+    const error = failure(`${company} except "a.com", ""`);
+    expect([error.line, error.column]).toEqual([1, 55]);
+  });
+
   it("points at a bad country code", () => {
     const error = failure(phone.replace("country 1", "country 0"));
     expect([error.line, error.column]).toEqual([1, 34]);
@@ -202,5 +208,36 @@ describe("printRules", () => {
       },
     ];
     expect(() => printRules(rules)).toThrow("can't be written");
+  });
+});
+
+// docs/config.md shows rules and errors: run them, so they can't go stale.
+describe("docs/config.md", () => {
+  const docs = readFileSync(
+    new URL("../../../docs/config.md", import.meta.url),
+    "utf8",
+  );
+  const blocks = [...docs.matchAll(/^```\w*\n([\s\S]*?)^```$/gm)].map((block) =>
+    block[1].trim(),
+  );
+
+  it("starts with the rule language", () => {
+    expect(docs.match(/^## .*$/m)?.[0]).toBe("## Rule language");
+  });
+
+  it("gives one example per kind that parses", () => {
+    const examples = blocks.find((block) => block.startsWith("rule "));
+    expect(parseRules(examples ?? "").map((rule) => rule.kind)).toEqual([
+      "phone",
+      "company_from_email",
+      "route",
+      "flag_over",
+    ]);
+  });
+
+  it("shows errors as they read", () => {
+    const typo = `${route}\nrule b on tikcet: route to finance when "y"`;
+    expect(blocks).toContain(failure(typo).message);
+    expect(blocks).toContain(failure(`${phone}\n${phone}`).message);
   });
 });

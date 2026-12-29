@@ -71,7 +71,7 @@ export class RuleSyntaxError extends Error {
 type Written = {
   rule: Record<string, unknown>;
   at: Record<string, number>;
-  wordsAt: number[];
+  itemsAt: number[];
 };
 
 const start = (node: ohm.Node) => node.source.startIdx;
@@ -88,7 +88,7 @@ function written(
   id: ohm.Node,
   fields: Record<string, unknown>,
   at: Record<string, ohm.Node> = {},
-  words: ohm.Node[] = [],
+  listed: ohm.Node[] = [],
 ): Written {
   return {
     rule: { id: id.sourceString, ...fields },
@@ -98,7 +98,7 @@ function written(
         start(node),
       ]),
     ),
-    wordsAt: words.map(start),
+    itemsAt: listed.map(start),
   };
 }
 
@@ -114,12 +114,17 @@ semantics.addOperation<Written>("written", {
     );
   },
   CompanyRule(_rule, id, _on, _contact, _colon, _company, _from, _email, but) {
-    const domains: string[] = but.children[0]?.domains() ?? [];
-    return written(id, {
-      on: "contact",
-      kind: "company_from_email",
-      personalDomains: domains,
-    });
+    const domains: ohm.Node[] = but.children[0]?.domains() ?? [];
+    return written(
+      id,
+      {
+        on: "contact",
+        kind: "company_from_email",
+        personalDomains: domains.map(unquoted),
+      },
+      {},
+      domains,
+    );
   },
   RouteRule(_rule, id, _on, _ticket, _colon, _route, _to, team, _when, list) {
     const words = items(list);
@@ -161,9 +166,9 @@ semantics.addOperation<Written>("written", {
   },
 });
 
-semantics.addOperation<string[]>("domains", {
+semantics.addOperation<ohm.Node[]>("domains", {
   Except(_except, list) {
-    return items(list).map(unquoted);
+    return items(list);
   },
 });
 
@@ -195,8 +200,8 @@ export function parseRules(text: string): Rule[] {
     const issue = (error as ZodError).issues?.[0];
     if (!issue) throw error;
     const [index, field, item] = issue.path;
-    const { at, wordsAt } = table[Number(index)];
-    const position = wordsAt[Number(item)] ?? at[String(field)] ?? at.id;
+    const { at, itemsAt } = table[Number(index)];
+    const position = itemsAt[Number(item)] ?? at[String(field)] ?? at.id;
     throw errorAt(text, position, issue.message);
   }
 }

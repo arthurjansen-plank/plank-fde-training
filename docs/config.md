@@ -69,7 +69,7 @@ A text the grammar can't read says what it expected at the furthest point it rea
 `rule b on tikcet: route to finance when "y"`:
 
 ```
-Line 2, column 11: expected "contact", "ticket", or "invoice"
+Line 2, column 11: expected invoice, ticket, or contact
 ```
 
 A text it can read is then checked by `parseRules` of `src/lib/rules.ts`, as the JSON table is: a repeated id, an
