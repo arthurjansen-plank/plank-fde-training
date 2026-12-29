@@ -30,6 +30,16 @@ function failure(text: string): RuleSyntaxError {
   throw new Error("parsed without an error");
 }
 
+describe("the dependency", () => {
+  it("runs one way: the language never imports the rules that load it", () => {
+    const source = readFileSync(
+      new URL("../rule-language.ts", import.meta.url),
+      "utf8",
+    );
+    expect(source).not.toMatch(/["'](@\/lib|\.)\/rules["']/);
+  });
+});
+
 describe("parseRules", () => {
   it("parses the rules table printed and gives it back", () => {
     expect(parseRules(printRules(table))).toEqual(table);

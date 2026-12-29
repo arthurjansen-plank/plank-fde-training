@@ -13,9 +13,6 @@ import {
 
 export { checkRules as parseRules, type Rule };
 
-// The product's rules, then the customer's routing rules.
-const FILES = ["content/rules.rules", "content/customers/fieldstone.rules"];
-
 // Each file is parsed on its own, so an error names it; then the whole list is
 // checked, for an id used in 2 files.
 export function loadRules(sources: { file: string; text: string }[]): Rule[] {
@@ -32,12 +29,21 @@ export function loadRules(sources: { file: string; text: string }[]): Rule[] {
   );
 }
 
-export const rules = loadRules(
-  FILES.map((file) => ({
-    file,
-    text: readFileSync(path.resolve(file), "utf8"),
-  })),
-);
+// The product's rules, then the customer's routing rules. Each path is written
+// out, so the build can trace these 2 files and not the whole project.
+export const rules = loadRules([
+  {
+    file: "content/rules.rules",
+    text: readFileSync(path.resolve("content", "rules.rules"), "utf8"),
+  },
+  {
+    file: "content/customers/fieldstone.rules",
+    text: readFileSync(
+      path.resolve("content", "customers", "fieldstone.rules"),
+      "utf8",
+    ),
+  },
+]);
 
 type Data = Record<string, unknown>;
 

@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { applyRules, loadRules, parseRules, rules } from "@/lib/rules";
 
+import nextConfig from "../../../next.config";
+
 const routing = {
   id: "route-finance",
   on: "ticket",
@@ -19,6 +21,13 @@ describe("the rule files", () => {
       "route-finance",
       "route-support",
       "route-operations",
+    ]);
+  });
+
+  test("ships both files to every server route", () => {
+    expect(nextConfig.outputFileTracingIncludes?.["/*"]).toEqual([
+      "./content/rules.rules",
+      "./content/customers/fieldstone.rules",
     ]);
   });
 
