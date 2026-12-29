@@ -157,7 +157,7 @@ describe("pullTickets", () => {
     await pullTickets(mcp, REPO);
     expect(await listTickets("acme/app")).toMatchObject([
       {
-        id: "acme/app#7",
+        id: "github:acme/app#7",
         body: "",
         link: "https://github.com/acme/app/issues/7",
       },

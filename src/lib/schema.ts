@@ -190,7 +190,7 @@ CREATE TABLE IF NOT EXISTS prompts (
 );
 
 -- A copy of a ticketing system's issues (src/lib/tickets.ts), so the assistant
--- searches a table instead of waiting on GitHub. id is owner/repo#number;
+-- searches a table instead of waiting on GitHub.
 -- labels is a jsonb array of names. syncs says when each source was last
 -- pulled, and filings (nothing writes it yet) claims a filing once per key.
 CREATE TABLE IF NOT EXISTS tickets (
@@ -208,6 +208,21 @@ CREATE TABLE IF NOT EXISTS tickets (
 
 CREATE INDEX IF NOT EXISTS tickets_by_source
   ON tickets (source, updated_at DESC);
+
+-- One shape for every source (src/lib/unified.ts): id is now
+-- <provider>:<id at the source>, such as github:owner/repo#number, and a
+-- ticket may have no number. raw is the provider's record, whole.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS team text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS team_rule text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS raw jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS received_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE tickets ALTER COLUMN number DROP NOT NULL;
+
+-- Old ids (no colon) get their source's prefix. An old row already pulled
+-- again under its new id is dropped first, so the update can't collide.
+DELETE FROM tickets WHERE id NOT LIKE '%:%'
+  AND EXISTS (SELECT 1 FROM tickets AS t WHERE t.id = 'github:' || tickets.id);
+UPDATE tickets SET id = 'github:' || id WHERE id NOT LIKE '%:%';
 
 CREATE TABLE IF NOT EXISTS syncs (
   source    text PRIMARY KEY,
