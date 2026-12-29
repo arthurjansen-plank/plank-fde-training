@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { cached } from "@/lib/cache";
 import { CalculatorError, evaluate, formatNumber } from "@/lib/calculator";
 import { config } from "@/lib/config";
 import type { Embedder } from "@/lib/embeddings";
@@ -53,19 +54,52 @@ export const saveNoteTool = tool({
   },
 });
 
-export function readUrlTool(options: WebOptions = {}) {
+// How long read_url serves its saved copy of a page before fetching a new one.
+const PAGE_MAX_AGE_MS = 60 * 60 * 1000;
+// readPage doesn't cut a page's title, and the cache holds on to it.
+const TITLE_MAX_LENGTH = 300;
+
+// A string of its own: a slice can keep the whole page it came from in memory.
+const copy = (text: string) => Buffer.from(text, "utf16le").toString("utf16le");
+
+// The time the page was fetched, with the date too when it isn't today (UTC).
+function asOf(at: number, now: number) {
+  const [date, time] = new Date(at).toISOString().split("T");
+  const today = new Date(now).toISOString().startsWith(date);
+  return `As of ${today ? "" : `${date} `}${time.slice(0, 5)} UTC:`;
+}
+
+export function readUrlTool({
+  now = Date.now,
+  ...options
+}: WebOptions & { now?: () => number } = {}) {
   return tool({
     name: "read_url",
     description:
-      "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused.",
+      "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused. The answer starts with when the page was fetched, as it may be a saved copy: tell the person that time.",
     input: z.object({
       url: z.string().min(1).describe("The full URL, starting with https://."),
     }),
     async run({ url }, run) {
-      const page = await readPage(url, { ...options, signal: run?.signal });
+      const { value: page, at } = await cached(
+        `read_url:${url}`,
+        PAGE_MAX_AGE_MS,
+        async (background) => {
+          const page = await readPage(url, {
+            ...options,
+            signal: background ? undefined : run?.signal,
+          });
+          return {
+            ...page,
+            title: copy(page.title.slice(0, TITLE_MAX_LENGTH)),
+            text: copy(page.text),
+          };
+        },
+        { now, signal: run?.signal },
+      );
       const header = page.title ? `${page.title}\n${page.url}` : page.url;
       const note = page.truncated ? "\n[Cut at 8,000 characters.]" : "";
-      return `${header}\n\n${page.text || "(The page has no text.)"}${note}`;
+      return `${asOf(at, now())}\n${header}\n\n${page.text || "(The page has no text.)"}${note}`;
     },
   });
 }
