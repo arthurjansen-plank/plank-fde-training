@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import raw from "../../../content/customer.json";
+import { Customer } from "@/lib/customer";
 import {
   defaults,
   Overrides,
@@ -93,5 +95,80 @@ describe("resolve", () => {
         ),
       );
     }
+  });
+});
+
+describe("the customer's settings", () => {
+  it("refuses a bad route in the customer's file, naming the path", () => {
+    const result = Customer.safeParse({
+      ...raw,
+      settings: { routes: { chat: ["anthropic/medium"] } },
+    });
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      "settings.routes.chat.0",
+    ]);
+  });
+});
+
+describe("config.settings", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/lib/customer");
+    vi.resetModules();
+  });
+
+  // The next imports load the configuration again, with these.
+  function load(routesEnv: string, settings?: Overrides) {
+    vi.resetModules();
+    vi.stubEnv("ROUTES", routesEnv);
+    vi.doMock("@/lib/customer", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("@/lib/customer")>();
+      return { ...actual, customer: { ...actual.customer, settings } };
+    });
+  }
+
+  it("throws on a bad ROUTES pair when the configuration loads", async () => {
+    load("chat=anthropic/medium");
+    await expect(import("@/lib/config")).rejects.toThrow(
+      /ROUTES has "chat=anthropic\/medium"/,
+    );
+  });
+
+  it("gives routesFor the customer's routes and then ROUTES", async () => {
+    load("triage=openai/large", { routes: { chat: ["openai/small"] } });
+    const { routesFor } = await import("@/lib/routing");
+    expect(routesFor("chat")).toEqual(["openai/small"]);
+    expect(routesFor("triage")).toEqual([
+      "openai/large",
+      ...defaults.routes.triage,
+    ]);
+  });
+
+  it("has read_url keep a page for the customer's pageMaxAgeMinutes", async () => {
+    load("", { pageMaxAgeMinutes: 5 });
+    const { readUrlTool } = await import("@/lib/tools");
+    let time = Date.parse("2026-03-01T12:00:00Z");
+    let fetches = 0;
+    const read = readUrlTool({
+      now: () => time,
+      fetch: async () => {
+        fetches += 1;
+        return new Response("Hours.", {
+          headers: { "content-type": "text/plain" },
+        });
+      },
+      lookup: async () => ["93.184.216.34"],
+    });
+    const url = "https://example.com/settings-age";
+    await read.run({ url });
+
+    time += 5 * 60 * 1000;
+    await read.run({ url });
+    expect(fetches).toBe(1);
+
+    // A millisecond older: the saved copy is served and a new one fetched.
+    time += 1;
+    await read.run({ url });
+    await vi.waitFor(() => expect(fetches).toBe(2));
   });
 });
