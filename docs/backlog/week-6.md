@@ -29,6 +29,17 @@ The WorkBot tickets of course days 26 to 30. The index and the rules are in [REA
 | [WB-163](#wb-163-cache-public-pages-with-a-stated-age)                      | Cache public pages with a stated age                      | Done   | M     | none                                                                                | #388, #411             |
 | [WB-164](#wb-164-write-up-the-data-layer-and-record-the-decision)           | Write up the data layer and record the decision           | Done   | M     | none                                                                                | #413                   |
 
+### Day 29: configuration as the behavior (0 of 6 done)
+
+| ID                                                                     | Title                                                | Status | Size  | Figma | PRs |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- | ------ | ----- | ----- | --- |
+| [WB-165](#wb-165-move-per-customer-settings-into-configuration-levels) | Move per-customer settings into configuration levels | Todo   | split | none  |     |
+| [WB-166](#wb-166-write-the-rules-as-a-small-language-with-a-grammar)   | Write the rules as a small language with a grammar   | Todo   | split | none  |     |
+| [WB-168](#wb-168-let-the-model-propose-rules-a-person-approves)        | Let the model propose rules a person approves        | Todo   | M     | none  |     |
+| [WB-167](#wb-167-generate-entities-from-a-short-description)           | Generate entities from a short description           | Todo   | split | none  |     |
+| [WB-169](#wb-169-run-the-check-as-a-cached-task-graph)                 | Run the check as a cached task graph                 | Todo   | M     | none  |     |
+| [WB-170](#wb-170-write-up-config-first-and-record-the-decision)        | Write up config-first and record the decision        | Todo   | M     | none  |     |
+
 ## WB-136: Audit WorkBot against the architecture principles
 
 - **Status:** Done
@@ -363,3 +374,149 @@ A per-tenant cache with stale-while-revalidate saves repeat reads of public page
 - [x] D22 in `brain/architecture/decisions.md`, plus updates to the README, the data section of `docs/architecture.md` and the conventions in `AGENTS.md`.
 
 **Notes:** Depends on WB-153, WB-156, WB-159 and WB-163.
+
+## WB-165: Move per-customer settings into configuration levels
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 29
+- **Type:** Feature
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-165/move-per-customer-settings-into-configuration-levels
+- **Figma:** none
+
+What a customer might change (routes, the page cache's age, teams, the assistant's name) is read from configuration in one order of precedence, so a second tenant needs a file and no code.
+
+### Acceptance criteria
+
+- [ ] `CUSTOMER=harbor-dental npm run build && npm start` serves Harbor Dental's assistant with no change to code.
+- [ ] Tests cover the precedence level by level (defaults, the customer, `ROUTES`), and a bad route or task fails at startup naming it.
+- [ ] An end-to-end test in CI onboards a tenant from configuration alone.
+
+### Sub-issues
+
+- [ ] **WB-171** Resolve settings from defaults and customer files · Size: M
+  - [ ] A test per level: a customer's value replaces the default's field by field, and a route from `ROUTES` goes first.
+  - [ ] A bad route, task or customer file fails at startup, naming the field.
+- [ ] **WB-174** Pass the teams and the assistant's name from the server · Size: M
+  - [ ] No file under `src/` writes "WorkBot" as the assistant's name; a test renders the chat with another name.
+  - [ ] `request-model.ts` imports nothing from `customer.ts`.
+- [ ] **WB-177** Bring up Harbor Dental from a file alone · Size: S
+  - [ ] A test run under `CUSTOMER=harbor-dental` checks the name, the teams, the prompt and the overridden route.
+
+**Notes:** WB-174 depends on WB-171, WB-177 on WB-174.
+
+## WB-166: Write the rules as a small language with a grammar
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 29
+- **Type:** Feature
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-166/write-the-rules-as-a-small-language-with-a-grammar
+- **Figma:** none
+
+The Day 28 rule table becomes lines in a small language with a BNF grammar and an Ohm parser. It reads well in a diff, a model can write it, and one parser checks a person's line and a model's.
+
+### Acceptance criteria
+
+- [ ] The Day 28 table, printed and parsed, is the same table.
+- [ ] A line with a typo fails at startup with its line and column.
+
+### Sub-issues
+
+- [ ] **WB-172** Parse and print the rule language · Size: M
+  - [ ] 20 tests: every production, escapes, keywords refused as names, comments, empty text, errors with positions, and the round trip.
+- [ ] **WB-175** Move the rules into .rules files · Size: S
+  - [ ] A test parses both files at load, and the engine's tests pass unchanged.
+
+**Notes:** Needs the `ohm-js` package in a setup PR first. WB-175 depends on WB-172 and WB-171.
+
+## WB-168: Let the model propose rules a person approves
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 29
+- **Type:** Feature
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-168/let-the-model-propose-rules-a-person-approves
+- **Figma:** none
+
+`npm run rule "<what the rule should do>"` asks the model for one line in the language. The line is checked by the parser and by a dry run on stored records, and a person approves it into the customer's file, so configuration becomes a safe place for the agent to work.
+
+### Acceptance criteria
+
+- [ ] `proposeRule` sends the grammar, the fields, the customer's teams and the rules so far; a line that doesn't parse, repeats an id or names an unknown team goes back to the model once, with the error.
+- [ ] `dryRun` applies the rule alone to up to 100 stored records of its kind and lists what would change; `--approve` appends the printed line to the customer's file.
+- [ ] Tests with a scripted model: the retry with the error, the refusal, the dry run on 2 tickets, the file one line longer. This end-to-end test stays in CI.
+- [ ] A live test asks the real model for a routing rule; the rule parses and routes to the right team.
+
+**Notes:** Depends on WB-166 and WB-165. The live test costs a few cents.
+
+## WB-167: Generate entities from a short description
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 29
+- **Type:** Feature
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-167/generate-entities-from-a-short-description
+- **Figma:** none
+
+A short JSON description of a record (fields, validation, access) generates its table, module, API route, page and test, and the check fails when someone edits a generated file by hand.
+
+### Acceptance criteria
+
+- [ ] A second entity, `location`, exists with only a description written.
+- [ ] Each generated route creates a record and refuses one without a required field, as its generated test says.
+- [ ] A hand edit to a generated file fails `npm run check`.
+
+### Sub-issues
+
+- [ ] **WB-173** Describe and generate an entity · Size: M
+  - [ ] The description schema refuses no required field, repeated names, and a default outside its options (tests).
+  - [ ] A test generates a sample description and checks each file's shape.
+- [ ] **WB-176** Generate vendors and locations, and check the output · Size: M
+  - [ ] `/admin/vendors` and `/admin/locations` work, and their generated tests run with the rest; this end-to-end test stays in CI.
+  - [ ] `npm run generate -- --check` fails on a hand edit or an orphan file.
+
+**Notes:** WB-176 depends on WB-173.
+
+## WB-169: Run the check as a cached task graph
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 29
+- **Type:** Improvement
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-169/run-the-check-as-a-cached-task-graph
+- **Figma:** none
+
+`npm run check` runs through Turborepo: tasks in parallel, and tasks whose inputs didn't change restored from cache. The loop stays fast without splitting the repository.
+
+### Acceptance criteria
+
+- [ ] `turbo.json` has generate:check, lint, typecheck, test and build, plus the site's tasks, with the build's outputs and the variables each hash includes.
+- [ ] `npm run check` runs `turbo run …`; CI caches `.turbo` by commit and restores it from the previous run.
+- [ ] Measured: the cold and warm times. A warm run with nothing changed restores every task.
+
+**Notes:** Depends on WB-167 (the generate:check task). Adds `turbo` in a setup PR.
+
+## WB-170: Write up config-first and record the decision
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 29
+- **Type:** Feature
+- **Due:** 2026-12-30
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-170/write-up-config-first-and-record-the-decision
+- **Figma:** none
+
+`docs/config.md` is a how-to for the next change: a reader can bring up a third tenant, add a rule and add an entity from it alone, and knows what the monorepo move waits for.
+
+### Acceptance criteria
+
+- [ ] `docs/config.md` covers the split, the levels, the grammar, the proposal flow, the generator with its counts, the task graph with its timings, and what is not built.
+- [ ] D23 in `brain/architecture/decisions.md`; the README, the `AGENTS.md` conventions, and the routing and data-layer docs updated where they describe routes in code or JSON rules.
+
+**Notes:** Depends on the other 5 Day 29 tickets.

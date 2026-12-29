@@ -27,6 +27,6 @@ matches.
 | [Week 3](week-3.md) | Days 11 to 15 | 20          |
 | [Week 4](week-4.md) | Days 16 to 20 | 19          |
 | [Week 5](week-5.md) | Days 21 to 25 | 26          |
-| [Week 6](week-6.md) | Days 26 to 30 | 12          |
+| [Week 6](week-6.md) | Days 26 to 30 | 18          |
 | Week 7              | Days 31 to 35 | not started |
 | Week 8              | Days 36 to 40 | not started |
