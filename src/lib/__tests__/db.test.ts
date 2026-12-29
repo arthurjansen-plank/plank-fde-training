@@ -56,4 +56,25 @@ describe("query", () => {
     schema.text = "CREATE TABLE IF NOT EXISTS later (x int);";
     expect(await query("select 1 as ok")).toEqual([{ ok: 1 }]);
   });
+
+  it("tries again after an exec that throws before it returns a promise", async () => {
+    schema.text = "CREATE TABLE IF NOT EXISTS sync_throw (x int);";
+    const { query } = await import("@/lib/db");
+    await query("select 1");
+    const db = await globalThis.workbotDb;
+    if (!db) throw new Error("no connection");
+    const exec = db.exec;
+    // A connection opened by older code, as a dev server keeps across a reload.
+    db.exec = () => {
+      throw new TypeError("db.exec is not a function");
+    };
+
+    schema.text += " CREATE TABLE IF NOT EXISTS later_table (x int);";
+    await expect(query("select 1")).rejects.toThrow(/not a function/);
+
+    db.exec = exec;
+    expect(await query("select count(*)::int as n from later_table")).toEqual([
+      { n: 0 },
+    ]);
+  });
 });
