@@ -32,6 +32,28 @@ A task is good when all are true:
 
 Split a task that fails one of these; drop one you can't make pass them.
 
+### Prove the file list before you file it
+
+An agent stops at the first file it may not change: a missing `changes:` line
+costs the whole task (F71 missed the tables listed in `database.test.ts`; F79
+missed 3 invoice fixtures). When a brief changes a **shape** (a Zod schema, an
+exported type or signature, a table, a list of tools), find every file that
+breaks:
+
+1. **Dry run.** In `../workbot-fleet/_queue` (it has `node_modules`):
+   `git checkout --detach origin/main`, make only the shape change, then
+   `npx tsc --noEmit` and `npx vitest run`. Every file that fails goes under
+   `changes:`. Then `git checkout -- . && git clean -fd src` to undo it.
+2. **The lists the compiler can't see.** Grep for them:
+   - a new table: tests that list the tables (`database.test.ts`, the schema test);
+   - a new field on a record: fixtures that build one (`src/test/`, `__tests__/`);
+   - a new tool: `employeeTools` and, when it returns personal data or writes
+     to a customer's system, `PRIVATE_TOOLS` in `src/lib/web-chat.ts` (D21);
+   - a new route or command named in docs: `src/test/consistency.test.tsx`.
+3. Put each found file in the brief with why ("adds `vendor_email: null`").
+   More than 3 files is fine when the extra ones are one-line fixes; more
+   than that means split the task.
+
 ## 3. Write the section
 
 Append it to `docs/fleet-tasks.md` with the next number, in exactly this shape
