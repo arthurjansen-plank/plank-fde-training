@@ -14,7 +14,8 @@ const github = vi.hoisted(() => ({
 vi.mock("@/lib/github", () => github);
 
 const pullTickets = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/tickets", () => ({ pullTickets }));
+const reconcileTickets = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/tickets", () => ({ pullTickets, reconcileTickets }));
 
 // The hourly cap lives in the module, so each test loads it fresh.
 let actions: typeof import("../actions");
@@ -23,6 +24,7 @@ beforeEach(async () => {
   actions = await import("../actions");
   refresh.mockReset();
   pullTickets.mockReset().mockResolvedValue(2);
+  reconcileTickets.mockReset().mockResolvedValue({ missed: 1, gone: 2 });
   github.githubEnabled.mockReset().mockReturnValue(true);
   github.githubRepo.mockReset().mockReturnValue({ owner: "acme", repo: "it" });
   github.githubConnect
@@ -66,5 +68,36 @@ describe("syncNow", () => {
     const refused = await actions.syncNow(undefined);
     expect(refused).toMatch(/^Too many pulls/);
     expect(pullTickets).toHaveBeenCalledTimes(12);
+  });
+});
+
+describe("reconcileNow", () => {
+  it("reconcile now reports what it fixed", async () => {
+    const message = await actions.reconcileNow(undefined);
+    expect(reconcileTickets.mock.calls[0][1]).toEqual({
+      owner: "acme",
+      repo: "it",
+    });
+    expect(refresh).toHaveBeenCalled();
+    expect(message).toBe("Fixed 1 missed and 2 gone.");
+  });
+
+  it("says how to set a repository", async () => {
+    github.githubEnabled.mockReturnValue(false);
+    expect(await actions.reconcileNow(undefined)).toContain("GITHUB_REPO");
+    expect(reconcileTickets).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed reconciliation", async () => {
+    reconcileTickets.mockRejectedValue(new Error("unauthorized"));
+    expect(await actions.reconcileNow(undefined)).toBe(
+      "The reconciliation failed: unauthorized",
+    );
+  });
+
+  it("shares the hourly limit with the pull", async () => {
+    for (let n = 0; n < 12; n += 1) await actions.syncNow(undefined);
+    expect(await actions.reconcileNow(undefined)).toMatch(/^Too many pulls/);
+    expect(reconcileTickets).not.toHaveBeenCalled();
   });
 });
