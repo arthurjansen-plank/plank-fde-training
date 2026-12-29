@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { contactTools, findContacts, upsertContacts } from "@/lib/contacts";
 import { query } from "@/lib/db";
 import { type Contact, fromDocument, fromLogin } from "@/lib/unified";
-import { DAMAGED_DELIVERY } from "@/test/documents";
+import { ACME_INVOICE, DAMAGED_DELIVERY } from "@/test/documents";
 
 const sender = (from: string) =>
   fromDocument("email", { ...DAMAGED_DELIVERY, from }, "inbox") as Contact;
@@ -93,6 +93,23 @@ describe("find_contact", () => {
         { email: "cy@cargo.example" },
       ]);
     }
+  });
+
+  it("a phone typed with brackets finds the E.164 contact", async () => {
+    const vendor = fromDocument(
+      "invoice",
+      { ...ACME_INVOICE, vendor_phone: "+1 555 123 4567" },
+      "inbox",
+    ) as Contact;
+    await upsertContacts([vendor]);
+    for (const typed of ["(555) 123-4567", "555.123.4567", "+1 555 123 4567"]) {
+      expect(await findContacts(typed.split(" "))).toMatchObject([
+        { phone: "+15551234567" },
+      ]);
+    }
+    await expect(find.run({ words: "(555) 123-4567" })).resolves.toContain(
+      "+15551234567",
+    );
   });
 
   it("says so when none match", async () => {

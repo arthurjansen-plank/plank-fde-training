@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { DocumentKind } from "@/lib/document-model";
 import type { WorkRequest } from "@/lib/request-model";
+import { applyRules } from "@/lib/rules";
 
 // One ticket shape for every source, so the tools and rules are written once.
 // Each source maps onto it and keeps its own record whole in raw. This file
@@ -67,6 +68,13 @@ const GithubIssue = z.object({
 // `issue` carries it. source is owner/repo.
 export function fromIssue(source: string, issue: unknown): Ticket {
   const parsed = GithubIssue.parse(issue);
+  // Routed here, so a list and a webhook agree before the upsert.
+  const { record } = applyRules("ticket", {
+    title: parsed.title,
+    body: parsed.body ?? "",
+    team: null,
+    teamRule: null,
+  });
   return Ticket.parse({
     id: `github:${source}#${parsed.number}`,
     source,
@@ -78,8 +86,8 @@ export function fromIssue(source: string, issue: unknown): Ticket {
     labels: parsed.labels ?? [],
     link:
       parsed.html_url ?? `https://github.com/${source}/issues/${parsed.number}`,
-    team: null,
-    teamRule: null,
+    team: record.team,
+    teamRule: record.teamRule,
     raw: issue,
     updatedAt: new Date(parsed.updated_at),
     receivedAt: new Date(),
@@ -209,8 +217,10 @@ export function fromDocument(
   if (!sender) return null;
   const email = sender.email?.toLowerCase() ?? null;
   if (!email && !sender.name) return null;
+  // The phone in E.164 and a company from the email's domain, by the rules.
+  const { record: cleaned } = applyRules("contact", { ...sender, email });
   return Contact.parse({
-    ...sender,
+    ...cleaned,
     id: email ? `email:${email}` : `name:${sender.name?.toLowerCase()}`,
     kind: "person",
     email,

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { query } from "@/lib/db";
+import { applyRules } from "@/lib/rules";
 import { type Tool, tool } from "@/lib/tool";
 import { Contact } from "@/lib/unified";
 
@@ -78,7 +79,8 @@ export async function upsertContacts(contacts: Contact[]): Promise<void> {
   );
 }
 
-// Contacts whose name, email, company or phone holds every word, 10 at most.
+// Contacts whose name, email, company or phone holds every word, or whose phone
+// is the words' E.164 form when they read as a phone; 10 at most.
 export async function findContacts(words: string[]): Promise<Contact[]> {
   const terms = words.map((word) => word.trim()).filter(Boolean);
   if (terms.length === 0) return [];
@@ -89,11 +91,14 @@ export async function findContacts(words: string[]): Promise<Contact[]> {
       return `(${columns.map((c) => `${c} ILIKE $${i + 1}`).join(" OR ")})`;
     })
     .join(" AND ");
+  // Stored phones went through the same rule. What it can't read, or what is
+  // already E.164, stays as typed, and the word search covers it.
+  const { record } = applyRules("contact", { phone: terms.join(" ") });
   const rows = await query(
     `SELECT ${COLUMNS} FROM contacts
-     WHERE ${where}
+     WHERE (${where}) OR phone = $${terms.length + 1}
      ORDER BY seen_at DESC, id LIMIT 10`,
-    terms.map((word) => `%${escape(word)}%`),
+    [...terms.map((word) => `%${escape(word)}%`), record.phone],
   );
   return rows.map(toContact);
 }
