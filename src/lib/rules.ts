@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+
+import { customerId } from "@/lib/customer";
 
 import {
   checkRules,
@@ -29,20 +31,27 @@ export function loadRules(sources: { file: string; text: string }[]): Rule[] {
   );
 }
 
-// The product's rules, then the customer's routing rules. Each path is written
-// out, so the build can trace these 2 files and not the whole project.
+// The product's rules, then the customer's routing rules, beside its file
+// (content/customers/<id>.rules; a customer may have none). The paths stay
+// under content/, so the build traces those files and not the whole project.
+const customerRules = path.resolve(
+  "content",
+  "customers",
+  `${customerId}.rules`,
+);
 export const rules = loadRules([
   {
     file: "content/rules.rules",
     text: readFileSync(path.resolve("content", "rules.rules"), "utf8"),
   },
-  {
-    file: "content/customers/fieldstone.rules",
-    text: readFileSync(
-      path.resolve("content", "customers", "fieldstone.rules"),
-      "utf8",
-    ),
-  },
+  ...(existsSync(customerRules)
+    ? [
+        {
+          file: `content/customers/${customerId}.rules`,
+          text: readFileSync(customerRules, "utf8"),
+        },
+      ]
+    : []),
 ]);
 
 type Data = Record<string, unknown>;

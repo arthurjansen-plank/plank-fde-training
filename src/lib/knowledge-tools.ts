@@ -27,7 +27,7 @@ import { customer } from "@/lib/customer";
 // outside them: a path elsewhere is "not found", the same as one that
 // doesn't exist, so a reader can't even learn it is there.
 
-// What a customer may read (content/customer.json): the public web chat gets
+// What a customer may read (content/customers/<id>.json): the public web chat gets
 // only these.
 export const customerSections: readonly Section[] = customer.customerSections;
 

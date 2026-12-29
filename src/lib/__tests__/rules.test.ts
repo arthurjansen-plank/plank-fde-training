@@ -24,10 +24,10 @@ describe("the rule files", () => {
     ]);
   });
 
-  test("ships both files to every server route", () => {
+  test("ships the rules and every customer's files to every server route", () => {
     expect(nextConfig.outputFileTracingIncludes?.["/*"]).toEqual([
       "./content/rules.rules",
-      "./content/customers/fieldstone.rules",
+      "./content/customers/*",
     ]);
   });
 

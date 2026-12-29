@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import raw from "../../../content/customer.json";
+import raw from "../../../content/customers/fieldstone.json";
 import { Customer, customer, teamList } from "@/lib/customer";
 
 // A copy of the file to break one thing at a time.
@@ -11,7 +11,7 @@ const messages = (value: unknown) => {
   return result.success ? [] : result.error.issues.map((i) => i.message);
 };
 
-describe("content/customer.json", () => {
+describe("content/customers/fieldstone.json", () => {
   it("parses, with the 3 teams that take requests", () => {
     expect(customer.company.name).toBe("Fieldstone Supply");
     expect(customer.assistant).toBe("WorkBot");

@@ -68,7 +68,7 @@ export function Chat({
   className = "",
 }: {
   id: string;
-  // The customer's name for the assistant (content/customer.json), from the page.
+  // The customer's name for the assistant (content/customers/), from the page.
   assistant: string;
   initialMessages?: UIMessage[];
   onMessages?: (messages: UIMessage[]) => void;

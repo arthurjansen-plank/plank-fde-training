@@ -191,8 +191,10 @@ Do not add a pnpm or yarn lockfile.
   (`policies`, `manuals`, `it`, `faq`, `people`), front matter `title`, `summary`, `owner`,
   `updated`. Only `src/lib/knowledge.ts` reads them (`listDocuments`, `getDocument`);
   `src/lib/policies.ts` is its view of `policies` for the `/policies` pages.
-- `content/customer.json` is the customer WorkBot runs for: the company, the assistant's name, the teams (with what is
-  filed to each), filing per document kind and the sections customers may read. Only `src/lib/customer.ts` reads it.
+- `content/customers/<id>.json` is a customer WorkBot runs for, and `CUSTOMER` names the one a deployment serves
+  (`fieldstone` when unset; `harbor-dental` is the second): the company, the assistant's name, the teams (with what is
+  filed to each), filing per document kind, the sections customers may read and its `settings` (routes, the page
+  cache's age). Only `src/lib/customer.ts` reads it; `<id>.rules` beside it holds its routing rules.
 - `content/eval/documents/` holds the extraction eval's 30 labeled documents (HTML, or `.txt` emails; Chrome makes the
   PDFs and images at run time, so no binaries) and `expected.json`: each one's kind and the fields to score, by path
   (`dates.due`). Score only what a document states plainly; a test checks every path exists in its kind's schema.

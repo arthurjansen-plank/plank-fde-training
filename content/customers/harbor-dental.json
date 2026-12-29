@@ -1,0 +1,36 @@
+{
+  "company": {
+    "name": "Harbor Dental",
+    "is": "a group of dental clinics that treats patients on appointment and bills them and their insurers"
+  },
+  "assistant": "Pearl",
+  "teams": [
+    {
+      "id": "frontdesk",
+      "name": "Front desk",
+      "asks": "appointments and the clinics",
+      "files": "everything else, the default: appointments and cancellations, the clinics, their equipment and supplies, and staff access"
+    },
+    {
+      "id": "billing",
+      "name": "Billing",
+      "asks": "invoices, payments and insurance",
+      "files": "money (a patient's bill or payment, an insurance claim, a supplier's invoice, a refund)"
+    },
+    {
+      "id": "clinical",
+      "name": "Clinical",
+      "asks": "treatment and patient care",
+      "files": "a patient's care (a treatment question, a complaint about care, a follow-up after a visit)"
+    }
+  ],
+  "filing": [
+    { "kind": "invoice", "team": "billing" },
+    { "kind": "email", "intents": ["complaint"], "team": "clinical" }
+  ],
+  "defaultTeam": "frontdesk",
+  "customerSections": ["faq", "policies"],
+  "settings": {
+    "routes": { "chat": ["anthropic/large", "anthropic/small"] }
+  }
+}

@@ -4,7 +4,7 @@ import raw from "../../content/defaults.json";
 
 // What a customer might change, read in one order of precedence: the product's
 // defaults (content/defaults.json), then the customer's `settings`
-// (content/customer.json), then ROUTES. config.ts resolves it once. config.ts
+// (content/customers/<id>.json), then ROUTES. config.ts resolves it once. config.ts
 // and customer.ts import this file, so it imports neither of them.
 
 export const TASKS = [

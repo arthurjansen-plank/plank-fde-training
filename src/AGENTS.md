@@ -17,7 +17,8 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
 - `src/lib/analytics.tsx` is the only place that talks to PostHog: `track(event, props)` in
   actions and pages, `<Track event="..." />` for page views. Add new events to its
   `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
-- `src/lib/customer.ts` is the customer as configuration: it parses `content/customer.json` when it loads (`Customer`:
+- `src/lib/customer.ts` is the customer as configuration: it parses `content/customers/<CUSTOMER>.json` when it
+  loads (`loadCustomer`; `fieldstone` when `CUSTOMER` is unset) (`Customer`:
   unique team ids of a to z, and every filing rule and the default team on a team with `files`, the teams that take
   requests) and exports `customer`, `requestTeams()`, `teamList()`, `TEAMS` and `TEAM_LABELS` ("operations, finance or support"). The prompts,
   triage's team field, `TEAMS`, filing and `customerSections` are built from it; `systemPromptFor(customer)` builds the
@@ -149,7 +150,7 @@ runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()`
 - `src/lib/knowledge-tools.ts` is the knowledge base as a filesystem: `knowledgeTools({ sections })`
   returns `find` (top 10 paths and scores), `ls`, `cat` (`path#heading` or a whole document) and `grep`.
   A path outside the sections is "not found", the same as a missing one. `customerSections` comes from
-  `content/customer.json` (`faq` and `policies`): all the public web chat and the reply pipeline's researcher may read.
+  the customer's file (`faq` and `policies`): all the public web chat and the reply pipeline's researcher may read.
 - `src/lib/investigate.ts` is the research agent, one `runAgent` loop: `investigate(question, model, options)` with the
   knowledge tools (every section), `read_url`, `browse_site`, `web_search` (with `BRAVE_SEARCH_KEY`), `save_finding`
   and `write_report`; `web: false` keeps it to the knowledge base. The log is typed `Entry` records (time, no agent)
