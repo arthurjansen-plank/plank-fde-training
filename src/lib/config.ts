@@ -1,4 +1,4 @@
-import { customer } from "@/lib/customer";
+import { customer, customerId } from "@/lib/customer";
 import { env } from "@/lib/env";
 import { defaults, resolve, type Settings } from "@/lib/settings";
 
@@ -54,6 +54,9 @@ export type AppConfig = {
   adminPassword: string | undefined;
   // When src/inngest/watch.ts tells the team about the spend.
   alerts: { dailyDollars: number };
+  // CUSTOMER: the customer this deployment serves, content/customers/<id>.json
+  // (src/lib/customer.ts loads it); fieldstone when unset.
+  customer: string;
   // Each task's routes and the age of a cached page: the defaults, then the
   // customer's settings, then ROUTES (src/lib/settings.ts).
   settings: Settings;
@@ -200,6 +203,7 @@ export const config: AppConfig = {
   },
   adminPassword: env.adminPassword || undefined,
   alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
+  customer: customerId,
   settings: resolve(defaults, customer.settings, env.routes),
   outage: env.outage || undefined,
   chat: {

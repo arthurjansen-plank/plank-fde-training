@@ -1,14 +1,20 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { z } from "zod";
 
-import raw from "../../content/customer.json";
 import { INTENTS } from "@/lib/document-model";
+import { env } from "@/lib/env";
 import { SECTIONS } from "@/lib/knowledge-model";
 import { Overrides } from "@/lib/settings";
 
-// The customer WorkBot runs for, as configuration: content/customer.json.
-// What varies from one customer to the next lives there; the code reads it.
-// The file is parsed when this module loads, so a wrong file fails at start,
-// not at the first request. No file or database code: the browser imports it.
+// The customer WorkBot runs for, as configuration: content/customers/<id>.json,
+// the file CUSTOMER names (fieldstone when it is unset). What varies from one
+// customer to the next lives there; the code reads it. The file is parsed when
+// this module loads, so a wrong file fails at start, naming the file and the
+// field, not at the first request. Server code only: a page passes a client
+// component what it needs as props. It reads CUSTOMER from env itself, as
+// config.ts imports it to resolve the customer's settings.
 
 // Text that goes into a prompt: one line, short, so the file can't smuggle in
 // paragraphs of instructions.
@@ -109,7 +115,37 @@ export const Customer = z
 
 export type Customer = z.infer<typeof Customer>;
 
-export const customer: Customer = Customer.parse(raw);
+// A customer's id: the name of its files in content/customers/.
+const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// The customer in content/customers/<id>.json, parsed. A missing or bad file
+// throws, naming the file and each field that is wrong.
+export function loadCustomer(id: string): Customer {
+  if (!ID.test(id))
+    throw new Error(
+      `CUSTOMER is "${id}": name a file in content/customers/, such as fieldstone.`,
+    );
+  const file = `content/customers/${id}.json`;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(
+      readFileSync(path.resolve("content", "customers", `${id}.json`), "utf8"),
+    );
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`${file}: ${reason}`, { cause: error });
+  }
+  const parsed = Customer.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues.map((issue) =>
+    [issue.path.join("."), issue.message].filter(Boolean).join(": "),
+  );
+  throw new Error(`${file}: ${issues.join("; ")}`);
+}
+
+// The customer this deployment serves.
+export const customerId = env.customer || "fieldstone";
+export const customer: Customer = loadCustomer(customerId);
 
 // The teams that take requests: those that say what is filed to them.
 export const requestTeams = (of: Customer = customer) =>

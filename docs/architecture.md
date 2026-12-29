@@ -227,7 +227,7 @@ rest stay, each with its reason:
 
 | Measure                      | Before                                                       | After                                                                                                                        |
 | ---------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Files a new customer touches | 13, the name and teams spread through code                   | 1, `content/customer.json`, checked by `Customer` in `customer.ts` when it loads                                             |
+| Files a new customer touches | 13, the name and teams spread through code                   | 1, `content/customers/<id>.json`, named by `CUSTOMER` and checked by `Customer` when it loads                                |
 | Lines                        | —                                                            | +451, −61 (the file, its schema and 11 tests are 283; the rest read it)                                                      |
 | Prompts                      | 1 chat prompt, built for one company                         | The same text, built by `systemPromptFor(customer)` for any customer                                                         |
 | Agents                       | No change                                                    | No change                                                                                                                    |

@@ -47,7 +47,7 @@ it needs a public address (below).
 ## Rules before the model
 
 `content/rules.json` holds 6 ordered rules; `src/lib/rules.ts` parses them when it loads (a duplicate id or a team
-missing from `content/customer.json` stops it) and `applyRules(on, record)` returns the record and each change. A rule
+missing from the customer's file stops it) and `applyRules(on, record)` returns the record and each change. A rule
 that changes nothing writes no change.
 
 | Rule                   | On      | Does                                                         | Applied in                              |

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import raw from "../../../content/customer.json";
+import raw from "../../../content/customers/fieldstone.json";
 import { Customer } from "@/lib/customer";
 import {
   defaults,

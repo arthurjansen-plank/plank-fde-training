@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     // src/lib/rules.ts reads these when it loads, and the tools, tickets and
     // workflows of many routes import it, so every server route gets them.
-    "/*": ["./content/rules.rules", "./content/customers/fieldstone.rules"],
+    "/*": ["./content/rules.rules", "./content/customers/*"],
     "/policies/*": ["./content/knowledge/policies/**/*.md"],
     // The scoreboard page reads these files on each request.
     "/admin/evals": [

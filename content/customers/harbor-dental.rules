@@ -1,0 +1,6 @@
+# Harbor Dental's routing rules: which team gets a ticket, by the words in it.
+# The first rule that matches wins. Read after content/rules.rules.
+
+rule route-billing on ticket: route to billing when "invoice", "payment", "insurance", "claim", "refund"
+rule route-clinical on ticket: route to clinical when "pain", "treatment", "filling", "crown", "implant"
+rule route-frontdesk on ticket: route to frontdesk when "appointment", "booking", "reschedule", "cancel"
