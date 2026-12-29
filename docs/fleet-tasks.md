@@ -89,3 +89,44 @@ Write first, in `src/inngest/__tests__/sync-tickets.test.ts`: "maps the requests
 ticketing system" expects `upsertTickets` called with the mapped requests and `upsertContacts` with a document's sender
 and a ticket's assignee, and no pull. In `src/lib/__tests__/documents.test.ts`: "documentRecords lists each stored
 record with its kind". They fail today because the sync only pulls, and `documentRecords` doesn't exist.
+
+## F85: Show the copy's lag and the cache on the tickets page
+
+### Goal
+
+`/admin/tickets` says how fresh the copy is instead of leaving it to a guess: the copy's size, the median lag by webhook
+beside the pull's, what reconciliation fixed in the last day, and how the page cache is doing; and a person can run the
+reconciliation now. Part of WB-160: Add Reconcile now and the lag cards to /admin/tickets.
+
+### Acceptance criteria
+
+- [ ] Under the repository card, 4 cards read `lagSummary(24)` and `cacheSummary()`: **Copy** (the size), **Lag** (the webhook's and the pull's median, as `1.2 s`, `4 min` or `2 h`; `none yet` when null), **Reconciliation, last day** (`missed` and `gone`) and **Page cache** (reads, hit rate as a percentage, median age served). The cache card shows even without a repository.
+- [ ] A **Reconcile now** button beside **Sync now** calls a new Server Action `reconcileNow` in `actions.ts`: it runs `reconcileTickets` as `syncNow` runs `pullTickets`, shares its hourly limit, never throws, and answers `Fixed 1 missed and 2 gone.` or the failure. The form may become one component used for both buttons.
+- [ ] The tests below pass, and `npm run check` passes.
+
+### Constraints
+
+Change only the files below. Keep the page a Server Component that calls `await connection()` first; the button stays
+in the small client form. Don't change `src/lib/tickets.ts` or `src/lib/cache.ts`; use what they export. Follow the
+design in `docs/design/keep-the-ticket-copy-fresh-by-3-paths-and-measure-the-lag.html`. No network; mock
+`@/lib/github` and the MCP in the tests.
+
+### Related code and docs
+
+- changes: `src/app/admin/tickets/page.tsx`
+- changes: `src/app/admin/tickets/actions.ts`
+- changes: `src/app/admin/tickets/sync-form.tsx`
+- changes: `src/app/admin/tickets/__tests__/actions.test.ts`
+- changes: `src/app/admin/tickets/__tests__/page.test.tsx`
+- reads: `src/lib/tickets.ts`
+- reads: `src/lib/cache.ts`
+- reads: `src/app/admin/evals/__tests__/page.test.tsx`
+- reads: `docs/design/keep-the-ticket-copy-fresh-by-3-paths-and-measure-the-lag.html`
+- reads: `src/AGENTS.md`
+
+### Test
+
+Write first, in `src/app/admin/tickets/__tests__/page.test.tsx`: "shows the medians and what reconciliation fixed"
+seeds `ticket_events` with 2 `webhook` lags (1 s, 3 s), one `pull` lag (4 min), 1 `missed` and 1 `gone`, renders the
+page and expects `2 s`, `4 min`, `1 missed` and `1 gone`. In `actions.test.ts`: "reconcile now reports what it fixed".
+They fail today because the page has no such cards and `reconcileNow` doesn't exist.
