@@ -9,6 +9,7 @@ import { classify, extract } from "@/lib/extract";
 import { fileOf, getItem, INBOX_PAGE, updateItem } from "@/lib/inbox";
 import { notify } from "@/lib/notify";
 import { createRequest } from "@/lib/requests";
+import { applyRules } from "@/lib/rules";
 import { withTrace } from "@/lib/tracing";
 import { modelFor } from "@/lib/routing";
 
@@ -21,6 +22,9 @@ import { modelFor } from "@/lib/routing";
 //                        └─ doubtful ─▶ ask-for-review ─▶ review ─┤ approve (with corrections)
 //                                                                 ├─ reject ─▶ reject
 //                                                                 └─ 3 days ─▶ expire
+//
+// An invoice the rules flag (content/rules.json) is doubtful too: its total is
+// checked by the flag's recipient, not by "reviewers".
 //
 // A step can run again when its result wasn't recorded, so every write is
 // safe to repeat: the request and its record take the inbox row's id (a
@@ -75,13 +79,21 @@ export const documentApproval = inngest.createFunction(
         { tenant: "workflow", name: "extract" },
         () => extract(file, schema, modelFor("extract")),
       );
+      // A flag from the rules puts the total in doubt, however sure the model
+      // is, and names who is asked. It is not stored on the record.
+      let flag: string | undefined;
+      if (kind === "invoice") {
+        const { record } = applyRules("invoice", data);
+        if (typeof record.flag === "string") flag = record.flag;
+      }
+      if (flag && !review.includes("total")) review.push("total");
       await updateItem(id, {
         status: "extracted",
         record: data,
         confidence,
         review,
       });
-      return { data, confidence, review };
+      return { data, confidence, review, flag };
     });
 
     let record = read.data;
@@ -93,9 +105,10 @@ export const documentApproval = inngest.createFunction(
       const [, answer] = await Promise.all([
         step.run("ask-for-review", async () => {
           const item = await updateItem(id, { status: "awaiting_review" });
+          const why = read.flag ? ": the total is over the threshold" : "";
           await notify(
-            "reviewers",
-            `Check ${review.join(", ")} on ${item.name}.`,
+            read.flag ?? "reviewers",
+            `Check ${review.join(", ")} on ${item.name}${why}.`,
             INBOX_PAGE,
             `${id}:review`,
           );
