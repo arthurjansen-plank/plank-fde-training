@@ -146,6 +146,53 @@ describe("read_url's cache", () => {
     expect(second).toBe(first);
     expect(fetches).toBe(1);
   });
+
+  it("keeps a page for an hour and states when it was fetched", async () => {
+    let time = Date.parse("2026-03-01T23:00:00Z");
+    let fetches = 0;
+    const read = readUrlTool({
+      now: () => time,
+      fetch: async () => {
+        fetches += 1;
+        return new Response(`Version ${fetches}.`, {
+          headers: { "content-type": "text/plain" },
+        });
+      },
+      lookup: async () => ["93.184.216.34"],
+    });
+    const url = "https://example.com/versions";
+    await read.run({ url });
+
+    // 60 minutes on, past midnight: a hit, so the date is stated too.
+    time = Date.parse("2026-03-02T00:00:00Z");
+    const hit = await read.run({ url });
+    expect(hit).toMatch(/^As of 2026-03-01 23:00 UTC:/);
+    expect(hit).toContain("Version 1.");
+    expect(fetches).toBe(1);
+
+    time += 1;
+    await expect(read.run({ url })).resolves.toContain("Version 1.");
+    await new Promise((done) => setTimeout(done, 10));
+    expect(fetches).toBe(2);
+
+    const fresh = await read.run({ url });
+    expect(fresh).toMatch(/^As of 00:00 UTC:/);
+    expect(fresh).toContain("Version 2.");
+  });
+
+  it("cuts a long title", async () => {
+    const read = readUrlTool({
+      fetch: async () =>
+        new Response(`<title>${"t".repeat(1_000)}</title><p>Body</p>`, {
+          headers: { "content-type": "text/html" },
+        }),
+      lookup: async () => ["93.184.216.34"],
+    });
+
+    const answer = await read.run({ url: "https://example.com/long-title" });
+    // The second line is the title; the page's text repeats it in full.
+    expect(answer.split("\n")[1]).toBe("t".repeat(300));
+  });
 });
 
 describe("the web tools and a caller's signal", () => {

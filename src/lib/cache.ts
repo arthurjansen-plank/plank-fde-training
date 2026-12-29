@@ -15,6 +15,8 @@ type Outcome = "hit" | "stale" | "miss";
 const entries = new Map<string, Cached<unknown>>();
 const refreshing = new Set<string>();
 const reads: { outcome: Outcome; ageMs: number }[] = [];
+// The first fetch of each key still running, shared by reads of the same key.
+const missing = new Map<string, Promise<Cached<unknown>>>();
 
 function store<T>(id: string, value: T, at: number): Cached<T> {
   const entry = { value, at };
@@ -32,20 +34,49 @@ function log(outcome: Outcome, ageMs: number) {
   if (reads.length > MAX_READS) reads.shift();
 }
 
+// Waits for `promise`, or stops as soon as the caller's signal aborts.
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+    promise
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
 // `fetch` is told whether it runs in the background, where nobody waits for it
 // and the caller's abort signal no longer applies.
 export async function cached<T>(
   key: string,
   maxAgeMs: number,
   fetch: (background: boolean) => Promise<T>,
-  { now = Date.now }: { now?: () => number } = {},
+  { now = Date.now, signal }: { now?: () => number; signal?: AbortSignal } = {},
 ): Promise<Cached<T>> {
   const id = JSON.stringify([currentTenant(), key]);
   const found = entries.get(id) as Cached<T> | undefined;
   if (!found) {
-    const value = await fetch(false);
+    let first = missing.get(id) as Promise<Cached<T>> | undefined;
+    let entry: Cached<T>;
+    if (first) {
+      try {
+        entry = await abortable(first, signal);
+      } catch {
+        signal?.throwIfAborted();
+        // The other read's fetch failed, maybe because its caller gave up.
+        return cached(key, maxAgeMs, fetch, { now, signal });
+      }
+    } else {
+      first = fetch(false)
+        .then((value) => store(id, value, now()))
+        .finally(() => missing.delete(id));
+      missing.set(id, first);
+      entry = await first;
+    }
     log("miss", 0);
-    return store(id, value, now());
+    return entry;
   }
 
   const ageMs = now() - found.at;
@@ -92,5 +123,6 @@ export function cacheSummary() {
 export function clearCache() {
   entries.clear();
   refreshing.clear();
+  missing.clear();
   reads.length = 0;
 }

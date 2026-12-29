@@ -71,6 +71,34 @@ describe("cached", () => {
     await expect(read("a", fetch)).resolves.toEqual({ value: "up", at: 0 });
   });
 
+  it("shares one fetch between concurrent misses", async () => {
+    const fetch = vi.fn(async () => "page");
+    await Promise.all([read("a", fetch), read("a", fetch)]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(cacheSummary()).toMatchObject({ reads: 2, misses: 2 });
+  });
+
+  it("fetches again when the shared fetch fails", async () => {
+    const fetch = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("aborted"))
+      .mockResolvedValue("up");
+    const first = read("a", fetch);
+    const second = read("a", fetch);
+    await expect(first).rejects.toThrow("aborted");
+    await expect(second).resolves.toMatchObject({ value: "up" });
+  });
+
+  it("stops waiting on a shared fetch when the caller aborts", async () => {
+    const fetch = () => new Promise<string>(() => {});
+    void read("a", fetch);
+    const caller = new AbortController();
+    const options = { now, signal: caller.signal };
+    const waiting = cached("a", 1_000, fetch, options);
+    caller.abort(new Error("gave up"));
+    await expect(waiting).rejects.toThrow("gave up");
+  });
+
   it("keys by tenant", async () => {
     const fetch = vi.fn(async () => currentTenant());
     const as = (tenant: string) =>

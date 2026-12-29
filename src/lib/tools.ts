@@ -56,8 +56,23 @@ export const saveNoteTool = tool({
 
 // How long read_url serves its saved copy of a page before fetching a new one.
 const PAGE_MAX_AGE_MS = 60 * 60 * 1000;
+// readPage doesn't cut a page's title, and the cache holds on to it.
+const TITLE_MAX_LENGTH = 300;
 
-export function readUrlTool(options: WebOptions = {}) {
+// A string of its own: a slice can keep the whole page it came from in memory.
+const copy = (text: string) => Buffer.from(text, "utf16le").toString("utf16le");
+
+// The time the page was fetched, with the date too when it isn't today (UTC).
+function asOf(at: number, now: number) {
+  const [date, time] = new Date(at).toISOString().split("T");
+  const today = new Date(now).toISOString().startsWith(date);
+  return `As of ${today ? "" : `${date} `}${time.slice(0, 5)} UTC:`;
+}
+
+export function readUrlTool({
+  now = Date.now,
+  ...options
+}: WebOptions & { now?: () => number } = {}) {
   return tool({
     name: "read_url",
     description:
@@ -69,16 +84,22 @@ export function readUrlTool(options: WebOptions = {}) {
       const { value: page, at } = await cached(
         `read_url:${url}`,
         PAGE_MAX_AGE_MS,
-        (background) =>
-          readPage(url, {
+        async (background) => {
+          const page = await readPage(url, {
             ...options,
             signal: background ? undefined : run?.signal,
-          }),
+          });
+          return {
+            ...page,
+            title: copy(page.title.slice(0, TITLE_MAX_LENGTH)),
+            text: copy(page.text),
+          };
+        },
+        { now, signal: run?.signal },
       );
-      const asOf = `As of ${new Date(at).toISOString().slice(11, 16)} UTC:`;
       const header = page.title ? `${page.title}\n${page.url}` : page.url;
       const note = page.truncated ? "\n[Cut at 8,000 characters.]" : "";
-      return `${asOf}\n${header}\n\n${page.text || "(The page has no text.)"}${note}`;
+      return `${asOf(at, now())}\n${header}\n\n${page.text || "(The page has no text.)"}${note}`;
     },
   });
 }
