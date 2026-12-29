@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "envMode": "loose",
+  "tasks": {
+    "//#generate:check": {
+      "inputs": [
+        "content/entities/**",
+        "src/**",
+        "cli/generate.ts",
+        ".prettierrc.json"
+      ]
+    },
+    "//#lint": {},
+    "//#format:check": {},
+    "//#typecheck": {
+      "outputs": [".next/types/**"]
+    },
+    "//#test": {
+      "env": ["CUSTOMER", "ROUTES", "OUTAGE"]
+    },
+    "//#build": {
+      "dependsOn": ["//#typecheck"],
+      "env": [
+        "CUSTOMER",
+        "ROUTES",
+        "OUTAGE",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "lint": {},
+    "typecheck": {
+      "outputs": [".next/types/**"]
+    },
+    "build": {
+      "dependsOn": ["typecheck"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    }
+  }
+}

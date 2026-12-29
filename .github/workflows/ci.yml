@@ -29,6 +29,15 @@ jobs:
           key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
+      # Turborepo's task cache (turbo.json): a task whose inputs didn't change
+      # since the last run is restored instead of run. Saved per commit, and
+      # restored from the newest earlier one.
+      - uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/.turbo/cache
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
       - run: npm ci
       # The video tests run the real ffmpeg on a test pattern (src/lib/video.ts).
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
