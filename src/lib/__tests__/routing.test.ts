@@ -13,6 +13,7 @@ import {
   routesFor,
   TASKS,
 } from "@/lib/routing";
+import { defaults, resolve } from "@/lib/settings";
 
 describe("the routing table", () => {
   it("gives every task its routes, and each route resolves to a priced model", () => {
@@ -58,32 +59,34 @@ describe("the judge (D19)", () => {
   });
 
   it("keeps the judge without a fallback behind a ROUTES override (D19)", () => {
-    expect(routesFor("judge", { judge: "anthropic/small" })).toEqual([
-      "anthropic/small",
-    ]);
+    const { routes } = resolve(defaults, undefined, "judge=anthropic/small");
+    expect(routes.judge).toEqual(["anthropic/small"]);
   });
 });
 
 describe("ROUTES", () => {
   it("puts an override first and keeps the task's other routes behind it", () => {
-    const overrides = parseRoutes("chat=anthropic/large");
-    expect(routesFor("chat", overrides)).toEqual([
+    const settings = resolve(defaults, undefined, "chat=anthropic/large");
+    expect(settings.routes.chat).toEqual([
       "anthropic/large",
       "anthropic/small",
     ]);
-    expect(routesFor("triage", overrides)).toEqual(routes.triage);
+    expect(settings.routes.triage).toEqual(routes.triage);
   });
 
   it("takes several pairs, with spaces", () => {
-    expect(parseRoutes(" chat=openai/small , judge=anthropic/large ")).toEqual({
-      chat: "openai/small",
-      judge: "anthropic/large",
-    });
+    const settings = resolve(
+      defaults,
+      undefined,
+      " chat=openai/small , judge=anthropic/large ",
+    );
+    expect(settings.routes.chat[0]).toBe("openai/small");
+    expect(settings.routes.judge).toEqual(["anthropic/large"]);
   });
 
   it("is no override when empty", () => {
-    expect(parseRoutes(undefined)).toEqual({});
-    expect(parseRoutes("")).toEqual({});
+    expect(resolve(defaults, undefined, undefined)).toEqual(defaults);
+    expect(resolve(defaults, undefined, "")).toEqual(defaults);
   });
 
   it("refuses a pair that names no task or no route, listing both", () => {

@@ -10,97 +10,52 @@ import {
   OPENAI_MODELS,
   signInToken,
 } from "@/lib/providers";
+import {
+  parseRoutes,
+  type Route,
+  ROUTE_NAMES as NAMES,
+  type Task,
+  TASKS,
+} from "@/lib/settings";
 import { traced } from "@/lib/tracing";
 
 // Which model answers each task. A call site names its task (modelFor), and
-// this table chooses: a route is a provider and a size, resolved against
-// MODEL_SIZES in providers.ts, so no model id lives in application code.
-// A task's routes are in order; the ones after the first are its fallbacks.
+// the resolved settings choose (settings.ts): a route is a provider and a size,
+// resolved against MODEL_SIZES in providers.ts, so no model id lives in
+// application code. A task's routes are in order; the ones after the first are
+// its fallbacks.
+//
+// The defaults are in content/defaults.json. Small models chat, extract, read
+// and research; large ones lay out pages and triage, where Haiku put a request
+// on the wrong team or priority 4 times as often (D18; the measurements are in
+// docs/routing.md). Research: one agent on Haiku scored 0.98 on the 13 answer
+// cases against the delegation's 1.00, under the 0.04 noise, for $0.0023 a
+// question against $0.0302 (D20).
 
-export const TASKS = [
-  "chat",
-  "generate",
-  "research",
-  "summarize",
-  "extract",
-  "triage",
-  "read",
-  "judge",
-] as const;
-export type Task = (typeof TASKS)[number];
+export { parseRoutes, type Route, type Task, TASKS };
 
 export type Provider = keyof typeof MODEL_SIZES;
 export type Size = "small" | "large";
-export type Route = `${Provider}/${Size}`;
 
-export const ROUTE_NAMES: readonly Route[] = [
-  "anthropic/small",
-  "anthropic/large",
-  "openai/small",
-  "openai/large",
-];
+// The annotation fails the type check if a route names no provider or size.
+export const ROUTE_NAMES: readonly `${Provider}/${Size}`[] = NAMES;
 
-// Small models chat, extract, read and research; large ones lay out pages and
-// triage, where Haiku put a request on the wrong team or priority 4 times as
-// often (D18; the measurements are in docs/routing.md). Research: one agent on
-// Haiku scored 0.98 on the 13 answer cases against the delegation's 1.00,
-// under the 0.04 noise, for $0.0023 a question against $0.0302 (D20).
-export const routes: Record<Task, readonly Route[]> = {
-  chat: ["anthropic/small", "anthropic/large"],
-  generate: ["anthropic/large", "anthropic/small"],
-  research: ["anthropic/small", "anthropic/large"],
-  summarize: ["anthropic/small", "anthropic/large"],
-  extract: ["anthropic/small", "anthropic/large"],
-  triage: ["anthropic/large", "anthropic/small"],
-  read: ["anthropic/small", "anthropic/large"],
-  judge: ["anthropic/large"],
-};
-
-const isTask = (value: string): value is Task =>
-  (TASKS as readonly string[]).includes(value);
-const isRoute = (value: string): value is Route =>
-  (ROUTE_NAMES as readonly string[]).includes(value);
-
-// ROUTES ("chat=anthropic/large,judge=anthropic/large") as overrides. A pair
-// that names no task or no route throws, listing both, instead of routing to
-// a default; empty is no override.
-export function parseRoutes(
-  value: string | undefined,
-): Partial<Record<Task, Route>> {
-  const overrides: Partial<Record<Task, Route>> = {};
-  for (const pair of (value ?? "").split(",").map((p) => p.trim())) {
-    if (!pair) continue;
-    const [task, route, ...rest] = pair.split("=").map((p) => p.trim());
-    if (
-      !isTask(task) ||
-      route === undefined ||
-      !isRoute(route) ||
-      rest.length
-    ) {
-      throw new Error(
-        `ROUTES has "${pair}". Write task=route pairs, with a task among ${TASKS.join(", ")} and a route among ${ROUTE_NAMES.join(", ")}.`,
-      );
-    }
-    overrides[task] = route;
-  }
-  return overrides;
+// A task's routes in order.
+export function routesFor(task: Task): readonly Route[] {
+  return config.settings.routes[task];
 }
 
-// Checked when this module loads: in next dev, the first request that needs
-// a model.
-const OVERRIDES = parseRoutes(config.routes);
-
-// A task's routes in order: an override first, then the task's others.
-export function routesFor(
-  task: Task,
-  overrides: Partial<Record<Task, Route>> = OVERRIDES,
-): readonly Route[] {
-  const first = overrides[task];
-  if (!first) return routes[task];
-  // A task with one route (the judge, D19) has no fallback: an override stands alone.
-  if (routes[task].length === 1) return [first];
-  return [first, ...routes[task].filter((r) => r !== first)];
-}
+// Each task's routes. Getters, so the settings are read on use, not when this
+// module loads.
+export const routes = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    TASKS.map((task) => [
+      task,
+      { enumerable: true, get: () => routesFor(task) },
+    ]),
+  ),
+) as Record<Task, readonly Route[]>;
 
 // OUTAGE ("claude-haiku-5-5", or "anthropic" for every Claude model): what
 // fails on purpose, to rehearse a fallback on a laptop. A name that is no

@@ -1,4 +1,6 @@
+import { customer } from "@/lib/customer";
 import { env } from "@/lib/env";
+import { defaults, resolve, type Settings } from "@/lib/settings";
 
 // The app's configuration: one typed object, built from `env`.
 // Code that needs a setting imports `config` from here instead of reading `env`,
@@ -52,9 +54,9 @@ export type AppConfig = {
   adminPassword: string | undefined;
   // When src/inngest/watch.ts tells the team about the spend.
   alerts: { dailyDollars: number };
-  // ROUTES: task=provider/size pairs that put a route first for a task.
-  // src/lib/routing.ts checks them when it loads; empty is no override.
-  routes: string | undefined;
+  // Each task's routes and the age of a cached page: the defaults, then the
+  // customer's settings, then ROUTES (src/lib/settings.ts).
+  settings: Settings;
   // OUTAGE: providers or model ids that fail on purpose, before the network,
   // to rehearse a fallback (src/lib/routing.ts); empty is none.
   outage: string | undefined;
@@ -198,7 +200,7 @@ export const config: AppConfig = {
   },
   adminPassword: env.adminPassword || undefined,
   alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
-  routes: env.routes || undefined,
+  settings: resolve(defaults, customer.settings, env.routes),
   outage: env.outage || undefined,
   chat: {
     maxOutputTokens: 2_000,
