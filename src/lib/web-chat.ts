@@ -38,6 +38,7 @@ export const PRIVATE_TOOLS = new Set([
   "find_ticket",
   "file_ticket",
   "comment_on_ticket",
+  "find_contact",
 ]);
 
 export function publicTools(): Tool[] {
