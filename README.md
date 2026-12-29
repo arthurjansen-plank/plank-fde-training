@@ -1303,6 +1303,7 @@ It stops for me only where it matters:
 | `/api/intake`         | API  | `POST { message }` triages a message (small model) and files it as a request: 201, 400, 413, 429 or 502                                      |
 | `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502                            |
 | `/api/documents`      | API  | `POST { text }`, `{ url }` or form-data `document`: classifies, extracts and files the request (small model): 201, 400, 413, 429, 502 or 504 |
+| `/api/github-webhook` | API  | `POST` takes GitHub's signed `issues` deliveries into the ticket copy: 200, 204 (ignored), 400 or 401                                        |
 | `/api/inngest`        | API  | Inngest's serve route: `GET`/`PUT` tell the engine the app's durable functions, `POST` runs a step; signed in production                     |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                                                 |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                                                        |

@@ -177,6 +177,15 @@ async function writeTickets(
   return new Set(written.map((row) => String(row.id)));
 }
 
+// Removes tickets the source deleted. An id the copy doesn't hold is ignored.
+export async function deleteTickets(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await query(
+    `DELETE FROM tickets WHERE id IN (${ids.map((_, i) => `$${i + 1}`).join(", ")})`,
+    ids,
+  );
+}
+
 export type Path = "pull" | "webhook" | "reconcile";
 
 // lag_ms is an integer column: about 24 days at most.
