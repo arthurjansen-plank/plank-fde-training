@@ -1,6 +1,7 @@
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { cached, clearCache } from "@/lib/cache";
 import { query } from "@/lib/db";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
@@ -28,7 +29,16 @@ const event = (path: string, kind: string, lag: number | null) =>
     [path, kind, lag],
   );
 
+const ticket = (number: number) =>
+  query(
+    `INSERT INTO tickets (id, source, number, title, body, state, assignee, labels, link, updated_at)
+     VALUES ($1, 'acme/it', $2, 'VPN drops', 'It drops', 'open', NULL, '[]'::jsonb, 'https://github.com/acme/it', now())`,
+    [`acme/it#${number}`, number],
+  );
+
 beforeEach(async () => {
+  clearCache();
+  await query("DELETE FROM tickets");
   await query("DELETE FROM ticket_events");
   github.githubEnabled.mockReturnValue(true);
   github.githubRepo.mockReturnValue({ owner: "acme", repo: "it" });
@@ -48,6 +58,28 @@ describe("TicketsPage", () => {
     expect(page).toContain("1 gone");
     expect(page).toContain("Reconcile now");
     expect(page).toContain("Page cache");
+  });
+
+  it("shows the copy's size", async () => {
+    await ticket(1);
+    await ticket(2);
+    expect(await text()).toContain("Copy2 tickets");
+  });
+
+  it("shows the cache's reads, hit rate and median age", async () => {
+    const read = (at: number) =>
+      cached("page", 60_000, async () => "body", { now: () => at });
+    await read(0);
+    await read(1_200);
+    await read(1_200);
+    const page = await text();
+    expect(page).toContain("67% hits");
+    expect(page).toContain("3 reads · median age served 1.2 s");
+  });
+
+  it("shows a lag of hours as h", async () => {
+    await event("pull", "lag", 2 * 3_600_000);
+    expect(await text()).toContain("2 h by pull");
   });
 
   it("says none yet without a lag", async () => {
