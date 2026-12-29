@@ -11,7 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatFiledAt } from "@/lib/format";
-import { TEAM_LABELS, type WorkRequest } from "@/lib/request-model";
+import { TEAM_LABELS } from "@/lib/customer";
+import { type WorkRequest } from "@/lib/request-model";
 
 // The requests list on /requests: a table, newest first, or an empty state.
 // Each title links to its request's page.

@@ -3,14 +3,10 @@ import { z } from "zod";
 
 import { intake } from "@/lib/intake";
 import { costOf, pricedId } from "@/lib/providers";
-import {
-  PRIORITY_LABELS,
-  TEAM_LABELS,
-  type WorkRequest,
-} from "@/lib/request-model";
+import { PRIORITY_LABELS, type WorkRequest } from "@/lib/request-model";
 import type { Turn } from "@/lib/voice-model";
 import { logCost, type ReplyCost } from "@/lib/web-chat";
-import { customer } from "@/lib/customer";
+import { customer, TEAM_LABELS } from "@/lib/customer";
 
 // The voice line's brain: given the call so far, WorkBot's next line. The
 // small model asks a short question, or says it knows enough; then the
@@ -27,7 +23,7 @@ export const VoiceReply = z.object({
   say: z
     .string()
     .describe(
-      `What WorkBot says next, spoken aloud: one short question, or a short thanks when done. Plain words, no lists, no Markdown, no emoji. At most ${MAX_SAY_CHARS} characters.`,
+      `What ${customer.assistant} says next, spoken aloud: one short question, or a short thanks when done. Plain words, no lists, no Markdown, no emoji. At most ${MAX_SAY_CHARS} characters.`,
     ),
   done: z
     .boolean()
@@ -54,7 +50,9 @@ export type VoiceTurnResult = {
 // The call as the model reads it, one line a turn.
 export function transcript(turns: Turn[]): string {
   return turns
-    .map((t) => `${t.who === "caller" ? "Caller" : "WorkBot"}: ${t.text}`)
+    .map(
+      (t) => `${t.who === "caller" ? "Caller" : customer.assistant}: ${t.text}`,
+    )
     .join("\n");
 }
 

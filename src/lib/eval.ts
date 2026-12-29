@@ -10,12 +10,8 @@ import {
 import { z } from "zod";
 
 import { config } from "@/lib/config";
-import {
-  PRIORITIES,
-  TEAMS,
-  type Priority,
-  type Team,
-} from "@/lib/request-model";
+import { TEAMS } from "@/lib/customer";
+import { PRIORITIES, type Priority, type Team } from "@/lib/request-model";
 import { customerTools } from "@/lib/tools";
 import { chatTools } from "@/lib/web-chat";
 

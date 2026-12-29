@@ -3,10 +3,11 @@ import { Suspense } from "react";
 
 import { Conversations } from "@/components/conversations";
 import { SiteHeader } from "@/components/site-header";
+import { customer } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "Chat",
-  description: "Ask WorkBot about policies and requests, and watch it work.",
+  description: `Ask ${customer.assistant} about policies and requests, and watch it work.`,
 };
 
 // The web chat. The page is prerendered with a placeholder; the conversations
@@ -21,7 +22,7 @@ export default function ChatPage() {
             <p className="m-auto text-muted-foreground">Loading the chat…</p>
           }
         >
-          <Conversations />
+          <Conversations assistant={customer.assistant} />
         </Suspense>
       </main>
     </div>

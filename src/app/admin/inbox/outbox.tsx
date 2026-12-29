@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { formatFiledAt } from "@/lib/format";
 import type { Notification } from "@/lib/notify";
-import { TEAM_LABELS } from "@/lib/request-model";
+import { TEAM_LABELS } from "@/lib/customer";
 
 // The messages WorkBot sent, newest first.
 

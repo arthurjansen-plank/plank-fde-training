@@ -5,12 +5,8 @@ import { Suspense } from "react";
 
 import { RequestForm } from "@/app/requests/new/request-form";
 import { SiteHeader } from "@/components/site-header";
-import {
-  PRIORITIES,
-  PRIORITY_LABELS,
-  TEAM_LABELS,
-  TEAMS,
-} from "@/lib/request-model";
+import { PRIORITIES, PRIORITY_LABELS } from "@/lib/request-model";
+import { TEAM_LABELS, TEAMS } from "@/lib/customer";
 import { getRequest } from "@/lib/requests";
 
 import { editRequest } from "./actions";

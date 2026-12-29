@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
+import { customer } from "@/lib/customer";
 import { listMemories } from "@/lib/memory";
 import { visitorId } from "@/lib/visitor";
 
@@ -10,8 +11,7 @@ import { MemoryList } from "./memory-list";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description:
-    "What WorkBot remembers about you from your chats, and a way to forget it.",
+  description: `What ${customer.assistant} remembers about you from your chats, and a way to forget it.`,
 };
 
 // /settings: the visitor's memories (src/lib/memory.ts), grouped by kind.
@@ -25,7 +25,7 @@ export default function SettingsPage() {
         <header className="flex flex-col gap-1">
           <p className="text-sm font-medium text-muted-foreground">Settings</p>
           <h1 className="text-3xl font-semibold tracking-tight">
-            What WorkBot remembers
+            What {customer.assistant} remembers
           </h1>
           <p className="text-muted-foreground">
             Facts taken from your chats and added to new conversations. Forget

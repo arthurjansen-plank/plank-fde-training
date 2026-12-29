@@ -19,14 +19,17 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
   `AnalyticsEvents` type, in snake_case, with ids and categories only, never typed text.
 - `src/lib/customer.ts` is the customer as configuration: it parses `content/customer.json` when it loads (`Customer`:
   unique team ids of a to z, and every filing rule and the default team on a team with `files`, the teams that take
-  requests) and exports `customer`, `requestTeams()` and `teamList()` ("operations, finance or support"). The prompts,
+  requests) and exports `customer`, `requestTeams()`, `teamList()`, `TEAMS` and `TEAM_LABELS` ("operations, finance or support"). The prompts,
   triage's team field, `TEAMS`, filing and `customerSections` are built from it; `systemPromptFor(customer)` builds the
   chat's prompt for any customer. What varies by customer goes
-  in the file, never in code; the tools, schemas and workflows stay code. Safe to import anywhere.
+  in the file, never in code, the assistant's name (`customer.assistant`) included; the tools, schemas and workflows stay
+  code. Server code only: pages pass what a client component needs as props.
 - `src/lib/knowledge-model.ts` holds the knowledge base's `SECTIONS` (safe to import anywhere; `knowledge.ts` reads
   the files).
-- `src/lib/request-model.ts` holds request schemas and labels (safe to import anywhere);
-  `src/lib/requests.ts` holds the queries.
+- `src/lib/request-model.ts` holds request schemas and labels with no customer (safe to import anywhere): `RequestDraft`
+  and `WorkRequest` take any team, and `requestModel(teams)` builds the ones that check it. `src/lib/requests.ts` builds
+  them from the customer's `TEAMS` (`NewRequest`, `parseRequestFilters`, …) and holds the queries. A client component
+  gets the assistant's name and the team names as props, never from `customer.ts`.
 - `src/lib/config.ts` holds the app's typed settings, built from `env`.
 - `src/lib/providers.ts` calls the model providers for the terminal: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens, and

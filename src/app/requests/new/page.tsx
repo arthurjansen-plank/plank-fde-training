@@ -6,16 +6,11 @@ import { FileUpload } from "@/components/file-upload";
 import { SiteHeader } from "@/components/site-header";
 import { Track } from "@/lib/analytics";
 import { ACCEPT } from "@/lib/documents";
-import {
-  PRIORITIES,
-  PRIORITY_LABELS,
-  TEAM_LABELS,
-  TEAMS,
-} from "@/lib/request-model";
+import { PRIORITIES, PRIORITY_LABELS } from "@/lib/request-model";
 
 import { submitDocument } from "./actions";
 import { RequestForm } from "./request-form";
-import { teamList } from "@/lib/customer";
+import { TEAM_LABELS, TEAMS, teamList } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "New request",

@@ -1,27 +1,19 @@
 import { z } from "zod";
 
-import { requestTeams } from "@/lib/customer";
-
 // Work requests: a piece of work someone files for a team.
-// One schema validates the form, the API and every row read from the
-// database, and the types below come from it. This file has no database code,
-// so any component can import it; the queries live in src/lib/requests.ts.
+// This file has no database code and no customer, so any component can import
+// it: requestModel(teams) builds the schemas that check a team, and the server
+// builds them from the customer (src/lib/requests.ts). A stored request's team
+// is any id; the queries live in src/lib/requests.ts.
 
-// The customer's teams that take requests (content/customer.json), in its
-// order. Its schema makes sure there is at least one: the default team.
-const [first, ...rest] = requestTeams().map((team) => team.id);
-if (first === undefined) throw new Error("The customer has no request team.");
-export const TEAMS: readonly [string, ...string[]] = [first, ...rest];
 export const PRIORITIES = ["low", "medium", "high"] as const;
 export const STATUSES = ["open", "in_progress", "done"] as const;
 
-export type Team = (typeof TEAMS)[number];
+// A team id: which ones exist is the customer's (src/lib/customer.ts), so the
+// schemas that check it come from requestModel(teams).
+export type Team = string;
 export type Priority = (typeof PRIORITIES)[number];
 export type Status = (typeof STATUSES)[number];
-
-export const TEAM_LABELS: Record<Team, string> = Object.fromEntries(
-  requestTeams().map((team) => [team.id, team.name]),
-);
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   low: "Low",
@@ -37,7 +29,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 
 // The rules for each field someone fills in, shared by filing and editing.
 // Text is trimmed before its length is checked.
-const fields = {
+const text = {
   title: z
     .string()
     .trim()
@@ -47,22 +39,24 @@ const fields = {
     .string()
     .trim()
     .max(2000, "Details can have at most 2000 characters"),
-  team: z.enum(TEAMS, "Choose a team"),
   priority: z.enum(PRIORITIES, "Choose a priority"),
 };
 
-// What someone fills in to file a request.
-export const NewRequest = z.object({
-  ...fields,
-  details: fields.details.default(""),
-  priority: fields.priority.default("medium"),
+// What a client component composes before the server checks it: any team id.
+export const RequestDraft = z.object({
+  ...text,
+  details: text.details.default(""),
+  team: z.string().min(1, "Choose a team"),
+  priority: text.priority.default("medium"),
 });
 
 // What the input looks like before parsing (defaults still optional).
-export type NewRequestInput = z.input<typeof NewRequest>;
+export type RequestDraft = z.input<typeof RequestDraft>;
+export type NewRequestInput = RequestDraft;
+export type NewRequest = z.infer<typeof RequestDraft>;
 
 // A stored request: the input plus the fields the app sets.
-export const WorkRequest = NewRequest.extend({
+export const WorkRequest = RequestDraft.extend({
   id: z.uuid(),
   status: z.enum(STATUSES),
   createdAt: z.iso.datetime(),
@@ -70,37 +64,58 @@ export const WorkRequest = NewRequest.extend({
 
 export type WorkRequest = z.infer<typeof WorkRequest>;
 
-// Filters for the requests list, read from the address (?team=&status=).
-// A repeated key counts once (its first value), and an unknown or missing
-// value means "no filter", so a bad link still shows a list instead of failing.
+// A repeated key counts once (its first value).
 const firstValue = (value: unknown) =>
   Array.isArray(value) ? value[0] : value;
 
-export const RequestFilters = z.object({
-  team: z.preprocess(firstValue, z.enum(TEAMS).optional()).catch(undefined),
-  status: z
-    .preprocess(firstValue, z.enum(STATUSES).optional())
-    .catch(undefined),
-});
+// The schemas that check a team against the customer's list.
+export function requestModel(teams: readonly [Team, ...Team[]]) {
+  const team = z.enum(teams, "Choose a team");
 
-export type RequestFilters = z.infer<typeof RequestFilters>;
+  // What someone fills in to file a request.
+  const NewRequest = RequestDraft.extend({ team });
 
-// Turns search params (or anything else) into filters. Never throws.
-export function parseRequestFilters(input: unknown): RequestFilters {
-  const result = RequestFilters.safeParse(input);
-  return result.success ? result.data : {};
+  // A stored request whose team is still one of the customer's.
+  const StoredRequest = WorkRequest.extend({ team });
+
+  // Filters for the requests list, read from the address (?team=&status=).
+  // An unknown or missing value means "no filter", so a bad link still shows a
+  // list instead of failing.
+  const RequestFilters = z.object({
+    team: z.preprocess(firstValue, team.optional()).catch(undefined),
+    status: z
+      .preprocess(firstValue, z.enum(STATUSES).optional())
+      .catch(undefined),
+  });
+
+  // What can change on a stored request: any field someone fills in, and the
+  // status. Built from the fields without their defaults, so a change that
+  // leaves out details or priority keeps them instead of resetting them.
+  const RequestChanges = z
+    .object({ ...text, team, status: z.enum(STATUSES) })
+    .partial();
+
+  // Turns search params (or anything else) into filters. Never throws.
+  function parseRequestFilters(input: unknown): RequestFilters {
+    const result = RequestFilters.safeParse(input);
+    return result.success ? result.data : {};
+  }
+
+  return {
+    NewRequest,
+    StoredRequest,
+    RequestFilters,
+    RequestChanges,
+    parseRequestFilters,
+  };
 }
+
+export type RequestFilters = { team?: Team; status?: Status };
+export type RequestChanges = Partial<
+  Pick<WorkRequest, "title" | "details" | "team" | "priority" | "status">
+>;
 
 // The statuses a request can move to: every status but its current one.
 export function nextStatuses(current: Status): Status[] {
   return STATUSES.filter((status) => status !== current);
 }
-
-// What can change on a stored request: any field someone fills in, and the
-// status. Built from the fields without their defaults, so a change that
-// leaves out details or priority keeps them instead of resetting them.
-export const RequestChanges = z
-  .object({ ...fields, status: z.enum(STATUSES) })
-  .partial();
-
-export type RequestChanges = z.infer<typeof RequestChanges>;

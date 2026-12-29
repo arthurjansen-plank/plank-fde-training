@@ -5,8 +5,7 @@ import { z } from "zod";
 
 import type { FormState } from "@/app/requests/new/actions";
 import { track } from "@/lib/analytics";
-import { NewRequest } from "@/lib/request-model";
-import { updateRequest } from "@/lib/requests";
+import { NewRequest, updateRequest } from "@/lib/requests";
 
 // The edit form's Server Action. The page binds the request's id, so the form
 // sends only the fields. They are checked with the same rules as filing; then

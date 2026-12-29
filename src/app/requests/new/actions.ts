@@ -7,12 +7,12 @@ import type { UploadState } from "@/components/file-upload";
 import { track } from "@/lib/analytics";
 import { fileSource, ingest, INGEST_SECONDS, isTimeout } from "@/lib/documents";
 import { ExtractionError } from "@/lib/extract";
-import { NewRequest } from "@/lib/request-model";
-import { createRequest } from "@/lib/requests";
+import { createRequest, NewRequest } from "@/lib/requests";
 import { withTrace } from "@/lib/tracing";
 import { visitorId } from "@/lib/visitor";
 import { modelFor } from "@/lib/routing";
 import { chatRetryAfter } from "@/lib/web-chat";
+import { customer } from "@/lib/customer";
 
 // The intake form's Server Action. It parses the form with the same schema
 // as the API, then either returns the field errors or files the request.
@@ -88,11 +88,11 @@ export async function submitDocument(
   } catch (error) {
     console.error("Filing a document failed:", error);
     if (error instanceof ExtractionError) {
-      return "WorkBot couldn't read that document. Try a clearer copy.";
+      return `${customer.assistant} couldn't read that document. Try a clearer copy.`;
     }
     return isTimeout(error)
       ? "Reading that document took too long. Try a smaller file."
-      : "WorkBot couldn't file that document. Try again.";
+      : `${customer.assistant} couldn't file that document. Try again.`;
   }
   redirect(`/requests/${id}`);
 }

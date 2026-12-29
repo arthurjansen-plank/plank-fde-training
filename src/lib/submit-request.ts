@@ -1,8 +1,8 @@
 import { ErrorResponse, RequestResponse } from "@/app/api/requests/types";
-import { NewRequest, TEAM_LABELS } from "@/lib/request-model";
+import { RequestDraft } from "@/lib/request-model";
 
 // The submit_request action of a generated form (src/lib/catalog.ts): checks
-// the form's values with the request schema, files them through
+// the form's values with the request schema (any team: the server checks it), files them through
 // POST /api/requests, and says how it went. It runs in the browser and never
 // throws: every failure becomes a message the page can show.
 
@@ -26,7 +26,7 @@ export async function submitRequest(
   params: SubmitParams | undefined,
   fetcher: typeof fetch = fetch,
 ): Promise<SubmitResult> {
-  const parsed = NewRequest.safeParse({
+  const parsed = RequestDraft.safeParse({
     title: params?.title ?? "",
     details: params?.details ?? undefined,
     team: params?.team ?? undefined,
@@ -56,7 +56,7 @@ export async function submitRequest(
       return {
         ok: true,
         id: request.id,
-        message: `Filed "${request.title}" for ${TEAM_LABELS[request.team]}. It is on the requests list.`,
+        message: `Filed "${request.title}" for the ${request.team} team. It is on the requests list.`,
       };
     }
     const error = ErrorResponse.safeParse(json);

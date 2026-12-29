@@ -1,9 +1,9 @@
 import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
-import { customer, requestTeams } from "@/lib/customer";
-import { NewRequest, TEAMS, type WorkRequest } from "@/lib/request-model";
-import { createRequest } from "@/lib/requests";
+import { customer, requestTeams, TEAMS } from "@/lib/customer";
+import { type WorkRequest } from "@/lib/request-model";
+import { createRequest, NewRequest } from "@/lib/requests";
 import { costOf, pricedId } from "@/lib/providers";
 import { logCost, type ReplyCost } from "@/lib/web-chat";
 

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 import { Generator } from "@/components/generator";
 import { SiteHeader } from "@/components/site-header";
+import { customer } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "Dashboards",
-  description:
-    "Describe a page and WorkBot builds it from approved components and the live request numbers.",
+  description: `Describe a page and ${customer.assistant} builds it from approved components and the live request numbers.`,
 };
 
 // Generated pages: a description in, a page built from the catalog
@@ -22,8 +22,8 @@ export default function DashboardsPage() {
           </p>
           <h1 className="text-3xl font-semibold tracking-tight">Dashboards</h1>
           <p className="text-muted-foreground">
-            Describe a page. WorkBot builds it from approved components and the
-            live request numbers.
+            Describe a page. {customer.assistant} builds it from approved
+            components and the live request numbers.
           </p>
         </header>
         <Generator />

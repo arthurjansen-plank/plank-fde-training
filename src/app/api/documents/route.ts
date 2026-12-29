@@ -16,6 +16,7 @@ import { visitorId } from "@/lib/visitor";
 import { WebError } from "@/lib/web";
 import { modelFor } from "@/lib/routing";
 import { chatRetryAfter } from "@/lib/web-chat";
+import { customer } from "@/lib/customer";
 
 import {
   type DocumentResponse,
@@ -130,7 +131,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (!(error instanceof ExtractionError)) throw error;
     console.error("Document extraction failed:", error);
     const body: FailureResponse = {
-      error: "WorkBot could not read the document. Try a clearer copy.",
+      error: `${customer.assistant} could not read the document. Try a clearer copy.`,
     };
     return Response.json(body, { status: 502 });
   }

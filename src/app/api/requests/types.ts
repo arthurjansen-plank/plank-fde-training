@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-import { NewRequest, WorkRequest } from "@/lib/request-model";
+import { RequestDraft, WorkRequest } from "@/lib/request-model";
 
 // The contract of /api/requests. Client code validates responses against
 // these schemas; the route's tests parse every response through them.
 
 // POST body: the same schema the intake form uses.
-export const PostRequest = NewRequest;
+export const PostRequest = RequestDraft;
 export type PostRequest = z.input<typeof PostRequest>;
 
 // GET: every request, newest first.

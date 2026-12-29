@@ -5,6 +5,7 @@ import { FileUpload } from "@/components/file-upload";
 import { ACCEPT } from "@/lib/documents";
 import { isMoving, listInbox } from "@/lib/inbox";
 import { listNotifications } from "@/lib/notify";
+import { customer } from "@/lib/customer";
 
 import { runReminders, uploadDocuments } from "./actions";
 import { InboxTable } from "./inbox-table";
@@ -26,7 +27,8 @@ export default function InboxPage() {
             Document inbox
           </h1>
           <p className="text-muted-foreground">
-            Upload up to 10 PDFs or images (10 MB each, 50 MB together). WorkBot
+            Upload up to 10 PDFs or images (10 MB each, 50 MB together).{" "}
+            {customer.assistant}
             files the ones it is sure of and waits for a reviewer on the rest.
           </p>
         </div>

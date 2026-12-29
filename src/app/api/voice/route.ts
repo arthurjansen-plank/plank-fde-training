@@ -7,6 +7,7 @@ import { visitorId } from "@/lib/visitor";
 import { voiceTurn } from "@/lib/voice";
 import { modelFor } from "@/lib/routing";
 import { chatRetryAfter } from "@/lib/web-chat";
+import { customer } from "@/lib/customer";
 
 import {
   type ErrorResponse,
@@ -59,8 +60,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   } catch (error) {
     console.error("Voice turn failed:", error);
     const body: FailureResponse = {
-      error:
-        "WorkBot could not answer. Try again, or file it on /requests/new.",
+      error: `${customer.assistant} could not answer. Try again, or file it on /requests/new.`,
     };
     return Response.json(body, { status: 502 });
   }

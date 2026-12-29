@@ -14,11 +14,18 @@ vi.mock("@ai-sdk/react", async (importOriginal) => {
 
 describe("Chat", () => {
   it("renders an empty conversation with the message box and its keys", () => {
-    const markup = renderToStaticMarkup(<Chat id="test" />);
+    const markup = renderToStaticMarkup(<Chat id="test" assistant="WorkBot" />);
     expect(markup).toContain('placeholder="Ask WorkBot anything…"');
     expect(markup).toContain("Enter to send · Shift+Enter for a new line");
     expect(markup).toContain("Send ↵");
     expect(markup).not.toContain("Stop");
+  });
+
+  it("names the assistant the page passes", () => {
+    const markup = renderToStaticMarkup(<Chat id="test" assistant="Molly" />);
+    expect(markup).toContain('placeholder="Ask Molly anything…"');
+    expect(markup).toContain("Molly shows each");
+    expect(markup).not.toContain("WorkBot");
   });
 
   it("shows a failed reply in plain words, with a way to try again", () => {
@@ -30,7 +37,7 @@ describe("Chat", () => {
       error: new Error('{"error":"Too many requests","retryAfter":42}'),
       regenerate: vi.fn(),
     } as unknown as ReturnType<typeof useChat>);
-    const markup = renderToStaticMarkup(<Chat id="test" />);
+    const markup = renderToStaticMarkup(<Chat id="test" assistant="WorkBot" />);
     expect(markup).toContain(
       "Too many messages for now. Try again in 42 seconds.",
     );

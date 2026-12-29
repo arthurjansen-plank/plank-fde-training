@@ -32,7 +32,7 @@ describe("submitRequest", () => {
     );
     expect(result).toMatchObject({ ok: true });
     expect(result.message).toContain("Laptop for a new hire");
-    expect(result.message).toContain("Support");
+    expect(result.message).toContain("the support team");
 
     const [filed] = await listRequests();
     expect(filed).toMatchObject({
