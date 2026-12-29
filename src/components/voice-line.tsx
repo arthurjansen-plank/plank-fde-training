@@ -13,7 +13,7 @@ import {
 import { PriorityBadge, StatusBadge } from "@/components/request-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TEAM_LABELS, type WorkRequest } from "@/lib/request-model";
+import { type WorkRequest } from "@/lib/request-model";
 import { cn } from "@/lib/utils";
 import {
   IDLE,
@@ -137,7 +137,11 @@ type VoiceAnswer =
   { say: string; done: boolean; request?: WorkRequest } | { error: string };
 
 // One turn of the call: the next line from /api/voice, or what went wrong.
-async function ask(turns: Turn[], signal: AbortSignal): Promise<VoiceAnswer> {
+async function ask(
+  turns: Turn[],
+  signal: AbortSignal,
+  assistant: string,
+): Promise<VoiceAnswer> {
   const res = await fetch("/api/voice", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -148,19 +152,23 @@ async function ask(turns: Turn[], signal: AbortSignal): Promise<VoiceAnswer> {
   if (res.ok) return body as VoiceAnswer;
   if (res.status === 429) {
     return {
-      error: "WorkBot has had a lot of calls from you. Try again in a minute.",
+      error: `${assistant} has had a lot of calls from you. Try again in a minute.`,
     };
   }
   return {
-    error:
-      "WorkBot could not answer. Try again, or file it on the requests page.",
+    error: `${assistant} could not answer. Try again, or file it on the requests page.`,
   };
 }
 
 export function VoiceLine({
+  assistant,
+  teamLabels,
   makeListener = webSpeechListener,
   makeSpeaker = webSpeechSpeaker,
 }: {
+  // The customer's name for the assistant, and its teams' names by id, from the page.
+  assistant: string;
+  teamLabels: Record<string, string>;
   makeListener?: () => Listener | undefined;
   makeSpeaker?: () => Speaker | undefined;
 }) {
@@ -225,7 +233,7 @@ export function VoiceLine({
   useEffect(() => {
     if (voice.state !== "thinking") return;
     const controller = new AbortController();
-    ask(voice.turns, controller.signal)
+    ask(voice.turns, controller.signal, assistant)
       .then((answer) => {
         if ("error" in answer) {
           setError(answer.error);
@@ -242,7 +250,7 @@ export function VoiceLine({
         // Aborted: the call ended while WorkBot was thinking.
       });
     return () => controller.abort();
-  }, [voice.state, voice.turns, end]);
+  }, [voice.state, voice.turns, end, assistant]);
 
   // Speaking: say the last line, then listen again, or end the call once the
   // request is filed. Leaving speaking early (the caller cut in) runs the
@@ -297,7 +305,7 @@ export function VoiceLine({
         {micOff && (
           <p className="text-sm text-muted-foreground">
             No microphone or speech recognition here: type what you would say
-            below, and WorkBot answers the same way.
+            below, and {assistant} answers the same way.
           </p>
         )}
         {error && (
@@ -305,10 +313,14 @@ export function VoiceLine({
             {error}
           </p>
         )}
-        <Transcript turns={voice.turns} interim={voice.interim} />
+        <Transcript
+          assistant={assistant}
+          turns={voice.turns}
+          interim={voice.interim}
+        />
       </section>
 
-      {filed && <FiledCard request={filed} />}
+      {filed && <FiledCard request={filed} teamLabels={teamLabels} />}
 
       <form onSubmit={send} className="flex gap-2">
         <input
@@ -464,12 +476,21 @@ function Waveform({
   );
 }
 
-function Transcript({ turns, interim }: { turns: Turn[]; interim: string }) {
+function Transcript({
+  assistant,
+  turns,
+  interim,
+}: {
+  assistant: string;
+  turns: Turn[];
+  interim: string;
+}) {
   if (turns.length === 0 && !interim) {
     return (
       <p className="text-sm text-muted-foreground">
-        Start the call and say what happened. WorkBot asks a question or two,
-        then files a request for the right team. You can cut in at any time.
+        Start the call and say what happened. {assistant} asks a question or
+        two, then files a request for the right team. You can cut in at any
+        time.
       </p>
     );
   }
@@ -487,7 +508,7 @@ function Transcript({ turns, interim }: { turns: Turn[]; interim: string }) {
           )}
         >
           <span className="block text-[11px] opacity-60">
-            {turn.who === "caller" ? "You" : "WorkBot"}
+            {turn.who === "caller" ? "You" : assistant}
           </span>
           {turn.text}
         </li>
@@ -507,7 +528,13 @@ function Transcript({ turns, interim }: { turns: Turn[]; interim: string }) {
   );
 }
 
-function FiledCard({ request }: { request: WorkRequest }) {
+function FiledCard({
+  request,
+  teamLabels,
+}: {
+  request: WorkRequest;
+  teamLabels: Record<string, string>;
+}) {
   return (
     <div
       aria-label="Filed request"
@@ -516,7 +543,9 @@ function FiledCard({ request }: { request: WorkRequest }) {
       <div className="space-y-2">
         <p className="font-semibold">{request.title}</p>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{TEAM_LABELS[request.team]}</Badge>
+          <Badge variant="outline">
+            {teamLabels[request.team] ?? request.team}
+          </Badge>
           <PriorityBadge priority={request.priority} />
           <StatusBadge status={request.status} />
         </div>

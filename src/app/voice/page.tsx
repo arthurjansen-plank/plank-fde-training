@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 import { SiteHeader } from "@/components/site-header";
 import { VoiceLine } from "@/components/voice-line";
+import { customer, TEAM_LABELS } from "@/lib/customer";
 
 export const metadata: Metadata = {
   title: "Voice line",
-  description:
-    "Describe a problem out loud; WorkBot asks a question or two, then files a request.",
+  description: `Describe a problem out loud; ${customer.assistant} asks a question or two, then files a request.`,
 };
 
 // The support voice line. The page is static; the call runs in the browser
@@ -19,11 +19,11 @@ export default function VoicePage() {
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight">Voice line</h1>
           <p className="text-muted-foreground">
-            Describe the problem out loud. WorkBot asks a question or two, then
-            files a request. Works best in Chrome, with headphones.
+            Describe the problem out loud. {customer.assistant} asks a question
+            or two, then files a request. Works best in Chrome, with headphones.
           </p>
         </div>
-        <VoiceLine />
+        <VoiceLine assistant={customer.assistant} teamLabels={TEAM_LABELS} />
       </main>
     </div>
   );

@@ -10,7 +10,7 @@ import {
 } from "@/lib/knowledge";
 import { SECTIONS } from "@/lib/knowledge-model";
 import { listPolicies } from "@/lib/policies";
-import { TEAM_LABELS } from "@/lib/request-model";
+import { TEAM_LABELS } from "@/lib/customer";
 import { appRoutes, routeFor } from "@/test/app-routes";
 
 // The rules in content/knowledge/AGENTS.md, checked on every real document,

@@ -34,7 +34,7 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <title>Something went wrong | WorkBot</title>
+        <title>Something went wrong</title>
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-start justify-center gap-6 px-6 py-24">
           <p className="text-sm font-medium text-muted-foreground">Error</p>
           <h1 className="text-4xl font-semibold tracking-tight">

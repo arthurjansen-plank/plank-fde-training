@@ -2,6 +2,7 @@ import { FileUpload } from "@/components/file-upload";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatFiledAt } from "@/lib/format";
 import type { Recording } from "@/lib/recordings";
+import { customer } from "@/lib/customer";
 
 import { askAboutRecording, attachRecording } from "./actions";
 import { RecordingQuestion } from "./recording-question";
@@ -52,8 +53,9 @@ export function RecordingsSection({
       <CardContent className="space-y-6">
         {recordings.length === 0 ? (
           <p className="text-muted-foreground">
-            Attach a short video (up to 50 MB). WorkBot takes a frame every 2
-            seconds, describes each one and writes a timeline you can ask about.
+            Attach a short video (up to 50 MB). {customer.assistant} takes a
+            frame every 2 seconds, describes each one and writes a timeline you
+            can ask about.
           </p>
         ) : (
           recordings.map((recording) => (

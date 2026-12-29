@@ -1,12 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import {
-  parseRequestFilters,
-  type RequestFilters as Filters,
-  STATUSES,
-  TEAMS,
-} from "@/lib/request-model";
+import { TEAMS } from "@/lib/customer";
+import { type RequestFilters as Filters, STATUSES } from "@/lib/request-model";
+import { parseRequestFilters } from "@/lib/requests";
 import { random } from "@/test/random";
 
 import { RequestFilters, requestsHref } from "../request-filters";

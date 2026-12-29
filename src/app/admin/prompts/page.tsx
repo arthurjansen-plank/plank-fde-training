@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { config } from "@/lib/config";
 import { formatFiledAt } from "@/lib/format";
 import { SYSTEM, versions } from "@/lib/prompts";
+import { customer } from "@/lib/customer";
 
 import { SplitForm, VersionForm } from "./forms";
 
@@ -19,8 +20,9 @@ export default function PromptsPage() {
       <div className="max-w-xl space-y-1">
         <h1 className="text-3xl font-semibold tracking-tight">Prompts</h1>
         <p className="text-muted-foreground">
-          The versions of WorkBot&apos;s system prompt, and how much of the chat
-          each one gets. A visitor always gets the same version.
+          The versions of {customer.assistant}&apos;s system prompt, and how
+          much of the chat each one gets. A visitor always gets the same
+          version.
         </p>
       </div>
       <Suspense

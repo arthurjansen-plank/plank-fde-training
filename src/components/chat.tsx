@@ -64,9 +64,12 @@ export function Chat({
   id,
   initialMessages,
   onMessages,
+  assistant,
   className = "",
 }: {
   id: string;
+  // The customer's name for the assistant (content/customer.json), from the page.
+  assistant: string;
   initialMessages?: UIMessage[];
   onMessages?: (messages: UIMessage[]) => void;
   className?: string;
@@ -111,8 +114,8 @@ export function Chat({
       >
         {messages.length === 0 && (
           <p className="m-auto max-w-sm text-center text-muted-foreground">
-            Ask about a policy, a request or a calculation. WorkBot shows each
-            tool it uses.
+            Ask about a policy, a request or a calculation. {assistant} shows
+            each tool it uses.
           </p>
         )}
         {messages.map((message) => (
@@ -121,7 +124,7 @@ export function Chat({
         {status === "submitted" && (
           <span
             role="status"
-            aria-label="WorkBot is thinking"
+            aria-label={`${assistant} is thinking`}
             className="size-2.5 animate-pulse rounded-full bg-zinc-400"
           />
         )}
@@ -174,7 +177,7 @@ export function Chat({
                 send();
               }
             }}
-            placeholder="Ask WorkBot anything…"
+            placeholder={`Ask ${assistant} anything…`}
             aria-label="Message"
             rows={1}
             className="max-h-48 min-h-0 resize-none border-0 px-0 shadow-none focus-visible:ring-0"

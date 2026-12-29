@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
+import { customer } from "@/lib/customer";
 
 import "./globals.css";
 
@@ -16,15 +17,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | WorkBot",
-    default: "WorkBot",
+    template: `%s | ${customer.assistant}`,
+    default: customer.assistant,
   },
-  description:
-    "WorkBot turns the work your team repeats every week into workflows that run on their own.",
-  applicationName: "WorkBot",
+  description: `${customer.assistant} turns the work your team repeats every week into workflows that run on their own.`,
+  applicationName: customer.assistant,
   openGraph: {
-    siteName: "WorkBot",
-    title: "WorkBot",
+    siteName: customer.assistant,
+    title: customer.assistant,
     description: "Workflows that run themselves.",
     type: "website",
   },

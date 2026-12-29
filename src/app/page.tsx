@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 import { config } from "@/lib/config";
+import { customer } from "@/lib/customer";
 
 export default function Home() {
   return (
@@ -25,7 +26,7 @@ export default function Home() {
 
         <div className="flex flex-wrap gap-3">
           <Link href="/chat" className={buttonVariants({ size: "lg" })}>
-            Ask WorkBot
+            Ask {customer.assistant}
           </Link>
           <Link
             href="/admin/settings"

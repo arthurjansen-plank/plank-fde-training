@@ -5,7 +5,7 @@ import type { DynamicToolUIPart, ToolUIPart } from "ai";
 
 // What the chat says when no model on the chat's route answers (an outage).
 export const MODEL_UNREACHABLE =
-  "WorkBot cannot reach its model right now. Try again in a minute.";
+  "The assistant cannot reach its model right now. Try again in a minute.";
 
 export type ToolState = (ToolUIPart | DynamicToolUIPart)["state"];
 

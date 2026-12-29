@@ -5,8 +5,8 @@ import { type DocumentKind, KINDS, schemas } from "@/lib/document-model";
 import { type GoldenCase, type IntakeCase } from "@/lib/eval";
 import { type ExpectedDocument } from "@/lib/extract-eval";
 import { type KnowledgeDocument } from "@/lib/knowledge";
-import { PRIORITIES, TEAMS } from "@/lib/request-model";
-import { customer } from "@/lib/customer";
+import { PRIORITIES } from "@/lib/request-model";
+import { customer, TEAMS } from "@/lib/customer";
 
 // Candidate cases for the evals, for a person to review before any is kept
 // (`npm run eval:generate`). Nothing here writes to content/eval/: the

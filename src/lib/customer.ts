@@ -125,3 +125,16 @@ export function teamList(of: Customer = customer): string {
     ? ids.join("")
     : `${ids.slice(0, -1).join(", ")} or ${ids.at(-1)}`;
 }
+
+// The ids of the teams that take requests, in the customer's order; its schema
+// makes sure there is at least one, the default team. The request schemas that
+// check a team are built from them (requestModel in src/lib/requests.ts).
+const [first, ...rest] = requestTeams().map((team) => team.id);
+if (first === undefined) throw new Error("The customer has no request team.");
+export const TEAMS: readonly [string, ...string[]] = [first, ...rest];
+
+// Each request team's name, by id. A page passes it to a client component as a
+// prop: the browser never loads the customer.
+export const TEAM_LABELS: Record<string, string> = Object.fromEntries(
+  requestTeams().map((team) => [team.id, team.name]),
+);

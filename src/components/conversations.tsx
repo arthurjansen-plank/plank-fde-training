@@ -19,7 +19,7 @@ import {
 // in a sidebar (on a phone, a select and a New chat button). A new chat gets
 // a random id; render this inside <Suspense> so the build doesn't bake one id
 // into the page.
-export function Conversations() {
+export function Conversations({ assistant }: { assistant: string }) {
   // io() holds this back while the page prerenders; in the browser and at
   // request time it resolves at once.
   use(io());
@@ -129,6 +129,7 @@ export function Conversations() {
           </Button>
         </div>
         <Chat
+          assistant={assistant}
           key={activeId}
           id={activeId}
           initialMessages={active?.messages}

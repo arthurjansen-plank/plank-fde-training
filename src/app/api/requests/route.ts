@@ -1,10 +1,9 @@
 import type { NextRequest } from "next/server";
 
-import { createRequest, listRequests } from "@/lib/requests";
+import { createRequest, listRequests, NewRequest } from "@/lib/requests";
 
 import {
   type ErrorResponse,
-  PostRequest,
   type RequestResponse,
   type RequestsResponse,
 } from "./types";
@@ -29,7 +28,7 @@ export async function GET(): Promise<Response> {
 // POST /api/requests: file a request. 201 with it, or 400 with the issues.
 export async function POST(request: NextRequest): Promise<Response> {
   const json: unknown = await request.json().catch(() => null);
-  const parsed = PostRequest.safeParse(json);
+  const parsed = NewRequest.safeParse(json);
   if (!parsed.success) return badRequest(parsed.error.issues);
 
   const body: RequestResponse = {

@@ -2,7 +2,7 @@ import { defineCatalog } from "@json-render/core";
 import { schema } from "@json-render/react/schema";
 import { z } from "zod";
 
-import { PRIORITIES, TEAMS } from "@/lib/request-model";
+import { PRIORITIES } from "@/lib/request-model";
 
 // The components a generated page may use (json-render). The model reads each
 // description and props schema through catalog.prompt(), and the renderer draws
@@ -216,7 +216,9 @@ export const catalog = defineCatalog(schema, {
       params: z.object({
         title: z.string(),
         details: z.string().nullish(),
-        team: z.enum(TEAMS),
+        // A team id: the page builder's rules list the customer's
+        // (src/lib/generate.ts), and /api/requests refuses another.
+        team: z.string().min(1),
         priority: z.enum(PRIORITIES).nullish(),
       }),
       description:

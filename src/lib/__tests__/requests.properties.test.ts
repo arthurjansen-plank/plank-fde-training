@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { countByStatus } from "@/app/admin/overview";
+import { TEAMS } from "@/lib/customer";
 import {
-  NewRequest,
   nextStatuses,
   PRIORITIES,
   STATUSES,
-  TEAMS,
   WorkRequest,
 } from "@/lib/request-model";
 import {
+  NewRequest,
   clearRequests,
   createRequest,
   getRequest,

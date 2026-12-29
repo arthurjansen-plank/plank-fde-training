@@ -1,19 +1,28 @@
 import { io } from "next/cache";
 import { z } from "zod";
 
+import { TEAMS } from "@/lib/customer";
 import { query, type Row } from "@/lib/db";
 import {
-  NewRequest,
   PRIORITIES,
   type Priority,
-  RequestChanges,
-  type RequestFilters,
+  type RequestChanges as Changes,
+  type RequestFilters as Filters,
+  requestModel,
   STATUSES,
   type Status,
-  TEAMS,
   type Team,
-  WorkRequest,
+  type WorkRequest,
 } from "@/lib/request-model";
+
+// The request schemas for this customer's teams: what the server checks.
+export const {
+  NewRequest,
+  StoredRequest,
+  RequestFilters,
+  RequestChanges,
+  parseRequestFilters,
+} = requestModel(TEAMS);
 
 // The queries for work requests, stored in the `requests` table
 // (src/lib/schema.ts). Every row is parsed through the WorkRequest schema, so
@@ -26,7 +35,8 @@ import {
 const COLUMNS = `id, title, details, team, priority, status,
   to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt"`;
 
-const toRequest = (row: Row): WorkRequest => WorkRequest.parse(row);
+// A row whose team the customer no longer has fails loudly, as any bad row does.
+const toRequest = (row: Row): WorkRequest => StoredRequest.parse(row);
 
 // An id Postgres can compare with a uuid column. Any other string would make
 // the query fail, so it simply matches no request.
@@ -63,7 +73,7 @@ export async function createRequest(
 // request. io() tells Next.js this read happens at request time, so pages
 // that call it render on each request.
 export async function listRequests(
-  filters: RequestFilters = {},
+  filters: Filters = {},
 ): Promise<WorkRequest[]> {
   await io();
   const rows = await query(
@@ -106,7 +116,7 @@ export async function getRequest(id: string): Promise<WorkRequest | undefined> {
 // A field left out keeps its value. Throws a ZodError when a change is invalid.
 export async function updateRequest(
   id: string,
-  changes: RequestChanges,
+  changes: Changes,
 ): Promise<WorkRequest | undefined> {
   const data = RequestChanges.parse(changes);
   if (!isId(id)) return undefined;
