@@ -106,7 +106,8 @@ lag logged.
 ### Constraints
 
 Change only the files below. Don't change `src/lib/unified.ts` or `src/lib/contacts.ts` (another task changes them).
-Keep `upsertTickets` as it is. SQL values in `$1, $2` params, every row parsed with Zod. A fake MCP in the tests, as
+Keep `upsertTickets` as it is. Mapping WorkBot's requests and the contacts in the sync is a later task: leave
+the pull's step as it is, beside the new `reconcile` step. SQL values in `$1, $2` params, every row parsed with Zod. A fake MCP in the tests, as
 `tickets.test.ts` does (it pages by 2); no network. A trial run found the new table breaks the 2 tests in
 `database.test.ts` that list the tables, and nothing else.
 
