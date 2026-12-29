@@ -187,6 +187,19 @@ const SENDERS = {
   job: null,
 } satisfies Record<DocumentKind, unknown>;
 
+// Postgres refuses a NUL character in text and jsonb, and one bad value would
+// lose the whole batch: drop it from every string in a record.
+function withoutNul(value: unknown): unknown {
+  if (typeof value === "string") return value.replaceAll("\u0000", "");
+  if (Array.isArray(value)) return value.map(withoutNul);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, withoutNul(item)]),
+    );
+  }
+  return value;
+}
+
 export function fromDocument(
   kind: DocumentKind,
   record: unknown,
@@ -202,7 +215,7 @@ export function fromDocument(
     kind: "person",
     email,
     source,
-    raw: record,
+    raw: withoutNul(record),
     seenAt: new Date(),
   });
 }

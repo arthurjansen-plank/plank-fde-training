@@ -16,6 +16,21 @@ beforeEach(async () => {
 });
 
 describe("upsertContacts", () => {
+  it("stores a sender whose document holds a NUL character", async () => {
+    const contact = fromDocument(
+      "email",
+      {
+        ...DAMAGED_DELIVERY,
+        from: "Ana <ana@acme.com>",
+        subject: "Bad\u0000byte",
+      },
+      "inbox",
+    ) as Contact;
+    await upsertContacts([contact]);
+    const [row] = await findContacts(["ana@acme.com"]);
+    expect(row.raw.subject).toBe("Badbyte");
+  });
+
   it("a sender seen twice is one row", async () => {
     await upsertContacts([sender("Ana <ANA@Acme.com>")]);
     await upsertContacts([sender("Ana <ANA@Acme.com>")]);
