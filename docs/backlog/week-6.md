@@ -19,15 +19,15 @@ The WorkBot tickets of course days 26 to 30. The index and the rules are in [REA
 | [WB-149](#wb-149-give-the-chat-3-ticket-tools-that-write-once-per-key)   | Give the chat 3 ticket tools that write once per key   | Done   | split | none                                                                                | #374, #375, #377 |
 | [WB-150](#wb-150-compare-the-3-integration-routes-and-record-the-choice) | Compare the 3 integration routes and record the choice | Done   | M     | none                                                                                | #378             |
 
-### Day 28: the data layer under the integrations (0 of 5 done)
+### Day 28: the data layer under the integrations (5 of 5 done)
 
-| ID                                                                          | Title                                                     | Status | Size  | Figma                                                                               | PRs |
-| --------------------------------------------------------------------------- | --------------------------------------------------------- | ------ | ----- | ----------------------------------------------------------------------------------- | --- |
-| [WB-153](#wb-153-map-tickets-and-contacts-onto-one-shape)                   | Map tickets and contacts onto one shape                   | Todo   | split | none                                                                                |     |
-| [WB-156](#wb-156-keep-the-ticket-copy-fresh-by-3-paths-and-measure-the-lag) | Keep the ticket copy fresh by 3 paths and measure the lag | Todo   | split | [/admin/tickets](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=135-2) |     |
-| [WB-159](#wb-159-clean-data-with-a-rule-table-before-the-model)             | Clean data with a rule table before the model             | Todo   | split | none                                                                                |     |
-| [WB-163](#wb-163-cache-public-pages-with-a-stated-age)                      | Cache public pages with a stated age                      | Todo   | M     | none                                                                                |     |
-| [WB-164](#wb-164-write-up-the-data-layer-and-record-the-decision)           | Write up the data layer and record the decision           | Todo   | M     | none                                                                                |     |
+| ID                                                                          | Title                                                     | Status | Size  | Figma                                                                               | PRs                    |
+| --------------------------------------------------------------------------- | --------------------------------------------------------- | ------ | ----- | ----------------------------------------------------------------------------------- | ---------------------- |
+| [WB-153](#wb-153-map-tickets-and-contacts-onto-one-shape)                   | Map tickets and contacts onto one shape                   | Done   | split | none                                                                                | #389, #393             |
+| [WB-156](#wb-156-keep-the-ticket-copy-fresh-by-3-paths-and-measure-the-lag) | Keep the ticket copy fresh by 3 paths and measure the lag | Done   | split | [/admin/tickets](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=135-2) | #403, #407, #408, #411 |
+| [WB-159](#wb-159-clean-data-with-a-rule-table-before-the-model)             | Clean data with a rule table before the model             | Done   | split | none                                                                                | #387, #401, #402       |
+| [WB-163](#wb-163-cache-public-pages-with-a-stated-age)                      | Cache public pages with a stated age                      | Done   | M     | none                                                                                | #388, #411             |
+| [WB-164](#wb-164-write-up-the-data-layer-and-record-the-decision)           | Write up the data layer and record the decision           | Done   | M     | none                                                                                | #413                   |
 
 ## WB-136: Audit WorkBot against the architecture principles
 
@@ -237,7 +237,7 @@ So the next system picks its route from evidence, not a sales page. GitHub's ser
 
 ## WB-153: Map tickets and contacts onto one shape
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** split
 - **Day:** 28
 - **Type:** Feature
@@ -249,24 +249,24 @@ Every source maps onto one `Ticket` and one `Contact` shape, and the provider's 
 
 ### Acceptance criteria
 
-- [ ] `find_ticket` and `find_contact` read the one shape only.
-- [ ] The same issue, listed or delivered by a webhook, makes one row.
-- [ ] A sender seen twice is one contact row, keyed by its lower-cased email.
+- [x] `find_ticket` and `find_contact` read the one shape only.
+- [x] The same issue, listed or delivered by a webhook, makes one row.
+- [x] A sender seen twice is one contact row, keyed by its lower-cased email.
 
 ### Sub-issues
 
-- [ ] **WB-154** Add the unified ticket shape and migrate Day 27's table · Size: M
-  - [ ] A test maps the 2 issue shapes to equal tickets, and maps a request with its team.
-  - [ ] A version older than the row's is dropped (test); the migration runs twice without error.
-- [ ] **WB-155** Add contacts from logins and documents, and find_contact · Size: M
-  - [ ] A test maps a document of each kind, or none; a contact seen twice is one row; a login and a sender never merge.
-  - [ ] `npm run extract:eval` scores the same as before.
+- [x] **WB-154** Add the unified ticket shape and migrate Day 27's table · Size: M
+  - [x] A test maps the 2 issue shapes to equal tickets, and maps a request with its team.
+  - [x] A version older than the row's is dropped (test); the migration runs twice without error.
+- [x] **WB-155** Add contacts from logins and documents, and find_contact · Size: M
+  - [x] A test maps a document of each kind, or none; a contact seen twice is one row; a login and a sender never merge.
+  - [x] `npm run extract:eval` scores the same as before.
 
 **Notes:** WB-155 depends on WB-154. Day 27 (WB-147 to WB-150) is done.
 
 ## WB-156: Keep the ticket copy fresh by 3 paths and measure the lag
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** split
 - **Day:** 28
 - **Type:** Feature
@@ -278,26 +278,26 @@ The copy is kept fresh by a pull, a webhook and a nightly reconciliation, and ea
 
 ### Acceptance criteria
 
-- [ ] `/admin/tickets` shows the copy's size, the median lag by webhook and by pull, and what reconciliation found in the last day.
-- [ ] Reconciliation logs `missed` and `gone` for each row it fixes.
-- [ ] Live: one change per path; the dashboard shows each path's lag (person).
+- [x] `/admin/tickets` shows the copy's size, the median lag by webhook and by pull, and what reconciliation found in the last day.
+- [x] Reconciliation logs `missed` and `gone` for each row it fixes.
+- [x] Live: one change per path; the dashboard shows each path's lag (person).
 
 ### Sub-issues
 
-- [ ] **WB-157** Sync and reconcile with lag logged · Size: M
-  - [ ] Tests: the steps with and without a ticketing system; on a fake, one issue changed behind the copy's back logs `missed` and one vanished logs `gone`, and its row is dropped.
-  - [ ] The backfill is not logged as a lag.
-- [ ] **WB-158** Receive GitHub issue webhooks · Size: M
-  - [ ] Tests: a good delivery, a deletion, labels as names and as objects → 200; a wrong signature → 401; another event or repository → 204; a malformed body → 400.
-  - [ ] `GITHUB_WEBHOOK_SECRET` is in `env.ts` and `.env.example`.
-- [ ] **WB-160** Add Reconcile now and the lag cards to /admin/tickets · Size: S
-  - [ ] A test on the page with a seeded log shows the medians and the reconciliation count.
+- [x] **WB-157** Sync and reconcile with lag logged · Size: M
+  - [x] Tests: the steps with and without a ticketing system; on a fake, one issue changed behind the copy's back logs `missed` and one vanished logs `gone`, and its row is dropped.
+  - [x] The backfill is not logged as a lag.
+- [x] **WB-158** Receive GitHub issue webhooks · Size: M
+  - [x] Tests: a good delivery, a deletion, labels as names and as objects → 200; a wrong signature → 401; another event or repository → 204; a malformed body → 400.
+  - [x] `GITHUB_WEBHOOK_SECRET` is in `env.ts` and `.env.example`.
+- [x] **WB-160** Add Reconcile now and the lag cards to /admin/tickets · Size: S
+  - [x] A test on the page with a seeded log shows the medians and the reconciliation count.
 
 **Notes:** Depends on WB-153. WB-158 depends on WB-157, WB-160 on WB-158. Without a public address, the live webhook test signs and posts a copy of a real issue.
 
 ## WB-159: Clean data with a rule table before the model
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** split
 - **Day:** 28
 - **Type:** Feature
@@ -309,23 +309,23 @@ Anything with a right answer (a phone's format, a company from an email domain, 
 
 ### Acceptance criteria
 
-- [ ] The chat finds a contact by a phone typed differently from the document it came from.
-- [ ] A ticket's row carries its team and the id of the rule that set it.
-- [ ] An invoice over $5,000 is flagged for the finance lead and joins the inbox's review list.
+- [x] The chat finds a contact by a phone typed differently from the document it came from.
+- [x] A ticket's row carries its team and the id of the rule that set it.
+- [x] An invoice over $5,000 is flagged for the finance lead and joins the inbox's review list.
 
 ### Sub-issues
 
-- [ ] **WB-161** Write the rule table and its engine · Size: M
-  - [ ] Parsing refuses a duplicate id or a team missing from `content/customer.json` (test).
-  - [ ] Tests for each rule alone, for the routing order, for a routed ticket left alone, and for a rule that changes nothing writing no audit entry.
-- [ ] **WB-162** Apply the rules on every upsert and in find_contact · Size: M
-  - [ ] Tests: a ticket stored with the team the rules gave it; a flagged invoice in the review list; a phone with brackets and spaces finds the E.164 contact.
+- [x] **WB-161** Write the rule table and its engine · Size: M
+  - [x] Parsing refuses a duplicate id or a team missing from `content/customer.json` (test).
+  - [x] Tests for each rule alone, for the routing order, for a routed ticket left alone, and for a rule that changes nothing writing no audit entry.
+- [x] **WB-162** Apply the rules on every upsert and in find_contact · Size: M
+  - [x] Tests: a ticket stored with the team the rules gave it; a flagged invoice in the review list; a phone with brackets and spaces finds the E.164 contact.
 
 **Notes:** WB-162 depends on WB-161 and WB-153. Out of scope: deals (no CRM), so the threshold rule flags invoices.
 
 ## WB-163: Cache public pages with a stated age
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 28
 - **Type:** Feature
@@ -337,16 +337,16 @@ A per-tenant cache with stale-while-revalidate saves repeat reads of public page
 
 ### Acceptance criteria
 
-- [ ] `src/lib/cache.ts`: `cached(key, maxAgeMs, fetch)` is keyed by tenant and key, and logs each read as hit, stale or miss, with its age.
-- [ ] A test covers a miss, a fresh hit, a stale read that returns the old value and starts the replacement, then a hit of the new value, and the summary's numbers.
-- [ ] `read_url` keeps a page for an hour and answers `As of 14:02: …`; a page read twice is a hit the second time.
-- [ ] `/admin/tickets` has a fourth card with the reads, the hit rate and the median age served.
+- [x] `src/lib/cache.ts`: `cached(key, maxAgeMs, fetch)` is keyed by tenant and key, and logs each read as hit, stale or miss, with its age.
+- [x] A test covers a miss, a fresh hit, a stale read that returns the old value and starts the replacement, then a hit of the new value, and the summary's numbers.
+- [x] `read_url` keeps a page for an hour and answers `As of 14:02: …`; a page read twice is a hit the second time.
+- [x] `/admin/tickets` has a fourth card with the reads, the hit rate and the median age served.
 
 **Notes:** The card depends on WB-160. Cache ages are per source, not per field, as in the reference run.
 
 ## WB-164: Write up the data layer and record the decision
 
-- **Status:** Todo
+- **Status:** Done
 - **Size:** M
 - **Day:** 28
 - **Type:** Feature
@@ -358,8 +358,8 @@ A per-tenant cache with stale-while-revalidate saves repeat reads of public page
 
 ### Acceptance criteria
 
-- [ ] Each measurement in `docs/data-layer.md` names the run behind it.
-- [ ] The document lists what is not built: deals and a second provider (no CRM or account), webhook deliveries without a public address, no alert on a stale copy, and cache ages per source rather than per field.
-- [ ] D22 in `brain/architecture/decisions.md`, plus updates to the README, the data section of `docs/architecture.md` and the conventions in `AGENTS.md`.
+- [x] Each measurement in `docs/data-layer.md` names the run behind it.
+- [x] The document lists what is not built: deals and a second provider (no CRM or account), webhook deliveries without a public address, no alert on a stale copy, and cache ages per source rather than per field.
+- [x] D22 in `brain/architecture/decisions.md`, plus updates to the README, the data section of `docs/architecture.md` and the conventions in `AGENTS.md`.
 
 **Notes:** Depends on WB-153, WB-156, WB-159 and WB-163.

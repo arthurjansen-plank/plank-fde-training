@@ -2192,6 +2192,31 @@ compared in `docs/integrations.md`, and D21 records the choice. The code came fr
 
 </details>
 
+<details>
+<summary><b>Day 28</b> · The data layer under the integrations · PRs #386–#413</summary>
+
+Every record from another system becomes one `Ticket` or `Contact`, the ticket copy stays fresh by a pull, GitHub's
+webhook and a nightly reconciliation that each log their lag, ordered rules clean what has a right answer before the
+model sees it, and public pages are cached with their age. `docs/data-layer.md` has the numbers, and D22 records the
+choice. The code came from the fleet in 5 waves (F76 to F85).
+
+| Ticket                    | What                                                                                  | PR                     |
+| ------------------------- | ------------------------------------------------------------------------------------- | ---------------------- |
+| WB-153 (WB-154, 155)      | `Ticket` and `Contact` in `unified.ts`, the `contacts` table, `find_contact`          | #389, #393             |
+| WB-159 (WB-161, 162)      | `content/rules.json` and its engine, applied on the way in; invoices over $5,000 held | #387, #401, #402       |
+| WB-156 (WB-157, 158, 160) | `ticket_events`, nightly reconciliation, `/api/github-webhook`, the lag cards         | #403, #407, #408, #411 |
+| WB-163                    | `cache.ts` and `read_url`'s stated age, and the cache card                            | #388, #411             |
+| WB-164                    | `docs/data-layer.md`, D22                                                             | #413                   |
+
+- **Measured:** lag by pull 10.2 s (a button press), by webhook 13.4 min (a hand-run post), reconciliation 1 missed;
+  a cached page in under 1 ms against 92–99 ms; extraction still 98% after the new invoice fields.
+- **Found:** a schema migration skipped silently on a running dev server (#396, fixed in #412).
+- **Learned:** prove a brief's file list with a trial run; a brief also carries the cost of what it asks for.
+
+[Full notes →](docs/days/day-28.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
