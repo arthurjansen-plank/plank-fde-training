@@ -69,6 +69,17 @@ describe("find_contact", () => {
     expect(answer).not.toContain("bo@other.example");
   });
 
+  it("finds by phone, and by a company that isn't the name", async () => {
+    await upsertContacts([
+      { ...sender("cy@cargo.example"), phone: "555 0100", company: "Cargo Co" },
+    ]);
+    for (const word of ["0100", "cargo co"]) {
+      expect(await findContacts(word.split(" "))).toMatchObject([
+        { email: "cy@cargo.example" },
+      ]);
+    }
+  });
+
   it("says so when none match", async () => {
     await expect(find.run({ words: "nobody" })).resolves.toBe(
       'No contact matched "nobody".',

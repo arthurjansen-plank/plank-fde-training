@@ -138,11 +138,22 @@ export function fromLogin(source: string, login: string): Contact {
   });
 }
 
-// Text from a document, cut to a size; blank is the same as not there.
+// Text from a document, on one line and cut to a size; blank is the same as not
+// there. A sender's line break must not start a line in find_contact's answer.
 const stated = z
   .string()
   .nullish()
-  .transform((text) => text?.trim().slice(0, MAX_TITLE) || null);
+  .transform(
+    (text) =>
+      text
+        ?.replace(/[\s\p{Cc}]+/gu, " ")
+        .trim()
+        .slice(0, MAX_TITLE) || null,
+  );
+
+// The first address in a field that may hold more than the address.
+const address = (text: string | null) =>
+  text?.match(/[^\s<>(),;:"@]+@[^\s<>(),;:"@]+(?<!\.)/)?.[0] ?? null;
 
 // "Name <address>", or either one alone.
 function mailbox(text: string | null) {
@@ -167,7 +178,7 @@ const SENDERS = {
     .object({ vendor: stated, vendor_email: stated, vendor_phone: stated })
     .transform((invoice) => ({
       name: invoice.vendor,
-      email: invoice.vendor_email,
+      email: address(invoice.vendor_email),
       phone: invoice.vendor_phone,
       company: invoice.vendor,
     })),

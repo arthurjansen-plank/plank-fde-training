@@ -36,10 +36,12 @@ const maybeAmount = (what: string) =>
     .nullable()
     .describe(`${amountRule(what)} null when the document doesn't state it.`);
 
+// A missing key reads as null: records saved before these fields are parsed
+// again (src/inngest/document-approval.ts). The model's JSON Schema still
+// requires them.
 const maybeContact = (what: string) =>
   z
-    .string()
-    .nullable()
+    .preprocess((value) => value ?? null, z.string().nullable())
     .describe(`${what}. null when the document doesn't state it.`);
 
 // --- invoice -----------------------------------------------------------------

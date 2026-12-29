@@ -1,8 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite-pgvector";
 import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { query } from "@/lib/db";
+import { Invoice } from "@/lib/document-model";
 import type { WorkRequest } from "@/lib/request-model";
 import { SCHEMA } from "@/lib/schema";
 import { listTickets, upsertTickets } from "@/lib/tickets";
@@ -144,6 +146,35 @@ describe("contacts from logins and documents", () => {
     expect(fromDocument("letter", unsigned, "inbox")).toBeNull();
     const blank = { ...DAMAGED_DELIVERY, from: " " };
     expect(fromDocument("email", blank, "inbox")).toBeNull();
+  });
+
+  it("takes only the address from an invoice's email field", () => {
+    const emailOf = (vendor_email: string) =>
+      fromDocument("invoice", { ...ACME_INVOICE, vendor_email }, "inbox")
+        ?.email;
+    expect(emailOf("Billing <Billing@Acme.example>")).toBe(
+      "billing@acme.example",
+    );
+    expect(emailOf("ap@acme.example, ar@acme.example")).toBe("ap@acme.example");
+    expect(emailOf("Write to ap@acme.example.")).toBe("ap@acme.example");
+    expect(emailOf("see our website")).toBeNull();
+  });
+
+  it("keeps a sender's text on one line", () => {
+    const from = "Ana\nSilva\u0000\r\n- Bo, 555";
+    expect(fromDocument("letter", { ...letter, from }, "inbox")).toMatchObject({
+      name: "Ana Silva - Bo, 555",
+    });
+  });
+
+  it("reads an invoice saved without the contact fields", () => {
+    const { vendor_email, vendor_phone, ...saved } = ACME_INVOICE;
+    expect([vendor_email, vendor_phone]).toEqual([null, null]);
+    expect(Invoice.parse(saved)).toEqual(ACME_INVOICE);
+    // The model is still asked for both.
+    expect(z.toJSONSchema(Invoice).required).toEqual(
+      expect.arrayContaining(["vendor_email", "vendor_phone"]),
+    );
   });
 
   it("maps a login with no email", () => {
