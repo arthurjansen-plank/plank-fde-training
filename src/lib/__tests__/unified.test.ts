@@ -64,6 +64,20 @@ describe("fromIssue and fromRequest", () => {
     expect(b.raw).toEqual(hooked);
   });
 
+  it("routes an issue by its words", () => {
+    const titled = (title: string) =>
+      fromIssue("acme/app", { ...listed, title });
+    expect(titled("Refund for invoice 12")).toMatchObject({
+      team: "finance",
+      teamRule: "route-finance",
+    });
+    expect(titled("Hello")).toMatchObject({ team: null, teamRule: null });
+    // The body's words count too.
+    expect(
+      fromIssue("acme/app", { ...hooked, body: "The delivery is late" }),
+    ).toMatchObject({ team: "operations", teamRule: "route-operations" });
+  });
+
   it("maps a request with its team", () => {
     const request: WorkRequest = {
       id: "3f0c8a52-7d1e-4a55-9d0b-0a4f4a8f2b11",
@@ -110,7 +124,7 @@ describe("contacts from logins and documents", () => {
       kind: "person",
       name: "Acme Supplies Co.",
       email: "billing@acme.example",
-      phone: "+1 555 0100",
+      phone: "+15550100",
       company: "Acme Supplies Co.",
       source: "inbox",
     });
@@ -127,6 +141,17 @@ describe("contacts from logins and documents", () => {
     });
     const job = { title: "Driver", company: "Acme" };
     expect(fromDocument("job", job, "inbox")).toBeNull();
+  });
+
+  it("cleans a sender's phone and takes a company from their domain", () => {
+    const invoiced = (vendor_phone: string) =>
+      fromDocument("invoice", { ...ACME_INVOICE, vendor_phone }, "inbox");
+    expect(invoiced("(555) 123-4567")?.phone).toBe("+15551234567");
+    expect(invoiced("555 123 4567 ext. 2")?.phone).toBe("555 123 4567 ext. 2");
+    const from = (address: string) =>
+      fromDocument("letter", { ...letter, from: address }, "inbox");
+    expect(from("ana@acme.com")?.company).toBe("acme.com");
+    expect(from("ana@gmail.com")?.company).toBeNull();
   });
 
   it("keys a sender without an address by name", () => {
