@@ -103,14 +103,28 @@ function toTicket(row: Record<string, unknown>): Ticket {
   });
 }
 
-// The latest update stored for a source, as an ISO time; none before a pull.
-async function latestUpdate(source: string): Promise<string | undefined> {
+// How far our clock may be ahead of GitHub's.
+const CLOCK_SKEW_MS = 5 * 60_000;
+
+// Where the next pull starts, as an ISO time; none for a full read. The webhook
+// writes rows too, and one it wrote says nothing about what the pulls have read:
+// so never later than the last finished pull started, and before one has, only
+// the rows no delivery wrote count.
+async function watermark(
+  source: string,
+  sync: { pulledAt: Date } | undefined,
+): Promise<string | undefined> {
+  const unread = `AND NOT EXISTS (SELECT 1 FROM ticket_events AS e
+    WHERE e.ticket_id = tickets.id AND e.path = 'webhook')`;
   const rows = await query(
-    "SELECT max(updated_at) AS latest FROM tickets WHERE source = $1",
+    `SELECT max(updated_at) AS latest FROM tickets
+     WHERE source = $1 ${sync ? "" : unread}`,
     [source],
   );
-  const latest = rows[0]?.latest;
-  return latest ? toDate(latest).toISOString() : undefined;
+  if (!rows[0]?.latest) return undefined;
+  const latest = toDate(rows[0].latest).getTime();
+  const limit = sync ? sync.pulledAt.getTime() - CLOCK_SKEW_MS : latest;
+  return new Date(Math.min(latest, limit)).toISOString();
 }
 
 // Writes the tickets in one statement. A repeated id keeps its newest copy,
@@ -177,6 +191,24 @@ async function writeTickets(
   return new Set(written.map((row) => String(row.id)));
 }
 
+// Upserts, and returns the tickets that are new or newer than their row: they
+// arrived now, so only they have a lag. Of two writers, one gets each.
+export async function receiveTickets(tickets: Ticket[]): Promise<Ticket[]> {
+  const arrived = await writeTickets(tickets, ">");
+  // The rest: a copy as old as its row still refreshes it.
+  await upsertTickets(tickets);
+  return tickets.filter((ticket) => arrived.has(ticket.id));
+}
+
+// Removes tickets the source deleted. An id the copy doesn't hold is ignored.
+export async function deleteTickets(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await query(
+    `DELETE FROM tickets WHERE id IN (${ids.map((_, i) => `$${i + 1}`).join(", ")})`,
+    ids,
+  );
+}
+
 export type Path = "pull" | "webhook" | "reconcile";
 
 // lag_ms is an integer column: about 24 days at most.
@@ -220,31 +252,26 @@ export async function logLag(
 // when nothing changed) and returns how many issues it got.
 export async function pullTickets(mcp: Mcp, repo: Repo): Promise<number> {
   const source = `${repo.owner}/${repo.repo}`;
-  const since = await latestUpdate(source);
+  const startedAt = new Date();
+  const sync = await lastSync(source);
+  const since = await watermark(source, sync);
   // Until one pull has finished, this is still the backfill, not a lag: a first
   // pull that failed halfway leaves rows, and so a `since`.
-  const backfill = !since || !(await lastSync(source));
+  const backfill = !since || !sync;
   let count = 0;
   for await (const page of issuePages(mcp, { ...repo, since })) {
     count += page.length;
-    // What is new or newer than its row arrived now. That leaves out the newest
-    // ticket, read again on every pull, and what another pull wrote first.
-    const arrived = await writeTickets(page, ">");
-    // The rest of the page: a copy as old as its row still refreshes it.
-    await upsertTickets(page);
-    if (!backfill) {
-      await logLag(
-        "pull",
-        page.filter((ticket) => arrived.has(ticket.id)),
-      );
-    }
+    // That leaves out the newest ticket, read again on every pull, and what a
+    // delivery or another pull wrote first.
+    const arrived = await receiveTickets(page);
+    if (!backfill) await logLag("pull", arrived);
   }
   await query(
     `INSERT INTO syncs (source, pulled_at, count) VALUES ($1, $2, $3)
      ON CONFLICT (source) DO UPDATE SET
        pulled_at = excluded.pulled_at,
        count = excluded.count`,
-    [source, new Date().toISOString(), count],
+    [source, startedAt.toISOString(), count],
   );
   return count;
 }
