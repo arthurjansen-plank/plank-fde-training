@@ -53,6 +53,8 @@ export const env = {
   // through GitHub's MCP server (src/lib/github.ts). Server-only.
   githubToken: process.env.GITHUB_TOKEN,
   githubRepo: process.env.GITHUB_REPO,
+  // Optional: the secret GitHub signs each issues webhook with. Server-only.
+  githubWebhookSecret: process.env.GITHUB_WEBHOOK_SECRET,
   inngestEventKey: process.env.INNGEST_EVENT_KEY,
   inngestSigningKey: process.env.INNGEST_SIGNING_KEY,
   // Optional: who may change the prompts in production (src/lib/admin.ts). Server-only.
