@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+
+import { generate, index } from "@/lib/entity-generator";
+import type { EntityInput } from "@/lib/entity-model";
+
+const vendor: EntityInput = {
+  name: "vendor",
+  plural: "vendors",
+  label: 'Vendors "and" suppliers',
+  access: "admin",
+  fields: [
+    { name: "companyName", type: "text", required: true, max: 80 },
+    { name: "contactEmail", type: "email" },
+    { name: "order", type: "number" },
+    { name: "active", type: "boolean", default: true },
+    { name: "since", type: "date" },
+    { name: "tier", type: "choice", options: ["gold", "it's ok"] },
+    { name: "notes", type: "text", multiline: true },
+  ],
+};
+
+function files(entity: EntityInput) {
+  return new Map(generate(entity).map((f) => [f.path, f.content]));
+}
+
+describe("generate", () => {
+  it("generates the table, module, route, page and test of a vendor", () => {
+    const out = files(vendor);
+    expect([...out.keys()]).toEqual([
+      "src/lib/entities/vendor.sql",
+      "src/lib/entities/vendor.ts",
+      "src/app/api/vendors/route.ts",
+      "src/app/api/vendors/types.ts",
+      "src/app/admin/vendors/page.tsx",
+      "src/app/admin/vendors/actions.ts",
+      "src/app/api/vendors/__tests__/route.test.ts",
+    ]);
+
+    const table = out.get("src/lib/entities/vendor.sql")!;
+    expect(table).toContain("CREATE TABLE IF NOT EXISTS vendors (");
+    for (const column of [
+      /id\s+uuid PRIMARY KEY/,
+      /"company_name"\s+text NOT NULL/,
+      /"contact_email"\s+text,/,
+      /"order"\s+double precision/,
+      /"active"\s+boolean NOT NULL/,
+      /"since"\s+date/,
+      /"tier"\s+text/,
+      /"notes"\s+text/,
+      /created_at\s+timestamptz NOT NULL/,
+    ]) {
+      expect(table).toMatch(column);
+    }
+
+    const source = out.get("src/lib/entities/vendor.ts")!;
+    expect(source).toContain("$1");
+    expect(source).toContain("export const Vendor = z.object(");
+    expect(source).toContain("export const NewVendor = z.object(");
+    expect(source).toContain("rows.map(toVendor)");
+    expect(out.get("src/app/api/vendors/route.ts")).toContain("400");
+    expect(out.get("src/app/admin/vendors/page.tsx")).toContain(
+      'name="companyName"',
+    );
+  });
+
+  it("asks for the admin password only when access is admin", () => {
+    for (const path of [
+      "src/app/api/vendors/route.ts",
+      "src/app/admin/vendors/actions.ts",
+    ]) {
+      expect(files(vendor).get(path)).toContain("refuseAdmin(");
+      expect(files({ ...vendor, access: "public" }).get(path)).not.toContain(
+        "refuseAdmin",
+      );
+    }
+  });
+
+  it.each(["case", "new", "list", "res", "post"])(
+    "keeps the generated test valid for an entity named %s",
+    (name) => {
+      const out = files({ ...vendor, name, plural: `${name}s` });
+      const test = out.get(`src/app/api/${name}s/__tests__/route.test.ts`);
+      expect(test).toContain(`const { ${name}: record } =`);
+      expect(test).toContain("expect(record).toMatchObject(valid)");
+    },
+  );
+
+  it("refuses a description the model refuses", () => {
+    expect(() => generate({ ...vendor, plural: "x; DROP TABLE y" })).toThrow();
+  });
+});
+
+describe("index", () => {
+  it("returns the table statements and the pages", () => {
+    const [tables, pages] = index([vendor]);
+    expect(tables.path).toBe("src/lib/entities/tables.ts");
+    expect(tables.content).toContain("CREATE TABLE IF NOT EXISTS vendors (");
+    expect(pages.path).toBe("src/lib/entities/pages.ts");
+    expect(pages.content).toContain('href: "/admin/vendors"');
+    expect(pages.content).toContain(JSON.stringify(vendor.label));
+  });
+
+  it("refuses 2 entities with one name or plural", () => {
+    expect(() => index([vendor, { ...vendor, plural: "sellers" }])).toThrow(
+      'name "vendor"',
+    );
+    expect(() => index([vendor, { ...vendor, name: "seller" }])).toThrow(
+      'plural "vendors"',
+    );
+  });
+});
