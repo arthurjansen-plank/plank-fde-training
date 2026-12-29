@@ -1,0 +1,19 @@
+{
+  "name": "vendor",
+  "plural": "vendors",
+  "label": "Vendors",
+  "access": "admin",
+  "fields": [
+    { "name": "name", "type": "text", "required": true, "max": 120 },
+    { "name": "email", "type": "email", "required": true },
+    { "name": "phone", "type": "text", "max": 40 },
+    {
+      "name": "category",
+      "type": "choice",
+      "options": ["supplies", "services", "software", "logistics"],
+      "default": "supplies"
+    },
+    { "name": "active", "type": "boolean", "default": true },
+    { "name": "notes", "type": "text", "multiline": true }
+  ]
+}

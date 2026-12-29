@@ -1318,6 +1318,8 @@ It stops for me only where it matters:
 | `/api/voice`          | API  | `POST { turns }` gives WorkBot's next line (small model); when done, files the request: 200, 400, 413, 429 or 502                            |
 | `/api/documents`      | API  | `POST { text }`, `{ url }` or form-data `document`: classifies, extracts and files the request (small model): 201, 400, 413, 429, 502 or 504 |
 | `/api/github-webhook` | API  | `POST` takes GitHub's signed `issues` deliveries into the ticket copy: 200, 204 (ignored), 400 or 401                                        |
+| `/api/vendors`        | API  | `GET` lists vendors; `POST` adds one: 201, or 400 with the issues (generated)                                                                |
+| `/api/locations`      | API  | `GET` lists locations; `POST` adds one: 201, or 400 with the issues (generated)                                                              |
 | `/api/inngest`        | API  | Inngest's serve route: `GET`/`PUT` tell the engine the app's durable functions, `POST` runs a step; signed in production                     |
 | `/admin`              | Page | Admin console: side navigation, and the overview of requests                                                                                 |
 | `/requests`           | Page | Requests: every work request in a table, newest first                                                                                        |
@@ -1331,6 +1333,8 @@ It stops for me only where it matters:
 | `/admin/evals`        | Page | Evals: each task's last run, baseline and trend, every run against the 0.70 floor, today's failed calls, the frameworks and the fleet        |
 | `/admin/prompts`      | Page | Prompts: the versions of the system prompt, each one's share of the traffic, and a form to add one                                           |
 | `/admin/tickets`      | Page | Tickets: the copy of the repository's issues, its lag by path, reconciliation and the page cache, Sync now and Reconcile now                 |
+| `/admin/vendors`      | Page | Vendors, generated from `content/entities/vendor.json`: the rows and a form to add one                                                       |
+| `/admin/locations`    | Page | Locations, generated from `content/entities/location.json`: the rows and a form to add one                                                   |
 | `/admin/settings`     | Page | Admin settings: this deployment and the Vercel deployments                                                                                   |
 | `/settings`           | Page | What WorkBot remembers about you, grouped by kind, with Forget per fact and Forget all                                                       |
 | `/robots.txt`         | File | Tells crawlers to index the pages and skip `/api/`                                                                                           |

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
 
+import { PAGES } from "@/lib/entities/pages";
+
 // The admin console's side navigation. A client component only because it
 // reads the current path, to mark the page you are on.
 
@@ -14,6 +16,8 @@ export const ADMIN_LINKS = [
   { href: "/admin/evals", label: "Evals" },
   { href: "/admin/prompts", label: "Prompts" },
   { href: "/admin/tickets", label: "Tickets" },
+  // One page per generated entity (content/entities/, npm run generate).
+  ...PAGES,
   { href: "/admin/settings", label: "Settings" },
 ] as const;
 
