@@ -157,6 +157,45 @@ describe("the document approval workflow", () => {
     expect(await listRequests()).toEqual([]);
   });
 
+  it("an invoice over $5,000 waits for the finance lead", async () => {
+    // The model is sure of every field, and then doubts the total too.
+    for (const confidence of [{}, { total: 0.4 }] as Record<string, number>[]) {
+      await query("DELETE FROM notifications");
+      const invoice = { ...ACME_INVOICE, total: 7200 };
+      model.current = mockAgentModel(
+        ...scripted("invoice", invoice, confidence),
+      );
+      const { id, events } = await received();
+      await engine().executeStep("review", { events });
+
+      const item = await getItem(id);
+      expect(item).toMatchObject({
+        status: "awaiting_review",
+        review: ["total"],
+      });
+      // The record stays as the model read it: the flag is not part of it.
+      expect(item?.record).toEqual(invoice);
+      expect(await listNotifications()).toMatchObject([
+        {
+          recipient: "finance_lead",
+          message:
+            "Check total on invoice-4471.pdf: the total is over the threshold.",
+          link: "/admin/inbox",
+        },
+      ]);
+    }
+  });
+
+  it("files an invoice at the threshold without a review", async () => {
+    model.current = mockAgentModel(
+      ...scripted("invoice", { ...ACME_INVOICE, total: 5000 }, {}),
+    );
+    const { id, events } = await received();
+    const { result } = await engine().execute({ events });
+    expect(result).toMatchObject({ status: "stored" });
+    expect(await getItem(id)).toMatchObject({ status: "stored", review: [] });
+  });
+
   it("reads the file with the real classify and extract, writing each outcome to the row", async () => {
     model.current = traced(
       mockAgentModel(...scripted("email", DAMAGED_DELIVERY, { urgency: 0.95 })),
