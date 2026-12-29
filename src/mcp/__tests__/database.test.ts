@@ -122,6 +122,7 @@ describe("database MCP server", () => {
       "documents",
       "filings",
       "inbox",
+      "locations",
       "memories",
       "notes",
       "notifications",
@@ -133,6 +134,7 @@ describe("database MCP server", () => {
       "ticket_events",
       "tickets",
       "traces",
+      "vendors",
     ]);
     const requests = tables.find(
       (t: { name: string }) => t.name === "requests",
@@ -183,6 +185,7 @@ describe("database MCP server", () => {
         "documents",
         "filings",
         "inbox",
+        "locations",
         "memories",
         "notes",
         "notifications",
@@ -194,6 +197,7 @@ describe("database MCP server", () => {
         "ticket_events",
         "tickets",
         "traces",
+        "vendors",
       ],
     });
   });

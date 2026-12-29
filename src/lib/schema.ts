@@ -1,6 +1,9 @@
 // The database schema. src/lib/db.ts runs it every time it connects, so each
 // statement must be safe to run again (IF NOT EXISTS). To change a table, add
 // a new idempotent statement below; never edit one that has already run.
+// The generated entities' tables (content/entities/, npm run generate) follow.
+
+import { TABLES } from "@/lib/entities/tables";
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS requests (
@@ -268,4 +271,6 @@ CREATE TABLE IF NOT EXISTS ticket_events (
 );
 
 CREATE INDEX IF NOT EXISTS ticket_events_by_time ON ticket_events (at DESC);
+
+${TABLES.join("\n\n")}
 `;
