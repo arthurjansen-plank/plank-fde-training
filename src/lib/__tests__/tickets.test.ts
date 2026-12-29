@@ -8,9 +8,13 @@ import { connectMcp } from "@/lib/mcp";
 import {
   findTickets,
   issuePages,
+  lagSummary,
   lastSync,
   listTickets,
+  logLag,
   pullTickets,
+  reconcileTickets,
+  upsertTickets,
 } from "@/lib/tickets";
 
 type Issue = {
@@ -38,6 +42,8 @@ const issue = (number: number, title: string, updated: string): Issue => ({
 let issues: Issue[];
 let raw: string | undefined;
 let calls: Record<string, unknown>[];
+// The call of list_issues that fails, counted from 1.
+let failAt: number | undefined;
 
 async function fakeGithub() {
   const server = new McpServer({ name: "github", version: "1.0.0" });
@@ -56,6 +62,9 @@ async function fakeGithub() {
     },
     async (args) => {
       calls.push(args);
+      if (calls.length === failAt) {
+        return { content: [{ type: "text" as const, text: "not json" }] };
+      }
       if (raw !== undefined) {
         return { content: [{ type: "text" as const, text: raw }] };
       }
@@ -93,8 +102,10 @@ beforeEach(async () => {
   await query("DELETE FROM tickets");
   await query("DELETE FROM syncs");
   await query("DELETE FROM filings");
+  await query("DELETE FROM ticket_events");
   calls = [];
   raw = undefined;
+  failAt = undefined;
   issues = [
     issue(1, "Printer jams on floor two", "2026-01-01T10:00:00Z"),
     issue(2, "VPN drops every hour", "2026-01-02T10:00:00Z"),
@@ -259,6 +270,161 @@ describe("listTickets, lastSync and filings", () => {
     await insert("email", "a");
     await expect(insert("invoice", "a")).rejects.toThrow();
     await query("DELETE FROM filings");
+  });
+});
+
+const events = (kind: string) =>
+  query(
+    "SELECT source, ticket_id, path, lag_ms FROM ticket_events WHERE kind = $1 ORDER BY ticket_id",
+    [kind],
+  );
+
+describe("lag and reconciliation", () => {
+  it("reconcile logs a missed change and a vanished issue", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    issues[0] = {
+      ...issues[0],
+      state: "CLOSED",
+      updated_at: "2026-01-04T10:00:00Z",
+    };
+    issues.splice(1, 1);
+    calls = [];
+    const now = new Date("2026-01-04T10:01:00Z");
+    expect(await reconcileTickets(mcp, REPO, now)).toEqual({
+      missed: 1,
+      gone: 1,
+    });
+    expect(calls.every((call) => !("since" in call))).toBe(true);
+    const rows = await listTickets("acme/app");
+    expect(rows.map((row) => [row.number, row.state])).toEqual([
+      [1, "closed"],
+      [3, "open"],
+    ]);
+    expect(await events("missed")).toEqual([
+      {
+        source: "acme/app",
+        ticket_id: "github:acme/app#1",
+        path: "reconcile",
+        lag_ms: 60_000,
+      },
+    ]);
+    expect(await events("gone")).toEqual([
+      {
+        source: "acme/app",
+        ticket_id: "github:acme/app#2",
+        path: "reconcile",
+        lag_ms: null,
+      },
+    ]);
+    expect(await reconcileTickets(mcp, REPO, now)).toEqual({
+      missed: 0,
+      gone: 0,
+    });
+    await mcp.close();
+  });
+
+  it("reconcile adds a missing issue and leaves other sources alone", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    const [first] = await listTickets("acme/app");
+    await upsertTickets([
+      { ...first!, id: "github:other/repo#1", source: "other/repo" },
+    ]);
+    await query("DELETE FROM tickets WHERE id = $1", ["github:acme/app#2"]);
+    expect(await reconcileTickets(mcp, REPO)).toEqual({ missed: 1, gone: 0 });
+    expect(await listTickets("acme/app")).toHaveLength(3);
+    expect(await listTickets("other/repo")).toHaveLength(1);
+    await mcp.close();
+  });
+
+  it("reconcile deletes nothing when a page fails", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    raw = "not json";
+    await expect(reconcileTickets(mcp, REPO)).rejects.toThrow(/not JSON/);
+    expect(await listTickets("acme/app")).toHaveLength(3);
+    await mcp.close();
+  });
+
+  it("the backfill is not a lag", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    expect(await events("lag")).toEqual([]);
+    // Nothing changed: the newest issue is read again, but it did not arrive.
+    await pullTickets(mcp, REPO);
+    expect(await events("lag")).toEqual([]);
+    issues = issues.map((i, n) => ({
+      ...i,
+      updated_at: `2026-01-0${n + 4}T10:00:00Z`,
+    }));
+    await pullTickets(mcp, REPO);
+    const lags = await events("lag");
+    expect(lags.map((row) => [row.ticket_id, row.path])).toEqual([
+      ["github:acme/app#1", "pull"],
+      ["github:acme/app#2", "pull"],
+      ["github:acme/app#3", "pull"],
+    ]);
+    await mcp.close();
+  });
+
+  it("a first pull that failed halfway is still the backfill", async () => {
+    const mcp = await fakeGithub();
+    failAt = 2;
+    await expect(pullTickets(mcp, REPO)).rejects.toThrow(/not JSON/);
+    expect(await listTickets("acme/app")).toHaveLength(2);
+    expect(await pullTickets(mcp, REPO)).toBe(2);
+    expect(await listTickets("acme/app")).toHaveLength(3);
+    expect(await events("lag")).toEqual([]);
+    await mcp.close();
+  });
+
+  it("two pulls at once log each arrival once", async () => {
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    issues[0] = { ...issues[0], updated_at: "2026-01-04T10:00:00Z" };
+    issues.push(issue(4, "Door stuck", "2026-01-05T10:00:00Z"));
+    await Promise.all([pullTickets(mcp, REPO), pullTickets(mcp, REPO)]);
+    expect((await events("lag")).map((row) => row.ticket_id)).toEqual([
+      "github:acme/app#1",
+      "github:acme/app#4",
+    ]);
+    await mcp.close();
+  });
+
+  it("lagSummary gives the size, the medians and the counts in a window", async () => {
+    const now = new Date("2026-02-01T12:00:00Z");
+    expect(await lagSummary(24, now)).toEqual({
+      size: 0,
+      lag: { webhook: null, pull: null },
+      missed: 0,
+      gone: 0,
+    });
+    const mcp = await fakeGithub();
+    await pullTickets(mcp, REPO);
+    const [ticket] = await listTickets("acme/app");
+    const aged = (ms: number) => ({
+      ...ticket!,
+      updatedAt: new Date(now.getTime() - ms),
+    });
+    await logLag("webhook", [aged(1000), aged(2000), aged(9000)], now);
+    // A clock ahead of ours is no lag, and a very old change still fits.
+    await logLag("pull", [aged(-5000), aged(90 * 86_400_000)], now);
+    await logLag("pull", [aged(500)], new Date("2026-01-01T00:00:00Z"));
+    await logLag("pull", [], now);
+    // One change missed long before the window, one inside it.
+    issues[0] = { ...issues[0], updated_at: "2026-01-04T10:00:00Z" };
+    await reconcileTickets(mcp, REPO, new Date("2026-01-04T11:00:00Z"));
+    issues[1] = { ...issues[1], updated_at: "2026-01-05T10:00:00Z" };
+    issues.pop();
+    await reconcileTickets(mcp, REPO, now);
+    expect(await lagSummary(24, now)).toEqual({
+      size: 2,
+      lag: { webhook: 2000, pull: 2_147_483_647 / 2 },
+      missed: 1,
+      gone: 1,
+    });
+    await mcp.close();
   });
 });
 

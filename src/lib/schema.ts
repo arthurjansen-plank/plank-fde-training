@@ -252,4 +252,20 @@ CREATE TABLE IF NOT EXISTS contacts (
   raw     jsonb NOT NULL DEFAULT '{}'::jsonb,
   seen_at timestamptz NOT NULL
 );
+
+-- How far the copy of the tickets lags its source (src/lib/tickets.ts). lag:
+-- a ticket arrived by pull or webhook, lag_ms after its last change. missed:
+-- reconciliation found a change the pulls didn't. gone: it dropped a ticket the
+-- source no longer holds (lag_ms null).
+CREATE TABLE IF NOT EXISTS ticket_events (
+  id        bigserial PRIMARY KEY,
+  source    text NOT NULL,
+  ticket_id text NOT NULL,
+  path      text NOT NULL CHECK (path IN ('pull', 'webhook', 'reconcile')),
+  kind      text NOT NULL CHECK (kind IN ('lag', 'missed', 'gone')),
+  lag_ms    integer,
+  at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ticket_events_by_time ON ticket_events (at DESC);
 `;

@@ -36,3 +36,8 @@ export const watchRequested = eventType("watch/requested");
 
 // Pull the tickets now, as the 15-minute schedule does.
 export const ticketsSyncRequested = eventType("tickets/sync-requested");
+
+// Reconcile the tickets now, as the nightly schedule does.
+export const ticketsReconcileRequested = eventType(
+  "tickets/reconcile-requested",
+);

@@ -117,6 +117,15 @@ async function latestUpdate(source: string): Promise<string | undefined> {
 // and a copy older than the stored row changes nothing. A source that knows no
 // team leaves the stored one, and received_at stays the first time.
 export async function upsertTickets(tickets: Ticket[]): Promise<void> {
+  await writeTickets(tickets, ">=");
+}
+
+// upsertTickets' statement, returning the ids it wrote. With ">" a stored row
+// changes only for a newer copy, so of two writers only one gets its id.
+async function writeTickets(
+  tickets: Ticket[],
+  newer: ">" | ">=",
+): Promise<Set<string>> {
   const byId = new Map<string, Ticket>();
   for (const ticket of tickets) {
     const seen = byId.get(ticket.id);
@@ -124,7 +133,7 @@ export async function upsertTickets(tickets: Ticket[]): Promise<void> {
       byId.set(ticket.id, ticket);
     }
   }
-  if (byId.size === 0) return;
+  if (byId.size === 0) return new Set();
   const params: unknown[] = [];
   const rows = [...byId.values()].map((ticket) => {
     const values = [
@@ -147,7 +156,7 @@ export async function upsertTickets(tickets: Ticket[]): Promise<void> {
     params.push(...values);
     return `(${values.map((_, i) => `$${start + i + 1}`).join(", ")})`;
   });
-  await query(
+  const written = await query(
     `INSERT INTO tickets (${COLUMNS})
      VALUES ${rows.join(", ")}
      ON CONFLICT (id) DO UPDATE SET
@@ -161,9 +170,50 @@ export async function upsertTickets(tickets: Ticket[]): Promise<void> {
        team_rule = COALESCE(excluded.team_rule, tickets.team_rule),
        raw = excluded.raw,
        updated_at = excluded.updated_at
-     WHERE excluded.updated_at >= tickets.updated_at`,
+     WHERE excluded.updated_at ${newer} tickets.updated_at
+     RETURNING id`,
     params,
   );
+  return new Set(written.map((row) => String(row.id)));
+}
+
+export type Path = "pull" | "webhook" | "reconcile";
+
+// lag_ms is an integer column: about 24 days at most.
+const MAX_LAG_MS = 2_147_483_647;
+
+async function logEvents(
+  path: Path,
+  kind: "lag" | "missed",
+  tickets: Ticket[],
+  now: Date,
+): Promise<void> {
+  if (tickets.length === 0) return;
+  const params: unknown[] = [path, kind, now.toISOString()];
+  const rows = tickets.map((ticket) => {
+    const lag = now.getTime() - ticket.updatedAt.getTime();
+    params.push(
+      ticket.source,
+      ticket.id,
+      Math.min(Math.max(lag, 0), MAX_LAG_MS),
+    );
+    const n = params.length;
+    return `($${n - 2}, $${n - 1}, $1, $2, $${n}, $3)`;
+  });
+  await query(
+    `INSERT INTO ticket_events (source, ticket_id, path, kind, lag_ms, at)
+     VALUES ${rows.join(", ")}`,
+    params,
+  );
+}
+
+// Logs how long after its last change each ticket reached the copy.
+export async function logLag(
+  path: Path,
+  tickets: Ticket[],
+  now = new Date(),
+): Promise<void> {
+  await logEvents(path, "lag", tickets, now);
 }
 
 // Pulls what changed since the last pull, upserts it, records the pull (even
@@ -171,10 +221,23 @@ export async function upsertTickets(tickets: Ticket[]): Promise<void> {
 export async function pullTickets(mcp: Mcp, repo: Repo): Promise<number> {
   const source = `${repo.owner}/${repo.repo}`;
   const since = await latestUpdate(source);
+  // Until one pull has finished, this is still the backfill, not a lag: a first
+  // pull that failed halfway leaves rows, and so a `since`.
+  const backfill = !since || !(await lastSync(source));
   let count = 0;
   for await (const page of issuePages(mcp, { ...repo, since })) {
-    await upsertTickets(page);
     count += page.length;
+    // What is new or newer than its row arrived now. That leaves out the newest
+    // ticket, read again on every pull, and what another pull wrote first.
+    const arrived = await writeTickets(page, ">");
+    // The rest of the page: a copy as old as its row still refreshes it.
+    await upsertTickets(page);
+    if (!backfill) {
+      await logLag(
+        "pull",
+        page.filter((ticket) => arrived.has(ticket.id)),
+      );
+    }
   }
   await query(
     `INSERT INTO syncs (source, pulled_at, count) VALUES ($1, $2, $3)
@@ -184,6 +247,107 @@ export async function pullTickets(mcp: Mcp, repo: Repo): Promise<number> {
     [source, new Date().toISOString(), count],
   );
   return count;
+}
+
+// Reads every issue and makes the copy match: what the pulls missed is written
+// and logged, what the source no longer holds is deleted and logged. A page
+// that fails throws before anything changes.
+export async function reconcileTickets(
+  mcp: Mcp,
+  repo: Repo,
+  now?: Date,
+): Promise<{ missed: number; gone: number }> {
+  const source = `${repo.owner}/${repo.repo}`;
+  const updatedById = async () => {
+    const rows = await query(
+      "SELECT id, updated_at FROM tickets WHERE source = $1",
+      [source],
+    );
+    return new Map(rows.map((row) => [String(row.id), toDate(row.updated_at)]));
+  };
+  const newerThan = (rows: Map<string, Date>, ticket: Ticket) => {
+    const updated = rows.get(ticket.id);
+    return !updated || ticket.updatedAt > updated;
+  };
+  // Read before the pages: a row written while they load is never "gone".
+  const before = await updatedById();
+  // Ids of every issue, but whole tickets only where the copy was behind.
+  const held = new Set<string>();
+  const behind = new Map<string, Ticket>();
+  for await (const page of issuePages(mcp, repo)) {
+    for (const ticket of page) {
+      held.add(ticket.id);
+      if (newerThan(before, ticket)) behind.set(ticket.id, ticket);
+    }
+  }
+  const at = now ?? new Date();
+
+  // Read again: a pull may have written some while the pages loaded.
+  const stored = await updatedById();
+  const missed = [...behind.values()].filter((ticket) =>
+    newerThan(stored, ticket),
+  );
+  // In batches: one statement takes only so many params.
+  for (let i = 0; i < missed.length; i += 100) {
+    const batch = missed.slice(i, i + 100);
+    await upsertTickets(batch);
+    await logEvents("reconcile", "missed", batch, at);
+  }
+
+  const vanished = [...before.keys()].filter((id) => !held.has(id));
+  if (vanished.length === 0) return { missed: missed.length, gone: 0 };
+  // One statement, so no row is deleted without its event.
+  const gone = await query(
+    `WITH deleted AS (
+       DELETE FROM tickets
+       WHERE source = $1
+         AND id IN (${vanished.map((_, i) => `$${i + 3}`).join(", ")})
+       RETURNING id
+     )
+     INSERT INTO ticket_events (source, ticket_id, path, kind, at)
+     SELECT $1, id, 'reconcile', 'gone', $2::timestamptz FROM deleted
+     RETURNING ticket_id`,
+    [source, at.toISOString(), ...vanished],
+  );
+  return { missed: missed.length, gone: gone.length };
+}
+
+const LagSummary = z.object({
+  size: z.number().int(),
+  lag: z.object({
+    webhook: z.number().nullable(),
+    pull: z.number().nullable(),
+  }),
+  missed: z.number().int(),
+  gone: z.number().int(),
+});
+
+// The copy's size, and over the last `hours` the median lag by path and how
+// much reconciliation had to fix.
+export async function lagSummary(
+  hours: number,
+  now = new Date(),
+): Promise<z.infer<typeof LagSummary>> {
+  const from = new Date(now.getTime() - hours * 3_600_000);
+  const median = (path: Path) =>
+    `percentile_cont(0.5) WITHIN GROUP (ORDER BY lag_ms)
+       FILTER (WHERE kind = 'lag' AND path = '${path}')`;
+  const [row] = await query(
+    `SELECT (SELECT count(*) FROM tickets) AS size,
+       ${median("webhook")} AS webhook,
+       ${median("pull")} AS pull,
+       count(*) FILTER (WHERE kind = 'missed') AS missed,
+       count(*) FILTER (WHERE kind = 'gone') AS gone
+     FROM ticket_events WHERE at >= $1 AND at <= $2`,
+    [from.toISOString(), now.toISOString()],
+  );
+  const ms = (value: unknown) => (value === null ? null : Number(value));
+  return LagSummary.parse({
+    size: Number(row?.size),
+    lag: { webhook: ms(row?.webhook), pull: ms(row?.pull) },
+    missed: Number(row?.missed),
+    gone: Number(row?.gone),
+  });
 }
 
 export async function listTickets(source: string): Promise<Ticket[]> {
