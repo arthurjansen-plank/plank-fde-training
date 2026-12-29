@@ -1,0 +1,48 @@
+[
+  {
+    "id": "contact-phone",
+    "on": "contact",
+    "kind": "phone",
+    "countryCode": "1"
+  },
+  {
+    "id": "contact-company",
+    "on": "contact",
+    "kind": "company_from_email",
+    "personalDomains": [
+      "gmail.com",
+      "outlook.com",
+      "hotmail.com",
+      "yahoo.com",
+      "icloud.com"
+    ]
+  },
+  {
+    "id": "route-finance",
+    "on": "ticket",
+    "kind": "route",
+    "team": "finance",
+    "words": ["invoice", "payment", "refund", "billing"]
+  },
+  {
+    "id": "route-support",
+    "on": "ticket",
+    "kind": "route",
+    "team": "support",
+    "words": ["broken", "error", "bug", "crash", "outage"]
+  },
+  {
+    "id": "route-operations",
+    "on": "ticket",
+    "kind": "route",
+    "team": "operations",
+    "words": ["order", "delivery", "shipping", "stock"]
+  },
+  {
+    "id": "invoice-finance-lead",
+    "on": "invoice",
+    "kind": "flag_over",
+    "over": 5000,
+    "flag": "finance_lead"
+  }
+]

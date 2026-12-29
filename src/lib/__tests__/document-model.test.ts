@@ -97,6 +97,8 @@ describe("the document schemas", () => {
   it("refuse a date or an amount written the way a page shows it", () => {
     const invoice = {
       vendor: "Acme Supplies Co.",
+      vendor_email: null,
+      vendor_phone: null,
       number: "INV-4471",
       dates: { issued: "2026-12-01", due: "2026-12-31", paid: null },
       currency: "USD",

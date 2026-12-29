@@ -118,6 +118,7 @@ describe("database MCP server", () => {
     const { tables } = await callJson("schema");
     expect(tables.map((t: { name: string }) => t.name)).toEqual([
       "chunks",
+      "contacts",
       "documents",
       "filings",
       "inbox",
@@ -177,6 +178,7 @@ describe("database MCP server", () => {
     expect("text" in first && JSON.parse(first.text)).toEqual({
       tables: [
         "chunks",
+        "contacts",
         "documents",
         "filings",
         "inbox",

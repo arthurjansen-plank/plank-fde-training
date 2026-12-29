@@ -36,6 +36,14 @@ const maybeAmount = (what: string) =>
     .nullable()
     .describe(`${amountRule(what)} null when the document doesn't state it.`);
 
+// A missing key reads as null: records saved before these fields are parsed
+// again (src/inngest/document-approval.ts). The model's JSON Schema still
+// requires them.
+const maybeContact = (what: string) =>
+  z
+    .preprocess((value) => value ?? null, z.string().nullable())
+    .describe(`${what}. null when the document doesn't state it.`);
+
 // --- invoice -----------------------------------------------------------------
 
 export const InvoiceLine = z.object({
@@ -56,6 +64,12 @@ export const Invoice = z.object({
     .describe(
       "Who issued the invoice and is to be paid: the company's name as printed, without its address.",
     ),
+  vendor_email: maybeContact(
+    "The email address of who issued the invoice, as printed. Not the customer's address",
+  ),
+  vendor_phone: maybeContact(
+    "The phone number of who issued the invoice, as printed. Not the customer's number",
+  ),
   number: z
     .string()
     .nullable()

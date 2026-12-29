@@ -25,6 +25,8 @@ const json = (value: unknown) => ({ say: JSON.stringify(value) });
 
 const INVOICE = {
   vendor: "Acme Supplies Co.",
+  vendor_email: null,
+  vendor_phone: null,
   number: "INV-4471",
   dates: { issued: "2026-12-01", due: "2026-12-31", paid: null },
   currency: "USD",

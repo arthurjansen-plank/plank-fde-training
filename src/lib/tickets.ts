@@ -2,52 +2,16 @@ import { z } from "zod";
 
 import { query } from "@/lib/db";
 import type { Mcp } from "@/lib/mcp";
+import { fromIssue, Ticket } from "@/lib/unified";
 
 // A copy of a repository's issues in Postgres (`tickets` table), pulled
 // through GitHub's MCP server a page at a time, asking only for what changed
 // since the last pull. The assistant searches the copy, not GitHub.
 
-// Text from outside people is cut to a size, never rejected: one long issue
-// must not stop a pull.
-const MAX_TITLE = 500;
-const MAX_BODY = 65_536;
 const MAX_PAGES = 200;
 
-// A name as a string or as an object with one field, as the REST and GraphQL
-// shapes of GitHub differ.
-const named = (field: "name" | "login") =>
-  z
-    .union([z.string(), z.object({ [field]: z.string() })])
-    .transform((value) =>
-      typeof value === "string"
-        ? value
-        : (value as Record<string, string>)[field],
-    );
-
-const GithubIssue = z.object({
-  number: z.number().int(),
-  title: z.string().transform((title) => title.slice(0, MAX_TITLE)),
-  body: z
-    .string()
-    .nullish()
-    .transform((body) => body?.slice(0, MAX_BODY)),
-  state: z.string(),
-  labels: z.array(named("name")).nullish(),
-  assignees: z.array(named("login")).nullish(),
-  assignee: named("login").nullish(),
-  updated_at: z.string(),
-  // Only an https link is kept; anything else is rebuilt from the number.
-  html_url: z
-    .string()
-    .nullish()
-    .transform((url) =>
-      url && url.length <= 2048 && url.startsWith("https://") ? url : undefined,
-    ),
-});
-export type GithubIssue = z.infer<typeof GithubIssue>;
-
 const IssuePage = z.object({
-  issues: z.array(GithubIssue),
+  issues: z.array(z.unknown()),
   pageInfo: z
     .object({
       hasNextPage: z.boolean().nullish(),
@@ -62,7 +26,7 @@ const toDate = (value: unknown) =>
 
 export type Repo = { owner: string; repo: string };
 
-function parsePage(text: string) {
+function parsePage(text: string, source: string) {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -73,20 +37,25 @@ function parsePage(text: string) {
       }`,
     );
   }
-  const page = IssuePage.safeParse(json);
-  if (!page.success) {
+  try {
+    const { issues, pageInfo } = IssuePage.parse(json);
+    return {
+      tickets: issues.map((issue) => fromIssue(source, issue)),
+      pageInfo,
+    };
+  } catch (error) {
+    if (!(error instanceof z.ZodError)) throw error;
     throw new Error(
-      `list_issues returned an unexpected page: ${z.prettifyError(page.error)}`,
+      `list_issues returned an unexpected page: ${z.prettifyError(error)}`,
     );
   }
-  return page.data;
 }
 
 // The issues of a repository, one page at a time, oldest update first.
 export async function* issuePages(
   mcp: Mcp,
   { owner, repo, since }: Repo & { since?: string },
-): AsyncGenerator<GithubIssue[]> {
+): AsyncGenerator<Ticket[]> {
   let after: string | undefined;
   for (let n = 0; n < MAX_PAGES; n += 1) {
     const text = await mcp.call("list_issues", {
@@ -98,8 +67,8 @@ export async function* issuePages(
       ...(after ? { after } : {}),
       ...(since ? { since } : {}),
     });
-    const { issues, pageInfo } = parsePage(text);
-    yield issues;
+    const { tickets, pageInfo } = parsePage(text, `${owner}/${repo}`);
+    yield tickets;
     if (!pageInfo?.hasNextPage || !pageInfo.endCursor) return;
     if (pageInfo.endCursor === after) {
       throw new Error("list_issues returned the same cursor twice");
@@ -109,36 +78,28 @@ export async function* issuePages(
   throw new Error(`list_issues went past ${MAX_PAGES} pages`);
 }
 
-export const Ticket = z.object({
-  id: z.string(),
-  source: z.string(),
-  number: z.number().int(),
-  title: z.string(),
-  body: z.string(),
-  state: z.string(),
-  assignee: z.string().nullable(),
-  labels: z.array(z.string()),
-  link: z.string(),
-  updatedAt: z.date(),
-});
-export type Ticket = z.infer<typeof Ticket>;
-
 const COLUMNS =
-  "id, source, number, title, body, state, assignee, labels, link, updated_at";
+  "id, source, number, title, body, state, assignee, labels, link, team, team_rule, raw, updated_at, received_at";
+
+const fromJson = (value: unknown) =>
+  typeof value === "string" ? JSON.parse(value) : value;
 
 function toTicket(row: Record<string, unknown>): Ticket {
   return Ticket.parse({
     id: row.id,
     source: row.source,
-    number: Number(row.number),
+    number: row.number === null ? null : Number(row.number),
     title: row.title,
     body: row.body,
     state: row.state,
     assignee: row.assignee ?? null,
-    labels:
-      typeof row.labels === "string" ? JSON.parse(row.labels) : row.labels,
+    labels: fromJson(row.labels),
     link: row.link,
+    team: row.team ?? null,
+    teamRule: row.team_rule ?? null,
+    raw: fromJson(row.raw),
     updatedAt: toDate(row.updated_at),
+    receivedAt: toDate(row.received_at),
   });
 }
 
@@ -152,33 +113,42 @@ async function latestUpdate(source: string): Promise<string | undefined> {
   return latest ? toDate(latest).toISOString() : undefined;
 }
 
-// One statement for a whole page; a repeated issue keeps its last copy.
-async function savePage({ owner, repo }: Repo, issues: GithubIssue[]) {
-  const source = `${owner}/${repo}`;
-  const byNumber = new Map(issues.map((issue) => [issue.number, issue]));
-  if (byNumber.size === 0) return;
+// Writes the tickets in one statement. A repeated id keeps its newest copy,
+// and a copy older than the stored row changes nothing. A source that knows no
+// team leaves the stored one, and received_at stays the first time.
+export async function upsertTickets(tickets: Ticket[]): Promise<void> {
+  const byId = new Map<string, Ticket>();
+  for (const ticket of tickets) {
+    const seen = byId.get(ticket.id);
+    if (!seen || ticket.updatedAt >= seen.updatedAt) {
+      byId.set(ticket.id, ticket);
+    }
+  }
+  if (byId.size === 0) return;
   const params: unknown[] = [];
-  const rows = [...byNumber.values()].map((issue) => {
-    const assignee = issue.assignees?.[0] ?? issue.assignee;
-    params.push(
-      `${source}#${issue.number}`,
-      source,
-      issue.number,
-      issue.title,
-      issue.body ?? "",
-      issue.state.toLowerCase(),
-      assignee ?? null,
-      JSON.stringify(issue.labels ?? []),
-      issue.html_url ??
-        `https://github.com/${owner}/${repo}/issues/${issue.number}`,
-      new Date(issue.updated_at).toISOString(),
-    );
-    const n = params.length - 10;
-    const ph = (i: number) => `$${n + i}`;
-    return `(${[1, 2, 3, 4, 5, 6, 7].map(ph).join(", ")}, ${ph(8)}::jsonb, ${ph(9)}, ${ph(10)})`;
+  const rows = [...byId.values()].map((ticket) => {
+    const values = [
+      ticket.id,
+      ticket.source,
+      ticket.number,
+      ticket.title,
+      ticket.body,
+      ticket.state,
+      ticket.assignee,
+      JSON.stringify(ticket.labels),
+      ticket.link,
+      ticket.team,
+      ticket.teamRule,
+      JSON.stringify(ticket.raw),
+      ticket.updatedAt.toISOString(),
+      ticket.receivedAt.toISOString(),
+    ];
+    const start = params.length;
+    params.push(...values);
+    return `(${values.map((_, i) => `$${start + i + 1}`).join(", ")})`;
   });
   await query(
-    `INSERT INTO tickets (id, source, number, title, body, state, assignee, labels, link, updated_at)
+    `INSERT INTO tickets (${COLUMNS})
      VALUES ${rows.join(", ")}
      ON CONFLICT (id) DO UPDATE SET
        title = excluded.title,
@@ -187,7 +157,11 @@ async function savePage({ owner, repo }: Repo, issues: GithubIssue[]) {
        assignee = excluded.assignee,
        labels = excluded.labels,
        link = excluded.link,
-       updated_at = excluded.updated_at`,
+       team = COALESCE(excluded.team, tickets.team),
+       team_rule = COALESCE(excluded.team_rule, tickets.team_rule),
+       raw = excluded.raw,
+       updated_at = excluded.updated_at
+     WHERE excluded.updated_at >= tickets.updated_at`,
     params,
   );
 }
@@ -199,7 +173,7 @@ export async function pullTickets(mcp: Mcp, repo: Repo): Promise<number> {
   const since = await latestUpdate(source);
   let count = 0;
   for await (const page of issuePages(mcp, { ...repo, since })) {
-    await savePage(repo, page);
+    await upsertTickets(page);
     count += page.length;
   }
   await query(

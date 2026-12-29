@@ -23,6 +23,7 @@ describe("the tool sets", () => {
       "calculator",
       "read_url",
       "save_note",
+      "find_contact",
     ]);
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^[a-z][a-z_]*$/);
@@ -32,8 +33,13 @@ describe("the tool sets", () => {
     expect(
       employeeTools({ tickets: true })
         .map((t) => t.name)
-        .slice(-3),
-    ).toEqual(["find_ticket", "file_ticket", "comment_on_ticket"]);
+        .slice(-4),
+    ).toEqual([
+      "find_ticket",
+      "file_ticket",
+      "comment_on_ticket",
+      "find_contact",
+    ]);
     expect(employeeTools({ tickets: false }).map((t) => t.name)).not.toContain(
       "find_ticket",
     );
@@ -43,7 +49,7 @@ describe("the tool sets", () => {
     const names = employeeTools({ braveSearchKey: "k", tickets: false }).map(
       (t) => t.name,
     );
-    expect(names.at(-1)).toBe("web_search");
+    expect(names.slice(-2)).toEqual(["web_search", "find_contact"]);
   });
 
   it("gives customers the knowledge tools, calculator and read_url: no notes, no web search", () => {
@@ -121,6 +127,77 @@ describe("save_note", () => {
     const [note] = await listNotes();
     expect(note.text).toBe("Remember the lease.");
     expect(answer).toBe(`Saved note ${note.id}.`);
+  });
+});
+
+describe("read_url's cache", () => {
+  it("read_url states the page's age and reads it once", async () => {
+    let fetches = 0;
+    const read = readUrlTool({
+      fetch: async () => {
+        fetches += 1;
+        return new Response("Opening hours: 9 to 5.", {
+          headers: { "content-type": "text/plain" },
+        });
+      },
+      lookup: async () => ["93.184.216.34"],
+    });
+    const url = "https://example.com/hours";
+
+    const first = await read.run({ url });
+    const second = await read.run({ url });
+
+    expect(first).toMatch(/^As of \d{2}:\d{2} UTC:/);
+    expect(first).toContain("Opening hours: 9 to 5.");
+    expect(second).toBe(first);
+    expect(fetches).toBe(1);
+  });
+
+  it("keeps a page for an hour and states when it was fetched", async () => {
+    let time = Date.parse("2026-03-01T23:00:00Z");
+    let fetches = 0;
+    const read = readUrlTool({
+      now: () => time,
+      fetch: async () => {
+        fetches += 1;
+        return new Response(`Version ${fetches}.`, {
+          headers: { "content-type": "text/plain" },
+        });
+      },
+      lookup: async () => ["93.184.216.34"],
+    });
+    const url = "https://example.com/versions";
+    await read.run({ url });
+
+    // 60 minutes on, past midnight: a hit, so the date is stated too.
+    time = Date.parse("2026-03-02T00:00:00Z");
+    const hit = await read.run({ url });
+    expect(hit).toMatch(/^As of 2026-03-01 23:00 UTC:/);
+    expect(hit).toContain("Version 1.");
+    expect(fetches).toBe(1);
+
+    time += 1;
+    await expect(read.run({ url })).resolves.toContain("Version 1.");
+    await new Promise((done) => setTimeout(done, 10));
+    expect(fetches).toBe(2);
+
+    const fresh = await read.run({ url });
+    expect(fresh).toMatch(/^As of 00:00 UTC:/);
+    expect(fresh).toContain("Version 2.");
+  });
+
+  it("cuts a long title", async () => {
+    const read = readUrlTool({
+      fetch: async () =>
+        new Response(`<title>${"t".repeat(1_000)}</title><p>Body</p>`, {
+          headers: { "content-type": "text/html" },
+        }),
+      lookup: async () => ["93.184.216.34"],
+    });
+
+    const answer = await read.run({ url: "https://example.com/long-title" });
+    // The second line is the title; the page's text repeats it in full.
+    expect(answer.split("\n")[1]).toBe("t".repeat(300));
   });
 });
 
