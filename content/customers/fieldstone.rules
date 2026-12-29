@@ -1,0 +1,6 @@
+# Fieldstone's routing rules: which team gets a ticket, by the words in it.
+# The first rule that matches wins. Read after content/rules.rules.
+
+rule route-finance on ticket: route to finance when "invoice", "payment", "refund", "billing"
+rule route-support on ticket: route to support when "broken", "error", "bug", "crash", "outage"
+rule route-operations on ticket: route to operations when "order", "delivery", "shipping", "stock"

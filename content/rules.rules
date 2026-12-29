@@ -1,0 +1,7 @@
+# The product's rules, for every customer: a contact's phone and company, and
+# the invoices that need a second look. Read before the customer's own rules.
+# The language is described in docs/config.md.
+
+rule contact-phone on contact: phone country 1
+rule contact-company on contact: company from email except "gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com"
+rule invoice-finance-lead on invoice: flag finance_lead when total over 5000

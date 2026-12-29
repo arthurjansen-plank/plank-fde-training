@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import raw from "../../../content/rules.json";
-import { parseRules, printRules, RuleSyntaxError } from "@/lib/rule-language";
-import { parseRules as checkRules, type Rule } from "@/lib/rules";
+import {
+  parseRules,
+  printRules,
+  type Rule,
+  RuleSyntaxError,
+} from "@/lib/rule-language";
 
-const table = checkRules(raw);
+const read = (file: string) =>
+  readFileSync(new URL(`../../../content/${file}`, import.meta.url), "utf8");
+
+const table = parseRules(
+  read("rules.rules") + read("customers/fieldstone.rules"),
+);
 
 const phone = "rule p on contact: phone country 1";
 const company = "rule c on contact: company from email";

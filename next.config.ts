@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   // src/lib/knowledge.ts reads these files at run time for slugs that were
   // not prerendered, so the server bundle must ship them.
   outputFileTracingIncludes: {
+    // src/lib/rules.ts reads these when it loads, and the tools, tickets and
+    // workflows of many routes import it, so every server route gets them.
+    "/*": ["./content/rules.rules", "./content/customers/fieldstone.rules"],
     "/policies/*": ["./content/knowledge/policies/**/*.md"],
     // The scoreboard page reads these files on each request.
     "/admin/evals": [

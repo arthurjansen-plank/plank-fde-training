@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { applyRules, parseRules, rules } from "@/lib/rules";
+import { applyRules, loadRules, parseRules, rules } from "@/lib/rules";
 
 const routing = {
   id: "route-finance",
@@ -10,10 +10,34 @@ const routing = {
   words: ["refund"],
 };
 
-describe("the rule file", () => {
-  test("holds 6 rules with unique ids", () => {
-    expect(rules).toHaveLength(6);
-    expect(new Set(rules.map((rule) => rule.id)).size).toBe(6);
+describe("the rule files", () => {
+  test("loads the product's rules, then the customer's", () => {
+    expect(rules.map((rule) => rule.id)).toEqual([
+      "contact-phone",
+      "contact-company",
+      "invoice-finance-lead",
+      "route-finance",
+      "route-support",
+      "route-operations",
+    ]);
+  });
+
+  test("names the file, line and column of a typo", () => {
+    const file = "content/customers/fieldstone.rules";
+    const text = '# routing\nrule a on tikcet: route to finance when "x"';
+    expect(() => loadRules([{ file, text }])).toThrow(
+      `${file}: Line 2, column 11: `,
+    );
+  });
+
+  test("refuses an id used in both files", () => {
+    const text = "rule p on contact: phone country 1";
+    expect(() =>
+      loadRules([
+        { file: "a.rules", text },
+        { file: "b.rules", text },
+      ]),
+    ).toThrow(/the id is used twice/);
   });
 
   test("refuses a duplicate id", () => {
