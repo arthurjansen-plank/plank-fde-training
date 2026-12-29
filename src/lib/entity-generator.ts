@@ -670,7 +670,7 @@ export type SyncResult = {
 };
 
 // Makes the generated files under root match the descriptions. With check, it
-// only says what differs.
+// only says what differs. It never writes over a file without its first line.
 export async function sync(
   descriptions: EntityInput[],
   { root, check }: { root: string; check: boolean },
@@ -687,10 +687,14 @@ export async function sync(
 
   const differing: Difference[] = [];
   const changed: GeneratedFile[] = [];
+  const handWritten: string[] = [];
   for (const file of planned) {
     const current = await readIfThere(join(root, file.path));
     if (current === file.content) continue;
     changed.push(file);
+    if (current !== undefined && !IS_GENERATED.test(current)) {
+      handWritten.push(file.path);
+    }
     differing.push({
       path: file.path,
       reason: current === undefined ? "missing" : "differs",
@@ -702,6 +706,11 @@ export async function sync(
     ...orphans.map((path) => ({ path, reason: "orphan" as const })),
   );
   if (check) return { written: [], removed: [], differing };
+  if (handWritten.length) {
+    throw new Error(
+      `Not overwriting hand-written files: ${handWritten.join(", ")}. Rename the entity, or move them.`,
+    );
+  }
 
   for (const { path, content } of changed) {
     await mkdir(dirname(join(root, path)), { recursive: true });
