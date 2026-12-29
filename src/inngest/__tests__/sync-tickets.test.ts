@@ -8,28 +8,46 @@ const github = vi.hoisted(() => ({
   githubConnect: vi.fn(),
   githubRepo: vi.fn(() => ({ owner: "acme", repo: "app" })),
 }));
-const tickets = vi.hoisted(() => ({ pullTickets: vi.fn() }));
+const tickets = vi.hoisted(() => ({
+  pullTickets: vi.fn(),
+  reconcileTickets: vi.fn(),
+}));
 vi.mock("@/lib/github", () => github);
 vi.mock("@/lib/tickets", () => tickets);
 
 import { syncTickets } from "@/inngest/sync-tickets";
 
-const run = async () =>
+const REQUESTED = { name: "tickets/sync-requested", data: {} };
+const NIGHT = [
+  { name: "tickets/reconcile-requested", data: {} },
+  { name: "inngest/scheduled.timer", data: { cron: "0 3 * * *" } },
+];
+
+const run = async (event: { name: string; data: object } = REQUESTED) =>
   (
     await new InngestTestEngine({ function: syncTickets }).execute({
-      events: [{ name: "tickets/sync-requested", data: {} }],
+      events: [event],
     })
   ).result;
+
+function connected() {
+  const fake = { close: vi.fn(async () => {}) } as unknown as Mcp;
+  github.githubEnabled.mockReturnValue(true);
+  github.githubConnect.mockResolvedValue(fake);
+  return fake;
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe("the ticket sync", () => {
-  it("runs every 15 minutes and on request", () => {
+  it("runs every 15 minutes, at night and on request", () => {
     expect(syncTickets.opts.triggers).toMatchObject([
       { cron: "*/15 * * * *" },
+      { cron: "0 3 * * *" },
       { event: "tickets/sync-requested" },
+      { event: "tickets/reconcile-requested" },
     ]);
   });
 
@@ -40,20 +58,42 @@ describe("the ticket sync", () => {
     });
   });
 
-  it("skips without a repository", async () => {
+  it("skips without a ticketing system", async () => {
     github.githubEnabled.mockReturnValue(false);
-    expect(await run()).toEqual({ skipped: true });
+    for (const event of [REQUESTED, ...NIGHT]) {
+      expect(await run(event)).toEqual({ skipped: true });
+    }
     expect(github.githubConnect).not.toHaveBeenCalled();
     expect(tickets.pullTickets).not.toHaveBeenCalled();
+    expect(tickets.reconcileTickets).not.toHaveBeenCalled();
   });
 
-  it("pulls with one", async () => {
-    const fake = { close: vi.fn(async () => {}) } as unknown as Mcp;
-    github.githubEnabled.mockReturnValue(true);
-    github.githubConnect.mockResolvedValue(fake);
+  it("pulls on request and every 15 minutes", async () => {
+    const fake = connected();
     tickets.pullTickets.mockResolvedValue(3);
     expect(await run()).toEqual({ pulled: 3 });
+    expect(
+      await run({
+        name: "inngest/scheduled.timer",
+        data: { cron: "*/15 * * * *" },
+      }),
+    ).toEqual({ pulled: 3 });
     expect(tickets.pullTickets).toHaveBeenCalledWith(fake, github.githubRepo());
+    expect(tickets.reconcileTickets).not.toHaveBeenCalled();
+    expect(fake.close).toHaveBeenCalled();
+  });
+
+  it("reconciles at night and on request", async () => {
+    const fake = connected();
+    tickets.reconcileTickets.mockResolvedValue({ missed: 1, gone: 2 });
+    for (const event of NIGHT) {
+      expect(await run(event)).toEqual({ missed: 1, gone: 2 });
+    }
+    expect(tickets.reconcileTickets).toHaveBeenCalledWith(
+      fake,
+      github.githubRepo(),
+    );
+    expect(tickets.pullTickets).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalled();
   });
 });

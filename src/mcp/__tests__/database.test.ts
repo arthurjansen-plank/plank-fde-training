@@ -130,6 +130,7 @@ describe("database MCP server", () => {
       "reports",
       "requests",
       "syncs",
+      "ticket_events",
       "tickets",
       "traces",
     ]);
@@ -190,6 +191,7 @@ describe("database MCP server", () => {
         "reports",
         "requests",
         "syncs",
+        "ticket_events",
         "tickets",
         "traces",
       ],
