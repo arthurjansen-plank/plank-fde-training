@@ -141,8 +141,9 @@ Do not add a pnpm or yarn lockfile.
   runs the fleet, and closes each sub-issue, then the ticket, as their issues merge. A blocked one waits for the next wave.
 - `/likeim5 [area]` (a Claude Code skill) explains WorkBot's design, folders, trade-offs and differences from the course
   to an engineer, in a Claude Doc (all of it, or one area); it changes no files and makes no paid calls.
-- `/workflow-map [flow]` (a Claude Code skill) explains one code flow in Portuguese as a page with a Mermaid drawing: who
-  calls whom, when each path is used (code or model), and before/after for a change; it writes `.workflow-map/<date>-<flow>.html`.
+- `/workflow-map [flow]` (a Claude Code skill) explains one code flow in Portuguese: who calls whom, when each path is used
+  (code or model), and before/after for a change; a summary with a text drawing in the terminal, and the full map in
+  `docs/workflow-map/<folder>/<date>-<flow>.md` with Mermaid (an HTML page only when asked).
 - `docs/fleet-tasks.md` is the open batch; a finished batch moves to `docs/fleet/batch-<n>.md`, and numbers go on.
 - `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
   task missing a field and 2 tasks that change one file, and skips tasks already filed.

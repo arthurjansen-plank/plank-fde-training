@@ -5,7 +5,7 @@ description: Explica de forma simples e visual como um fluxo do código funciona
 
 # Workflow Map
 
-Quem usa esta skill quer bater o olho uma vez, entender e conseguir explicar para outra pessoa. O resultado é uma página com um bom desenho, texto no espírito de "me explique como se eu tivesse 5 anos" e a resposta para a pergunta que sempre vem depois: **quando ele usa um caminho e quando usa o outro?**
+Quem usa esta skill quer bater o olho uma vez, entender e conseguir explicar para outra pessoa. O resultado é um resumo no terminal e um mapa em Markdown no repositório, com um bom desenho, texto no espírito de "me explique como se eu tivesse 5 anos" e a resposta para a pergunta que sempre vem depois: **quando ele usa um caminho e quando usa o outro?**
 
 Simples no texto, exato no fato. A pessoa programa: o que ela não tem é a visão de cima. Não use tom infantil e não arredonde a verdade para caber na explicação.
 
@@ -13,24 +13,24 @@ Escreva tudo em português do Brasil, inclusive dentro do desenho. Deixe em ingl
 
 ## Escolha o modo
 
-| Pedido                                                | Modo                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| "como funciona o chat?", "quem chama isso?"           | **Mapa**: um desenho, como está hoje                               |
-| "o que mudou?", "saiu disso pra isso", fim de feature | **Antes/depois**: dois desenhos lado a lado                        |
-| "o que eu mudei hoje / essa semana?"                  | **Resumo do período**: uma página por fluxo que mudou, no máximo 3 |
+| Pedido                                                | Modo                                                            |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| "como funciona o chat?", "quem chama isso?"           | **Mapa**: um desenho, como está hoje                            |
+| "o que mudou?", "saiu disso pra isso", fim de feature | **Antes/depois**: dois desenhos lado a lado                     |
+| "o que eu mudei hoje / essa semana?"                  | **Resumo do período**: um mapa por fluxo que mudou, no máximo 3 |
 
 Se o pedido não disser qual fluxo, use o que concentra as mudanças do git e avise qual escolheu.
 
 ## 1. Entenda o fluxo de verdade
 
-A página é simples, a investigação não. Comece por onde o pedido chega (rota, handler, job, evento de tela) e siga até a resposta sair, lendo o código de cada salto. Nome de arquivo ou de função não prova que a chamada existe.
+O mapa é simples, a investigação não. Comece por onde o pedido chega (rota, handler, job, evento de tela) e siga até a resposta sair, lendo o código de cada salto. Nome de arquivo ou de função não prova que a chamada existe.
 
 ### Descubra o tipo de cada ligação
 
 | Tipo                 | Como reconhecer                                                            | Seta                       |
 | -------------------- | -------------------------------------------------------------------------- | -------------------------- |
 | **Chama**            | uma função chama a outra                                                   | contínua `-->`             |
-| **O modelo escolhe** | a tool está numa lista entregue ao LLM                                     | azul tracejada `-.->`      |
+| **O modelo escolhe** | a tool está numa lista entregue ao LLM                                     | tracejada `-.->`           |
 | **Não confirmada**   | fila, evento, registry, webhook ou MCP em que só um lado aparece no código | `--x` com "não confirmado" |
 
 O segundo tipo é o que mais confunde, porque buscar referências no código não acha a ligação: nenhuma função chama a tool pelo nome. O modelo recebe uma lista, lê as descrições e escolhe. Encontre onde a lista é montada, o código que executa a tool escolhida e o que a tool faz de verdade, lendo o corpo dela.
@@ -47,7 +47,7 @@ Para cada ponto em que o fluxo se divide, responda:
 4. **O que cada caminho faz bem e onde tropeça?** Tire do corpo do código. Exemplo: um `grep` sem `-i` não acha a palavra se a maiúscula for diferente.
 5. **E na dúvida?** Um pedido que poderia ir para os dois lados, e o que acontece com ele. Veja se o código deixa usar os dois caminhos em sequência.
 
-Quando o modelo decide, os exemplos são interpretação: escreva "tende a" e cite o texto que sustenta a leitura. Se nenhum texto diz quando usar cada tool, ou se duas descrições se confundem, conte isso na página, porque costuma ser a causa de o agente escolher errado.
+Quando o modelo decide, os exemplos são interpretação: escreva "tende a" e cite o texto que sustenta a leitura. Se nenhum texto diz quando usar cada tool, ou se duas descrições se confundem, conte isso no mapa, porque costuma ser a causa de o agente escolher errado.
 
 ### Para comparar
 
@@ -104,299 +104,66 @@ flowchart TD
 
 `sequenceDiagram` só entra se o fluxo for complexo (vários agentes conversando, muitas idas e voltas) ou se a pessoa pedir. Nesse caso, some depois do desenho principal, sem trocar.
 
-## 4. Monte a página
+## 4. Entregue em duas partes
 
-Crie `.workflow-map/AAAA-MM-DD-nome-do-fluxo.html` na raiz do repositório, com o modelo abaixo. O desenho precisa de internet; o texto abre sem ela. Não faça commit nem altere o `.gitignore` sem a pessoa pedir.
+A pessoa lê a primeira parte na hora, no terminal, e guarda a segunda para reler ou mostrar a alguém. As duas contam a mesma coisa; a do terminal é o resumo.
 
-Ordem fixa:
+### No terminal: o resumo com o desenho em texto
 
-1. **Título e uma frase**: o que o fluxo faz, ou o que mudou.
-2. **Comparação do dia a dia.**
-3. **Desenho**: um, ou antes e depois.
-4. **Quando ele usa cada caminho**: um cartão por caminho, com quando usa, perguntas de exemplo, o que faz e onde tropeça. Embaixo, quem decide, com base em quê e o que acontece na dúvida. Se o fluxo não se divide, tire esta parte. Se houver mais de um ponto de divisão, faça os cartões do principal e resuma os outros em uma linha.
-5. **Um exemplo**: os passos.
-6. **Se você mexer**: 3 linhas, uma para função, uma para arquivo e uma para arquitetura. Diga o que acontece e se dá erro ou se muda calado.
-7. **Se alguém te perguntar**: 2 a 4 frases prontas para falar em voz alta, dizendo o que é, quando usa cada caminho, quem decide e onde mexer.
-8. **Detalhes técnicos**, recolhido: cada passo com `arquivo:linha`, mudanças internas, pontos de atenção e o commit de base.
+O terminal não desenha Mermaid. Responda no chat com:
 
-```html
-<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TITULO</title>
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0 auto;
-        padding: 36px 20px 56px;
-        max-width: 1120px;
-        background: #fff;
-        color: #1b1f24;
-        font:
-          17px/1.5 system-ui,
-          sans-serif;
-      }
-      h1 {
-        font-size: 30px;
-        line-height: 1.2;
-        margin: 0 0 8px;
-      }
-      h2 {
-        font-size: 21px;
-        margin: 0 0 12px;
-      }
-      h3 {
-        font-size: 18px;
-        margin: 0 0 8px;
-      }
-      .frase {
-        font-size: 20px;
-        margin: 0 0 14px;
-        max-width: 64ch;
-      }
-      .comparacao {
-        margin: 0 0 24px;
-        padding: 14px 18px;
-        background: #fff6dc;
-        border-radius: 10px;
-      }
-      .lado {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-        gap: 20px;
-      }
-      .quadro {
-        border: 1px solid #dde1e6;
-        border-radius: 12px;
-        padding: 16px 18px;
-        overflow-x: auto;
-      }
-      .quadro > h3 {
-        color: #5b636d;
-        font-size: 16px;
-      }
-      .mermaid {
-        margin: 0;
-        text-align: center;
-        font-size: 16px;
-      }
-      .mermaid:not([data-processed]) {
-        visibility: hidden;
-      }
-      .aviso {
-        display: none;
-        color: #5b636d;
-      }
-      .sem-internet .aviso {
-        display: block;
-      }
-      .sem-internet .mermaid {
-        display: none;
-      }
-      .legenda {
-        margin: 12px 0 34px;
-        font-size: 15px;
-        color: #5b636d;
-      }
-      .legenda b {
-        color: #1a56b0;
-      }
-      .caminho {
-        border: 1px solid #dde1e6;
-        border-top: 5px solid #1a56b0;
-        border-radius: 12px;
-        padding: 16px 18px;
-      }
-      .caminho p {
-        margin: 8px 0 0;
-      }
-      .caminho ul {
-        margin: 4px 0 0;
-      }
-      .decide {
-        margin: 16px 0 34px;
-        padding: 14px 18px;
-        background: #eef4fd;
-        border-radius: 10px;
-      }
-      .decide p {
-        margin: 0 0 6px;
-      }
-      .decide p:last-child {
-        margin: 0;
-      }
-      .duas {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-        gap: 28px;
-        margin: 0 0 32px;
-      }
-      ol,
-      ul {
-        margin: 0;
-        padding-left: 24px;
-      }
-      li {
-        margin: 6px 0;
-      }
-      .fala {
-        margin: 0;
-        padding: 16px 20px;
-        border-left: 5px solid #1a56b0;
-        background: #eef4fd;
-        border-radius: 0 10px 10px 0;
-        font-size: 18px;
-      }
-      details {
-        margin-top: 30px;
-        border-top: 1px solid #dde1e6;
-        padding-top: 14px;
-        font-size: 15px;
-      }
-      summary {
-        cursor: pointer;
-        font-weight: 600;
-      }
-      .tabela {
-        overflow-x: auto;
-      }
-      table {
-        border-collapse: collapse;
-        width: 100%;
-        min-width: 560px;
-        margin: 14px 0;
-      }
-      th,
-      td {
-        text-align: left;
-        vertical-align: top;
-        padding: 7px 10px;
-        border-bottom: 1px solid #dde1e6;
-      }
-      code {
-        font:
-          0.88em ui-monospace,
-          monospace;
-        background: #f1f3f5;
-        padding: 1px 5px;
-        border-radius: 4px;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>TITULO</h1>
-    <p class="frase">UMA FRASE</p>
-    <p class="comparacao"><b>É como</b> COMPARACAO</p>
+1. **A frase**: o que o fluxo faz, ou o que mudou.
+2. **O desenho em texto**, num bloco `text`: uma caixa por linha, com quem faz o passo e o arquivo, e uma seta embaixo dizendo o que passa adiante. É o mesmo desenho do Mermaid, com as mesmas caixas.
+3. **Quando ele usa cada caminho**: uma linha por caminho, com um exemplo entre aspas curvas.
+4. **A fala de "se alguém te perguntar".**
+5. **O caminho do mapa em Markdown.**
 
-    <div class="lado">
-      <section class="quadro">
-        <h3>Antes</h3>
-        <p class="aviso">O desenho precisa de internet para aparecer.</p>
-        <pre class="mermaid">DESENHO</pre>
-      </section>
-      <section class="quadro">
-        <h3>Depois</h3>
-        <p class="aviso">O desenho precisa de internet para aparecer.</p>
-        <pre class="mermaid">DESENHO</pre>
-      </section>
-    </div>
-    <p class="legenda">
-      Seta cinza: um código chama o outro.
-      <b
-        >Seta azul tracejada: o modelo lê as opções e escolhe uma. Nenhum código
-        chama direto.</b
-      >
-    </p>
-
-    <h2>Quando ele usa cada CAMINHO</h2>
-    <div class="lado">
-      <section class="caminho">
-        <h3>NOME DO CAMINHO</h3>
-        <p><b>Usa quando</b> SITUACAO</p>
-        <ul>
-          <li>“PERGUNTA DE EXEMPLO”</li>
-        </ul>
-        <p><b>O que faz:</b> …</p>
-        <p><b>Onde tropeça:</b> …</p>
-      </section>
-    </div>
-    <div class="decide">
-      <p><b>Quem decide:</b> …</p>
-      <p><b>Com base em quê:</b> …</p>
-      <p><b>E na dúvida?</b> …</p>
-    </div>
-
-    <div class="duas">
-      <section>
-        <h2>Um exemplo: “PERGUNTA”</h2>
-        <ol>
-          <li>PASSO</li>
-        </ol>
-      </section>
-      <section>
-        <h2>Se você mexer</h2>
-        <ul>
-          <li><b>Na função:</b> …</li>
-          <li><b>No arquivo:</b> …</li>
-          <li><b>Na arquitetura:</b> …</li>
-        </ul>
-      </section>
-    </div>
-    <h2>Se alguém te perguntar</h2>
-    <p class="fala">“FALA PRONTA”</p>
-
-    <details>
-      <summary>Detalhes técnicos</summary>
-      CONTEUDO
-    </details>
-
-    <script
-      src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
-      onerror="document.body.classList.add('sem-internet')"
-    ></script>
-    <script>
-      window.mermaid &&
-        mermaid.initialize({
-          startOnLoad: true,
-          theme: "base",
-          themeVariables: {
-            fontFamily: "system-ui,sans-serif",
-            fontSize: "16px",
-            primaryColor: "#f7f8fa",
-            primaryBorderColor: "#aeb6c0",
-            primaryTextColor: "#1b1f24",
-            lineColor: "#6b737d",
-            edgeLabelBackground: "#ffffff",
-          },
-          flowchart: {
-            useMaxWidth: true,
-            wrappingWidth: 260,
-            nodeSpacing: 36,
-            rankSpacing: 56,
-          },
-          themeCSS:
-            ".edge-pattern-dotted{stroke:#1a56b0!important;stroke-width:3px!important;stroke-dasharray:8 5!important}",
-        });
-    </script>
-  </body>
-</html>
+```text
+[código]  A pergunta chega                       api/chat.ts
+     │ a pergunta
+     ▼
+[modelo]  Escolhe a busca (MUDOU)                agents/chat-agent.ts
+     ├┄┄▶ pergunta aberta, “posso cancelar antes?”
+     │      [código] Busca por significado (RAG)  tools/vector-search.ts
+     │
+     └┄┄▶ cita um termo exato, “cláusula 7”
+            [código] Busca por palavra exata (NOVO)  tools/file-search.ts
 ```
 
-Dentro de `<pre class="mermaid">`, escreva `<` e `>` como `&lt;` e `&gt;`. No modo mapa, use um `.quadro` só, com o título "Como funciona". Na legenda, deixe só as setas que aparecem no desenho. Se não der para gravar arquivo, entregue a mesma ordem em texto no chat, com o desenho em um bloco `mermaid`.
+- `│ ▼` e `├──▶` quando o código chama; `┄┄▶` quando o modelo escolhe; `──x` com "não confirmado".
+- Na seta que sai de uma decisão, diga quando aquele caminho é usado, com o exemplo.
+- Selos entre parênteses: `(NOVO)`, `(MUDOU)`, `(SAIU)`. No antes/depois, faça dois blocos, "Antes" e "Depois", com as caixas na mesma ordem.
+- Até 8 caixas e até 100 colunas, para não quebrar a linha no terminal.
+
+### No repositório: o mapa completo em Markdown
+
+Grave em `docs/workflow-map/<pasta>/AAAA-MM-DD-nome-do-fluxo.md`. A pasta é `dia-<n>` quando o fluxo é de um dia do curso; senão, o tema em kebab-case (`chat`, `regras`). O GitHub desenha os blocos `mermaid`, e os links entre os mapas funcionam.
+
+Na pasta, mantenha um `README.md` de índice: um título, 1 ou 2 frases sobre o que os mapas têm em comum, uma linha por mapa (link e o que ele mostra) e o commit de base. Se o índice já existir, acrescente a linha do mapa novo.
+
+Ordem fixa do mapa:
+
+1. **`# Título`** e uma frase: o que o fluxo faz, ou o que mudou.
+2. **A comparação do dia a dia**, como citação: `> **É como** …`.
+3. **O desenho**: `## Como funciona` com um bloco `mermaid`, ou `## Antes (…)` e `## Depois (…)`, um bloco cada. Embaixo, uma linha de legenda com só as setas que aparecem: "Seta contínua: um código chama o outro. Seta tracejada: o modelo lê as opções e escolhe uma; nenhum código chama direto."
+4. **`## Quando ele usa cada caminho`**: um `###` por caminho, com **Usa quando**, as perguntas de exemplo em lista, **O que faz** e **Onde tropeça**. Depois, **Quem decide**, **Com base em quê** e **E na dúvida?**. Se o fluxo não se divide, tire esta parte. Se houver mais de um ponto de divisão, detalhe o principal e resuma os outros em um parágrafo.
+5. **`## Um exemplo: “…”`**: os passos, numerados.
+6. **`## Se você mexer`**: 3 itens, **Na função**, **No arquivo** e **Na arquitetura**. Diga o que acontece e se dá erro ou se muda calado.
+7. **`## Se alguém te perguntar`**: 2 a 4 frases prontas para falar em voz alta, numa citação.
+8. **`## Detalhes técnicos`**: uma tabela "Passo | Onde" com `arquivo:linha`, depois **Mudanças internas**, **Pontos de atenção** e o commit de base.
+
+Dentro de um rótulo do Mermaid, escreva `<` e `>` como `&lt;` e `&gt;`. Rode `npx prettier --write` nos arquivos. Não faça commit sem a pessoa pedir: o mapa entra por um PR, como qualquer documento.
+
+Página HTML só se a pessoa pedir: o mesmo conteúdo, em `.workflow-map/AAAA-MM-DD-nome-do-fluxo.html`, fora do git.
 
 ## 5. Confira e entregue
 
 - Abra cada `arquivo:linha` dos detalhes e confirme que mostra o que você disse.
-- Cada seta contínua é uma chamada que você leu; cada seta azul é uma tool que está na lista entregue ao modelo.
+- Cada seta contínua é uma chamada que você leu; cada seta tracejada é uma tool que está na lista entregue ao modelo.
 - Os exemplos de "quando usa" batem com a condição do código ou com o texto que o modelo lê.
 - Nenhuma mudança relevante do diff ficou de fora, nem que seja em uma linha nos detalhes.
 - Não invente o motivo de uma mudança. Se o commit, o ticket ou a spec disserem, use; senão, conte só o efeito.
-- Se houver navegador ou Mermaid CLI, renderize e olhe. Um erro de sintaxe estraga o desenho inteiro.
+- Se houver Mermaid CLI ou navegador, renderize o Mermaid e olhe. Um erro de sintaxe estraga o desenho inteiro.
+- O desenho em texto e o Mermaid têm as mesmas caixas e as mesmas setas.
 
-No chat, mande a frase de resumo, a fala de "se alguém te perguntar" e o caminho do arquivo. Nada mais.
-
-Se já existir um mapa do mesmo fluxo em `.workflow-map/`, parta dele: use o commit de base anotado nos detalhes e releia só o que mudou desde então.
+Se já existir um mapa do mesmo fluxo em `docs/workflow-map/`, parta dele: use o commit de base anotado nos detalhes, releia só o que mudou desde então e atualize o mesmo arquivo.
