@@ -35,6 +35,7 @@ mais recente fica por último.
 | [Dia 26](day-26.md) | 23–24 dez. | Auditoria de arquitetura: o cliente como configuração, a pesquisa como um agente só            | #349–#358 |
 | [Dia 27](day-27.md) | 28 dez.    | Um sistema de tickets pelo servidor MCP do GitHub: cópia, 3 ferramentas, uma escrita por chave | #361–#378 |
 | [Dia 28](day-28.md) | 29 dez.    | A camada de dados: um formato por registro, 3 caminhos com o atraso medido, regras, cache      | #386–#413 |
+| [Dia 29](day-29.md) | 29–30 dez. | A configuração como o comportamento: níveis, uma linguagem de regras, um gerador, um grafo     | #415–#437 |
 
 Cada arquivo segue o mesmo roteiro:
 

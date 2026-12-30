@@ -2238,6 +2238,32 @@ choice. The code came from the fleet in 5 waves (F76 to F85).
 
 </details>
 
+<details>
+<summary><b>Day 29</b> · Configuration as the behavior · PRs #415–#437</summary>
+
+What changes by customer is configuration that code reads: settings in 3 levels (the product's defaults, the
+customer's file chosen by `CUSTOMER`, then `ROUTES`), rules in a small language with a grammar, which the model may
+propose and only a person approves, and kinds of record generated from short descriptions. A second customer, Harbor
+Dental, came up from 2 files. `npm run check` runs as a cached Turborepo task graph. `docs/config.md` has the how-to,
+and D23 records the choice. The fleet built 6 tasks (F86 to F91).
+
+| Ticket                       | What                                                                                 | PR               |
+| ---------------------------- | ------------------------------------------------------------------------------------ | ---------------- |
+| WB-165 (WB-171, 174, 177)    | `settings.ts` and `resolve`, the customer out of client code, Harbor Dental          | #420, #429, #431 |
+| WB-166 (WB-172, 175), WB-168 | The rule language and its `.rules` files; `npm run rule` with a dry run and approval | #421, #427, #437 |
+| WB-167 (WB-173, 176)         | `npm run generate` and `--check`; vendors and locations from descriptions            | #422, #428, #430 |
+| WB-169                       | `turbo.json`, cached locally and in CI                                               | #432             |
+| WB-170                       | `docs/config.md`, D23                                                                | #436             |
+
+- **Measured:** 37 lines of description became 16 files and 848 lines; the check takes 2m 35s cold and 258 ms warm on
+  CI (9 of 9 tasks from cache); tests 1,474 → 1,603.
+- **Found:** removing the customer from client code broke about 40 files in a trial run, so a person did it, not an agent.
+- **Learned:** trial-run a brief to size it; configuration needs a schema, or it is code spread across files.
+
+[Full notes →](docs/days/day-29.md)
+
+</details>
+
 ## 🎓 About the course
 
 When a day is done, open the day's page in the course and press
