@@ -59,8 +59,9 @@ Do not add a pnpm or yarn lockfile.
 - `npm test` runs the unit tests once, with Vitest. It skips `*.live.test.ts`: it stays offline.
 - `npm run test:live` runs `src/**/*.live.test.ts` on the real API (under $0.01). Run it
   after changing `src/lib/providers.ts` or the model list, and when a key changes; not in CI.
-- `npm run check` runs lint, format:check, typecheck, test and build, then the site's
-  check (`npm run check -w site`). CI runs this too.
+- `npm run check` runs `turbo run` over `turbo.json`'s task graph: `generate:check` (the generated files match
+  `content/entities/`), lint, format:check, typecheck, test and build, and the site's lint, typecheck and build, in
+  parallel; a task whose inputs didn't change is restored from `.turbo/` (CI caches it). CI runs this too.
 - `npm run dev -w site` starts the public site on port 3001.
 - `npm run loop -- start|ship|merge|report` runs and times the PR loop.
 - `npm run sync:commands` writes OpenCode's `.opencode/commands/<skill>.md` from each skill; run it when a skill changes.

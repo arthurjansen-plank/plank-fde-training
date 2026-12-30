@@ -1119,24 +1119,24 @@ tests need no server. The table is created on the first connection, from
 
 ### Commands
 
-| Command               | What it does                                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm run dev`         | Start the dev server with live reload                                                           |
-| `npm run inngest`     | Start Inngest's dev server (the workflow engine) against the app; runs at http://localhost:8288 |
-| `npm run build`       | Make a production build                                                                         |
-| `npm start`           | Serve the production build (run `build` first)                                                  |
-| `npm test`            | Run the unit tests once with Vitest                                                             |
-| `npm run test:live`   | Run the live tests on the real API (see "Model providers"); costs under $0.01                   |
-| `npm run check`       | Lint, format, types, tests and build, then the site's check: run before a commit                |
-| `npm run dev -w site` | Start the public site on http://localhost:3001                                                  |
-| `npm run format`      | Fix formatting with Prettier                                                                    |
-| `npm run loop`        | Run and time the pull request loop (see below)                                                  |
-| `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment                             |
-| `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                                         |
-| `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")                             |
-| `npm run generate`    | Write each entity's files from `content/entities/`; `-- --check` fails on a difference          |
-| `npm run rule`        | Ask the model for a rule in the rule language; `-- --approve` adds it to the customer's file    |
-| `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                               |
+| Command               | What it does                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`         | Start the dev server with live reload                                                                                        |
+| `npm run inngest`     | Start Inngest's dev server (the workflow engine) against the app; runs at http://localhost:8288                              |
+| `npm run build`       | Make a production build                                                                                                      |
+| `npm start`           | Serve the production build (run `build` first)                                                                               |
+| `npm test`            | Run the unit tests once with Vitest                                                                                          |
+| `npm run test:live`   | Run the live tests on the real API (see "Model providers"); costs under $0.01                                                |
+| `npm run check`       | Generated files, lint, format, types, tests and build, app and site, as a cached task graph (Turborepo): run before a commit |
+| `npm run dev -w site` | Start the public site on http://localhost:3001                                                                               |
+| `npm run format`      | Fix formatting with Prettier                                                                                                 |
+| `npm run loop`        | Run and time the pull request loop (see below)                                                                               |
+| `npm run health`      | Check `/api/health` in one line; `-- --url <base>` for a deployment                                                          |
+| `npm run chat`        | Talk to WorkBot in the terminal (see "Model providers")                                                                      |
+| `npm run scrape`      | Print the supplier records on a public page as JSON (see "Scraper")                                                          |
+| `npm run generate`    | Write each entity's files from `content/entities/`; `-- --check` fails on a difference                                       |
+| `npm run rule`        | Ask the model for a rule in the rule language; `-- --approve` adds it to the customer's file                                 |
+| `npm run browse`      | Drive Chrome toward a task from screenshots (see "Browser agent")                                                            |
 
 Stop the dev server with **Ctrl + C**.
 
