@@ -70,6 +70,10 @@ Não faça checkout, stash nem reset: pode haver trabalho em andamento. Leia a v
 - **Uma comparação do dia a dia**, em duas frases, que combine com o que o código faz. Se ela falhar em algo importante, troque de comparação ou deixe sem.
 - **Um exemplo só**, seguido do começo ao fim em 3 a 5 passos. No antes/depois, escolha um que mostre a diferença.
 
+- **Nada sem tradução.** Todo código, sigla ou nome técnico que aparecer leva o significado na mesma linha, também no desenho e no resumo do terminal. Palavra primeiro, código entre parênteses: "perguntou demais (429)", e não "429". Vale para status HTTP, códigos de saída, nomes de tool, função, tabela e variável.
+- **Peças parecidas, diferença explícita.** Quando duas ou mais peças fazem coisas parecidas (tools que buscam, funções que validam, rotas irmãs), diga o que separa cada uma: que pergunta ela responde, como faz e um exemplo. Uma lista de nomes juntos ("find, grep, cat") não explica nada.
+- **Nomeie o padrão.** Se o fluxo segue um padrão conhecido (RAG, fila, cache, fallback, webhook), diga o nome e em que ele difere da forma mais comum. A pessoa costuma perguntar por ele.
+
 Enriquecer é responder a próxima pergunta da pessoa, não acrescentar volume. Se um trecho não ajuda a entender, a decidir ou a explicar, mande para os detalhes ou corte.
 
 ## 3. Desenhe
@@ -96,9 +100,10 @@ flowchart TD
   classDef saiu fill:#fdeaea,stroke:#c0392b,stroke-width:2px
 ```
 
+- Uma caixa que junta várias peças diz o que cada uma faz, numa linha cada: "find: acha por significado", e não "find, grep, cat".
 - Cada caixa diz o que acontece, em negrito, com o arquivo embaixo. "Busca por palavra exata", e não "FileSearchTool". Caminho longo: use só o final e deixe o completo nos detalhes.
 - Formas: `{{ }}` quando o modelo decide, `{ }` quando o código decide, `[( )]` para dados, `[ ]` para o resto.
-- Seta que sai de uma decisão sempre diz quando aquele caminho é usado, com um exemplo curto entre aspas curvas.
+- Seta que sai de uma decisão sempre diz quando aquele caminho é usado, com um exemplo curto entre aspas curvas. Uma recusa diz o motivo em palavras, com o código entre parênteses.
 - Selos `NOVO` e `MUDOU` no "depois"; `SAIU` no "antes". No modo mapa, sem selos.
 - No antes/depois, mantenha os mesmos ids e a mesma ordem nos dois desenhos, para as peças iguais ficarem perto do mesmo lugar.
 - Texto sempre entre aspas retas, e aspas curvas dentro dele. Não comece um texto com `+`, `-`, `*` ou número com ponto: o Mermaid lê como lista e mostra erro. Não use `end` como id.
@@ -115,7 +120,7 @@ O terminal não desenha Mermaid. Responda no chat com:
 
 1. **A frase**: o que o fluxo faz, ou o que mudou.
 2. **O desenho em texto**, num bloco `text`: uma caixa por linha, com quem faz o passo e o arquivo, e uma seta embaixo dizendo o que passa adiante. É o mesmo desenho do Mermaid, com as mesmas caixas.
-3. **Quando ele usa cada caminho**: uma linha por caminho, com um exemplo entre aspas curvas.
+3. **Quando ele usa cada caminho**: uma linha por caminho, com o que ele faz de diferente dos outros e um exemplo entre aspas curvas.
 4. **A fala de "se alguém te perguntar".**
 5. **O caminho do mapa em Markdown.**
 
@@ -132,7 +137,7 @@ O terminal não desenha Mermaid. Responda no chat com:
 ```
 
 - `│ ▼` e `├──▶` quando o código chama; `┄┄▶` quando o modelo escolhe; `──x` com "não confirmado".
-- Na seta que sai de uma decisão, diga quando aquele caminho é usado, com o exemplo.
+- Na seta que sai de uma decisão, diga quando aquele caminho é usado, com o exemplo. Códigos e nomes, com o significado ao lado.
 - Selos entre parênteses: `(NOVO)`, `(MUDOU)`, `(SAIU)`. No antes/depois, faça dois blocos, "Antes" e "Depois", com as caixas na mesma ordem.
 - Até 8 caixas e até 100 colunas, para não quebrar a linha no terminal.
 
@@ -147,7 +152,7 @@ Ordem fixa do mapa:
 1. **`# Título`** e uma frase: o que o fluxo faz, ou o que mudou.
 2. **A comparação do dia a dia**, como citação: `> **É como** …`.
 3. **O desenho**: `## Como funciona` com um bloco `mermaid`, ou `## Antes (…)` e `## Depois (…)`, um bloco cada. Embaixo, uma linha de legenda com só as setas que aparecem: "Seta contínua: um código chama o outro. Seta tracejada: o modelo lê as opções e escolhe uma; nenhum código chama direto."
-4. **`## Quando ele usa cada caminho`**: um `###` por caminho, com **Usa quando**, as perguntas de exemplo em lista, **O que faz** e **Onde tropeça**. Depois, **Quem decide**, **Com base em quê** e **E na dúvida?**. Se o fluxo não se divide, tire esta parte. Se houver mais de um ponto de divisão, detalhe o principal e resuma os outros em um parágrafo.
+4. **`## Quando ele usa cada caminho`**: um `###` por caminho, com **Usa quando**, as perguntas de exemplo em lista, **O que faz** e **Onde tropeça**. Depois, **Quem decide**, **Com base em quê** e **E na dúvida?**. Se o fluxo não se divide, tire esta parte. Se houver mais de um ponto de divisão, detalhe o principal e resuma os outros em um parágrafo, com cada recusa ou código dito em palavras. Quando há peças parecidas, comece a parte com uma tabela "Peça | Que pergunta responde | Como faz | Exemplo", antes dos `###`.
 5. **`## Um exemplo: “…”`**: os passos, numerados.
 6. **`## Se você mexer`**: 3 itens, **Na função**, **No arquivo** e **Na arquitetura**. Diga o que acontece e se dá erro ou se muda calado.
 7. **`## Se alguém te perguntar`**: 2 a 4 frases prontas para falar em voz alta, numa citação.
@@ -164,6 +169,7 @@ Página HTML só se a pessoa pedir: o mesmo conteúdo, em `.workflow-map/AAAA-MM
 - Os exemplos de "quando usa" batem com a condição do código ou com o texto que o modelo lê.
 - Nenhuma mudança relevante do diff ficou de fora, nem que seja em uma linha nos detalhes.
 - Não invente o motivo de uma mudança. Se o commit, o ticket ou a spec disserem, use; senão, conte só o efeito.
+- Releia o desenho e o resumo como quem nunca viu o código. Todo código, sigla e nome tem o significado ao lado? Peças parecidas têm a diferença dita? O padrão tem nome? Se não, corrija antes de entregar.
 - Se houver Mermaid CLI ou navegador, renderize o Mermaid e olhe. Um erro de sintaxe estraga o desenho inteiro.
 - O desenho em texto e o Mermaid têm as mesmas caixas e as mesmas setas.
 
