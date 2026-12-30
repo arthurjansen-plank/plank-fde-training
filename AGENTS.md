@@ -234,6 +234,8 @@ Do not add a pnpm or yarn lockfile.
   to check each agent loads the policy.
 - `docs/architecture.md` explains the system in 3 pages: the agents, data, tradeoffs and what is missing. Update it
   when one of those changes (a new agent, table, model or outside service).
+- `docs/workflow-map/<day>/` holds flow maps in Portuguese (`/workflow-map`), as Markdown with Mermaid drawings, one
+  file per flow and a `README.md` index; GitHub draws them.
 - `docs/days/` holds the course journal, one `day-<n>.md` per day: what was
   built, numbers, lessons. Add to it when a day ends; README links each day.
 - Some folders have their own `AGENTS.md` with rules for that folder only; read it before working
