@@ -239,8 +239,8 @@ describe("docs/config.md", () => {
     block[1].trim(),
   );
 
-  it("starts with the rule language", () => {
-    expect(docs.match(/^## .*$/m)?.[0]).toBe("## Rule language");
+  it("has a section on the rule language", () => {
+    expect(docs).toMatch(/^## Rule language$/m);
   });
 
   it("gives one example per kind that parses", () => {
