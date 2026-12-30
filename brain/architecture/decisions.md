@@ -228,4 +228,4 @@ archived.
   would restore a stale result.
 - **To reverse:** Set the routes back in `routing.ts` and read `content/customers/fieldstone.json` without `CUSTOMER`;
   turn `.rules` back into JSON with `parseRules` once; delete `content/entities/` and keep the generated files as
-  ordinary code; point `npm run check` back at the chained scripts. The Day 29 PRs are #415 to #4xx.
+  ordinary code; point `npm run check` back at the chained scripts. The Day 29 PRs are #415 to #437.
