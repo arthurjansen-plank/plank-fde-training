@@ -75,3 +75,7 @@ enabled = true
 [[skills.config]]
 path = ".claude/skills/pre-deploy/SKILL.md"
 enabled = true
+
+[[skills.config]]
+path = ".claude/skills/workflow-map/SKILL.md"
+enabled = true
