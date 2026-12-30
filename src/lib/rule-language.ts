@@ -64,7 +64,7 @@ const Rules = z.array(Rule).superRefine((list, ctx) => {
 
 export const checkRules = (input: unknown): Rule[] => Rules.parse(input);
 
-const grammar = ohm.grammar(String.raw`
+export const RULE_GRAMMAR = String.raw`
   Rules {
     Table = Rule*
 
@@ -110,7 +110,9 @@ const grammar = ohm.grammar(String.raw`
     space += comment
     comment = "#" (~"\n" any)*
   }
-`);
+`;
+
+const grammar = ohm.grammar(RULE_GRAMMAR);
 
 export class RuleSyntaxError extends Error {
   override name = "RuleSyntaxError";
