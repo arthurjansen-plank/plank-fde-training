@@ -17,7 +17,8 @@ Measured on 2026-12-22 with `npm run routes -- --runs 2`.
 
 ## The layer, and what leaks through it
 
-Every call site names a task: `modelFor("triage")` (`src/lib/routing.ts`). The routing table gives the task's
+Every call site names a task: `modelFor("triage")` (`src/lib/routing.ts`). The routing table, resolved from the
+product's defaults, the customer's file and `ROUTES` (`config.settings.routes`, `docs/config.md`), gives the task's
 routes in order, a provider and a size each. `chain` (`src/lib/fallback.ts`) tries them in that order, and
 `traced` (`src/lib/tracing.ts`) records every call, failed ones included. The AI SDK gives both providers one
 interface, so a call site never names a provider.

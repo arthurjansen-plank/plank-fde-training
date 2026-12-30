@@ -205,3 +205,27 @@ archived.
 - **To reverse:** Remove the webhook route and the nightly trigger to go back to the pull alone; empty
   `content/rules.json` to stop the rules. To remove it all, revert the Day 28 PRs (#386 to #412) and drop the
   `contacts` and `ticket_events` tables and the 4 columns added to `tickets`.
+
+## D23: Configuration in levels, rules in a language, records from descriptions
+
+- **Decided:** What changes from customer to customer is configuration read in one order: the product's defaults
+  (`content/defaults.json`), the customer's file (`content/customers/<id>.json`, chosen by `CUSTOMER`), then `ROUTES`,
+  resolved once by `resolve` in `src/lib/settings.ts`. The Day 28 rule table is a small language with a BNF grammar and
+  an Ohm parser (`src/lib/rule-language.ts`): the product's rules in `content/rules.rules`, a customer's routing rules in
+  its `<id>.rules`. The model may propose a rule; the parser and a dry run check it, and only a person's `--approve`
+  adds it. A kind of record (`vendor`, `location`) is a JSON description that `npm run generate` turns into its table,
+  module, route, page and test, and `npm run check` fails when a generated file differs. The check runs as a Turborepo
+  task graph with a cache. One deployable still; no `apps/` and `packages/` split. (Day 29, 2026-12-30)
+- **Why:** Harbor Dental came up from 2 files and no code. A rule line reads in a diff, a model can write it, and one
+  parser checks both; JSON rules didn't read well and a model's JSON had no grammar to fail against. 37 lines of
+  description became 848 lines of code nobody writes by hand. The task graph restores a warm check in 258 ms on CI,
+  against 2m 35s cold (`docs/config.md`). A package with one reader is a layer, not a boundary, so the split waits for
+  a second app.
+- **Kept, and its cost:** A grammar is code to keep: a new kind of rule is a grammar change, its semantics and its
+  printer. The generator (725 lines) is harder to change than the 16 files it writes, and it covers create and list
+  only. `CUSTOMER` is one customer per deployment: the database, knowledge base and traces are not split. `SAFETY` in
+  the chat's prompt still names Fieldstone's teams. Turborepo is one more tool, and a missing input in `turbo.json`
+  would restore a stale result.
+- **To reverse:** Set the routes back in `routing.ts` and read `content/customers/fieldstone.json` without `CUSTOMER`;
+  turn `.rules` back into JSON with `parseRules` once; delete `content/entities/` and keep the generated files as
+  ordinary code; point `npm run check` back at the chained scripts. The Day 29 PRs are #415 to #4xx.

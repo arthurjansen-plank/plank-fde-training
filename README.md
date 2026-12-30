@@ -826,9 +826,12 @@ The copy stays fresh 3 ways (`docs/data-layer.md`): the 15-minute pull,
 `GITHUB_WEBHOOK_SECRET` here and in the repository's webhook), and a
 reconciliation at 03:00 UTC. Every issue and request becomes one `Ticket`, and
 every assignee and document sender one `Contact`, which `find_contact` searches
-(a phone typed any way). The rules in `content/rules.json` run first: a ticket's
+(a phone typed any way). The rules in `content/rules.rules` and the customer's
+`.rules` file run first: a ticket's
 team from its words, a phone in E.164, a company from an email's domain, and an
-invoice over $5,000 held for the finance lead (D22).
+invoice over $5,000 held for the finance lead (D22). How to bring up a customer,
+add a rule or generate a kind of record from a description is in
+[`docs/config.md`](docs/config.md) (D23).
 
 An Inngest function pulls the same copy every 15 minutes, one run at a time. In
 the terminal chat, `find_ticket` searches the copy, and `file_ticket` and

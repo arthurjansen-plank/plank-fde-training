@@ -31,7 +31,14 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
   and `WorkRequest` take any team, and `requestModel(teams)` builds the ones that check it. `src/lib/requests.ts` builds
   them from the customer's `TEAMS` (`NewRequest`, `parseRequestFilters`, …) and holds the queries. A client component
   gets the assistant's name and the team names as props, never from `customer.ts`.
-- `src/lib/config.ts` holds the app's typed settings, built from `env`.
+- `src/lib/config.ts` holds the app's typed settings, built from `env`; `config.settings` is the resolved settings.
+- `src/lib/settings.ts` is pure (no `config`, no customer): `TASKS`, `ROUTE_NAMES`, `parseRoutes`, `Settings`,
+  `Overrides` and `resolve(defaults, overrides, routes)`, the one order of precedence (`docs/config.md`, D23).
+- `src/lib/rule-language.ts` is the rule language: the Ohm grammar, `parseRules(text)` (a `RuleSyntaxError` with line
+  and column) and `printRules(rules)`; a table printed and parsed is the same table. A new kind of rule changes the
+  grammar, the semantics, the printer and the BNF in `docs/config.md` together.
+- `src/lib/entity-model.ts` (`Entity`) and `src/lib/entity-generator.ts` (`generate`, `index`, `sync`) turn
+  `content/entities/*.json` into code; never edit a file that starts with "Generated from", change its description.
 - `src/lib/providers.ts` calls the model providers for the terminal: `anthropic()` and
   `openai()` return the same `Provider`; each model lists its price per million tokens, and
   `costOf(modelId, usage)` prices tokens with it, cached ones at their own rate (undefined for an unlisted model).
@@ -239,7 +246,8 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   blindly. Ticket titles are written by others: `find_ticket` marks them as data. See `docs/integrations.md`, D21.
 - `src/lib/unified.ts` is the one shape per record: `Ticket` (`fromIssue`, `fromRequest`) and `Contact` (`fromLogin`,
   `fromDocument`), each with the provider's record in `raw`; it runs the rules on the way in. `src/lib/rules.ts` parses
-  `content/rules.json` when it loads (a duplicate id or an unknown team stops it); `applyRules(on, record)` returns the
+  `content/rules.rules` and the customer's `<id>.rules` when it loads, through `rule-language.ts` (a typo with its line
+  and column, a duplicate id or an unknown team stops it); `applyRules(on, record)` returns the
   record and each change. `src/lib/contacts.ts` writes and finds contacts (`keepKnown`: a document's sender only fills
   blanks). `tickets.ts` logs each path's lag in `ticket_events` (`logLag`, `reconcileTickets`, `lagSummary`);
   `POST /api/github-webhook` checks GitHub's signature before it parses. See `docs/data-layer.md`, D22.

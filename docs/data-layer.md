@@ -46,8 +46,9 @@ it needs a public address (below).
 
 ## Rules before the model
 
-`content/rules.json` holds 6 ordered rules; `src/lib/rules.ts` parses them when it loads (a duplicate id or a team
-missing from the customer's file stops it) and `applyRules(on, record)` returns the record and each change. A rule
+6 ordered rules, written in the rule language (`docs/config.md`): the product's 3 in `content/rules.rules`, then the
+customer's routing rules in `content/customers/<id>.rules`. `src/lib/rules.ts` parses both when it loads (a typo with
+its line and column, a duplicate id or a team missing from the customer's file stops it) and `applyRules(on, record)` returns the record and each change. A rule
 that changes nothing writes no change.
 
 | Rule                   | On      | Does                                                         | Applied in                              |
