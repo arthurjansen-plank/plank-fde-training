@@ -6,7 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const schema = vi.hoisted(() => ({ text: "" }));
 vi.mock("@/lib/schema", () => ({
   get SCHEMA() {
-    return schema.text;
+    // What the real schema also does: query() runs as workbot_app.
+    return `
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'workbot_app') THEN
+          CREATE ROLE workbot_app;
+        END IF;
+      END $$;
+      ${schema.text}
+      GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO workbot_app;`;
   },
 }));
 

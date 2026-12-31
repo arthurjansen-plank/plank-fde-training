@@ -6,6 +6,10 @@
 import { TABLES } from "@/lib/entities/tables";
 
 export const SCHEMA = `
+-- One run at a time: 2 servers starting together would otherwise deadlock on
+-- the table locks at the end. Held until the run's transaction ends.
+SELECT pg_advisory_xact_lock(hashtext('workbot_schema'));
+
 CREATE TABLE IF NOT EXISTS requests (
   seq        bigint GENERATED ALWAYS AS IDENTITY,
   id         uuid PRIMARY KEY,
@@ -329,4 +333,66 @@ CREATE TABLE IF NOT EXISTS credentials (
 );
 
 ${TABLES.join("\n\n")}
+
+-- Tenancy. Keep it last, so it covers every table above, and any added later.
+-- The app queries as workbot_app (src/lib/db.ts), which owns nothing: the
+-- policy limits it to the rows of app.tenant, whatever a query forgets.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'workbot_app') THEN
+    CREATE ROLE workbot_app NOLOGIN NOBYPASSRLS;
+  END IF;
+EXCEPTION
+  -- Another database of the same server made it at the same moment.
+  WHEN duplicate_object OR unique_violation THEN NULL;
+END $$;
+
+GRANT workbot_app TO CURRENT_USER;
+
+-- An empty app.tenant counts as none: it is what a pooled connection holds
+-- after a transaction's own setting ends. A row that was there before gets the
+-- tenant the schema is applied with; with none, it stays nobody's (no policy
+-- shows it) until a run that has one.
+DO $$
+DECLARE
+  item record;
+  own  constant text := $sql$nullif(current_setting('app.tenant', true), '')$sql$;
+BEGIN
+  FOR item IN
+    SELECT oid, oid::regclass AS name FROM pg_class
+    WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'p')
+    ORDER BY relname
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+                   WHERE attrelid = item.oid AND attname = 'tenant'
+                     AND NOT attisdropped) THEN
+      EXECUTE format('ALTER TABLE %s ADD COLUMN tenant text DEFAULT %s',
+                     item.name, own);
+    END IF;
+    IF NOT (SELECT attnotnull FROM pg_attribute
+            WHERE attrelid = item.oid AND attname = 'tenant') THEN
+      -- Forced, the owner would not see the rows that have no tenant.
+      EXECUTE format('ALTER TABLE %s NO FORCE ROW LEVEL SECURITY', item.name);
+      EXECUTE format('UPDATE %s SET tenant = %s WHERE tenant IS NULL',
+                     item.name, own);
+      BEGIN
+        EXECUTE format('ALTER TABLE %s ALTER COLUMN tenant SET NOT NULL',
+                       item.name);
+      EXCEPTION WHEN not_null_violation THEN NULL;
+      END;
+    END IF;
+    EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', item.name);
+    EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', item.name);
+    EXECUTE format('DROP POLICY IF EXISTS tenant_only ON %s', item.name);
+    EXECUTE format(
+      'CREATE POLICY tenant_only ON %s USING (tenant = %s) WITH CHECK (tenant = %s)',
+      item.name, own, own);
+  END LOOP;
+
+  EXECUTE format(
+    'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO workbot_app',
+    current_schema());
+  EXECUTE format('GRANT USAGE ON ALL SEQUENCES IN SCHEMA %I TO workbot_app',
+                 current_schema());
+END $$;
 `;

@@ -8,12 +8,19 @@ import { SCHEMA } from "@/lib/schema";
 // - postgres.js for a postgres:// server;
 // - PGlite, Postgres compiled to WebAssembly, for memory:// and .data/pg.
 // Both speak the same SQL, so tests on PGlite cover the real queries.
+//
+// Every query runs as APP_ROLE with app.tenant set to the deployment's
+// customer, so row-level security (src/lib/schema.ts) limits it to that
+// customer's rows. Only the schema runs as the connecting user, the owner.
+
+const APP_ROLE = "workbot_app";
 
 export type Row = Record<string, unknown>;
 
 export type Connection = {
   query(text: string, params: unknown[]): Promise<Row[]>;
-  // Runs SQL text that may hold several statements, without params.
+  // Runs SQL text that may hold several statements, without params, as the
+  // owner. For the schema only.
   exec(text: string): Promise<void>;
   // The schema this connection has applied (or is applying), and when it is done.
   schema: string;
@@ -48,10 +55,23 @@ async function connect(database: Database): Promise<Connection> {
     });
     const db: Connection = {
       // unsafe() only means "raw SQL text": values still travel as $1, $2.
+      // The role and tenant last one transaction, which a connection pooler
+      // keeps on one server connection.
       query: async (text, params) =>
-        (await sql.unsafe(text, params as never[])) as unknown as Row[],
+        (await sql.begin(async (tx) => {
+          await tx.unsafe(
+            "SELECT set_config('role', $1, true), set_config('app.tenant', $2, true)",
+            [APP_ROLE, config.customer],
+          );
+          return tx.unsafe(text, params as never[]);
+        })) as unknown as Row[],
       exec: async (text) => {
-        await sql.unsafe(text);
+        await sql.begin(async (tx) => {
+          await tx.unsafe("SELECT set_config('app.tenant', $1, true)", [
+            config.customer,
+          ]);
+          await tx.unsafe(text);
+        });
       },
       schema: "",
       ready: Promise.resolve(),
@@ -71,8 +91,16 @@ async function connect(database: Database): Promise<Connection> {
   });
   const db: Connection = {
     query: async (text, params) => (await pglite.query<Row>(text, params)).rows,
+    // One connection, so the role stays set between queries: step up to apply
+    // the schema, then down again. A first run that fails leaves no role to
+    // step down to, and its connection is thrown away.
     exec: async (text) => {
+      await pglite.exec("RESET ROLE");
+      await pglite.query("SELECT set_config('app.tenant', $1, false)", [
+        config.customer,
+      ]);
       await pglite.exec(text);
+      await pglite.exec(`SET ROLE ${APP_ROLE}`);
     },
     schema: "",
     ready: Promise.resolve(),

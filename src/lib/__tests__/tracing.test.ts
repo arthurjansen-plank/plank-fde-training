@@ -85,11 +85,13 @@ describe("the traces table", () => {
       `INSERT INTO traces (at, tenant, name, model, input, output, cached, ok)
        VALUES (now(), 'api', 'intake', 'm', 1, 1, 0, true)`,
     );
+    // As src/lib/db.ts does before it applies the schema.
+    await db.query("SELECT set_config('app.tenant', 'acme', false)");
     await db.exec(SCHEMA);
     await db.exec(SCHEMA);
     const { rows: kept } = await db.query("SELECT * FROM traces");
-    expect(kept).toMatchObject([{ caller: "api" }]);
-    expect(kept[0]).not.toHaveProperty("tenant");
+    // The old column's value moved to caller; tenant is now the customer.
+    expect(kept).toMatchObject([{ caller: "api", tenant: "acme" }]);
     await db.close();
   });
 });
