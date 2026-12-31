@@ -52,6 +52,10 @@ export type AppConfig = {
   // What /admin/prompts asks for before a change in production
   // (src/lib/admin.ts); without it, production refuses every change.
   adminPassword: string | undefined;
+  // SECRETS_KEY seals stored tokens (src/lib/secrets.ts), and
+  // SECRETS_KEY_PREVIOUS still opens what the key before it sealed, while a
+  // reseal moves them. Each is 32 bytes; undefined when not set.
+  secrets: { key: Buffer | undefined; previous: Buffer | undefined };
   // When src/inngest/watch.ts tells the team about the spend.
   alerts: { dailyDollars: number };
   // CUSTOMER: the customer this deployment serves, content/customers/<id>.json
@@ -143,6 +147,21 @@ export function toDailyDollars(value: string | undefined): number {
   throw new Error("ALERT_DAILY_DOLLARS must be an amount, such as 5 or 2.50");
 }
 
+// A sealing key: 32 bytes written in base64, or nothing. Anything else is
+// refused at start, so a mistyped key never seals a token.
+export function toSecretsKey(
+  name: string,
+  value: string | undefined,
+): Buffer | undefined {
+  if (!value?.trim()) return undefined;
+  const text = value.trim();
+  const key = Buffer.from(text, "base64");
+  if (key.length === 32 && key.toString("base64") === text) return key;
+  throw new Error(
+    `${name} must be 32 bytes in base64 (openssl rand -base64 32 makes one)`,
+  );
+}
+
 // Fallbacks for your machine, where Vercel sets no variables.
 const LOCAL_COMMIT = "local";
 
@@ -202,6 +221,10 @@ export const config: AppConfig = {
     signingKey: env.inngestSigningKey || undefined,
   },
   adminPassword: env.adminPassword || undefined,
+  secrets: {
+    key: toSecretsKey("SECRETS_KEY", env.secretsKey),
+    previous: toSecretsKey("SECRETS_KEY_PREVIOUS", env.secretsKeyPrevious),
+  },
   alerts: { dailyDollars: toDailyDollars(env.alertDailyDollars) },
   customer: customerId,
   settings: resolve(defaults, customer.settings, env.routes),

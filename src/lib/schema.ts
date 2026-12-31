@@ -272,5 +272,47 @@ CREATE TABLE IF NOT EXISTS ticket_events (
 
 CREATE INDEX IF NOT EXISTS ticket_events_by_time ON ticket_events (at DESC);
 
+-- The people and services that sign in (src/lib/auth.ts), each with one role:
+-- a viewer reads, an agent also acts, an admin also administers.
+CREATE TABLE IF NOT EXISTS users (
+  id         text PRIMARY KEY,
+  name       text NOT NULL,
+  kind       text NOT NULL CHECK (kind IN ('person', 'service')),
+  role       text NOT NULL CHECK (role IN ('viewer', 'agent', 'admin')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- A user's keys: never the key, only its hash, and its last 4 characters to
+-- tell keys apart. A user may hold 2 at once, to replace one without a gap.
+CREATE TABLE IF NOT EXISTS keys (
+  id           text PRIMARY KEY,
+  user_id      text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  hash         text NOT NULL UNIQUE,
+  last4        text NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz,
+  revoked_at   timestamptz
+);
+
+-- A signed-in browser: the hash of its cookie, the key it signed in with
+-- (revoking the key ends the session) and when it ends.
+CREATE TABLE IF NOT EXISTS sessions (
+  hash       text PRIMARY KEY,
+  key_id     text NOT NULL REFERENCES keys (id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+
+-- A user's own token for another system (src/lib/credentials.ts), sealed by
+-- src/lib/secrets.ts; fingerprint names the key that sealed it.
+CREATE TABLE IF NOT EXISTS credentials (
+  user_id     text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  provider    text NOT NULL,
+  sealed      text NOT NULL,
+  fingerprint text NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, provider)
+);
+
 ${TABLES.join("\n\n")}
 `;
