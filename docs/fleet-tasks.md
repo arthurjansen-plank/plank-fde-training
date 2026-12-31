@@ -4,163 +4,194 @@ The open batch: small tasks for the agent fleet, written with `/brief` or `/line
 tasks). `node scripts/fleet.mjs file docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`. Numbers go
 on from the batches in `docs/fleet/`, so a new task never shares a title with a filed one; a finished batch moves there.
 
-## F92: Rename the traces' tenant column to caller
+## F95: Force row-level security on every table as workbot_app
 
 ### Goal
 
-`traces.tenant` and the trace context's `tenant` name whom a model call served (a visitor, `terminal`, `eval`), not the
-customer. Renaming them to `caller` frees the word "tenant" for the customer a deployment serves, which the next task
-adds to every table. Part of WB-179: Rename the traces' and cache's tenant column to caller.
+Every table gets a `tenant` column and a forced row-level security policy, and the app queries as `workbot_app`, a role
+that owns nothing and bypasses nothing. A query that forgets its filter then still sees only its customer's rows: the
+database decides, not the code. Part of WB-180: Force row-level security on every table as workbot_app.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/schema.ts` creates `traces` with `caller text NOT NULL`, and after it a guarded migration (a `DO` block)
-      renames an old `tenant` column to `caller` only when `tenant` exists and `caller` does not, so the schema applies
-      twice, and to a database made before this change, without an error.
-- [ ] In `src/lib/tracing.ts`: `TraceContext.caller`, `currentCaller()`, `callerName()`, and `traceSummary` returns
-      `callers` with a `caller` field; `spend(ctx)` takes `ctx.caller`. No `tenant` is left in the file.
-- [ ] `src/lib/cache.ts` keeps one cache per caller, through `currentCaller()`.
-- [ ] Every `withTrace({ tenant, … })` in the app, the CLIs and the tests passes `caller`; `/admin/traces` says "Spend
-      by caller".
-- [ ] `README.md`, `AGENTS.md` and `src/AGENTS.md` say caller where they meant the traces' tenant.
-- [ ] `npm run check` passes.
+- [ ] At its end, `SCHEMA` in `src/lib/schema.ts` creates the role `workbot_app` if missing (`NOLOGIN`, no `BYPASSRLS`),
+      makes the current user a member of it, and grants it `SELECT, INSERT, UPDATE, DELETE` on every table and `USAGE`
+      on every sequence of the current schema.
+- [ ] One `DO` block loops over every table of the current schema, generated entity tables included, so a table added
+      later is covered without code: it adds `tenant text NOT NULL DEFAULT current_setting('app.tenant', true)` when
+      missing, `ENABLE` and `FORCE ROW LEVEL SECURITY`, and one policy `tenant_only` (dropped and created again)
+      `USING` and `WITH CHECK` `tenant = current_setting('app.tenant', true)`.
+- [ ] `src/lib/db.ts` sets `app.tenant` to `config.customer` before applying the schema, so rows that exist get the
+      deployment's tenant, and runs every `query` as `workbot_app` with that tenant. postgres.js: each query runs in a
+      transaction that starts with `set_config('role', 'workbot_app', true)` and `set_config('app.tenant', $1, true)`,
+      which works through a connection pooler. PGlite: the owner applies the schema, then steps down with `SET ROLE`
+      on its one connection, and steps back up (`RESET ROLE`) before the schema applies again in dev.
+- [ ] Tests in `src/lib/__tests__/tenancy.test.ts`: 2 tenants on one database read only their own rows; a write naming
+      the other tenant is refused; a connection with no tenant reads nothing and writes nothing; `workbot_app` owns no
+      table and is neither superuser nor `BYPASSRLS`; every table has row security forced; the schema applies twice.
+- [ ] The whole suite passes with the app querying as `workbot_app`. `npm run check` passes.
 
 ### Constraints
 
-A rename only: no behavior changes, and no new column. Leave `src/lib/__tests__/tenant.test.ts` (it is about customers,
-the new meaning) and `brain/architecture/decisions.md` (a record of what was decided) as they are. Change only the files
-below; `git grep -n tenant` afterwards should show only those 2 files, the schema's migration and the docs about
-customers. `promptOf(name, tenant)` in `src/lib/prompts.ts` becomes `promptOf(name, caller)`;
-`src/test/consistency.test.tsx` may check the `withTrace` call shape.
+Don't change the natural keys or any `ON CONFLICT` (the next task does). Don't change `src/lib/auth.ts`,
+`src/lib/tracing.ts` or any other module's queries: they must work unchanged, because the default fills `tenant`. Change
+only the files below. Production runs on Neon: don't rely on startup options a pooler may refuse; a person checks the
+live database after the merge.
 
 ### Related code and docs
 
 - changes: `src/lib/schema.ts`
-- changes: `src/lib/tracing.ts`
+- changes: `src/lib/db.ts`
+- changes: `src/lib/__tests__/tenancy.test.ts`
+- changes: `src/lib/__tests__/db.test.ts`
 - changes: `src/lib/__tests__/tracing.test.ts`
-- changes: `src/lib/cache.ts`
-- changes: `src/lib/__tests__/cache.test.ts`
-- changes: `src/lib/prompts.ts`
-- changes: `src/lib/route-eval.ts`
-- changes: `src/lib/__tests__/route-eval.test.ts`
-- changes: `src/lib/session.ts`
-- changes: `src/lib/__tests__/session.test.ts`
-- changes: `src/app/admin/traces/traces.tsx`
-- changes: `src/app/admin/traces/__tests__/traces.test.tsx`
-- changes: `src/app/requests/new/actions.ts`
-- changes: `src/app/requests/[id]/actions.ts`
-- changes: `src/app/api/chat/route.ts`
-- changes: `src/app/api/chat/__tests__/route.test.ts`
-- changes: `src/app/api/intake/route.ts`
-- changes: `src/app/api/intake/__tests__/route.test.ts`
-- changes: `src/app/api/voice/route.ts`
-- changes: `src/app/api/generate/route.ts`
-- changes: `src/app/api/documents/route.ts`
-- changes: `src/inngest/document-approval.ts`
-- changes: `src/inngest/__tests__/document-approval.test.ts`
-- changes: `src/inngest/__tests__/watch.test.ts`
-- changes: `src/test/consistency.test.tsx`
-- changes: `cli/eval.ts`
-- changes: `cli/eval-calibrate.ts`
-- changes: `cli/eval-generate.ts`
-- changes: `cli/routes.ts`
-- changes: `README.md`
-- changes: `AGENTS.md`
-- changes: `src/AGENTS.md`
-- reads: `src/lib/db.ts`
+- changes: `src/mcp/__tests__/database.test.ts`
+- reads: `src/lib/config.ts`
+- reads: `src/lib/entities/tables.ts`
+- reads: `src/mcp/database.ts`
 
 ### Test
 
-Write first, in `src/lib/__tests__/tracing.test.ts`: "renames an old tenant column to caller, and applies twice" creates
-the old `traces` table (with `tenant`) on a fresh PGlite, inserts a row, applies `SCHEMA` twice, and expects the row's
-value under `caller` and no `tenant` column. It fails today because `SCHEMA` has no migration and `traces` has `tenant`.
+Write first, in `src/lib/__tests__/tenancy.test.ts`: on one PGlite, apply `SCHEMA` as the owner, then as `workbot_app`
+with `app.tenant` set to `a` insert a note, switch to `b`, and expect "b reads none of a's notes" (0 rows), "b may not
+write a row for a" (an insert with `tenant = 'a'` throws), and "no tenant reads nothing". They fail today because no
+table has a `tenant` column or a policy.
 
-## F93: Store users, keys and sessions and check them in auth.ts
+## F96: Send visitors without a session to sign in
 
 ### Goal
 
-WorkBot has no sign-in: anyone who reaches it uses it. `src/lib/auth.ts` gives people and services a role and a key,
-turns a key into a session, and lets a route check the caller's role, answering 401 with no caller and 403 when the role
-is too low. Part of WB-183: Store users, keys and sessions and check them in auth.ts.
+An employee page reached without a session lands on `/sign-in`, where a key becomes a 7-day session, and then returns
+to the page it asked for. The proxy only checks that a session cookie or a bearer is present; the real check is
+`requireUser` where the page reads its data. Part of WB-184: Send visitors without a session to sign in.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/auth.ts` exports `Role` (`"viewer" | "agent" | "admin"`, each with everything the one before has),
-      `permits(role, needed)`, and `createUser({ name, kind: "person" | "service", role })`, which writes `users`.
-- [ ] `issueKey(userId)` returns `{ id, key, last4 }` once: the key is `wb_` and 32 random bytes in base64url, and only
-      its SHA-256 hash and last 4 characters are stored in `keys`. A user may hold 2 unrevoked keys; a third throws
-      "Revoke a key first". `revokeKey(id)` sets `revoked_at`.
-- [ ] `startSession(key)` returns `{ token, expiresAt }` for an unrevoked key (7 days from now; the token's hash goes in
-      `sessions`, and the key's `last_used_at` is set), or `null`.
-- [ ] `userOf(request)` returns the user `{ id, name, kind, role }` for the `workbot_session` cookie of a live session
-      whose key is unrevoked, or for `Authorization: Bearer <key>` with an unrevoked key; otherwise `null`. An expired
-      session or a revoked key is `null`.
-- [ ] `authorized(request, needed)` returns `{ ok: true, user }`, or `{ ok: false, response }` with a 401 JSON response
-      when there is no caller and a 403 when the role is below `needed`.
-- [ ] Rows are parsed with Zod; SQL values go as `$1, $2`. `npm run check` passes.
+- [ ] `src/proxy.ts` redirects a request for `/admin`, `/requests`, `/dashboards` or `/voice` (and anything under them)
+      that has neither a `workbot_session` cookie nor an `Authorization: Bearer` header to
+      `/sign-in?next=<path and query>`, and passes every other request through; the visitor cookie keeps working.
+- [ ] `src/lib/auth.ts` adds `requireUser(needed)` for pages and actions: the user of the request's cookie (through
+      `cookies()`), a redirect to `/sign-in` without one, and `forbidden()` (Next.js `authInterrupts`, with
+      `src/app/forbidden.tsx`) when the role is below `needed`; and `endSession(token)`.
+- [ ] `/sign-in` takes a key; a good one sets the `workbot_session` cookie (httpOnly, `sameSite: "lax"`, secure on
+      https, 7 days) and redirects to `next` only when it is a path on this site (starts with one `/`), else to `/`; a
+      bad one shows "That key doesn't work." The page follows `docs/design/sign-people-and-services-in-with-keys-and-roles.html`.
+- [ ] `src/components/site-header.tsx` names the signed-in user and role ("Ana · admin") with a Sign out button, and
+      shows Sign in to anyone else.
+- [ ] Tests: the proxy's redirect and pass-through; `next` refuses `//evil.example` and `https://…`; `requireUser`
+      redirects with no session and is forbidden for a viewer where an agent is needed. `npm run check` passes.
 
 ### Constraints
 
-The tables already exist (`users`, `keys`, `sessions` in `src/lib/schema.ts`): don't change them. No page, proxy or
-route uses `auth.ts` yet; later tasks do. Use `node:crypto` only, no new package. Change only the files below.
+The proxy imports nothing from `src/` (it may run apart from the app): write the cookie name in it. Don't add role
+checks to the existing pages, actions or routes, and don't touch `ADMIN_PASSWORD`: a later task does both. Read the
+pages in `node_modules/next/dist/docs/` on the proxy, `forbidden` and cookies first. Change only the files below.
 
 ### Related code and docs
 
+- changes: `src/proxy.ts`
+- changes: `src/__tests__/proxy.test.ts`
 - changes: `src/lib/auth.ts`
 - changes: `src/lib/__tests__/auth.test.ts`
-- reads: `src/lib/schema.ts`
-- reads: `src/lib/db.ts`
-- reads: `src/lib/tickets.ts`
+- changes: `src/app/sign-in/page.tsx`
+- changes: `src/app/sign-in/actions.ts`
+- changes: `src/app/sign-in/__tests__/actions.test.ts`
+- changes: `src/app/forbidden.tsx`
+- changes: `src/components/site-header.tsx`
+- changes: `src/components/__tests__/site-header.test.tsx`
+- changes: `next.config.ts`
+- reads: `docs/design/sign-people-and-services-in-with-keys-and-roles.html`
+- reads: `src/app/layout.tsx`
+- reads: `node_modules/next/dist/docs/`
 
 ### Test
 
-Write first, in `src/lib/__tests__/auth.test.ts`: "a second key works beside the first, and a third is refused", "stores
-only the hash" (no row holds the key), "revoking the key ends its session", "an expired session is no one" (insert an
-`expires_at` in the past), and "authorized answers 401 with no caller and 403 for a viewer where an agent is needed". They
-fail today because `src/lib/auth.ts` doesn't exist.
+Write first, in `src/__tests__/proxy.test.ts`: "sends /admin/tickets without a session to sign in" expects a redirect to
+`/sign-in?next=%2Fadmin%2Ftickets`, and "lets /policies through". In `src/lib/__tests__/auth.test.ts`: "requireUser
+sends no one to sign in". They fail today because the proxy only sets the visitor cookie and `requireUser` doesn't exist.
 
-## F94: Seal secrets with AES-256-GCM and store credentials
+## F97: Redact personal data in trace errors before storing
 
 ### Goal
 
-A person's own token for another system must never sit in the database in the clear. `src/lib/secrets.ts` seals and
-opens text under `SECRETS_KEY`, and `src/lib/credentials.ts` stores each user's tokens sealed, opens one only for the
-call that needs it, and moves them all to a new key. Part of WB-191: Seal secrets with AES-256-GCM and store credentials.
+A trace's error is stored for weeks, so it must not keep a person's email, phone or card number. `src/lib/redact.ts`
+replaces them with labels, and the trace is redacted before it is saved. Part of WB-192: Redact personal data in trace
+errors before storing.
 
 ### Acceptance criteria
 
-- [ ] `src/lib/secrets.ts` exports `fingerprint(key)` (the first 16 hex characters of the key's SHA-256),
-      `seal(text, keys?)` returning `{ sealed, fingerprint }` (`sealed`: base64 of a random 12-byte IV, the 16-byte tag
-      and the ciphertext, AES-256-GCM) and `open(sealed, fingerprint, keys?)`. `keys` is
-      `{ key, previous }`, `config.secrets` by default.
-- [ ] `seal` throws "SECRETS_KEY is not set" without a key. `open` uses the key whose fingerprint matches (the current
-      one or the previous one), and throws when neither does or when the sealed text was changed.
-- [ ] `src/lib/credentials.ts` exports `saveCredential(userId, provider, token)` (an upsert into `credentials`),
-      `withCredential(userId, provider, fn)` (opens the token, returns `fn(token)`, or `null` when there is none),
-      `revokeCredential(userId, provider)` (deletes the row) and `reseal(keys?)`, which reseals under the current key
-      every row whose fingerprint is not the current key's and returns `{ moved, kept }`; a second run moves 0.
-- [ ] Rows are parsed with Zod; SQL values go as `$1, $2`. `npm run check` passes.
+- [ ] `src/lib/redact.ts` exports `redact(text)`, which replaces emails with `[email]`, phone numbers (7 or more digits,
+      with spaces, dots, dashes, parentheses or a leading `+`) with `[phone]`, card numbers of 13 to 19 digits that pass
+      the Luhn check with `[card]`, US Social Security numbers (`123-45-6789`) with `[ssn]`, and recognized keys and
+      tokens (`sk-ant-…`, `sk-…`, `ghp_…`, `github_pat_…`, `wb_…`, `Bearer …`) with `[secret]`.
+- [ ] A digit run that fails the Luhn check is not a card: an order number stays.
+- [ ] `src/lib/tracing.ts` stores `redact(call.error)`, so no trace's error holds personal data.
+- [ ] A test per kind, a test that a non-Luhn number stays, and a test that a stored trace's error holds only the
+      labels. `npm run check` passes.
 
 ### Constraints
 
-The table already exists (`credentials` in `src/lib/schema.ts`) and so does `config.secrets` (32-byte Buffers, or
-undefined): don't change them. Tests pass their own keys (`Buffer.alloc(32, 1)`), never a real one, and insert a row in
-`users` first for the foreign key. Use `node:crypto` only, no new package. No caller uses `credentials.ts` yet. Change
-only the files below.
+Keep `errorName` as it is; redact whatever error text is stored. No new package. Change only the files below.
 
 ### Related code and docs
 
-- changes: `src/lib/secrets.ts`
-- changes: `src/lib/__tests__/secrets.test.ts`
-- changes: `src/lib/credentials.ts`
-- changes: `src/lib/__tests__/credentials.test.ts`
-- reads: `src/lib/config.ts`
-- reads: `src/lib/schema.ts`
-- reads: `src/lib/db.ts`
+- changes: `src/lib/redact.ts`
+- changes: `src/lib/__tests__/redact.test.ts`
+- changes: `src/lib/tracing.ts`
+- reads: `src/lib/__tests__/tracing.test.ts`
 
 ### Test
 
-Write first, in `src/lib/__tests__/secrets.test.ts`: "opens what it sealed", "refuses a changed byte", "opens with the
-previous key by its fingerprint" and "refuses an unknown fingerprint". In `src/lib/__tests__/credentials.test.ts`: "the
-stored row is not the token" (the `sealed` column doesn't contain it), "withCredential opens it for the call" and "reseal
-moves every token to the new key, and a second run moves none". They fail today because neither module exists.
+Write first, in `src/lib/__tests__/redact.test.ts`: "labels an email, a phone, a card and a key" expects
+`redact("ana@x.com, +1 415 555 0100, 4111 1111 1111 1111, sk-ant-abc123")` to be
+`"[email], [phone], [card], [secret]"`, and "keeps an order number that is no card". It fails today because
+`src/lib/redact.ts` doesn't exist.
+
+## F98: Delete expired data nightly by configured windows
+
+### Goal
+
+How long WorkBot keeps each kind of row becomes configuration that a customer's contract can shorten, and a nightly
+Inngest job deletes what is older. Part of WB-193: Delete expired data nightly by configured windows.
+
+### Acceptance criteria
+
+- [ ] `content/defaults.json` gets `retention`: `{ "tracesDays": 90, "measurementsDays": 30, "documentBytesDays": 30 }`,
+      and `Settings` in `src/lib/settings.ts` requires it (positive integers). A customer's `settings.retention` may
+      only shorten a window: a longer one is refused when the file loads, with the field's name.
+- [ ] `src/inngest/retention.ts` runs at 03:30 UTC (and on a `retention/requested` event): it deletes traces older than
+      `tracesDays`, `ticket_events` older than `measurementsDays`, sessions past their `expires_at`, and empties the
+      `bytes` of each `inbox` document whose run ended more than `documentBytesDays` ago, keeping its row and extracted
+      record. It returns the counts, `{ traces, measurements, sessions, documents }`.
+- [ ] It is registered in `src/app/api/inngest/route.ts`.
+- [ ] Tests: old rows go, new rows stay, a document keeps its record without its bytes, and a second run deletes nothing.
+      `npm run check` passes.
+- [ ] `README.md` and `src/AGENTS.md` name the job and the windows.
+
+### Constraints
+
+Don't change `src/lib/schema.ts`: empty the bytes (`'\x'::bytea`), don't drop the column. Read `src/lib/inbox.ts` for the
+statuses that mean a run ended. Follow the shape of `src/inngest/watch.ts` and its test. Change only the files below.
+
+### Related code and docs
+
+- changes: `content/defaults.json`
+- changes: `src/lib/settings.ts`
+- changes: `src/lib/__tests__/settings.test.ts`
+- changes: `src/inngest/retention.ts`
+- changes: `src/inngest/events.ts`
+- changes: `src/inngest/__tests__/retention.test.ts`
+- changes: `src/app/api/inngest/route.ts`
+- changes: `README.md`
+- changes: `src/AGENTS.md`
+- reads: `src/inngest/watch.ts`
+- reads: `src/inngest/__tests__/watch.test.ts`
+- reads: `src/lib/inbox.ts`
+- reads: `src/lib/customer.ts`
+
+### Test
+
+Write first, in `src/inngest/__tests__/retention.test.ts`: "deletes what is past its window and keeps the rest" inserts
+a trace 91 days old and one 1 day old, a session that expired and one that hasn't, and an inbox document finished 31 days
+ago, runs the job, and expects counts `{ traces: 1, measurements: 0, sessions: 1, documents: 1 }`, the new rows kept and
+the document's record intact; "a second run deletes nothing". It fails today because the job doesn't exist.
