@@ -92,6 +92,16 @@ describe("the traces table", () => {
     expect(kept[0]).not.toHaveProperty("tenant");
     await db.close();
   });
+
+  it("holds a lock while the schema applies, so 2 instances take turns", async () => {
+    const db = new PGlite({ extensions: { vector } });
+    const locks = "SELECT 1 FROM pg_locks WHERE locktype = 'advisory'";
+    await db.exec(`BEGIN; ${SCHEMA}`);
+    expect((await db.query(locks)).rows).toHaveLength(1);
+    await db.exec("COMMIT");
+    expect((await db.query(locks)).rows).toHaveLength(0);
+    await db.close();
+  });
 });
 
 describe("traced", () => {
