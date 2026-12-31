@@ -3,7 +3,7 @@
 Day 30, wave 2: F95 (#464), F97 (#462) and F98 (#463) each went to a person. F95 and F97 were rejected twice; each
 retry session fixed the review but committed nothing, so a person committed its work. F98's CI failed on a test the brief
 didn't list (the Inngest function count). A person merged all 3; none was reverted. F96 stopped at once: its new page
-needed a README row its brief didn't allow, so it was rewritten and queued again in the next wave.
+needed a README row its brief didn't allow, so it was rewritten as F99 in the next wave.
 
 ## F95: Force row-level security on every table as workbot_app
 
@@ -57,6 +57,59 @@ Write first, in `src/lib/__tests__/tenancy.test.ts`: on one PGlite, apply `SCHEM
 with `app.tenant` set to `a` insert a note, switch to `b`, and expect "b reads none of a's notes" (0 rows), "b may not
 write a row for a" (an insert with `tenant = 'a'` throws), and "no tenant reads nothing". They fail today because no
 table has a `tenant` column or a policy.
+
+## F96: Send visitors without a session to sign in
+
+### Goal
+
+An employee page reached without a session lands on `/sign-in`, where a key becomes a 7-day session, and then returns
+to the page it asked for. The proxy only checks that a session cookie or a bearer is present; the real check is
+`requireUser` where the page reads its data. Part of WB-184: Send visitors without a session to sign in.
+
+### Acceptance criteria
+
+- [ ] `src/proxy.ts` redirects a request for `/admin`, `/requests`, `/dashboards` or `/voice` (and anything under them)
+      that has neither a `workbot_session` cookie nor an `Authorization: Bearer` header to
+      `/sign-in?next=<path and query>`, and passes every other request through; the visitor cookie keeps working.
+- [ ] `src/lib/auth.ts` adds `requireUser(needed)` for pages and actions: the user of the request's cookie (through
+      `cookies()`), a redirect to `/sign-in` without one, and `forbidden()` (Next.js `authInterrupts`, with
+      `src/app/forbidden.tsx`) when the role is below `needed`; and `endSession(token)`.
+- [ ] `/sign-in` takes a key; a good one sets the `workbot_session` cookie (httpOnly, `sameSite: "lax"`, secure on
+      https, 7 days) and redirects to `next` only when it is a path on this site (starts with one `/`), else to `/`; a
+      bad one shows "That key doesn't work." The page follows `docs/design/sign-people-and-services-in-with-keys-and-roles.html`.
+- [ ] `src/components/site-header.tsx` names the signed-in user and role ("Ana · admin") with a Sign out button, and
+      shows Sign in to anyone else.
+- [ ] Tests: the proxy's redirect and pass-through; `next` refuses `//evil.example` and `https://…`; `requireUser`
+      redirects with no session and is forbidden for a viewer where an agent is needed. `npm run check` passes.
+
+### Constraints
+
+The proxy imports nothing from `src/` (it may run apart from the app): write the cookie name in it. Don't add role
+checks to the existing pages, actions or routes, and don't touch `ADMIN_PASSWORD`: a later task does both. Read the
+pages in `node_modules/next/dist/docs/` on the proxy, `forbidden` and cookies first. Change only the files below.
+
+### Related code and docs
+
+- changes: `src/proxy.ts`
+- changes: `src/__tests__/proxy.test.ts`
+- changes: `src/lib/auth.ts`
+- changes: `src/lib/__tests__/auth.test.ts`
+- changes: `src/app/sign-in/page.tsx`
+- changes: `src/app/sign-in/actions.ts`
+- changes: `src/app/sign-in/__tests__/actions.test.ts`
+- changes: `src/app/forbidden.tsx`
+- changes: `src/components/site-header.tsx`
+- changes: `src/components/__tests__/site-header.test.tsx`
+- changes: `next.config.ts`
+- reads: `docs/design/sign-people-and-services-in-with-keys-and-roles.html`
+- reads: `src/app/layout.tsx`
+- reads: `node_modules/next/dist/docs/`
+
+### Test
+
+Write first, in `src/__tests__/proxy.test.ts`: "sends /admin/tickets without a session to sign in" expects a redirect to
+`/sign-in?next=%2Fadmin%2Ftickets`, and "lets /policies through". In `src/lib/__tests__/auth.test.ts`: "requireUser
+sends no one to sign in". They fail today because the proxy only sets the visitor cookie and `requireUser` doesn't exist.
 
 ## F97: Redact personal data in trace errors before storing
 

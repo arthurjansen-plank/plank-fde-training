@@ -4,7 +4,7 @@ The open batch: small tasks for the agent fleet, written with `/brief` or `/line
 tasks). `node scripts/fleet.mjs file docs/fleet-tasks.md` files each one as a GitHub issue labeled `fleet`. Numbers go
 on from the batches in `docs/fleet/`, so a new task never shares a title with a filed one; a finished batch moves there.
 
-## F96: Send visitors without a session to sign in
+## F99: Send visitors without a session to sign in
 
 ### Goal
 
@@ -68,7 +68,7 @@ Write first, in `src/__tests__/proxy.test.ts`: "sends /admin/tickets without a s
 `/sign-in?next=%2Fadmin%2Ftickets`, and "lets /policies through". In `src/lib/__tests__/auth.test.ts`: "requireUser
 sends no one to sign in". They fail today because the proxy only sets the visitor cookie and `requireUser` doesn't exist.
 
-## F99: Require a role on every tool and offer tools by role
+## F100: Require a role on every tool and offer tools by role
 
 ### Goal
 
