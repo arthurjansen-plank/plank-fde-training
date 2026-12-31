@@ -12,6 +12,7 @@ import { z } from "zod";
 import { query } from "@/lib/db";
 import { isSimulatedOutage } from "@/lib/fallback";
 import { costOf } from "@/lib/providers";
+import { redact } from "@/lib/redact";
 
 // What each model call cost, how long it took, whether it failed and whom it
 // served: one row per call in `traces`. Numbers and ids only, never the text
@@ -75,7 +76,7 @@ export async function recordTrace(call: Call): Promise<void> {
           : (costOf(call.model, call.usage) ?? null),
         call.ms === undefined ? null : Math.round(call.ms),
         call.error === undefined,
-        call.error ?? null,
+        call.error === undefined ? null : redact(call.error),
       ],
     );
   } catch (error) {
