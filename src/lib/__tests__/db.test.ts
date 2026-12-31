@@ -65,6 +65,40 @@ describe("query", () => {
     expect(await query("select 1 as ok")).toEqual([{ ok: 1 }]);
   });
 
+  it("sends Postgres the role, tenant and statement as one batch", async () => {
+    const sql = {
+      unsafe: (text: string, params: unknown[]) => ({ text, params }),
+      typed: (value: string) => value,
+      begin: vi.fn(),
+      batch: vi.fn(async () => [[], [{ ok: 1 }]]),
+    };
+    vi.resetModules();
+    vi.doMock("postgres", () => ({ default: () => sql }));
+    vi.doMock("@/lib/config", () => ({
+      config: {
+        customer: "acme",
+        database: { driver: "postgres", url: "postgres://db" },
+      },
+    }));
+    const { query } = await import("@/lib/db");
+
+    expect(await query("select $1 as ok", [1])).toEqual([{ ok: 1 }]);
+    expect(sql.batch.mock.calls).toEqual([
+      [
+        [
+          {
+            text: expect.stringContaining("set_config('role'"),
+            params: ["workbot_app", "acme"],
+          },
+          { text: "select $1 as ok", params: [1] },
+        ],
+      ],
+    ]);
+    vi.doUnmock("postgres");
+    vi.doUnmock("@/lib/config");
+    vi.resetModules();
+  });
+
   it("tries again after an exec that throws before it returns a promise", async () => {
     schema.text = "CREATE TABLE IF NOT EXISTS sync_throw (x int);";
     const { query } = await import("@/lib/db");

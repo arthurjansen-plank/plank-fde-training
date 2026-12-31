@@ -55,16 +55,20 @@ async function connect(database: Database): Promise<Connection> {
     });
     const db: Connection = {
       // unsafe() only means "raw SQL text": values still travel as $1, $2.
-      // The role and tenant last one transaction, which a connection pooler
-      // keeps on one server connection.
-      query: async (text, params) =>
-        (await sql.begin(async (tx) => {
-          await tx.unsafe(
+      // A batch is one implicit transaction: the role and tenant last as long
+      // as it does, on one server connection behind a pooler, and it adds no
+      // round trip. Text values carry their type (25), so set_config needs no
+      // describe round trip.
+      query: async (text, params) => {
+        const [, rows] = await sql.batch([
+          sql.unsafe(
             "SELECT set_config('role', $1, true), set_config('app.tenant', $2, true)",
-            [APP_ROLE, config.customer],
-          );
-          return tx.unsafe(text, params as never[]);
-        })) as unknown as Row[],
+            [sql.typed(APP_ROLE, 25), sql.typed(config.customer, 25)],
+          ),
+          sql.unsafe(text, params as never[]),
+        ]);
+        return rows as unknown as Row[];
+      },
       exec: async (text) => {
         await sql.begin(async (tx) => {
           await tx.unsafe("SELECT set_config('app.tenant', $1, true)", [

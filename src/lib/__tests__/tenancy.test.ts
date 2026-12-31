@@ -121,6 +121,30 @@ describe("the schema", () => {
     expect((await db.query("SELECT * FROM added_later")).rows).toEqual([]);
   });
 
+  it("makes no policy again when nothing is missing", async () => {
+    // A new oid would mean a DROP or CREATE, which locks the table.
+    const policies = async () =>
+      (await db.query("SELECT oid FROM pg_policy ORDER BY oid")).rows;
+    const before = await policies();
+    await asOwner(() => db.exec(SCHEMA));
+    expect(await policies()).toEqual(before);
+  });
+
+  it("leaves LangGraph's checkpoint tables to writers with no tenant", async () => {
+    await asOwner(async () => {
+      await db.exec("CREATE TABLE checkpoints (thread_id text)");
+      await db.exec(SCHEMA);
+      await db.exec("RESET app.tenant");
+      await db.exec("INSERT INTO checkpoints VALUES ('t')");
+    });
+    const { rows } = await db.query(
+      `SELECT relrowsecurity FROM pg_class
+       WHERE oid = 'checkpoints'::regclass`,
+    );
+    expect(rows).toEqual([{ relrowsecurity: false }]);
+    await asOwner(() => db.exec("DROP TABLE checkpoints"));
+  });
+
   it("gives rows that had no tenant the one the schema is applied with", async () => {
     await asOwner(async () => {
       await db.exec("RESET app.tenant");

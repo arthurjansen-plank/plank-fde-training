@@ -353,6 +353,17 @@ GRANT workbot_app TO CURRENT_USER;
 -- after a transaction's own setting ends. A row that was there before gets the
 -- tenant the schema is applied with; with none, it stays nobody's (no policy
 -- shows it) until a run that has one.
+--
+-- Every cold start runs this, so it changes only what is missing: ALTER TABLE
+-- and CREATE POLICY lock the table against reads until the schema commits. To
+-- change the policy, give it a new name.
+--
+-- LangGraph's checkpoint tables are left out: its PostgresSaver connects by
+-- itself, with no app.tenant (src/lib/frameworks/langgraph.ts).
+--
+-- Code from before tenancy sets no app.tenant, so its inserts fail NOT NULL.
+-- To roll back to it, run ALTER TABLE <table> ALTER COLUMN tenant DROP NOT NULL
+-- and ALTER TABLE <table> NO FORCE ROW LEVEL SECURITY on each table.
 DO $$
 DECLARE
   item record;
@@ -361,6 +372,8 @@ BEGIN
   FOR item IN
     SELECT oid, oid::regclass AS name FROM pg_class
     WHERE relnamespace = current_schema()::regnamespace AND relkind IN ('r', 'p')
+      AND relname NOT IN ('checkpoints', 'checkpoint_blobs',
+                          'checkpoint_writes', 'checkpoint_migrations')
     ORDER BY relname
   LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_attribute
@@ -381,18 +394,45 @@ BEGIN
       EXCEPTION WHEN not_null_violation THEN NULL;
       END;
     END IF;
-    EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', item.name);
-    EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', item.name);
-    EXECUTE format('DROP POLICY IF EXISTS tenant_only ON %s', item.name);
-    EXECUTE format(
-      'CREATE POLICY tenant_only ON %s USING (tenant = %s) WITH CHECK (tenant = %s)',
-      item.name, own, own);
+    IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
+            WHERE oid = item.oid) THEN
+      EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', item.name);
+      EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY', item.name);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_policy
+                   WHERE polrelid = item.oid AND polname = 'tenant_only') THEN
+      BEGIN
+        -- (SELECT ...): the setting is read once a statement, not once a row.
+        EXECUTE format(
+          'CREATE POLICY tenant_only ON %s USING (tenant = (SELECT %s)) '
+          'WITH CHECK (tenant = (SELECT %s))',
+          item.name, own, own);
+      EXCEPTION WHEN duplicate_object THEN NULL; -- Another run made it.
+      END;
+    END IF;
   END LOOP;
 
-  EXECUTE format(
-    'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO workbot_app',
-    current_schema());
-  EXECUTE format('GRANT USAGE ON ALL SEQUENCES IN SCHEMA %I TO workbot_app',
-                 current_schema());
+  FOR item IN
+    SELECT oid::regclass AS name FROM pg_class
+    WHERE relnamespace = current_schema()::regnamespace
+      AND relkind IN ('r', 'p', 'v', 'm', 'f')
+      AND NOT (has_table_privilege('workbot_app', oid, 'SELECT')
+               AND has_table_privilege('workbot_app', oid, 'INSERT')
+               AND has_table_privilege('workbot_app', oid, 'UPDATE')
+               AND has_table_privilege('workbot_app', oid, 'DELETE'))
+  LOOP
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO workbot_app',
+                   item.name);
+  END LOOP;
+
+  FOR item IN
+    SELECT oid::regclass AS name FROM pg_class
+    WHERE relnamespace = current_schema()::regnamespace
+      -- CASE: has_sequence_privilege fails on what is not a sequence.
+      AND CASE WHEN relkind = 'S'
+          THEN NOT has_sequence_privilege('workbot_app', oid, 'USAGE') END
+  LOOP
+    EXECUTE format('GRANT USAGE ON SEQUENCE %s TO workbot_app', item.name);
+  END LOOP;
 END $$;
 `;
