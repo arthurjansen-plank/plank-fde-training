@@ -74,21 +74,42 @@ const EveryTask = z.strictObject(
   >,
 );
 
+// How many days each kind of data is kept (src/inngest/retention.ts).
+const Days = z.int().positive();
+const Retention = z.strictObject({
+  tracesDays: Days,
+  measurementsDays: Days,
+  documentBytesDays: Days,
+});
+
 export const Settings = z.strictObject({
   routes: EveryTask,
   // How long read_url serves its saved copy of a page before fetching it again.
   pageMaxAgeMinutes: z.int().positive(),
+  retention: Retention,
 });
 export type Settings = z.infer<typeof Settings>;
+
+export const defaults: Settings = Settings.parse(raw);
+
+// A customer's contract may keep data for less time than the product, never
+// for more.
+const atMost = (days: number) =>
+  Days.max(days, `May only shorten the window of ${days} days`).optional();
 
 // What a customer may change: the same fields, each optional.
 export const Overrides = z.strictObject({
   routes: EveryTask.partial().optional(),
   pageMaxAgeMinutes: Settings.shape.pageMaxAgeMinutes.optional(),
+  retention: z
+    .strictObject({
+      tracesDays: atMost(defaults.retention.tracesDays),
+      measurementsDays: atMost(defaults.retention.measurementsDays),
+      documentBytesDays: atMost(defaults.retention.documentBytesDays),
+    })
+    .optional(),
 });
 export type Overrides = z.infer<typeof Overrides>;
-
-export const defaults: Settings = Settings.parse(raw);
 
 // A task the customer lists replaces the default's list for it. A ROUTES pair
 // then puts its route first among the task's routes.
@@ -111,5 +132,6 @@ export function resolve(
   return {
     routes,
     pageMaxAgeMinutes: overrides?.pageMaxAgeMinutes ?? base.pageMaxAgeMinutes,
+    retention: { ...base.retention, ...overrides?.retention },
   };
 }

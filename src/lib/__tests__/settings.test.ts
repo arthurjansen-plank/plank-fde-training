@@ -56,6 +56,19 @@ describe("resolve", () => {
     });
   });
 
+  it("takes a customer's shorter retention windows, one at a time", () => {
+    expect(defaults.retention).toEqual({
+      tracesDays: 90,
+      measurementsDays: 30,
+      documentBytesDays: 30,
+    });
+    const overrides = Overrides.parse({ retention: { tracesDays: 7 } });
+    expect(resolve(defaults, overrides, undefined).retention).toEqual({
+      ...defaults.retention,
+      tracesDays: 7,
+    });
+  });
+
   it("refuses an unknown task or route in the overrides, naming the path", () => {
     const paths = (value: unknown) =>
       Overrides.safeParse(value).error?.issues.map((issue) =>
@@ -106,6 +119,24 @@ describe("the customer's settings", () => {
     });
     expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
       "settings.routes.chat.0",
+    ]);
+  });
+});
+
+describe("the customer's retention", () => {
+  it.each([
+    ["tracesDays", 91],
+    ["measurementsDays", 31],
+    ["documentBytesDays", 31],
+    ["tracesDays", 0],
+    ["tracesDays", 1.5],
+  ])("refuses %s of %s, naming the field", (field, days) => {
+    const result = Customer.safeParse({
+      ...raw,
+      settings: { retention: { [field]: days } },
+    });
+    expect(result.error?.issues.map((issue) => issue.path.join("."))).toEqual([
+      `settings.retention.${field}`,
     ]);
   });
 });

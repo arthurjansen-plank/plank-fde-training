@@ -89,7 +89,7 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
 - `/settings` (`src/app/settings/`) lists and forgets memories through "use server" functions in
   `actions.ts`; they take the visitor from `visitorId()`, never from the form.
 - `src/inngest/` holds the durable workflows: `client.ts` (`inngest`; dev mode only when `NODE_ENV` isn't production
-  (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, `watchRequested`, made with `eventType` and a Zod
+  (`config.isProduction`), never from a missing key: a production build without its signing key refuses every call) and `events.ts` (`documentReceived`, `documentReviewed`, `remindersRequested`, `watchRequested`, `retentionRequested`, made with `eventType` and a Zod
   schema with no transforms or defaults: Inngest needs a schema's input and output to match). `/api/inngest` serves the
   functions (one not listed there never runs), with `enableUnauthedSync: false`: in production even a sync must be signed. A step's result must be JSON, and a write that must not repeat gets a
   step of its own. `inngest-cli`'s install script (its binary) is allowed in `package.json`'s `allowScripts`.
@@ -110,6 +110,11 @@ link)`, a link inside WorkBot, and `listNotifications`.
   message's key, so a repeated step sends once and the next run reminds again.
 - `src/inngest/watch.ts` runs every hour and on `watchRequested`: `measure` (`traceSummary(1)` and `(24)`), then an alert
   to `ops` when over 10% of at least 10 calls failed, and one a day when the spend passes `config.alerts.dailyDollars`.
+- `src/inngest/retention.ts` runs at 03:30 UTC and on `retentionRequested`, one step each: deletes traces older than
+  `tracesDays` (90), `ticket_events` older than `measurementsDays` (30) and expired sessions, and empties the `bytes`
+  of inbox documents whose run ended over `documentBytesDays` (30) ago (the row and record stay). The windows are
+  `config.settings.retention`; a customer may only shorten them. It returns
+  `{ traces, measurements, sessions, documents }`.
 - `src/lib/rate-limit.ts`: `allow(key, { limit, per })` is a token bucket (the AI routes, through `chatRetryAfter`: 20 per
   5 minutes a visitor, 3 times that an IP); `rateLimiter` is a strict count for hourly caps. Both in memory.
 - `src/app/admin/inbox/` is the document inbox. Its actions only send events (`uploadDocuments`, all or nothing;
