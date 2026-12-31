@@ -111,6 +111,24 @@ describe("toolsFor", () => {
     await expect(ls.run({ path: "it" })).rejects.toThrow(/Nothing at/);
   });
 
+  it("gives the knowledge tools viewer over every section, public over the customer's", () => {
+    const knowledge = ["find", "ls", "cat", "grep"];
+    const accessOf = (tools: { name: string; access: string }[]) =>
+      tools.filter((t) => knowledge.includes(t.name)).map((t) => t.access);
+    expect(accessOf(employeeTools({ tickets: false }))).toEqual([
+      "viewer",
+      "viewer",
+      "viewer",
+      "viewer",
+    ]);
+    expect(accessOf(customerTools())).toEqual([
+      "public",
+      "public",
+      "public",
+      "public",
+    ]);
+  });
+
   it("offers a viewer no tool that writes", () => {
     expect(names("viewer")).toEqual([
       "find",
