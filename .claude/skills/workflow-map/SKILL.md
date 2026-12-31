@@ -149,9 +149,8 @@ divide e `┄┄▶` onde o modelo escolhe, cada seta com seu exemplo. Até 100 
 uma pergunta só, se houver algo a oferecer (criar um exemplo, gerar o HTML).
 
 **No repositório:** a mesma explicação em `docs/workflow-map/<pasta>/AAAA-MM-DD-nome-do-fluxo.md`. A pasta é `dia-<n>`
-quando o fluxo é de um dia do curso; senão, o tema em kebab-case (`chat`, `regras`). Na pasta, um `README.md` de índice:
-um título, 1 ou 2 frases sobre o que os mapas têm em comum, uma linha por mapa (link e o que mostra) e o commit de base;
-se já existir, acrescente a linha.
+quando o fluxo é de um dia do curso; senão, o tema em kebab-case (`chat`, `regras`). Só esse arquivo: não crie
+`README.md` nem índice na pasta.
 
 O arquivo tem um `# Título` e, depois das partes da seção 2, mais três:
 
