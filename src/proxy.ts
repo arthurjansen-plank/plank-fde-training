@@ -9,16 +9,41 @@ import { type NextRequest, NextResponse } from "next/server";
 export const VISITOR_COOKIE = "visitor";
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
+// The employee areas. The proxy only checks that a session cookie or a bearer
+// is there; whether it is good is requireUser's job, where the data is read.
+const SESSION_COOKIE = "workbot_session";
+const GUARDED = ["/admin", "/requests", "/dashboards", "/voice"];
+
+function needsSignIn(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  return (
+    GUARDED.some(
+      (area) => pathname === area || pathname.startsWith(`${area}/`),
+    ) &&
+    !request.cookies.has(SESSION_COOKIE) &&
+    !/^Bearer +\S+$/i.test(request.headers.get("authorization") ?? "")
+  );
+}
+
+function signInRedirect(request: NextRequest) {
+  const url = new URL("/sign-in", request.url);
+  const { pathname, search } = request.nextUrl;
+  url.searchParams.set("next", `${pathname}${search}`);
+  return NextResponse.redirect(url);
+}
+
 export function proxy(request: NextRequest) {
-  if (request.cookies.has(VISITOR_COOKIE)) return NextResponse.next();
+  const redirect = needsSignIn(request) ? signInRedirect(request) : null;
+  if (request.cookies.has(VISITOR_COOKIE)) {
+    return redirect ?? NextResponse.next();
+  }
 
   const visitor = crypto.randomUUID();
   // Set it on the request too, so this very request (a page or a Server
   // Action) already sees it, not only the next one.
   request.cookies.set(VISITOR_COOKIE, visitor);
-  const response = NextResponse.next({
-    request: { headers: request.headers },
-  });
+  const response =
+    redirect ?? NextResponse.next({ request: { headers: request.headers } });
   response.cookies.set({
     name: VISITOR_COOKIE,
     value: visitor,

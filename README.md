@@ -1130,6 +1130,17 @@ a request to the status it already has records nothing.
 To turn it on, set `POSTHOG_KEY` (your project key, `phc_...`) in `.env.local`;
 events go to PostHog's US cloud. Without a key, nothing is sent.
 
+### Signing in
+
+`/sign-in` turns a key into a 7-day session (the `workbot_session` cookie).
+Two layers split the work. `src/proxy.ts` sends a request for `/admin`,
+`/requests`, `/dashboards` or `/voice` with no session cookie and no bearer to
+`/sign-in?next=...`; it never checks that either one is good.
+`requireUser(role)` in `src/lib/auth.ts` is the real check, made where a page or
+action reads its data: no valid session goes to `/sign-in`, a role that is too
+low gets the forbidden page. The existing pages, actions and routes don't call
+it yet, so any cookie value still opens them.
+
 `npm test` runs every query on a fresh in-memory Postgres (`memory://`), so
 tests need no server. The table is created on the first connection, from
 `src/lib/schema.ts`.
@@ -1324,6 +1335,7 @@ It stops for me only where it matters:
 | Route                 | Type | What it is                                                                                                                                   |
 | --------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                   | Page | Landing page: what WorkBot is, with links to settings and health                                                                             |
+| `/sign-in`            | Page | Sign in with a key: a 7-day session, then back to `next`                                                                                     |
 | `/api/health`         | API  | Health check: app and database up (200), or database unreachable (503)                                                                       |
 | `/health`             | Page | System health: the same check as a page, green or red, with the terminal commands                                                            |
 | `/api/requests`       | API  | `GET` lists work requests; `POST` files one (201, or 400 with the issues)                                                                    |

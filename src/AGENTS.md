@@ -11,7 +11,9 @@ covers the project, the commands and the rules for code; `src/app/api/AGENTS.md`
   A changed `SCHEMA` runs again on the open connection before the next query, so a running dev
   server picks up a merged migration without a restart.
 - `src/proxy.ts` runs before each page (Next.js 16's name for middleware); it sets the
-  anonymous `visitor` cookie. Keep it self-contained: it imports nothing from `src/`.
+  anonymous `visitor` cookie and sends visitors without a session to sign in (`/admin`, `/requests`, `/dashboards`,
+  `/voice`); it only sees that a cookie or bearer is there, so `requireUser` (`src/lib/auth.ts`) checks it where data is
+  read. Keep it self-contained: it imports nothing from `src/`.
 - `src/lib/visitor.ts` is the only place that reads that cookie: `visitorId(request?)` gives the visitor's
   id, or `undefined` (no cookie, or not a UUID). Memories and analytics key on it.
 - `src/lib/analytics.tsx` is the only place that talks to PostHog: `track(event, props)` in

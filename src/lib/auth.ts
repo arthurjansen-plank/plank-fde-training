@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
+import { cookies } from "next/headers";
+import { forbidden, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { query } from "@/lib/db";
@@ -105,15 +107,45 @@ async function findUser(sql: string, secretText: string): Promise<User | null> {
   return row ? User.parse(row) : null;
 }
 
+const sessionUser = (token: string) =>
+  findUser(
+    `${SELECT_USER} JOIN sessions ON sessions.key_id = keys.id
+     WHERE sessions.hash = $1 AND sessions.expires_at > now()
+       AND keys.revoked_at IS NULL`,
+    token,
+  );
+
+export async function endSession(token: string): Promise<void> {
+  await query("DELETE FROM sessions WHERE hash = $1", [sha256(token)]);
+}
+
+// For pages and actions, which have no Request: who the session cookie says.
+export async function currentUser(): Promise<User | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return token ? sessionUser(token) : null;
+}
+
+export async function requireUser(needed: Role): Promise<User> {
+  const user = await currentUser();
+  if (!user) redirect("/sign-in");
+  if (!permits(user.role, needed)) forbidden();
+  return user;
+}
+
+// Where to go after signing in: a path on this site, or "/". Parsed as a
+// browser would, so "//host", "/\host" and "/<tab>/host" don't pass.
+export function safeNext(next: unknown): string {
+  if (typeof next !== "string" || !next.startsWith("/")) return "/";
+  const site = "http://site.invalid";
+  const { origin, pathname, search, hash } = new URL(next, site);
+  if (origin !== site || pathname.startsWith("//")) return "/";
+  return `${pathname}${search}${hash}`;
+}
+
 export async function userOf(request: Request): Promise<User | null> {
   const token = cookieOf(request, COOKIE);
   if (token) {
-    const user = await findUser(
-      `${SELECT_USER} JOIN sessions ON sessions.key_id = keys.id
-       WHERE sessions.hash = $1 AND sessions.expires_at > now()
-         AND keys.revoked_at IS NULL`,
-      token,
-    );
+    const user = await sessionUser(token);
     if (user) return user;
   }
   const header = request.headers.get("authorization") ?? "";
