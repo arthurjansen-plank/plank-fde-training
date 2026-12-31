@@ -50,7 +50,7 @@ Rehearse any of these with `OUTAGE` (a model id or a provider) on a dev server: 
 ## The measurements
 
 `npm run routes -- --runs 2`: 371 calls, $1.04 in all, the judge included. The score is the mean of the 2 runs (0
-to 1) and ± their spread. The cost per case and the p95 come from the traces (tenant `routes`).
+to 1) and ± their spread. The cost per case and the p95 come from the traces (caller `routes`).
 
 | Task    | Route           | Model             | Score |    ± |  $/case |   p95 |
 | ------- | --------------- | ----------------- | ----: | ---: | ------: | ----: |

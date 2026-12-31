@@ -76,24 +76,24 @@ export async function POST(request: NextRequest): Promise<Response> {
   }
 
   // Whom this request's model calls are for, in the traces.
-  const tenant = visitor ?? "anonymous";
+  const caller = visitor ?? "anonymous";
 
   // Three reads before the reply, side by side: a long history fitted to the
   // token budget (the first message and the newest that fit word for word,
   // the middle as a summary), what WorkBot remembers about the visitor, and
   // the version of the system prompt this visitor gets.
   const [context, remembered, system] = await Promise.all([
-    withTrace({ tenant, name: "summary" }, () =>
+    withTrace({ caller, name: "summary" }, () =>
       compact(modelFor("summarize"), messages.data, config.chat.contextTokens, {
         signal: request.signal,
         conversationId: parsed.data.id,
       }),
     ),
     visitor ? recallNote(visitor) : "",
-    promptOf(SYSTEM, tenant),
+    promptOf(SYSTEM, caller),
   ]);
   const earlier = summaryNote(context.summary);
-  const trace = { tenant, name: "chat", prompt: system.label };
+  const trace = { caller, name: "chat", prompt: system.label };
 
   // No visitor (curl, a script): nobody to remember, so no memory at all.
   if (!visitor) {
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     // Stopped, or no model answered: no exchange to learn from.
     const reply = end && messageText(end.reply);
     if (!end || end.aborted || !reply?.trim()) return;
-    await withTrace({ tenant, name: "memory" }, () =>
+    await withTrace({ caller, name: "memory" }, () =>
       learnFromExchange(
         visitor,
         { user: question, assistant: reply },

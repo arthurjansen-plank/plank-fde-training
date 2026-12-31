@@ -75,7 +75,7 @@ describe("POST /api/intake", () => {
     await query("DELETE FROM traces");
     await POST(post({ message: MESSAGE }));
     expect(await query("SELECT * FROM traces")).toMatchObject([
-      { tenant: "api", name: "intake", ok: true, input: 10, output: 5 },
+      { caller: "api", name: "intake", ok: true, input: 10, output: 5 },
     ]);
   });
 

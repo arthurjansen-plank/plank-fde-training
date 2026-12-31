@@ -213,10 +213,10 @@ describe("the document approval workflow", () => {
     const [request] = await listRequests();
     expect(request).toMatchObject({ team: "support", priority: "high" });
     // Both model calls are charged to the workflow.
-    expect(await query("SELECT tenant, name FROM traces ORDER BY seq")).toEqual(
+    expect(await query("SELECT caller, name FROM traces ORDER BY seq")).toEqual(
       [
-        { tenant: "workflow", name: "classify" },
-        { tenant: "workflow", name: "extract" },
+        { caller: "workflow", name: "classify" },
+        { caller: "workflow", name: "extract" },
       ],
     );
   });

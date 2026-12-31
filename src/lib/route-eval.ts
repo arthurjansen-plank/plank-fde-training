@@ -1,7 +1,7 @@
 // Measures the routes: each of 3 evals on both sizes of each provider, for
 // `npm run routes`. A cell is a score (the mean of the runs, 0 to 1), its
 // noise (the spread of the runs), the cost per case and the p95 time, both
-// read back from the traces under the `routes` tenant.
+// read back from the traces under the `routes` caller.
 
 import type { LanguageModel } from "ai";
 
@@ -20,7 +20,7 @@ import { triage } from "@/lib/intake";
 import { idOf, type Provider, type Route, type Task } from "@/lib/routing";
 import { spend, withTrace } from "@/lib/tracing";
 
-export const TENANT = "routes";
+export const CALLER = "routes";
 
 // The task each eval measures: the row of the routing table it informs.
 export const EVALS = {
@@ -70,7 +70,7 @@ export function chatRun(
     const scores = await pool(
       cases.map((golden) => async () => {
         const reply = await answer(golden.question, { system, model });
-        const graded = await withTrace({ tenant: TENANT, name: "judge" }, () =>
+        const graded = await withTrace({ caller: CALLER, name: "judge" }, () =>
           judge(golden, reply, judgeModel),
         );
         return graded.score;
@@ -148,13 +148,13 @@ export async function measure(
     const scores: number[] = [];
     let cases = 0;
     for (let i = 0; i < runs; i++) {
-      const done = await withTrace({ tenant: TENANT, name }, () =>
+      const done = await withTrace({ caller: CALLER, name }, () =>
         run(model()),
       );
       scores.push(done.score);
       cases += done.cases;
     }
-    const bill = await spend({ tenant: TENANT, name }, since);
+    const bill = await spend({ caller: CALLER, name }, since);
     const { mean: m, spread } = stats(scores);
     return {
       task,

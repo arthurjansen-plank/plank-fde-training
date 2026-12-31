@@ -73,7 +73,7 @@ export async function submitDocument(
   let id: string;
   try {
     const { request } = await withTrace(
-      { tenant: "api", name: "document" },
+      { caller: "api", name: "document" },
       () =>
         ingest(read.source, file.name, modelFor("extract"), {
           signal: AbortSignal.timeout(INGEST_SECONDS * 1000),

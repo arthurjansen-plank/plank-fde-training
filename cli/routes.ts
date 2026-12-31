@@ -21,7 +21,7 @@ import {
   HEADER,
   measure,
   type Run,
-  TENANT,
+  CALLER,
   triageRun,
 } from "@/lib/route-eval";
 import {
@@ -101,9 +101,9 @@ async function main() {
     }
   }
 
-  const bill = await spend({ tenant: TENANT }, started);
+  const bill = await spend({ caller: CALLER }, started);
   console.log(
-    `\n${bill.calls} calls, $${bill.dollars.toFixed(4)} in all, the judge included (${TENANT} in /admin/traces).`,
+    `\n${bill.calls} calls, $${bill.dollars.toFixed(4)} in all, the judge included (${CALLER} in /admin/traces).`,
   );
   if (!config.ai.openaiKey && providers.includes("openai")) {
     console.error(`${DIM}OpenAI's rows need OPENAI_API_KEY.${RESET}`);

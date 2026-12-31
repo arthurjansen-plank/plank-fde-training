@@ -564,7 +564,7 @@ cannot reach its model right now. Try again in a minute." and shows a Retry butt
 | `extract` | the 30 labeled documents: fields right       |
 
 Each row has the score (0 to 1, the mean of the runs), its spread, the cost per case and the p95 time. The last two
-are read back from the traces, where the run is under the `routes` tenant and the judge under `judge`. A provider
+are read back from the traces, where the run is under the `routes` caller and the judge under `judge`. A provider
 without a key gets "no key" rows. `--task` and `--provider` narrow the run.
 
 ### Comparing the frameworks across days
@@ -595,13 +595,13 @@ the run are in `docs/architecture.md`; the comparison script was deleted once it
 ### Tracing what the model costs
 
 Every call WorkBot makes to a model becomes a row in the `traces` table:
-whom it served (the **tenant**), what for, the model, the tokens in, out and
+whom it served (the **caller**), what for, the model, the tokens in, out and
 read from the cache, the dollars, the time, and whether it failed.
 [`/admin/traces`](http://localhost:3000/admin/traces) shows the last 24
-hours: the totals, the middle (p50) and slow (p95) times, the spend by tenant
+hours: the totals, the middle (p50) and slow (p95) times, the spend by caller
 and by prompt version, and the latest calls.
 
-| Tenant         | Whose calls                                                            |
+| Caller         | Whose calls                                                            |
 | -------------- | ---------------------------------------------------------------------- |
 | a visitor's id | the web chat: its replies, the summary of a long chat and the memories |
 | `api`          | intake, documents, voice and generated pages                           |
@@ -611,7 +611,7 @@ and by prompt version, and the latest calls.
 | `routes`       | `npm run routes`: each task and route, and the judge as `judge`        |
 
 ```text
-[server] a route or an action          withTrace({ tenant, name }, …)
+[server] a route or an action          withTrace({ caller, name }, …)
      │ everything awaited inside knows whom it is for
      ▼
 [server] modelFor(task)                traced(model), in src/lib/tracing.ts

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { cached, cacheSummary, clearCache } from "@/lib/cache";
-import { currentTenant, withTrace } from "@/lib/tracing";
+import { currentCaller, withTrace } from "@/lib/tracing";
 
 let time = 0;
 const now = () => time;
@@ -99,10 +99,10 @@ describe("cached", () => {
     await expect(waiting).rejects.toThrow("gave up");
   });
 
-  it("keys by tenant", async () => {
-    const fetch = vi.fn(async () => currentTenant());
-    const as = (tenant: string) =>
-      withTrace({ tenant, name: "chat" }, () => read("a", fetch));
+  it("keys by caller", async () => {
+    const fetch = vi.fn(async () => currentCaller());
+    const as = (caller: string) =>
+      withTrace({ caller, name: "chat" }, () => read("a", fetch));
 
     await expect(as("one")).resolves.toMatchObject({ value: "one" });
     await expect(as("two")).resolves.toMatchObject({ value: "two" });

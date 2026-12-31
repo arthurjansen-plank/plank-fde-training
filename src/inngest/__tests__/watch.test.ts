@@ -18,7 +18,7 @@ async function seed(
   for (let i = 0; i < calls; i++) {
     await query(
       `INSERT INTO traces
-         (at, tenant, name, model, input, output, cached, dollars, ok)
+         (at, caller, name,model, input, output, cached, dollars, ok)
        VALUES ($1, 'visitor-1', 'chat', 'claude-haiku-5-5', 1, 1, 0, $2, $3)`,
       [at, dollars, i >= failed],
     );

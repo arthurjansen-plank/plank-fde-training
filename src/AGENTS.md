@@ -116,13 +116,13 @@ link)`, a link inside WorkBot, and `listNotifications`.
   `review`; `runReminders`) and return a message when they can't; keep their hourly caps, the page has no login. Never
   show a row's `uploader` or a message's raw recipient: a visitor's id is their identity (`recipientName`). `live.tsx`
   has the client parts: `AutoRefresh` (only while a row `isMoving`) and `EventButton`.
-- `src/lib/tracing.ts` records every model call in `traces` (tenant, name, prompt version, tokens, dollars, ms, the
+- `src/lib/tracing.ts` records every model call in `traces` (caller, name, prompt version, tokens, dollars, ms, the
   error's name; never text or an error's message): `aiModel()` returns `traced(model)`, and each route, action and
-  workflow step that picks a model wraps the call in `withTrace({ tenant, name, prompt? }, fn)` (a test checks). Outside
+  workflow step that picks a model wraps the call in `withTrace({ caller, name, prompt? }, fn)` (a test checks). Outside
   it nothing is recorded, so scripts need no database. `Session.record` does the terminal's. `recordTrace` never throws.
-  `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`tenantName`): it is their identity.
+  `/admin/traces` shows `traceSummary(24)`, which shortens a visitor's id (`callerName`): it is their identity.
 - `src/lib/prompts.ts` keeps each prompt's versions (`prompts` table): `versions(name)` (seeds version 1 from the code),
-  `addVersion` (0% of the traffic), `setShares` (must add up to 100, else a `SplitError`), `promptAt(label)` and `promptOf(name, tenant)`,
+  `addVersion` (0% of the traffic), `setShares` (must add up to 100, else a `SplitError`), `promptAt(label)` and `promptOf(name, caller)`,
   which picks by `bucketOf` (FNV-1a of who they are, modulo 100) and never throws (the code's prompt, `@code`, after
   1.5 s). Don't change `bucketOf`: everyone would switch version. Changing `system-prompt.ts` doesn't change a database
   that has version 1: add a version on `/admin/prompts`.
@@ -130,14 +130,14 @@ link)`, a link inside WorkBot, and `listNotifications`.
   `action` with the tools it `mustCall`, and `safety`; every case of the 3 eval files has a `source`, golden, trace or
   synthetic, and a `smoke` flag for the subset each pull request runs), `answer(question, { system, model })` (the chat's tools by word search, 6 steps), `judge(golden, reply,
 model)` (a `mustNotContain` phrase or an empty reply is 0 without the model) and `stats`. The judge knows only the
-  criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the tenant `eval`.
+  criteria, so put the facts in them; a phrase must be one a good refusal never repeats. Calls go to the caller `eval`.
 - `src/lib/scoreboard.ts` is the merge gate: `resultOf` (mean, 95% margin, `detectable` noise), `gate(result, last)`
   (fails a hard failure or a mean under `FLOOR`, 0.70; only warns below the last run by more than the noise),
   `record`/`loadScoreboard` (`content/eval/scoreboard.jsonl`, one parsed line a run) and `formatReport`, whose last
   line is `**PASS**` or `**FAIL**` alone: CI reads it.
 - `src/lib/route-eval.ts` measures the routes (`npm run routes`): `chatRun` (golden questions, the judge fixed and
   traced as `judge`), `triageRun`, `extractRun`, each a `Run` (model → share right); `measure(task, route, run, model,
-runs)` runs it under `<task> <route>` in the `routes` tenant and reads `spend()` back. A provider without a key is
+runs)` runs it under `<task> <route>` as the `routes` caller and reads `spend()` back. A provider without a key is
   "no key"; a failure is the cell's error, never the table's.
 - `src/lib/admin.ts`: `refuseAdmin(password)` guards what changes every visitor's WorkBot. A production build asks for
   `ADMIN_PASSWORD` and refuses without one; call it first in each such action, and never send the password back.
@@ -251,7 +251,7 @@ confidence: [{ field, score }] }`; on `NoObjectGeneratedError` it appends the ra
   record and each change. `src/lib/contacts.ts` writes and finds contacts (`keepKnown`: a document's sender only fills
   blanks). `tickets.ts` logs each path's lag in `ticket_events` (`logLag`, `reconcileTickets`, `lagSummary`);
   `POST /api/github-webhook` checks GitHub's signature before it parses. See `docs/data-layer.md`, D22.
-- `src/lib/cache.ts` is the in-memory cache: `cached(key, maxAgeMs, fetch)` per tenant (500 entries), stale while it
+- `src/lib/cache.ts` is the in-memory cache: `cached(key, maxAgeMs, fetch)` per caller (500 entries), stale while it
   refreshes, each read logged (`cacheSummary`, the last 1,000). `read_url` keeps a page an hour and says its age.
 - `src/lib/browse.ts` is the screenshot loop: `browse(goal, start, model, browser, { maxSteps, on })` sends the
   task, address, actions so far and a PNG, gets one `Action` (a discriminated union, each with a `why`) through

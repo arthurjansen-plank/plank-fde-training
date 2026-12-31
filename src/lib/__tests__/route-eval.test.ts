@@ -4,7 +4,7 @@ import type { IntakeCase } from "@/lib/eval";
 import {
   formatCell,
   measure,
-  TENANT,
+  CALLER,
   traceName,
   triageRun,
 } from "@/lib/route-eval";
@@ -107,8 +107,8 @@ describe("formatCell", () => {
     ).toContain("error: a \\| b");
   });
 
-  it("names a cell's traces by task and route, under the routes tenant", () => {
-    expect(TENANT).toBe("routes");
+  it("names a cell's traces by task and route, under the routes caller", () => {
+    expect(CALLER).toBe("routes");
     expect(traceName("chat", "anthropic/large")).toBe("chat anthropic/large");
   });
 });

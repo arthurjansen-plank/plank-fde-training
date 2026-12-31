@@ -256,10 +256,10 @@ describe("POST /api/chat memory", () => {
     await query("DELETE FROM traces");
     await (await ask("Keep it short.", VISITOR)).text();
     await runAfter();
-    expect(await query("SELECT tenant, name FROM traces ORDER BY seq")).toEqual(
+    expect(await query("SELECT caller, name FROM traces ORDER BY seq")).toEqual(
       [
-        { tenant: VISITOR, name: "chat" },
-        { tenant: VISITOR, name: "memory" },
+        { caller: VISITOR, name: "chat" },
+        { caller: VISITOR, name: "memory" },
       ],
     );
   });

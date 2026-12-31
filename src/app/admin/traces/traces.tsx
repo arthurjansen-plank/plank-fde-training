@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import type { TraceSummary } from "@/lib/tracing";
 
-// The traces dashboard: the totals, the spend by tenant and by prompt
+// The traces dashboard: the totals, the spend by caller and by prompt
 // version, and the latest calls.
 
 const count = new Intl.NumberFormat("en");
@@ -29,7 +29,7 @@ const seconds = (ms: number | null) =>
   ms === null ? "—" : `${(ms / 1000).toFixed(1)} s`;
 
 export function Traces({ summary }: { summary: TraceSummary }) {
-  const { totals, tenants, prompts, latest } = summary;
+  const { totals, callers, prompts, latest } = summary;
   if (totals.calls === 0) {
     return (
       <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
@@ -50,10 +50,10 @@ export function Traces({ summary }: { summary: TraceSummary }) {
       </dl>
 
       <NumberTable
-        title="Spend by tenant"
-        heads={["Tenant", "Calls", "Spend"]}
-        rows={tenants.map((row) => [
-          row.tenant,
+        title="Spend by caller"
+        heads={["Caller", "Calls", "Spend"]}
+        rows={callers.map((row) => [
+          row.caller,
           count.format(row.calls),
           dollars(row.dollars),
         ])}
@@ -77,7 +77,7 @@ export function Traces({ summary }: { summary: TraceSummary }) {
         text={4}
         heads={[
           "Time (UTC)",
-          "Tenant",
+          "Caller",
           "Name",
           "Model",
           "In",
@@ -89,7 +89,7 @@ export function Traces({ summary }: { summary: TraceSummary }) {
         ]}
         rows={latest.map((call) => [
           clock.format(call.at),
-          call.tenant,
+          call.caller,
           call.name,
           call.model.replace(/^claude-/, ""),
           count.format(call.input),

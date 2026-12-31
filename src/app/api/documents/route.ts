@@ -109,7 +109,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let ingested;
   try {
-    ingested = await withTrace({ tenant: "api", name: "document" }, () =>
+    ingested = await withTrace({ caller: "api", name: "document" }, () =>
       ingest(read.source, read.name, modelFor("extract"), {
         // The caller hanging up, or the deadline under maxDuration.
         signal: AbortSignal.any([

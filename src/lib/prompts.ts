@@ -138,9 +138,9 @@ export async function promptAt(
 
 // Where a person falls in the traffic, from 0 to 99: the FNV-1a hash of who
 // they are. The name is hashed too, so two prompts split people differently.
-export function bucketOf(name: string, tenant: string): number {
+export function bucketOf(name: string, caller: string): number {
   let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(`${name}:${tenant}`)) {
+  for (const byte of new TextEncoder().encode(`${name}:${caller}`)) {
     hash = Math.imul(hash ^ byte, 0x01000193);
   }
   return (hash >>> 0) % 100;
@@ -154,7 +154,7 @@ const PROMPT_TIMEOUT_MS = 1_500;
 // reply goes on with the prompt in the code, labelled "@code".
 export async function promptOf(
   name: PromptName,
-  tenant: string,
+  caller: string,
   timeoutMs = PROMPT_TIMEOUT_MS,
 ): Promise<{ text: string; label: string }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -166,7 +166,7 @@ export async function promptOf(
   });
   try {
     const all = await Promise.race([versions(name), late]);
-    const bucket = bucketOf(name, tenant);
+    const bucket = bucketOf(name, caller);
     let upTo = 0;
     for (const { version, text, share } of all) {
       upTo += share;

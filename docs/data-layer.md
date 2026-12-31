@@ -66,7 +66,7 @@ document that claims to come from anyone.
 
 ## The page cache
 
-`cached(key, maxAgeMs, fetch)` in `src/lib/cache.ts` keeps a value per tenant and key (500 at most) and logs each read
+`cached(key, maxAgeMs, fetch)` in `src/lib/cache.ts` keeps a value per caller and key (500 at most) and logs each read
 as a hit, stale or miss with its age (the last 1,000). A stale read returns the old value at once and fetches the new
 one behind it. `read_url` keeps a page for an hour and starts its answer `As of HH:MM UTC:`, adding the date when the
 page is from another day.
