@@ -3,6 +3,7 @@ import { serve } from "inngest/next";
 import { documentApproval } from "@/inngest/document-approval";
 import { inngest } from "@/inngest/client";
 import { reminders } from "@/inngest/reminders";
+import { retention } from "@/inngest/retention";
 import { syncTickets } from "@/inngest/sync-tickets";
 import { watch } from "@/inngest/watch";
 
@@ -14,6 +15,6 @@ import { watch } from "@/inngest/watch";
 // without the key, every call is refused.
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [documentApproval, reminders, syncTickets, watch],
+  functions: [documentApproval, reminders, retention, syncTickets, watch],
   enableUnauthedSync: false,
 });

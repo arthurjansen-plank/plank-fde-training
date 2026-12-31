@@ -465,8 +465,8 @@ pause the run picks up at the step it was on.
   integration): without the signing key, `/api/inngest` refuses every call
   rather than run one unsigned.
 - `src/inngest/events.ts` holds the events, each with a Zod schema:
-  `document/received`, `document/reviewed`, `reminders/requested` and
-  `watch/requested`.
+  `document/received`, `document/reviewed`, `reminders/requested`,
+  `watch/requested` and `retention/requested`.
 - `/api/inngest` is where the engine learns the functions and runs each step.
   In production every call must be signed, syncs included, so no one can
   make the app register another URL.
@@ -527,6 +527,20 @@ the only one sent again.
   once a day.
 
 To run it now, open http://localhost:8288, **Functions**, `watch`, **Invoke**.
+
+**The retention job** (`src/inngest/retention.ts`) runs every night at 03:30 UTC,
+or on `retention/requested`, and deletes what is past its window:
+
+| Data                                  | Kept for                    | Setting (`retention.`) |
+| ------------------------------------- | --------------------------- | ---------------------- |
+| Traces                                | 90 days                     | `tracesDays`           |
+| Ticket measurements (`ticket_events`) | 30 days                     | `measurementsDays`     |
+| Sessions                              | until they expire           | none                   |
+| An inbox document's file              | 30 days after its run ended | `documentBytesDays`    |
+
+A document keeps its row and what was read from it; only the file is emptied.
+The windows are in `content/defaults.json`; a customer's `settings.retention`
+may only shorten them.
 
 ### Routing models by task
 
@@ -1449,7 +1463,7 @@ Set up staging and production the same way, in this order:
 5. **Deploy.** Merging to `main` deploys. A changed variable needs a redeploy.
 6. **Check after it:** `npm run health -- --url <address>` says 200,
    `/admin/traces` and `/admin/prompts` open, and Inngest Cloud lists
-   `document-approval`, `reminders` and `watch`.
+   `document-approval`, `reminders`, `retention`, `sync-tickets` and `watch`.
 
 To undo a bad deploy, use **Instant Rollback** in Vercel. A bad prompt needs no
 deploy: give the old version 100 on `/admin/prompts`.

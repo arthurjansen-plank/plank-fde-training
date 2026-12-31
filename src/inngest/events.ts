@@ -34,6 +34,9 @@ export const remindersRequested = eventType("reminders/requested");
 // Check the model calls now, as the hourly schedule does.
 export const watchRequested = eventType("watch/requested");
 
+// Delete expired data now, as the nightly schedule does.
+export const retentionRequested = eventType("retention/requested");
+
 // Pull the tickets now, as the 15-minute schedule does.
 export const ticketsSyncRequested = eventType("tickets/sync-requested");
 
