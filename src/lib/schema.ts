@@ -6,11 +6,6 @@
 import { TABLES } from "@/lib/entities/tables";
 
 export const SCHEMA = `
--- One instance at a time applies the schema: 2 connecting at once would both
--- find the old column below and the second rename would fail. The text runs as
--- one transaction, so the lock is released when it ends.
-SELECT pg_advisory_xact_lock(451);
-
 CREATE TABLE IF NOT EXISTS requests (
   seq        bigint GENERATED ALWAYS AS IDENTITY,
   id         uuid PRIMARY KEY,
