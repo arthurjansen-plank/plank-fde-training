@@ -141,9 +141,10 @@ Do not add a pnpm or yarn lockfile.
   runs the fleet, and closes each sub-issue, then the ticket, as their issues merge. A blocked one waits for the next wave.
 - `/likeim5 [area]` (a Claude Code skill) explains WorkBot's design, folders, trade-offs and differences from the course
   to an engineer, in a Claude Doc (all of it, or one area); it changes no files and makes no paid calls.
-- `/workflow-map [flow]` (a Claude Code skill) explains one code flow in Portuguese: who calls whom, when each path is used
-  (code or model), and before/after for a change; a summary with a text drawing in the terminal, and the full map in
-  `docs/workflow-map/<folder>/<date>-<flow>.md` with Mermaid (an HTML page only when asked).
+- `/workflow-map [flow]` (a Claude Code skill) explains one code flow in Portuguese: the order things happen in, what each
+  file or message it reads holds (the minimal real example and a field table), who reads it and when, when each path is
+  used, and before/after for a change; the same explanation in the terminal and in
+  `docs/workflow-map/<folder>/<date>-<flow>.md`, with a Mermaid drawing only when the flow branches (HTML only when asked).
 - `docs/fleet-tasks.md` is the open batch; a finished batch moves to `docs/fleet/batch-<n>.md`, and numbers go on.
 - `node scripts/fleet.mjs file docs/fleet-tasks.md` files one GitHub issue per task, labeled `fleet`; it refuses a
   task missing a field and 2 tasks that change one file, and skips tasks already filed.
@@ -235,8 +236,8 @@ Do not add a pnpm or yarn lockfile.
   to check each agent loads the policy.
 - `docs/architecture.md` explains the system in 3 pages: the agents, data, tradeoffs and what is missing. Update it
   when one of those changes (a new agent, table, model or outside service).
-- `docs/workflow-map/<day>/` holds flow maps in Portuguese (`/workflow-map`), as Markdown with Mermaid drawings, one
-  file per flow and a `README.md` index; GitHub draws them.
+- `docs/workflow-map/<day>/` holds flow maps in Portuguese (`/workflow-map`), as Markdown (Mermaid where a flow
+  branches), one file per flow and a `README.md` index; GitHub draws them.
 - `docs/days/` holds the course journal, one `day-<n>.md` per day: what was
   built, numbers, lessons. Add to it when a day ends; README links each day.
 - Some folders have their own `AGENTS.md` with rules for that folder only; read it before working
