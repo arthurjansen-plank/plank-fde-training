@@ -1,17 +1,40 @@
 import { createHash } from "node:crypto";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   authorized,
   createUser,
+  currentUser,
+  endSession,
   issueKey,
   permits,
+  requireUser,
   revokeKey,
+  safeNext,
   startSession,
   userOf,
 } from "@/lib/auth";
 import { query } from "@/lib/db";
+
+// cookies(), redirect() and forbidden() only work inside a real request.
+const jar = vi.hoisted(() => ({ token: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "workbot_session" && jar.token
+        ? { name, value: jar.token }
+        : undefined,
+  }),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`redirect ${url}`);
+  },
+  forbidden: () => {
+    throw new Error("forbidden");
+  },
+}));
 
 const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -30,6 +53,64 @@ const ana = () =>
 beforeEach(async () => {
   // Keys and sessions go with their user (ON DELETE CASCADE).
   await query("DELETE FROM users");
+  jar.token = undefined;
+});
+
+const signedIn = async () => {
+  const user = await ana();
+  const { key } = await issueKey(user.id);
+  jar.token = (await startSession(key))?.token;
+  return { user, key };
+};
+
+describe("requireUser", () => {
+  it("requireUser sends no one to sign in", async () => {
+    await expect(requireUser("viewer")).rejects.toThrow("redirect /sign-in");
+    jar.token = "made-up";
+    await expect(requireUser("viewer")).rejects.toThrow("redirect /sign-in");
+  });
+
+  it("is forbidden for a viewer where an agent is needed", async () => {
+    const { user } = await signedIn();
+
+    await expect(requireUser("agent")).rejects.toThrow("forbidden");
+    expect(await requireUser("viewer")).toEqual(user);
+  });
+});
+
+describe("endSession", () => {
+  it("ends that session only", async () => {
+    const { user, key } = await signedIn();
+    const first = jar.token ?? "";
+    const second = (await startSession(key))?.token;
+
+    await endSession(first);
+
+    expect(await currentUser()).toBeNull();
+    jar.token = second;
+    expect(await currentUser()).toEqual(user);
+  });
+});
+
+describe("safeNext", () => {
+  it("keeps a path on this site", () => {
+    expect(safeNext("/admin/tickets?page=2")).toBe("/admin/tickets?page=2");
+  });
+
+  it("refuses anything that could leave it", () => {
+    for (const next of [
+      "//evil.example",
+      "https://evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/.//evil.example",
+      "admin",
+      "",
+      undefined,
+    ]) {
+      expect(safeNext(next), String(next)).toBe("/");
+    }
+  });
 });
 
 describe("permits", () => {

@@ -1,7 +1,39 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { SiteHeader } from "@/components/site-header";
+import { Account, SiteHeader } from "@/components/site-header";
+import { createUser, issueKey, startSession } from "@/lib/auth";
+
+const jar = vi.hoisted(() => ({ token: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) => (jar.token ? { name, value: jar.token } : undefined),
+  }),
+}));
+
+describe("SiteHeader's account", () => {
+  it("shows Sign in to anyone without a session", async () => {
+    jar.token = undefined;
+
+    expect(renderToStaticMarkup(await Account())).toContain('href="/sign-in"');
+  });
+
+  it("names the signed-in user and role, with Sign out", async () => {
+    const user = await createUser({
+      name: "Ana",
+      kind: "person",
+      role: "admin",
+    });
+    const { key } = await issueKey(user.id);
+    jar.token = (await startSession(key))?.token;
+
+    const markup = renderToStaticMarkup(await Account());
+
+    expect(markup).toContain("Ana · admin");
+    expect(markup).toContain("Sign out");
+    expect(markup).not.toContain('href="/sign-in"');
+  });
+});
 
 describe("SiteHeader", () => {
   const markup = renderToStaticMarkup(<SiteHeader />);
@@ -28,6 +60,7 @@ describe("SiteHeader", () => {
       "/policies",
       "/admin",
       "/settings",
+      "/sign-in",
     ]);
   });
 

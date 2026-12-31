@@ -30,7 +30,7 @@ describe("proxy: the visitor cookie", () => {
 
   it("hands the new id to this same request, so its first page view counts", () => {
     const response = proxy(
-      new NextRequest("http://localhost:3000/requests/new"),
+      new NextRequest("http://localhost:3000/policies/travel"),
     );
     const id = response.cookies.get(VISITOR_COOKIE)?.value;
     // Next.js passes request cookies set in proxy on through this header.
@@ -56,6 +56,54 @@ describe("proxy: the visitor cookie", () => {
       ),
     );
     expect(ids.size).toBe(200);
+  });
+});
+
+describe("proxy: who has to sign in", () => {
+  const visit = (path: string, headers: Record<string, string> = {}) =>
+    proxy(new NextRequest(`http://localhost:3000${path}`, { headers }));
+  const location = (path: string, headers?: Record<string, string>) =>
+    visit(path, headers).headers.get("location");
+
+  it("sends /admin/tickets without a session to sign in", () => {
+    expect(location("/admin/tickets")).toBe(
+      "http://localhost:3000/sign-in?next=%2Fadmin%2Ftickets",
+    );
+  });
+
+  it("lets /policies through", () => {
+    expect(location("/policies")).toBeNull();
+  });
+
+  it("guards each employee area and everything under it, keeping the query", () => {
+    for (const path of [
+      "/admin",
+      "/requests",
+      "/requests/abc/edit",
+      "/dashboards",
+      "/voice",
+    ]) {
+      expect(location(path), path).toContain("/sign-in?next=");
+    }
+    expect(location("/requests?team=finance&status=new")).toBe(
+      "http://localhost:3000/sign-in?next=%2Frequests%3Fteam%3Dfinance%26status%3Dnew",
+    );
+  });
+
+  it("lets every other page through, a lookalike path included", () => {
+    for (const path of ["/", "/chat", "/sign-in", "/settings", "/voicemail"]) {
+      expect(location(path), path).toBeNull();
+    }
+  });
+
+  it("lets a session cookie or a bearer through, to be checked later", () => {
+    expect(location("/admin", { cookie: "workbot_session=x" })).toBeNull();
+    expect(location("/admin", { authorization: "Bearer wb_x" })).toBeNull();
+    expect(location("/admin", { authorization: "Basic abc" })).not.toBeNull();
+  });
+
+  it("gives a redirected new visitor the visitor cookie too", () => {
+    expect(visit("/admin").cookies.get(VISITOR_COOKIE)?.value).toMatch(UUID);
   });
 });
 

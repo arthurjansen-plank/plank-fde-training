@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     // 10 MB of a body by default, so it gets the same limit.
     serverActions: { bodySizeLimit: "50mb" },
     proxyClientMaxBodySize: "50mb",
+    // requireUser's forbidden() (src/lib/auth.ts) renders src/app/forbidden.tsx.
+    authInterrupts: true,
   },
   // src/lib/knowledge.ts reads these files at run time for slugs that were
   // not prerendered, so the server bundle must ship them.
