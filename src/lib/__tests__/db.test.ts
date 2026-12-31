@@ -6,7 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const schema = vi.hoisted(() => ({ text: "" }));
 vi.mock("@/lib/schema", () => ({
   get SCHEMA() {
-    return schema.text;
+    // What the real schema also does: query() runs as workbot_app.
+    return `
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'workbot_app') THEN
+          CREATE ROLE workbot_app;
+        END IF;
+      END $$;
+      ${schema.text}
+      GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO workbot_app;`;
   },
 }));
 
@@ -55,6 +63,40 @@ describe("query", () => {
 
     schema.text = "CREATE TABLE IF NOT EXISTS later (x int);";
     expect(await query("select 1 as ok")).toEqual([{ ok: 1 }]);
+  });
+
+  it("sends Postgres the role, tenant and statement as one batch", async () => {
+    const sql = {
+      unsafe: (text: string, params: unknown[]) => ({ text, params }),
+      typed: (value: string) => value,
+      begin: vi.fn(),
+      batch: vi.fn(async () => [[], [{ ok: 1 }]]),
+    };
+    vi.resetModules();
+    vi.doMock("postgres", () => ({ default: () => sql }));
+    vi.doMock("@/lib/config", () => ({
+      config: {
+        customer: "acme",
+        database: { driver: "postgres", url: "postgres://db" },
+      },
+    }));
+    const { query } = await import("@/lib/db");
+
+    expect(await query("select $1 as ok", [1])).toEqual([{ ok: 1 }]);
+    expect(sql.batch.mock.calls).toEqual([
+      [
+        [
+          {
+            text: expect.stringContaining("set_config('role'"),
+            params: ["workbot_app", "acme"],
+          },
+          { text: "select $1 as ok", params: [1] },
+        ],
+      ],
+    ]);
+    vi.doUnmock("postgres");
+    vi.doUnmock("@/lib/config");
+    vi.resetModules();
   });
 
   it("tries again after an exec that throws before it returns a promise", async () => {
