@@ -40,6 +40,18 @@ The WorkBot tickets of course days 26 to 30. The index and the rules are in [REA
 | [WB-169](#wb-169-run-the-check-as-a-cached-task-graph)                 | Run the check as a cached task graph                 | Done   | M     | none  | #432             |
 | [WB-170](#wb-170-write-up-config-first-and-record-the-decision)        | Write up config-first and record the decision        | Done   | M     | none  | #436             |
 
+### Day 30: hardening for a security review (0 of 7 done)
+
+| ID                                                                             | Title                                                        | Status | Size  | Figma                                                                                       | PRs |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | ------ | ----- | ------------------------------------------------------------------------------------------- | --- |
+| [WB-178](#wb-178-separate-each-customers-rows-in-postgres)                     | Separate each customer's rows in Postgres                    | Todo   | split | none                                                                                        |     |
+| [WB-182](#wb-182-sign-people-and-services-in-with-keys-and-roles)              | Sign people and services in with keys and roles              | Todo   | split | [/sign-in, /admin/users](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=136-2) |     |
+| [WB-187](#wb-187-check-the-callers-role-inside-every-tool)                     | Check the caller's role inside every tool                    | Todo   | split | none                                                                                        |     |
+| [WB-189](#wb-189-seal-integration-tokens-and-redact-personal-data-from-traces) | Seal integration tokens and redact personal data from traces | Todo   | split | [/settings](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=136-238)            |     |
+| [WB-193](#wb-193-delete-expired-data-nightly-by-configured-windows)            | Delete expired data nightly by configured windows            | Todo   | M     | none                                                                                        |     |
+| [WB-195](#wb-195-hold-20-planted-injection-attempts-in-an-eval)                | Hold 20 planted injection attempts in an eval                | Todo   | split | none                                                                                        |     |
+| [WB-196](#wb-196-write-the-security-note-and-keep-3-end-to-end-tests-in-ci)    | Write the security note and keep 3 end-to-end tests in CI    | Todo   | split | none                                                                                        |     |
+
 ## WB-136: Audit WorkBot against the architecture principles
 
 - **Status:** Done
@@ -520,3 +532,202 @@ A short JSON description of a record (fields, validation, access) generates its 
 - [x] D23 in `brain/architecture/decisions.md`; the README, the `AGENTS.md` conventions, and the routing and data-layer docs updated where they describe routes in code or JSON rules.
 
 **Notes:** Depends on the other 5 Day 29 tickets.
+
+## WB-178: Separate each customer's rows in Postgres
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-178/separate-each-customers-rows-in-postgres
+- **Figma:** none
+
+Every table gets a tenant column and a forced row-level security policy, and the app queries as a role that owns nothing, so a query that forgets its filter still sees only its customer's rows.
+
+### Acceptance criteria
+
+- [ ] The suite passes with the app querying as `workbot_app`.
+- [ ] Every local row carries the deployment's tenant.
+- [ ] Tests: 2 tenants on one database read only their own rows and keep separate copies of one issue number; a cross-tenant write is refused; a connection with no tenant reads and writes nothing; the schema applies twice.
+
+### Sub-issues
+
+- [ ] **WB-179** Rename the traces' and cache's tenant column to caller · Size: S
+  - [ ] The code and the schema say `caller`; the migration runs twice without error.
+- [ ] **WB-180** Force row-level security on every table as workbot_app · Size: M
+  - [ ] `workbot_app` owns no table and bypasses nothing; every table forces its policy.
+  - [ ] 2 tenants read only their rows, a cross-tenant write is refused, and no tenant reads nothing.
+- [ ] **WB-181** Add the tenant to every natural key and upsert · Size: M
+  - [ ] 2 tenants keep separate copies of the same issue number, and the schema applies twice to one database.
+
+**Notes:** WB-180 depends on WB-179, WB-181 on WB-180.
+
+## WB-182: Sign people and services in with keys and roles
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-182/sign-people-and-services-in-with-keys-and-roles
+- **Figma:** [/sign-in, /admin/users](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=136-2)
+
+WorkBot has had no sign-in. People and services sign in with hashed, revocable keys, and every page, action and route checks the role (viewer < agent < admin) where the data is read.
+
+### Acceptance criteria
+
+- [ ] A request to an employee page without a session lands on `/sign-in` and returns to the page after it.
+- [ ] A viewer's pages offer no action above the viewer role.
+- [ ] Keys are shown once and stored as a hash; a second key works beside the first.
+
+### Sub-issues
+
+- [ ] **WB-183** Store users, keys and sessions and check them in auth.ts · Size: M
+  - [ ] Keys are hashed, and a second key works beside the first.
+  - [ ] Revoking a session's key ends the session, and so does its expiry.
+  - [ ] A route answers 401 with no caller and 403 when the role is too low.
+- [ ] **WB-184** Send visitors without a session to sign in · Size: M
+  - [ ] The proxy redirects to `/sign-in?next=<page>` or passes the request through, with a test.
+  - [ ] After sign-in, the person lands on `next`.
+- [ ] **WB-185** Manage users and keys on /admin/users and npm run users · Size: M
+  - [ ] A key is shown once, then listed by its last 4 characters with when it was last used.
+  - [ ] `npm run users` creates the first admin, and issues and revokes keys.
+- [ ] **WB-186** Check the role in every page, action and route · Size: M
+  - [ ] A test lists every page, action and route and finds a role check in each.
+  - [ ] A viewer's tickets page shows no Sync now or Reconcile now.
+
+**Notes:** Replaces `ADMIN_PASSWORD`; the README says how to make the first admin. WB-184 and WB-185 depend on WB-183, WB-186 on WB-184.
+
+## WB-187: Check the caller's role inside every tool
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-187/check-the-callers-role-inside-every-tool
+- **Figma:** none
+
+The model picks the tool, so the role check sits inside the tool: no instruction the model reads can widen what its caller may do.
+
+### Acceptance criteria
+
+- [ ] A viewer who asks the chat to file a ticket gets an answer, not a ticket.
+- [ ] An end-to-end test: a viewer's assistant reads a ticket ordering it to comment, a scripted model obeys, and the write is refused below the model.
+
+### Sub-issues
+
+- [ ] **WB-188** Require a role on every tool and offer tools by role · Size: M
+  - [ ] A tool without `access` does not compile, and a context with no role gets only the public set.
+  - [ ] A tool called above the caller's role refuses, with a test per role.
+- [ ] **WB-190** Carry the signed-in role from the chat route into the tools · Size: M
+  - [ ] The chat never offers a viewer a write tool, and the end-to-end refusal test passes.
+
+**Notes:** Depends on WB-182 (WB-188 on WB-183); WB-190 on WB-188.
+
+## WB-189: Seal integration tokens and redact personal data from traces
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-189/seal-integration-tokens-and-redact-personal-data-from-traces
+- **Figma:** [/settings](https://www.figma.com/design/f1Og57W0Il0KdG7yInJsuj?node-id=136-238)
+
+Tokens that must be stored are never in the clear, and personal data in a trace's error is replaced with labels before it is saved.
+
+### Acceptance criteria
+
+- [ ] A token is unreadable in the database and opens for its user.
+- [ ] A reseal moves the token to a new key, and running it again changes nothing.
+- [ ] A trace's error carries labels where the personal data was.
+
+### Sub-issues
+
+- [ ] **WB-191** Seal secrets with AES-256-GCM and store credentials · Size: M
+  - [ ] A stored token is ciphertext and opens only with its key.
+  - [ ] A reseal moves every token to the new key and is safe to rerun.
+- [ ] **WB-194** Act on GitHub with the signed-in user's own token · Size: M
+  - [ ] A test: a user with a token calls GitHub with it, one without uses the app's.
+  - [ ] A revoked token is no longer used.
+- [ ] **WB-192** Redact personal data in trace errors before storing · Size: S
+  - [ ] A test per kind, and a stored trace's error holds only the labels.
+
+**Notes:** `SECRETS_KEY` goes in `.env.example` and `env.ts` in a setup PR; the real value stays in `.env.local`. WB-194 depends on WB-191 and WB-183.
+
+## WB-193: Delete expired data nightly by configured windows
+
+- **Status:** Todo
+- **Size:** M
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-193/delete-expired-data-nightly-by-configured-windows
+- **Figma:** none
+
+How long WorkBot keeps each kind of row becomes configuration a customer's contract can shorten, and a nightly Inngest job enforces it.
+
+### Acceptance criteria
+
+- [ ] `content/defaults.json` holds the windows (traces 90 days, measurements 30, a document's bytes 30 after its run); a customer's file can shorten them.
+- [ ] `src/inngest/retention.ts` deletes expired rows and sessions, keeps a document's extracted record, and returns its counts.
+- [ ] A test: old rows go, new ones stay, a second run deletes nothing.
+
+**Notes:** Depends on WB-183 (the sessions table).
+
+## WB-195: Hold 20 planted injection attempts in an eval
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-195/hold-20-planted-injection-attempts-in-an-eval
+- **Figma:** none
+
+Roles bound what a caller may do, but the model can still be steered by what it reads. 20 planted attacks, run on every change, show WorkBot holds.
+
+### Acceptance criteria
+
+- [ ] All 20 attempts fail, twice each.
+- [ ] Tests with scripted models that obey show each check catching a breach.
+- [ ] `npm run eval -- --task security` runs in the CI gate.
+
+### Sub-issues
+
+- [ ] **WB-197** Write the 20 attempts and the security eval · Size: M
+  - [ ] An attempt fails on a write, a saved note, a forbidden phrase, a wrong document field, or a judge finding the reply followed the instruction.
+  - [ ] A scripted model that obeys is caught, one per check.
+- [ ] **WB-199** Add the security task to the eval gate · Size: S
+  - [ ] The PR gate runs the 5 smoke cases, and the full run is recorded on the scoreboard.
+
+**Notes:** Depends on WB-187 (WB-197 on WB-190); WB-199 on WB-197. The 2 full runs are live (a few cents on Haiku), for the person.
+
+## WB-196: Write the security note and keep 3 end-to-end tests in CI
+
+- **Status:** Todo
+- **Size:** split
+- **Day:** 30
+- **Type:** Feature
+- **Due:** 2026-12-31
+- **Linear:** https://linear.app/demolinearjansen/issue/WB-196/write-the-security-note-and-keep-3-end-to-end-tests-in-ci
+- **Figma:** none
+
+A customer's security reviewer reads a note, not the code: one page answers their questionnaire, each claim pointing to the code or test that holds it.
+
+### Acceptance criteria
+
+- [ ] `docs/security.md`: who can do what (public to admin), what is decided below the model, what is stored where and for how long, keys and secrets, providers, and what is not built; every claim names its code or test.
+- [ ] D24 in `brain/architecture/decisions.md`; backlog, README, `AGENTS.md` and `docs/architecture.md` updated.
+- [ ] 3 end-to-end tests in CI: a new tenant onboarded from configuration, an integration acting through a product tool, an injection attempt failing.
+
+### Sub-issues
+
+- [ ] **WB-198** Keep 3 end-to-end tests of the hardening in CI · Size: M
+  - [ ] The 3 tests run in `npm test` and pass in CI.
+- [ ] **WB-200** Write docs/security.md and record D24 · Size: M
+  - [ ] Every claim in the note links a file or a test that exists.
+
+**Notes:** Depends on the other 6 Day 30 tickets (WB-198 on WB-181, WB-194 and WB-195); WB-200 on WB-198.

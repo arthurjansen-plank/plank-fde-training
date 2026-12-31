@@ -1,0 +1,198 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>WorkBot · Settings · connections</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          Inter,
+          "Geist",
+          -apple-system,
+          sans-serif;
+        background: #f4f4f5;
+        color: #18181b;
+        padding: 40px;
+      }
+      .caption {
+        font-size: 13px;
+        color: #71717a;
+        margin-bottom: 12px;
+      }
+      .frame {
+        width: 1040px;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e4e4e7;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 32px;
+        border-bottom: 1px solid #e4e4e7;
+      }
+      .brand {
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .nav {
+        display: flex;
+        gap: 22px;
+        font-size: 14px;
+        color: #71717a;
+        align-items: center;
+      }
+      .nav b {
+        color: #18181b;
+        font-weight: 500;
+      }
+      .who {
+        font-size: 13px;
+        color: #18181b;
+        background: #f4f4f5;
+        border-radius: 999px;
+        padding: 4px 12px;
+      }
+      main {
+        padding: 36px 48px 44px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 600;
+      }
+      h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .muted {
+        color: #71717a;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .card {
+        border: 1px solid #e4e4e7;
+        border-radius: 12px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .ok {
+        font-size: 12px;
+        background: #dcfce7;
+        color: #166534;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-weight: 500;
+      }
+      .mono {
+        font-family: ui-monospace, monospace;
+        font-size: 13px;
+      }
+      .input {
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 14px;
+        color: #a1a1aa;
+        font-family: ui-monospace, monospace;
+        flex: 1;
+      }
+      .btn {
+        background: #18181b;
+        color: #fff;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .btn.danger {
+        background: #fff;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 8px 16px;
+        font-size: 14px;
+      }
+      dt {
+        color: #71717a;
+      }
+      .note {
+        font-size: 13px;
+        color: #71717a;
+        border-left: 3px solid #e4e4e7;
+        padding-left: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="caption">
+      /settings · Connections: a signed-in user's own GitHub token, sealed
+      before it is stored and opened only for the call that needs it.
+    </p>
+    <div class="frame">
+      <div class="header">
+        <span class="brand">WorkBot</span>
+        <div class="nav">
+          <span>Requests</span><span>Tickets</span><b>Settings</b
+          ><span class="who">Bruno Lima · agent</span>
+        </div>
+      </div>
+      <main>
+        <h1>Connections</h1>
+        <div class="card">
+          <div class="row">
+            <h2>GitHub</h2>
+            <span class="ok">Connected · your token</span>
+          </div>
+          <dl>
+            <dt>Token</dt>
+            <dd class="mono">ghp_…k2Q9 (sealed, AES-256-GCM)</dd>
+            <dt>Sealed with key</dt>
+            <dd class="mono">fingerprint 3a9f…e1</dd>
+            <dt>Connected</dt>
+            <dd>Dec 31, 2026</dd>
+            <dt>Last used</dt>
+            <dd>4 min ago, comment on #42</dd>
+          </dl>
+          <div class="row">
+            <span class="muted"
+              >Ticket tools act in your name with this token. Without it, they
+              use the app's token.</span
+            ><span class="btn danger">Disconnect</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Replace the token</h2>
+          <div class="row">
+            <div class="input">github_pat_…</div>
+            <span class="btn">Save</span>
+          </div>
+          <p class="note">
+            WorkBot never shows a saved token again. An admin can revoke it from
+            /admin/users.
+          </p>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
