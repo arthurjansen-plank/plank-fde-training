@@ -130,6 +130,7 @@ function line(contact: Contact) {
 export function contactTools(): Tool[] {
   const findContact = tool({
     name: "find_contact",
+    access: "viewer",
     description:
       "Searches the people in the company's data (logins, and the senders of invoices, emails and letters) by name, email, company or phone, and returns up to 10 with what is known of each. It changes nothing. Call it when the employee asks who someone is, who sent something or how to reach them.",
     input: z.object({

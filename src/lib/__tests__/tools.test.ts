@@ -9,6 +9,7 @@ import {
   employeeTools,
   readUrlTool,
   saveNoteTool,
+  toolsFor,
   webSearchTool,
 } from "@/lib/tools";
 
@@ -87,11 +88,53 @@ describe("the tool sets", () => {
   });
 });
 
+describe("toolsFor", () => {
+  const options = { braveSearchKey: "k", tickets: true, embedder: null };
+  const names = (role: Parameters<typeof toolsFor>[0]) =>
+    toolsFor(role, options).map((t) => t.name);
+
+  it("offers public only the customer documents, the calculator and public pages", async () => {
+    expect(names("public")).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
+      "calculator",
+      "read_url",
+      "web_search",
+    ]);
+    const ls = toolsFor("public", options).find((t) => t.name === "ls")!;
+    expect(ls.access).toBe("public");
+    await expect(ls.run({ path: "it" })).rejects.toThrow(/Nothing at/);
+  });
+
+  it("offers a viewer no tool that writes", () => {
+    expect(names("viewer")).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
+      "calculator",
+      "read_url",
+      "web_search",
+      "find_ticket",
+      "find_contact",
+    ]);
+  });
+
+  it("offers an agent and an admin every employee tool", () => {
+    const all = employeeTools(options).map((t) => t.name);
+    expect(names("agent")).toEqual(all);
+    expect(names("admin")).toEqual(all);
+  });
+});
+
 describe("tool()", () => {
   it("runs a sync or async function and returns its text", async () => {
     const echo = tool({
       name: "echo",
       description: "Echoes.",
+      access: "public",
       input: z.object({ word: z.string() }),
       run: ({ word }) => word.toUpperCase(),
     });

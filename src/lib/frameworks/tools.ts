@@ -25,10 +25,11 @@ export type ResearchToolOptions = {
 const SCHEME = "knowledge://";
 const HITS = 5;
 
-// web_search without a key.
+// web_search without a key. It reads every section, so it is not public.
 function knowledgeSearchTool(options: ResearchToolOptions) {
   return tool({
     name: "web_search",
+    access: "viewer",
     description:
       "Searches the company's documents and returns titles, headings and knowledge:// addresses. Call it to find facts, then read the best result with read_url before relying on it.",
     input: z.object({
@@ -65,6 +66,7 @@ function notebookReadUrlTool(options: ResearchToolOptions) {
   const web = readUrlTool({ fetch: options.fetch });
   return tool({
     name: web.name,
+    access: "viewer",
     description: `${web.description} Also reads a ${SCHEME} address from web_search.`,
     input: web.input,
     async run({ url }, run) {
@@ -80,6 +82,7 @@ function notebookReadUrlTool(options: ResearchToolOptions) {
 function writeReportTool(notebook: Notebook) {
   return tool({
     name: "write_report",
+    access: "viewer",
     description:
       "Writes the final report. Call it once, last: the answer first, then the reasons, each fact with its source in brackets.",
     input: z.object({

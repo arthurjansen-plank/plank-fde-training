@@ -71,6 +71,7 @@ export const INVESTIGATE_LIMITS: AgentLimits = {
 export function saveFindingTool(findings: Finding[]) {
   return tool({
     name: "save_finding",
+    access: "viewer",
     description:
       "Saves one fact that matters for the question, with where it came from. Call it each time you learn such a fact.",
     input: z.object({
@@ -92,6 +93,7 @@ export function saveFindingTool(findings: Finding[]) {
 
 export const writeReportTool = tool({
   name: DONE_TOOL,
+  access: "viewer",
   description:
     "Writes the final report and ends the investigation. Call it once, last: the answer first, then the reasons, each fact with its source in brackets.",
   input: z.object({

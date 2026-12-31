@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Access } from "@/lib/roles";
+
 // What a tool is: a function in our code a model may ask to run. It picks
 // one from the name and description, so the description says *when* to call
 // it, not only what it does. The input is a Zod schema: providers send its
@@ -13,6 +15,8 @@ export type Tool<Shape extends z.ZodRawShape = z.ZodRawShape> = {
   // snake_case, unique: what the model calls.
   name: string;
   description: string;
+  // The lowest role that may call it.
+  access: Access;
   input: z.ZodObject<Shape>;
   // The result, as text for the model. Throw to report a failure: the loop
   // sends the message back as an error result. `signal`, when given, aborts
@@ -31,6 +35,7 @@ export type ToolRunOptions = { signal?: AbortSignal };
 export function tool<Shape extends z.ZodRawShape>(definition: {
   name: string;
   description: string;
+  access: Access;
   input: z.ZodObject<Shape>;
   run(
     input: z.output<z.ZodObject<Shape>>,
