@@ -1,7 +1,7 @@
 // Replaces personal data and secrets in a text with labels, before it is kept.
 
 const SECRET = /\bBearer\s+[\w.~+/=-]+|\b(?:sk-|ghp_|github_pat_|wb_)[\w-]+/gi;
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+const EMAIL = /[\p{L}\p{N}._%+'&=-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
 // A run of 7 or more digits with the separators a phone or a card is written
 // with; not one glued to a word, as in an id.
@@ -42,22 +42,32 @@ function redactRun(run: string): string {
       if (digits.length >= 13 && luhn(digits)) last = j;
     }
     if (last < 0) continue;
-    out += phone(run.slice(done, groups[i].index)) + "[card]";
+    out += phones(run.slice(done, groups[i].index)) + "[card]";
     done = groups[last].index + groups[last][0].length;
     i = last;
   }
-  return out + phone(run.slice(done));
+  return out + phones(run.slice(done));
 }
 
-// A piece of a run as a phone, or as it was: too short, or as long as a card
-// without being one (an order number), unless it starts as a call abroad.
-function phone(piece: string): string {
+// An unbroken group as long as a card: an order number, unless it starts as a
+// call abroad ("+" or "00").
+const ORDER_NUMBER = /((?<![\d+])(?<!\+\s)(?!00)\d{13,19}(?!\d))/;
+
+// A piece of a run with its phones labeled and its order numbers kept.
+function phones(piece: string): string {
+  // The split puts the order numbers at the odd places.
+  return piece
+    .split(ORDER_NUMBER)
+    .map((part, i) => (i % 2 ? part : phone(part)))
+    .join("");
+}
+
+// A part of a run as a phone, or as it was when it is too short.
+function phone(part: string): string {
   // From the first digit, or the "+" or "(" before it, to the last digit.
-  const found = /(?:\+\s?)?\(?\d(?:[^]*\d)?/.exec(piece);
-  if (!found) return piece;
+  const found = /(?:\+\s?)?\(?\d(?:[^]*\d)?/.exec(part);
+  if (!found) return part;
   const [number] = found;
-  const length = number.replace(/\D/g, "").length;
-  const abroad = /^(?:\+|00)/.test(number);
-  if (length < 7 || (length >= 13 && length <= 19 && !abroad)) return piece;
-  return piece.replace(number, "[phone]");
+  if (number.replace(/\D/g, "").length < 7) return part;
+  return part.replace(number, "[phone]");
 }

@@ -34,6 +34,16 @@ describe("redact", () => {
     ["token github_pat_11AB_cd", "token [secret]"],
     ["key wb_abc123", "key [secret]"],
     ["Authorization: Bearer eyJh.eyJz.sig-_", "Authorization: [secret]"],
+    ["call 55 11 91234-5678", "call [phone]"],
+    ["call 415-555-0100 400", "call [phone]"],
+    ["status 400 415 555 0100", "status [phone]"],
+    ["call 555-0100 555-0101", "call [phone]"],
+    ["on 2026-12-31 415-555-0100", "on [phone]"],
+    ["call +4155550100123", "call [phone]"],
+    ["order 4111111111111112 400", "order 4111111111111112 400"],
+    ["order 4111111111111112 212 555 0100", "order 4111111111111112 [phone]"],
+    ["mail o'brien@x.com", "mail [email]"],
+    ["mail a&b=c@x.com", "mail [email]"],
   ])("redacts %s", (text, expected) => {
     expect(redact(text)).toBe(expected);
   });
