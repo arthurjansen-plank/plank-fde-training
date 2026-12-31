@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { browseSiteTool } from "@/lib/browse-site";
+import { newNotebook, researchTools } from "@/lib/frameworks/tools";
+import { saveFindingTool, writeReportTool } from "@/lib/investigate";
 import { clearNotes, listNotes } from "@/lib/notes";
 import { inputJsonSchema, tool } from "@/lib/tool";
 import {
@@ -129,7 +132,37 @@ describe("toolsFor", () => {
   });
 });
 
+describe("each tool's access", () => {
+  it("lets a viewer save findings and write reports, and only an agent browse", () => {
+    expect(saveFindingTool([]).access).toBe("viewer");
+    expect(writeReportTool.access).toBe("viewer");
+    expect(browseSiteTool({ model: "unused" }).access).toBe("agent");
+  });
+
+  it("gives the research loop's own tools to a viewer", () => {
+    const tools = researchTools(newNotebook(), { embedder: null });
+    expect(tools.map((t) => [t.name, t.access])).toEqual([
+      ["web_search", "viewer"],
+      ["read_url", "viewer"],
+      ["save_finding", "viewer"],
+      ["write_report", "viewer"],
+    ]);
+  });
+});
+
 describe("tool()", () => {
+  it("does not compile without an access", () => {
+    // `npm run typecheck` fails here if access ever becomes optional.
+    // @ts-expect-error access is required
+    const unlabeled = tool({
+      name: "unlabeled",
+      description: "Says nothing about who may call it.",
+      input: z.object({}),
+      run: () => "",
+    });
+    expect(unlabeled.access).toBeUndefined();
+  });
+
   it("runs a sync or async function and returns its text", async () => {
     const echo = tool({
       name: "echo",
