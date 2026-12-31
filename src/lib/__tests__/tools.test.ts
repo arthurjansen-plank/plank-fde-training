@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { browseSiteTool } from "@/lib/browse-site";
+import { newNotebook, researchTools } from "@/lib/frameworks/tools";
+import { saveFindingTool, writeReportTool } from "@/lib/investigate";
 import { clearNotes, listNotes } from "@/lib/notes";
 import { inputJsonSchema, tool } from "@/lib/tool";
 import {
@@ -9,6 +12,7 @@ import {
   employeeTools,
   readUrlTool,
   saveNoteTool,
+  toolsFor,
   webSearchTool,
 } from "@/lib/tools";
 
@@ -87,11 +91,101 @@ describe("the tool sets", () => {
   });
 });
 
+describe("toolsFor", () => {
+  const options = { braveSearchKey: "k", tickets: true, embedder: null };
+  const names = (role: Parameters<typeof toolsFor>[0]) =>
+    toolsFor(role, options).map((t) => t.name);
+
+  it("offers public only the customer documents, the calculator and public pages", async () => {
+    expect(names("public")).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
+      "calculator",
+      "read_url",
+      "web_search",
+    ]);
+    const ls = toolsFor("public", options).find((t) => t.name === "ls")!;
+    expect(ls.access).toBe("public");
+    await expect(ls.run({ path: "it" })).rejects.toThrow(/Nothing at/);
+  });
+
+  it("gives the knowledge tools viewer over every section, public over the customer's", () => {
+    const knowledge = ["find", "ls", "cat", "grep"];
+    const accessOf = (tools: { name: string; access: string }[]) =>
+      tools.filter((t) => knowledge.includes(t.name)).map((t) => t.access);
+    expect(accessOf(employeeTools({ tickets: false }))).toEqual([
+      "viewer",
+      "viewer",
+      "viewer",
+      "viewer",
+    ]);
+    expect(accessOf(customerTools())).toEqual([
+      "public",
+      "public",
+      "public",
+      "public",
+    ]);
+  });
+
+  it("offers a viewer no tool that writes", () => {
+    expect(names("viewer")).toEqual([
+      "find",
+      "ls",
+      "cat",
+      "grep",
+      "calculator",
+      "read_url",
+      "web_search",
+      "find_ticket",
+      "find_contact",
+    ]);
+  });
+
+  it("offers an agent and an admin every employee tool", () => {
+    const all = employeeTools(options).map((t) => t.name);
+    expect(names("agent")).toEqual(all);
+    expect(names("admin")).toEqual(all);
+  });
+});
+
+describe("each tool's access", () => {
+  it("lets a viewer save findings and write reports, and only an agent browse", () => {
+    expect(saveFindingTool([]).access).toBe("viewer");
+    expect(writeReportTool.access).toBe("viewer");
+    expect(browseSiteTool({ model: "unused" }).access).toBe("agent");
+  });
+
+  it("gives the research loop's own tools to a viewer", () => {
+    const tools = researchTools(newNotebook(), { embedder: null });
+    expect(tools.map((t) => [t.name, t.access])).toEqual([
+      ["web_search", "viewer"],
+      ["read_url", "viewer"],
+      ["save_finding", "viewer"],
+      ["write_report", "viewer"],
+    ]);
+  });
+});
+
 describe("tool()", () => {
+  it("does not compile without an access", () => {
+    // `npm run typecheck` fails here if access ever becomes optional.
+    // @ts-expect-error access is required
+    const unlabeled = tool({
+      name: "unlabeled",
+      description: "Says nothing about who may call it.",
+      input: z.object({}),
+      run: () => "",
+    });
+    expect(unlabeled.access).toBeUndefined();
+  });
+
   it("runs a sync or async function and returns its text", async () => {
     const echo = tool({
       name: "echo",
       description: "Echoes.",
+      access: "public",
       input: z.object({ word: z.string() }),
       run: ({ word }) => word.toUpperCase(),
     });

@@ -455,6 +455,7 @@ describe("runTool", () => {
   const boom = tool({
     name: "boom",
     description: "Fails.",
+    access: "public",
     input: z.object({ n: z.number() }),
     run: () => {
       throw new Error("Out of order. Try later.");

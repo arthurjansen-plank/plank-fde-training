@@ -191,6 +191,7 @@ describe("streamChat", () => {
     const broken = tool({
       name: "broken",
       description: "Always fails.",
+      access: "public",
       input: z.object({}),
       run() {
         throw new Error("The service is down.");

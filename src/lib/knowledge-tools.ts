@@ -12,6 +12,7 @@ import {
   parsePath,
 } from "@/lib/knowledge";
 import { SECTIONS, type Section } from "@/lib/knowledge-model";
+import type { Access } from "@/lib/roles";
 import { type Tool, tool } from "@/lib/tool";
 import { customer } from "@/lib/customer";
 
@@ -84,9 +85,14 @@ export function knowledgeTools(options: KnowledgeToolOptions = {}): Tool[] {
     (options.sections ?? SECTIONS).includes(s),
   );
   const where = sections.join(", ");
+  // Anyone may read the customer sections; the rest needs a sign-in.
+  const access: Access = sections.every((s) => customerSections.includes(s))
+    ? "public"
+    : "viewer";
 
   const findTool = tool({
     name: "find",
+    access,
     description: `Searches the company knowledge base (sections: ${where}) for the sections closest to a question, by meaning when embeddings are available, otherwise by words. Returns up to ${FIND_LIMIT} hits, best first, each with its path ("<section>/<document>#<heading>"), a score from 0 to 1 and its first words. Call it first for any question about the company, then read the best hits with cat before you rely on them.`,
     input: z.object({
       query: z
@@ -128,6 +134,7 @@ export function knowledgeTools(options: KnowledgeToolOptions = {}): Tool[] {
 
   const lsTool = tool({
     name: "ls",
+    access,
     description: `Lists what is at a path in the knowledge base: "/" lists the sections (${where}), a section such as "policies" lists its documents with their summaries, a document such as "policies/refunds" lists its sections' paths. Call it to see what exists or a document's shape before reading it with cat.`,
     input: z.object({
       path: PATH.default("/").describe(
@@ -164,6 +171,7 @@ export function knowledgeTools(options: KnowledgeToolOptions = {}): Tool[] {
 
   const catTool = tool({
     name: "cat",
+    access,
     description:
       'Reads the knowledge base: one section by its path ("policies/refunds#who-can-refund-what", as find and ls give it) or a whole document ("policies/refunds"). Call it on a hit from find before you quote or rely on it; cite the path you read.',
     input: z.object({
@@ -189,6 +197,7 @@ export function knowledgeTools(options: KnowledgeToolOptions = {}): Tool[] {
 
   const grepTool = tool({
     name: "grep",
+    access,
     description:
       'Finds the lines that match a regular expression (case ignored) in the knowledge base, or in one document. Returns each line with its section\'s path. Call it for an exact figure, name or phrase that find may rank low, such as "US\\$200" or "restocking fee".',
     input: z.object({

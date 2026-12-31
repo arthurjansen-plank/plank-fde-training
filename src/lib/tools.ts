@@ -8,6 +8,7 @@ import type { Embedder } from "@/lib/embeddings";
 import { customerSections, knowledgeTools } from "@/lib/knowledge-tools";
 import { githubEnabled, githubTools } from "@/lib/github";
 import { NOTE_MAX_LENGTH, saveNote } from "@/lib/notes";
+import { type Access, allows } from "@/lib/roles";
 import { type Tool, tool } from "@/lib/tool";
 import { readPage, searchWeb, type WebOptions } from "@/lib/web";
 
@@ -19,6 +20,7 @@ export const calculator = tool({
   name: "calculator",
   description:
     'Evaluates an arithmetic expression exactly. Call it for any calculation, even a simple one, instead of working the numbers out yourself: totals, differences, percentages, unit costs. Supports + - * / % (remainder), ^ (power) and parentheses, e.g. "(1200 - 150) * 0.2" or "1234 * 5678".',
+  access: "public",
   input: z.object({
     expression: z
       .string()
@@ -42,6 +44,7 @@ export const saveNoteTool = tool({
   name: "save_note",
   description:
     "Saves a short note for later, in WorkBot's database. Call it when the employee asks you to remember, note down or keep something (\"remember that my laptop request is urgent\"). Write the note so it makes sense on its own later. Don't call it for anything they didn't ask you to keep.",
+  access: "agent",
   input: z.object({
     text: z
       .string()
@@ -76,6 +79,7 @@ export function readUrlTool({
     name: "read_url",
     description:
       "Fetches a public web page and returns its title and text (at most 8,000 characters). Call it when the employee shares a link or asks what a page says, or to read a search result before quoting it. Only public http(s) pages: local and private addresses are refused. The answer starts with when the page was fetched, as it may be a saved copy: tell the person that time.",
+    access: "public",
     input: z.object({
       url: z.string().min(1).describe("The full URL, starting with https://."),
     }),
@@ -108,6 +112,7 @@ export function webSearchTool(key: string, options: WebOptions = {}) {
     name: "web_search",
     description:
       "Searches the web (Brave Search) and returns titles, URLs and snippets. Call it for facts outside the company's documents that may be recent or that you are unsure of. Then read the best result with read_url before relying on it. Don't use it for company policies.",
+    access: "public",
     input: z.object({
       query: z
         .string()
@@ -148,8 +153,25 @@ const defaults = (): ToolSetOptions => ({
 // every section, the calculator, page reading, notes, and web search with a
 // Brave key.
 export function employeeTools(options: ToolSetOptions = defaults()): Tool[] {
+  return toolSet(options);
+}
+
+// The employee tools this role may use. No one signed in searches only the
+// customer sections.
+export function toolsFor(
+  role: Access,
+  options: ToolSetOptions = defaults(),
+): Tool[] {
+  const sections = allows(role, "viewer") ? undefined : customerSections;
+  return toolSet(options, sections).filter((t) => allows(role, t.access));
+}
+
+function toolSet(
+  options: ToolSetOptions,
+  sections?: typeof customerSections,
+): Tool[] {
   const tools = [
-    ...knowledgeTools({ embedder: options.embedder }),
+    ...knowledgeTools({ sections, embedder: options.embedder }),
     calculator,
     readUrlTool(),
     saveNoteTool,

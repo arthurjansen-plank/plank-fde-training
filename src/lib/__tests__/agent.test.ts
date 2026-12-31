@@ -11,6 +11,7 @@ import { mockAgentModel } from "@/test/mock-model";
 const lookup = tool({
   name: "lookup",
   description: "Looks up a word.",
+  access: "public",
   input: z.object({ word: z.string() }),
   run: ({ word }) => `${word} means something.`,
 });
@@ -18,6 +19,7 @@ const lookup = tool({
 const broken = tool({
   name: "broken",
   description: "Always fails.",
+  access: "public",
   input: z.object({}),
   run: () => {
     throw new Error("The archive is offline.");
@@ -27,6 +29,7 @@ const broken = tool({
 const finish = tool({
   name: "finish",
   description: "Ends the task with the answer.",
+  access: "public",
   input: z.object({ answer: z.string() }),
   run: ({ answer }) => `Answer: ${answer}`,
 });
@@ -164,6 +167,7 @@ describe("runAgent", () => {
     const counted = tool({
       name: "counted",
       description: "Counts its runs.",
+      access: "public",
       input: z.object({}),
       run: () => `run ${++ran}`,
     });
@@ -264,6 +268,7 @@ describe("runAgent limits", () => {
     const counted = tool({
       name: "counted",
       description: "Counts its runs.",
+      access: "public",
       input: z.object({}),
       run: () => `run ${++ran}`,
     });
@@ -308,6 +313,7 @@ describe("runAgent limits", () => {
     const slow = tool({
       name: "slow",
       description: "Takes its time.",
+      access: "public",
       input: z.object({}),
       run: () => new Promise<string>((r) => setTimeout(() => r("late"), 5_000)),
     });
@@ -333,6 +339,7 @@ describe("runAgent limits", () => {
     const cancellable = tool({
       name: "cancellable",
       description: "Waits until aborted.",
+      access: "public",
       input: z.object({}),
       run: (_input, options) => {
         signal = options?.signal;

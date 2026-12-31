@@ -117,6 +117,7 @@ export function githubTools(
 ): Tool[] {
   const findTicket = tool({
     name: "find_ticket",
+    access: "viewer",
     description:
       "Searches the synced copy of the team's tickets (GitHub issues) by words and returns up to 10 with number, title, state and link. It changes nothing. Call it first, before file_ticket or comment_on_ticket, to see whether a ticket already covers the matter.",
     input: z.object({
@@ -142,6 +143,7 @@ export function githubTools(
 
   const fileTicket = tool({
     name: "file_ticket",
+    access: "agent",
     description:
       "Files a new ticket (a GitHub issue) in the team's repository, once per key: the same key again returns the same ticket. It changes the repository: everyone with access sees the issue. Call find_ticket first, and call this only when the person asks for a ticket, never to answer a question. Put nothing personal in it. It never closes, reassigns or deletes a ticket. Use dry_run to show what would be filed.",
     input: z.object({
@@ -201,6 +203,7 @@ export function githubTools(
 
   const commentOnTicket = tool({
     name: "comment_on_ticket",
+    access: "agent",
     description:
       "Adds a comment to an existing ticket (a GitHub issue), once per key: the same key again returns the same comment. It changes the repository: everyone with access sees the comment. Call find_ticket first to get the number. Put nothing personal in the comment. It never closes, reassigns or deletes a ticket. Use dry_run to show what would be written.",
     input: z.object({

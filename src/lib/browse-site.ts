@@ -56,6 +56,7 @@ export function browseSiteTool(options: BrowseSiteOptions) {
 
   return tool({
     name: "browse_site",
+    access: "agent",
     description:
       "Opens the page in a real browser and works it like a person, from screenshots: clicks, types, scrolls. Call it when the answer only appears after using the page (a search box, a form, a button), when the page is drawn by JavaScript, or when read_url can't open the address. For a plain page, read_url is faster and cheaper.",
     input: z.object({
