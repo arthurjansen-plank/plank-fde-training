@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 export default function Forbidden() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
+      <SiteHeader account={false} />
       <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-6 py-16">
         <h1 className="text-2xl font-semibold tracking-tight">
           You can&apos;t open this

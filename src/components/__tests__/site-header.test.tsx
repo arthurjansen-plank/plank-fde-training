@@ -38,6 +38,12 @@ describe("SiteHeader's account", () => {
 describe("SiteHeader", () => {
   const markup = renderToStaticMarkup(<SiteHeader />);
 
+  it("leaves out who is signed in on a fully static page", () => {
+    const fixed = renderToStaticMarkup(<SiteHeader account={false} />);
+    expect(fixed).toContain('href="/sign-in"');
+    expect(fixed).not.toContain("<!--$");
+  });
+
   it("shows the product name", () => {
     expect(markup).toContain("WorkBot");
   });

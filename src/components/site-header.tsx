@@ -38,8 +38,9 @@ export async function Account() {
 // The bar at the top of the pages: the product name, the chat, the voice
 // line, dashboards,
 // requests, policies, admin, and the visitor's settings (what WorkBot
-// remembers). The admin's own settings are in the admin nav.
-export function SiteHeader() {
+// remembers). The admin's own settings are in the admin nav. A page that must
+// be fully static (a policy) leaves out who is signed in: it reads a cookie.
+export function SiteHeader({ account = true }: { account?: boolean }) {
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
@@ -68,9 +69,13 @@ export function SiteHeader() {
           <Link href="/settings" className={NAV_LINK}>
             Settings
           </Link>
-          <Suspense fallback={signInLink}>
-            <Account />
-          </Suspense>
+          {account ? (
+            <Suspense fallback={signInLink}>
+              <Account />
+            </Suspense>
+          ) : (
+            signInLink
+          )}
         </nav>
       </div>
     </header>
