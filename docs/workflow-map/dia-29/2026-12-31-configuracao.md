@@ -11,9 +11,9 @@ para que equipe vai cada ticket. Os comandos `npm run rule` e `npm run generate`
 ```mermaid
 flowchart TD
   cliente{"<b>Escolhe o cliente</b><br/>CUSTOMER, ou fieldstone<br/>customer.ts"}
-  arquivos[("<b>Os arquivos</b><br/>defaults.json: padrões do produto<br/>customers/&lt;id&gt;.json: o cliente<br/>rules.rules e &lt;id&gt;.rules: as regras")]
+  arquivos[("<b>Os arquivos</b><br/>defaults.json: padrões do produto<br/>customers/‹id›.json: o cliente<br/>rules.rules e ‹id›.rules: as regras")]
   niveis["<b>Junta os 3 níveis</b><br/>padrão, depois cliente, depois ROUTES<br/>settings.ts → config.ts"]
-  modelo["<b>Escolhe o modelo da tarefa</b><br/>modelFor(&quot;chat&quot;)<br/>routing.ts"]
+  modelo["<b>Escolhe o modelo da tarefa</b><br/>modelFor(“chat”)<br/>routing.ts"]
   regras{"<b>Aplica as regras no registro</b><br/>a primeira que bate define a equipe<br/>rules.ts"}
   propoe{{"<b>O modelo propõe uma linha</b><br/>npm run rule<br/>rule-proposal.ts"}}
   aprova["<b>Ensaio, e só grava com --approve</b><br/>dryRun e approve<br/>rule-proposal.ts"]
@@ -24,7 +24,7 @@ flowchart TD
   arquivos --> regras
   regras -->|"ticket “invoice not paid”<br/>vira equipe finance"| modelo
   propoe -.->|"uma linha que passa no parser,<br/>ou NONE (não dá para escrever)"| aprova
-  aprova -->|"acrescenta a linha em<br/>customers/&lt;id&gt;.rules"| arquivos
+  aprova -->|"acrescenta a linha em<br/>customers/‹id›.rules"| arquivos
   gera -->|"vendor.json → tabela, rota,<br/>página e teste"| arquivos
 ```
 
