@@ -30,7 +30,7 @@ import { withTrace } from "@/lib/tracing";
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
 const CONCURRENCY = 4;
-const TENANT = "eval";
+const CALLER = "eval";
 
 // Runs `jobs` CONCURRENCY at a time, keeping their order.
 async function pool<T>(jobs: (() => Promise<T>)[]): Promise<T[]> {
@@ -58,7 +58,7 @@ async function collect(count: number, promptName: string) {
   const replies = await pool(
     cases.map((golden) => () => {
       console.error(`${DIM}${golden.id}${RESET}`);
-      return withTrace({ tenant: TENANT, name: "answer" }, () =>
+      return withTrace({ caller: CALLER, name: "answer" }, () =>
         answer(golden.question, { system: prompt.text, model: chat }),
       );
     }),
@@ -86,7 +86,7 @@ async function compare() {
     pairs.map(
       ({ label, golden }) =>
         () =>
-          withTrace({ tenant: TENANT, name: "judge" }, () =>
+          withTrace({ caller: CALLER, name: "judge" }, () =>
             judge(golden, label.reply, judgeModel),
           ),
     ),
@@ -124,7 +124,7 @@ async function main() {
   if (values.collect !== undefined)
     await collect(Number(values.collect), values.prompt);
   else await compare();
-  console.error(`${DIM}The cost is in /admin/traces, under ${TENANT}${RESET}`);
+  console.error(`${DIM}The cost is in /admin/traces, under ${CALLER}${RESET}`);
   // The database connection would keep the process alive.
   process.exit(0);
 }

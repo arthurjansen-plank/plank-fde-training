@@ -26,7 +26,7 @@ import { withTrace } from "@/lib/tracing";
 
 const TASKS = ["chat", "triage", "extract"] as const;
 type Task = (typeof TASKS)[number];
-const TENANT = "eval";
+const CALLER = "eval";
 
 // --task and --count, checked: a whole number from 1 to 50.
 export function parseGenerateArgs(args: string[]): {
@@ -51,7 +51,7 @@ async function generate(task: Task, count: number): Promise<unknown[]> {
     const docs = await Promise.all(
       (await listDocuments(customerSections)).map((d) => getDocument(d.path)),
     );
-    return withTrace({ tenant: TENANT, name: "generate" }, () =>
+    return withTrace({ caller: CALLER, name: "generate" }, () =>
       chatCandidates(
         docs.filter((d) => d !== null),
         count,
@@ -69,7 +69,7 @@ async function generate(task: Task, count: number): Promise<unknown[]> {
       count,
     );
   }
-  const docs = await withTrace({ tenant: TENANT, name: "generate" }, () =>
+  const docs = await withTrace({ caller: CALLER, name: "generate" }, () =>
     extractCandidates(count, model),
   );
   const dir = path.join(CANDIDATES_DIR, "documents");

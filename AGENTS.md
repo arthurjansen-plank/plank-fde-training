@@ -118,7 +118,7 @@ Do not add a pnpm or yarn lockfile.
   priority, or invented documents with their records (`src/lib/eval-generate.ts`; Sonnet, triage needs no model).
 - `npm run routes [-- --task chat|triage|extract --provider anthropic|openai --runs <n>]` measures each task's eval on
   both sizes of each provider: a Markdown row each (score, spread, $/case, p95 from the traces), "no key" for a provider
-  without one (`src/lib/route-eval.ts`; tenant `routes`; Haiku and Sonnet, about $1 for `--runs 2`).
+  without one (`src/lib/route-eval.ts`; caller `routes`; Haiku and Sonnet, about $1 for `--runs 2`).
 - `npm run explain "<question>" [-- --model <id>]` runs the customer-reply pipeline (`explain()` in
   `src/lib/explainer.ts`): the trace as it happens, then the reply. Needs `ANTHROPIC_API_KEY`.
 - `ant auth login` (Anthropic's CLI) signs Claude in through the browser; `ANTHROPIC_AUTH=login`

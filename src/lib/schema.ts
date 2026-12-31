@@ -157,14 +157,14 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS notifications_by_time
   ON notifications (created_at DESC, seq DESC);
 
--- One row per model call (src/lib/tracing.ts): whom it served (tenant), what
+-- One row per model call (src/lib/tracing.ts): whom it served (caller), what
 -- for (name), which prompt version, its tokens, dollars and time. Never the
 -- text of the call. dollars is null when
 -- unknown: a model with no listed price, or a call cut short.
 CREATE TABLE IF NOT EXISTS traces (
   seq     bigint GENERATED ALWAYS AS IDENTITY,
   at      timestamptz NOT NULL,
-  tenant  text NOT NULL,
+  caller  text NOT NULL,
   name    text NOT NULL,
   prompt  text,
   model   text NOT NULL,
@@ -178,6 +178,20 @@ CREATE TABLE IF NOT EXISTS traces (
 );
 
 CREATE INDEX IF NOT EXISTS traces_by_time ON traces (at DESC, seq DESC);
+
+-- caller was named tenant. A database made before that renames its column once.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = current_schema()
+               AND table_name = 'traces' AND column_name = 'tenant')
+    AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = current_schema()
+                      AND table_name = 'traces' AND column_name = 'caller')
+  THEN
+    ALTER TABLE traces RENAME COLUMN tenant TO caller;
+  END IF;
+END $$;
 
 -- The versions of each prompt (src/lib/prompts.ts): its text, why it was
 -- written (note) and its share of the traffic in percent. The shares of one

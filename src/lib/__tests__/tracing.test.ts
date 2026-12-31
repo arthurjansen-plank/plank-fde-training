@@ -1,3 +1,5 @@
+import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite-pgvector";
 import { APICallError, generateText, isStepCount, streamText, tool } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +9,7 @@ import { z } from "zod";
 vi.mock("next/cache", () => ({ io: async () => {} }));
 
 import { query } from "@/lib/db";
+import { SCHEMA } from "@/lib/schema";
 import {
   errorName,
   recordTrace,
@@ -17,7 +20,7 @@ import {
 } from "@/lib/tracing";
 import { mockAgentModel, mockModel } from "@/test/mock-model";
 
-const CHAT = { tenant: "visitor-1", name: "chat", prompt: "workbot/system@2" };
+const CHAT = { caller: "visitor-1", name: "chat", prompt: "workbot/system@2" };
 const HAIKU = "claude-haiku-5-5";
 
 const USAGE = {
@@ -60,8 +63,39 @@ beforeEach(async () => {
   await query("DELETE FROM traces");
 });
 
+describe("the traces table", () => {
+  it("renames an old tenant column to caller, and applies twice", async () => {
+    const db = new PGlite({ extensions: { vector } });
+    await db.exec(`CREATE TABLE traces (
+      seq     bigint GENERATED ALWAYS AS IDENTITY,
+      at      timestamptz NOT NULL,
+      tenant  text NOT NULL,
+      name    text NOT NULL,
+      prompt  text,
+      model   text NOT NULL,
+      input   integer NOT NULL,
+      output  integer NOT NULL,
+      cached  integer NOT NULL,
+      dollars double precision,
+      ms      integer,
+      ok      boolean NOT NULL,
+      error   text
+    )`);
+    await db.query(
+      `INSERT INTO traces (at, tenant, name, model, input, output, cached, ok)
+       VALUES (now(), 'api', 'intake', 'm', 1, 1, 0, true)`,
+    );
+    await db.exec(SCHEMA);
+    await db.exec(SCHEMA);
+    const { rows: kept } = await db.query("SELECT * FROM traces");
+    expect(kept).toMatchObject([{ caller: "api" }]);
+    expect(kept[0]).not.toHaveProperty("tenant");
+    await db.close();
+  });
+});
+
 describe("traced", () => {
-  it("records a call with its tenant, tokens, cached tokens and dollars", async () => {
+  it("records a call with its caller, tokens, cached tokens and dollars", async () => {
     const { text } = await withTrace(CHAT, () =>
       generateText({ model: traced(answers("Hi")), prompt: "A secret" }),
     );
@@ -69,7 +103,7 @@ describe("traced", () => {
     const [row, ...more] = await rows();
     expect(more).toEqual([]);
     expect(row).toMatchObject({
-      tenant: "visitor-1",
+      caller: "visitor-1",
       name: "chat",
       prompt: "workbot/system@2",
       model: HAIKU,
@@ -92,7 +126,7 @@ describe("traced", () => {
     expect(await result.text).toBe("Hello");
     const [row] = await rows();
     expect(row).toMatchObject({
-      tenant: "visitor-1",
+      caller: "visitor-1",
       input: 1000,
       output: 200,
       cached: 800,
@@ -101,7 +135,7 @@ describe("traced", () => {
     expect(row.dollars).toBeCloseTo(DOLLARS, 12);
   });
 
-  it("charges every step of a streamed tool loop to the same tenant", async () => {
+  it("charges every step of a streamed tool loop to the same caller", async () => {
     const result = withTrace(CHAT, () =>
       streamText({
         model: traced(
@@ -118,7 +152,7 @@ describe("traced", () => {
       }),
     );
     expect(await result.text).toBe("Done");
-    expect((await rows()).map((row) => row.tenant)).toEqual([
+    expect((await rows()).map((row) => row.caller)).toEqual([
       "visitor-1",
       "visitor-1",
     ]);
@@ -233,23 +267,23 @@ describe("errorName", () => {
 });
 
 describe("traceSummary", () => {
-  it("adds up the last hours: totals, tenants, prompts and the latest", async () => {
+  it("adds up the last hours: totals, callers, prompts and the latest", async () => {
     const usage = { inputTokens: 1_000_000, outputTokens: 0 };
     const call = { model: HAIKU, usage, name: "chat" };
     await recordTrace({ ...call, ...CHAT, ms: 100 });
     await recordTrace({ ...call, ...CHAT, ms: 300 });
-    await recordTrace({ ...call, tenant: "api", name: "intake", ms: 200 });
+    await recordTrace({ ...call, caller: "api", name: "intake", ms: 200 });
     await recordTrace({
-      tenant: "terminal",
+      caller: "terminal",
       name: "chat",
       model: "unlisted",
       usage: { inputTokens: 5 },
       error: "Error",
     });
     // One from 2 days ago: not in the last 24 hours.
-    await recordTrace({ ...call, tenant: "old", ms: 9000 });
+    await recordTrace({ ...call, caller: "old", ms: 9000 });
     await query(
-      "UPDATE traces SET at = at - interval '2 days' WHERE tenant = 'old'",
+      "UPDATE traces SET at = at - interval '2 days' WHERE caller = 'old'",
     );
 
     const summary = await traceSummary(24);
@@ -258,18 +292,18 @@ describe("traceSummary", () => {
     expect(summary.totals.dollars).toBeCloseTo(0.3);
     expect(summary.totals.p50).toBe(200);
     expect(summary.totals.p95).toBeCloseTo(290);
-    expect(summary.tenants.map((t) => [t.tenant, t.calls])).toEqual([
+    expect(summary.callers.map((t) => [t.caller, t.calls])).toEqual([
       ["visitor-1", 2],
       ["api", 1],
       ["terminal", 1],
     ]);
-    expect(summary.tenants.reduce((sum, t) => sum + t.dollars, 0)).toBeCloseTo(
+    expect(summary.callers.reduce((sum, t) => sum + t.dollars, 0)).toBeCloseTo(
       summary.totals.dollars,
     );
     expect(summary.prompts).toMatchObject([
       { prompt: "workbot/system@2", calls: 2, p50: 200 },
     ]);
-    expect(summary.latest.map((t) => t.tenant)).toEqual([
+    expect(summary.latest.map((t) => t.caller)).toEqual([
       "terminal",
       "api",
       "visitor-1",
@@ -284,10 +318,10 @@ describe("traceSummary", () => {
 
   it("gives a visitor's short label, never the id that is their cookie", async () => {
     const id = "7f3a0c9e-1111-4222-8333-444455556666";
-    await recordTrace({ tenant: id, name: "chat", model: HAIKU, usage: {} });
+    await recordTrace({ caller: id, name: "chat", model: HAIKU, usage: {} });
     const summary = await traceSummary(24);
-    expect(summary.tenants[0].tenant).toBe("Visitor 7f3a");
-    expect(summary.latest[0].tenant).toBe("Visitor 7f3a");
+    expect(summary.callers[0].caller).toBe("Visitor 7f3a");
+    expect(summary.latest[0].caller).toBe("Visitor 7f3a");
     expect(JSON.stringify(summary)).not.toContain(id);
   });
 
@@ -301,7 +335,7 @@ describe("traceSummary", () => {
         p50: null,
         p95: null,
       },
-      tenants: [],
+      callers: [],
       prompts: [],
       latest: [],
     });
@@ -314,18 +348,18 @@ describe("spend", () => {
   const since = new Date(Date.now() - 3_600_000);
 
   async function record() {
-    await recordTrace({ ...call, tenant: "run", ms: 100 });
-    await recordTrace({ ...call, tenant: "run", name: "summary", ms: 300 });
-    await recordTrace({ ...call, tenant: "other", ms: 900 });
-    await recordTrace({ ...call, tenant: "run", ms: 9000 });
+    await recordTrace({ ...call, caller: "run", ms: 100 });
+    await recordTrace({ ...call, caller: "run", name: "summary", ms: 300 });
+    await recordTrace({ ...call, caller: "other", ms: 900 });
+    await recordTrace({ ...call, caller: "run", ms: 9000 });
     await query(
       "UPDATE traces SET at = at - interval '2 hours' WHERE ms = 9000",
     );
   }
 
-  it("sums a tenant's calls since a moment, with their p95", async () => {
+  it("sums a caller's calls since a moment, with their p95", async () => {
     await record();
-    const bill = await spend({ tenant: "run" }, since);
+    const bill = await spend({ caller: "run" }, since);
     expect(bill.calls).toBe(2);
     expect(bill.dollars).toBeCloseTo(0.2);
     expect(bill.p95).toBeCloseTo(290);
@@ -333,14 +367,14 @@ describe("spend", () => {
 
   it("narrows the bill to a name", async () => {
     await record();
-    const bill = await spend({ tenant: "run", name: "summary" }, since);
+    const bill = await spend({ caller: "run", name: "summary" }, since);
     expect(bill.calls).toBe(1);
     expect(bill.dollars).toBeCloseTo(0.1);
     expect(bill.p95).toBe(300);
   });
 
   it("answers zeros with no calls", async () => {
-    expect(await spend({ tenant: "run" }, since)).toEqual({
+    expect(await spend({ caller: "run" }, since)).toEqual({
       calls: 0,
       dollars: 0,
       p95: null,

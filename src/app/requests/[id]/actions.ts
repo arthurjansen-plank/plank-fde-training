@@ -95,7 +95,7 @@ export async function investigateRequest(
     : request.title;
   try {
     const result = await withTrace(
-      { tenant: "admin", name: "investigate" },
+      { caller: "admin", name: "investigate" },
       () =>
         investigate(question, modelFor("research"), {
           braveSearchKey: config.braveSearchKey,
@@ -181,7 +181,7 @@ export async function attachRecording(
     if (frames.length === 0) return "No frames could be read from that video.";
     const model = modelFor("read");
     const { scenes, summary } = await withTrace(
-      { tenant: "admin", name: "recording" },
+      { caller: "admin", name: "recording" },
       async () => {
         const scenes = await describeFrames(frames, model);
         return { scenes, summary: await summarize(scenes, model, { seconds }) };
@@ -235,7 +235,7 @@ export async function askAboutRecording(
   }
   try {
     const answer = await withTrace(
-      { tenant: "admin", name: "recording question" },
+      { caller: "admin", name: "recording question" },
       () => askRecording(recording.scenes, question, modelFor("read")),
     );
     return { question, answer };

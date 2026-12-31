@@ -185,9 +185,9 @@ describe("Session and the traces", () => {
     );
 
     expect(await query("SELECT * FROM traces ORDER BY seq")).toMatchObject([
-      { tenant: "terminal", name: "chat", input: 1_000_000, dollars: 0.1 },
-      { tenant: "terminal", name: "chat", ok: false, error: "TypeError" },
-      { tenant: "terminal", name: "research", ms: null },
+      { caller: "terminal", name: "chat", input: 1_000_000, dollars: 0.1 },
+      { caller: "terminal", name: "chat", ok: false, error: "TypeError" },
+      { caller: "terminal", name: "research", ms: null },
     ]);
     // The failed turn isn't counted by /cost.
     expect(session.turns).toHaveLength(2);

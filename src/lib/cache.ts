@@ -1,6 +1,6 @@
-import { currentTenant } from "@/lib/tracing";
+import { currentCaller } from "@/lib/tracing";
 
-// Saves repeat reads of public pages: a cache per tenant, in memory, with
+// Saves repeat reads of public pages: a cache per caller, in memory, with
 // stale-while-revalidate. A value older than asked is still returned at once,
 // while one replacement is fetched in the background. Errors are never kept.
 
@@ -55,7 +55,7 @@ export async function cached<T>(
   fetch: (background: boolean) => Promise<T>,
   { now = Date.now, signal }: { now?: () => number; signal?: AbortSignal } = {},
 ): Promise<Cached<T>> {
-  const id = JSON.stringify([currentTenant(), key]);
+  const id = JSON.stringify([currentCaller(), key]);
   const found = entries.get(id) as Cached<T> | undefined;
   if (!found) {
     let first = missing.get(id) as Promise<Cached<T>> | undefined;

@@ -50,7 +50,7 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (!parsed.success) return badRequest(parsed.error.issues);
 
   const summary = await requestSummary();
-  return withTrace({ tenant: "api", name: "page" }, () =>
+  return withTrace({ caller: "api", name: "page" }, () =>
     streamPage({
       prompt: parsed.data.prompt,
       currentSpec: parsed.data.currentSpec?.root

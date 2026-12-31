@@ -23,7 +23,7 @@ import { costOf } from "@/lib/providers";
 export type TraceContext = {
   // Whom the cost is charged to: a visitor's id, or a part of WorkBot such as
   // "api", "admin", "workflow" or "terminal".
-  tenant: string;
+  caller: string;
   // What the call is for: "chat", "summary", "extract".
   name: string;
   // The prompt version that answered, as "workbot/system@2".
@@ -38,9 +38,9 @@ export function withTrace<T>(trace: TraceContext, fn: () => T): T {
   return context.run(trace, fn);
 }
 
-// Whom the calls here are for: the tenant of the withTrace around them.
-export function currentTenant(): string {
-  return context.getStore()?.tenant ?? "none";
+// Whom the calls here are for: the caller of the withTrace around them.
+export function currentCaller(): string {
+  return context.getStore()?.caller ?? "none";
 }
 
 export type Call = TraceContext & {
@@ -58,11 +58,11 @@ export async function recordTrace(call: Call): Promise<void> {
   try {
     await query(
       `INSERT INTO traces
-         (at, tenant, name, prompt, model, input, output, cached, dollars, ms, ok, error)
+         (at, caller, name, prompt,model, input, output, cached, dollars, ms, ok, error)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         new Date().toISOString(),
-        call.tenant,
+        call.caller,
         call.name,
         call.prompt ?? null,
         call.model,
@@ -204,13 +204,13 @@ function watch(
 // Whom a call served, in words. A visitor's id is what tells WorkBot who they
 // are (their cookie), and the page has no login, so only its start leaves
 // this file.
-export function tenantName(tenant: string): string {
-  return /^[0-9a-f]{8}-/i.test(tenant)
-    ? `Visitor ${tenant.slice(0, 4)}`
-    : tenant;
+export function callerName(caller: string): string {
+  return /^[0-9a-f]{8}-/i.test(caller)
+    ? `Visitor ${caller.slice(0, 4)}`
+    : caller;
 }
 
-const Tenant = z.string().transform(tenantName);
+const Caller = z.string().transform(callerName);
 
 const Totals = z.object({
   calls: z.number(),
@@ -222,8 +222,8 @@ const Totals = z.object({
   p95: z.number().nullable(),
 });
 
-const TenantSpend = z.object({
-  tenant: Tenant,
+const CallerSpend = z.object({
+  caller: Caller,
   calls: z.number(),
   dollars: z.number(),
 });
@@ -238,7 +238,7 @@ const PromptSpend = z.object({
 const Trace = z.object({
   seq: z.coerce.number(),
   at: z.coerce.date(),
-  tenant: Tenant,
+  caller: Caller,
   name: z.string(),
   model: z.string(),
   input: z.number(),
@@ -252,7 +252,7 @@ const Trace = z.object({
 
 export type TraceSummary = {
   totals: z.infer<typeof Totals>;
-  tenants: z.infer<typeof TenantSpend>[];
+  callers: z.infer<typeof CallerSpend>[];
   prompts: z.infer<typeof PromptSpend>[];
   latest: z.infer<typeof Trace>[];
 };
@@ -267,27 +267,27 @@ const Spend = z.object({
   p95: z.number().nullable(),
 });
 
-// What a tenant's calls (of one name, when given) cost since a moment: how
+// What a caller's calls (of one name, when given) cost since a moment: how
 // many, their dollars and the p95 of their time, null with no call.
 export async function spend(
-  ctx: { tenant: string; name?: string },
+  ctx: { caller: string; name?: string },
   since: Date,
 ): Promise<z.infer<typeof Spend>> {
   const rows = await query(
     `SELECT ${SPEND}, ${percentile(0.95)} AS p95
      FROM traces
-     WHERE tenant = $1 AND at >= $2 AND ($3::text IS NULL OR name = $3)`,
-    [ctx.tenant, since.toISOString(), ctx.name ?? null],
+     WHERE caller = $1 AND at >= $2 AND ($3::text IS NULL OR name = $3)`,
+    [ctx.caller, since.toISOString(), ctx.name ?? null],
   );
   return Spend.parse(rows[0]);
 }
 
-// The last `hours` of calls: the totals, the spend by tenant and by prompt
+// The last `hours` of calls: the totals, the spend by caller and by prompt
 // version (the 20 that spent the most), and the 50 latest calls.
 export async function traceSummary(hours: number): Promise<TraceSummary> {
   await io();
   const since = [new Date(Date.now() - hours * 3_600_000).toISOString()];
-  const [totals, tenants, prompts, latest] = await Promise.all([
+  const [totals, callers, prompts, latest] = await Promise.all([
     query(
       `SELECT ${SPEND}, (count(*) FILTER (WHERE NOT ok))::int AS errors,
               coalesce(sum(cached), 0)::float8 AS cached,
@@ -296,8 +296,8 @@ export async function traceSummary(hours: number): Promise<TraceSummary> {
       since,
     ),
     query(
-      `SELECT tenant, ${SPEND} FROM traces WHERE at > $1
-       GROUP BY tenant ORDER BY dollars DESC, calls DESC, tenant LIMIT 20`,
+      `SELECT caller, ${SPEND} FROM traces WHERE at > $1
+       GROUP BY caller ORDER BY dollars DESC, calls DESC, caller LIMIT 20`,
       since,
     ),
     query(
@@ -307,7 +307,7 @@ export async function traceSummary(hours: number): Promise<TraceSummary> {
       since,
     ),
     query(
-      `SELECT seq, at, tenant, name, model, input, output, cached, dollars,
+      `SELECT seq, at, caller, name, model, input, output, cached, dollars,
               ms, ok, error
        FROM traces WHERE at > $1 ORDER BY at DESC, seq DESC LIMIT 50`,
       since,
@@ -315,7 +315,7 @@ export async function traceSummary(hours: number): Promise<TraceSummary> {
   ]);
   return {
     totals: Totals.parse(totals[0]),
-    tenants: z.array(TenantSpend).parse(tenants),
+    callers: z.array(CallerSpend).parse(callers),
     prompts: z.array(PromptSpend).parse(prompts),
     latest: z.array(Trace).parse(latest),
   };

@@ -64,7 +64,7 @@ export const documentApproval = inngest.createFunction(
       if ((await getItem(id))?.status !== "received") return null;
       const file = await fileOf(id);
       const kind = await withTrace(
-        { tenant: "workflow", name: "classify" },
+        { caller: "workflow", name: "classify" },
         () => classify(file, modelFor("triage")),
       );
       await updateItem(id, { kind });
@@ -76,7 +76,7 @@ export const documentApproval = inngest.createFunction(
       const schema: z.ZodObject = schemas[kind];
       const file = await fileOf(id);
       const { data, confidence, review } = await withTrace(
-        { tenant: "workflow", name: "extract" },
+        { caller: "workflow", name: "extract" },
         () => extract(file, schema, modelFor("extract")),
       );
       // A flag from the rules puts the total in doubt, however sure the model

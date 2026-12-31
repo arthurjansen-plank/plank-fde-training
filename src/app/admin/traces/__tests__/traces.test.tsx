@@ -14,13 +14,13 @@ const SUMMARY: TraceSummary = {
     p50: 1200,
     p95: 4800,
   },
-  tenants: [{ tenant: "Visitor 7f3a", calls: 1200, dollars: 0.2 }],
+  callers: [{ caller: "Visitor 7f3a", calls: 1200, dollars: 0.2 }],
   prompts: [{ prompt: "workbot/system@2", calls: 3, dollars: 0.1, p50: 900 }],
   latest: [
     {
       seq: 1,
       at: new Date("2026-12-17T14:02:11Z"),
-      tenant: "Visitor 7f3a",
+      caller: "Visitor 7f3a",
       name: "chat",
       model: "claude-haiku-5-5",
       input: 2140,
@@ -55,7 +55,7 @@ describe("Traces", () => {
 
   it("names each table by its heading", () => {
     const markup = renderToStaticMarkup(<Traces summary={SUMMARY} />);
-    const ids = ["Spend by tenant", "By prompt version", "Latest calls"].map(
+    const ids = ["Spend by caller", "By prompt version", "Latest calls"].map(
       (title) => {
         const id = markup.match(
           new RegExp(`<h2[^>]*\\sid="([^"]+)"[^>]*>${title}</h2>`),
@@ -90,7 +90,7 @@ describe("Traces", () => {
             p50: null,
             p95: null,
           },
-          tenants: [],
+          callers: [],
           prompts: [],
           latest: [],
         }}

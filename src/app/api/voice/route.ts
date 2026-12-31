@@ -52,7 +52,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let turn;
   try {
-    turn = await withTrace({ tenant: "api", name: "voice" }, () =>
+    turn = await withTrace({ caller: "api", name: "voice" }, () =>
       voiceTurn(parsed.data.turns, modelFor("chat"), {
         signal: request.signal,
       }),

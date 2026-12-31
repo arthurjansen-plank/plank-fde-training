@@ -45,7 +45,7 @@ import { withTrace } from "@/lib/tracing";
 const DIM = "\x1b[2m";
 const RESET = "\x1b[0m";
 const CONCURRENCY = 4;
-const TENANT = "eval";
+const CALLER = "eval";
 
 // The cases --only asks for: all without it, else those of a kind or the one
 // with an id. A blank value is refused: it would score every case, at full cost.
@@ -97,14 +97,14 @@ async function runChat(options: Options): Promise<Result> {
     const called: string[] = [];
     // No prompt version in the trace: /admin/traces compares the versions on
     // real visitors, and these calls would blur it.
-    const reply = await withTrace({ tenant: TENANT, name: "answer" }, () =>
+    const reply = await withTrace({ caller: CALLER, name: "answer" }, () =>
       answer(golden.question, {
         system: prompt.text,
         model: chat,
         onToolCall: (name) => called.push(name),
       }),
     );
-    const judgement = await withTrace({ tenant: TENANT, name: "judge" }, () =>
+    const judgement = await withTrace({ caller: CALLER, name: "judge" }, () =>
       judge(golden, reply, judgeModel, called),
     );
     const said = options.show ? `\n${reply}\n→ ${judgement.reason}\n` : "";
@@ -144,7 +144,7 @@ async function runTriage(options: Options): Promise<Result> {
   const model = modelFor("triage");
   const scores = await Promise.all(
     cases.map((c) =>
-      withTrace({ tenant: TENANT, name: "triage" }, () =>
+      withTrace({ caller: CALLER, name: "triage" }, () =>
         triage(c.message, model, { onCost: () => {} }),
       ).then((got) => triageScore(c, got)),
     ),
@@ -157,7 +157,7 @@ async function runTriage(options: Options): Promise<Result> {
 async function runExtract(options: Options): Promise<Result> {
   const suite = await extractSuite({ smoke: options.smoke });
   const docs = suite.task === "extract" ? suite.cases : [];
-  const rows = await withTrace({ tenant: TENANT, name: "extract" }, () =>
+  const rows = await withTrace({ caller: CALLER, name: "extract" }, () =>
     scoreDocuments(docs, modelFor("extract")),
   );
   const scores = rows.map((row) =>
@@ -211,7 +211,7 @@ async function main() {
     for (const result of results) await record(result, commit);
   }
   console.error(
-    `${DIM}${((Date.now() - started) / 1000).toFixed(0)} s; the cost is in /admin/traces, under ${TENANT}${RESET}`,
+    `${DIM}${((Date.now() - started) / 1000).toFixed(0)} s; the cost is in /admin/traces, under ${CALLER}${RESET}`,
   );
   const failed = values.gate
     ? gated.some(({ verdict }) => !verdict.pass)

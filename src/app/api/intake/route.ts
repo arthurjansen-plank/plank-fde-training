@@ -51,7 +51,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   let created;
   try {
-    created = await withTrace({ tenant: "api", name: "intake" }, () =>
+    created = await withTrace({ caller: "api", name: "intake" }, () =>
       intake(parsed.data.message, modelFor("triage"), {
         signal: request.signal,
       }),
