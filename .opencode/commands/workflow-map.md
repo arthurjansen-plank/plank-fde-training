@@ -106,7 +106,8 @@ flowchart TD
 - Seta que sai de uma decisão sempre diz quando aquele caminho é usado, com um exemplo curto entre aspas curvas. Uma recusa diz o motivo em palavras, com o código entre parênteses.
 - Selos `NOVO` e `MUDOU` no "depois"; `SAIU` no "antes". No modo mapa, sem selos.
 - No antes/depois, mantenha os mesmos ids e a mesma ordem nos dois desenhos, para as peças iguais ficarem perto do mesmo lugar.
-- Texto sempre entre aspas retas, e aspas curvas dentro dele. Não comece um texto com `+`, `-`, `*` ou número com ponto: o Mermaid lê como lista e mostra erro. Não use `end` como id.
+- Texto sempre entre aspas retas, e aspas curvas dentro dele, também em código: `modelFor(“chat”)`. Não comece um texto com `+`, `-`, `*` ou número com ponto: o Mermaid lê como lista e mostra erro. Não use `end` como id.
+- Nada de entidade HTML (`&quot;`, `&lt;`, `&gt;`, `&amp;`) nem de `<` e `>` soltos num rótulo: o GitHub converte a entidade antes de o Mermaid ler, e uma aspa reta fecha o texto no meio ("Parse error"). Para um marcador, use `‹id›`; para "e", escreva a palavra. Só `<br/>` e `<b>` ficam.
 
 `sequenceDiagram` só entra se o fluxo for complexo (vários agentes conversando, muitas idas e voltas) ou se a pessoa pedir. Nesse caso, some depois do desenho principal, sem trocar.
 
@@ -158,7 +159,7 @@ Ordem fixa do mapa:
 7. **`## Se alguém te perguntar`**: 2 a 4 frases prontas para falar em voz alta, numa citação.
 8. **`## Detalhes técnicos`**: uma tabela "Passo | Onde" com `arquivo:linha`, depois **Mudanças internas**, **Pontos de atenção** e o commit de base.
 
-Dentro de um rótulo do Mermaid, escreva `<` e `>` como `&lt;` e `&gt;`. Rode `npx prettier --write` nos arquivos. Não faça commit sem a pessoa pedir: o mapa entra por um PR, como qualquer documento.
+Rode `npx prettier --write` nos arquivos. Não faça commit sem a pessoa pedir: o mapa entra por um PR, como qualquer documento.
 
 Página HTML só se a pessoa pedir: o mesmo conteúdo, em `.workflow-map/AAAA-MM-DD-nome-do-fluxo.html`, fora do git.
 
@@ -170,7 +171,7 @@ Página HTML só se a pessoa pedir: o mesmo conteúdo, em `.workflow-map/AAAA-MM
 - Nenhuma mudança relevante do diff ficou de fora, nem que seja em uma linha nos detalhes.
 - Não invente o motivo de uma mudança. Se o commit, o ticket ou a spec disserem, use; senão, conte só o efeito.
 - Releia o desenho e o resumo como quem nunca viu o código. Todo código, sigla e nome tem o significado ao lado? Peças parecidas têm a diferença dita? O padrão tem nome? Se não, corrija antes de entregar.
-- Se houver Mermaid CLI ou navegador, renderize o Mermaid e olhe. Um erro de sintaxe estraga o desenho inteiro.
+- Renderize o Mermaid como o GitHub vê: converta as entidades HTML do bloco antes (`python3 -c "import html,sys;print(html.unescape(sys.stdin.read()))"`) e rode `npx -y @mermaid-js/mermaid-cli@11 -i mapa.mmd -o mapa.png` (se ele não achar um navegador, passe `-p` com um JSON `{"executablePath": "<caminho do Chrome>"}`). Olhe a imagem. Um erro de sintaxe estraga o desenho inteiro, e sem converter as entidades o erro não aparece.
 - O desenho em texto e o Mermaid têm as mesmas caixas e as mesmas setas.
 
 Se já existir um mapa do mesmo fluxo em `docs/workflow-map/`, parta dele: use o commit de base anotado nos detalhes, releia só o que mudou desde então e atualize o mesmo arquivo.
