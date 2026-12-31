@@ -124,6 +124,38 @@ describe("config.alerts", () => {
   });
 });
 
+describe("config.secrets", () => {
+  // 32 bytes, written in base64: what openssl rand -base64 32 prints.
+  const KEY = Buffer.alloc(32, 7).toString("base64");
+
+  it("is undefined when the keys are not set", async () => {
+    const config = await loadConfig({
+      SECRETS_KEY: undefined,
+      SECRETS_KEY_PREVIOUS: undefined,
+    });
+    expect(config.secrets).toEqual({ key: undefined, previous: undefined });
+  });
+
+  it("reads each key as its 32 bytes", async () => {
+    const config = await loadConfig({
+      SECRETS_KEY: KEY,
+      SECRETS_KEY_PREVIOUS: Buffer.alloc(32, 9).toString("base64"),
+    });
+    expect(config.secrets.key).toEqual(Buffer.alloc(32, 7));
+    expect(config.secrets.previous).toEqual(Buffer.alloc(32, 9));
+  });
+
+  it.each([
+    ["a password", "my-password-123"],
+    ["16 bytes", Buffer.alloc(16, 7).toString("base64")],
+    ["hex", Buffer.alloc(32, 7).toString("hex")],
+  ])("refuses %s", async (_, value) => {
+    await expect(loadConfig({ SECRETS_KEY: value })).rejects.toThrow(
+      "SECRETS_KEY must be 32 bytes in base64",
+    );
+  });
+});
+
 describe("config.posthog", () => {
   it("is off without POSTHOG_KEY", async () => {
     const config = await loadConfig({ POSTHOG_KEY: undefined });

@@ -103,6 +103,9 @@ All the server's data lives in one Postgres database, reached only through
   key writes once (`docs/integrations.md`, `docs/data-layer.md`).
 - **Contacts:** `contacts`, one `Contact` per person in the data: ticket assignees and the senders of documents, a
   sender keyed by email. The rules in `content/rules.json` clean phones and companies before they are stored (D22).
+- **Access:** `users` (a person or a service, with one role), their `keys` (only a hash each), `sessions` (a signed-in
+  browser, ended when its key is revoked) and `credentials` (a user's own token for another system, sealed with
+  `SECRETS_KEY`).
 
 Conversations are **not** in the database: the browser keeps them in `localStorage`.
 

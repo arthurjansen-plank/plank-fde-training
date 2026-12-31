@@ -61,6 +61,10 @@ export const env = {
   inngestSigningKey: process.env.INNGEST_SIGNING_KEY,
   // Optional: who may change the prompts in production (src/lib/admin.ts). Server-only.
   adminPassword: process.env.ADMIN_PASSWORD,
+  // Optional: the key that seals stored tokens, and the one before it while a
+  // reseal moves them (src/lib/secrets.ts). Server-only.
+  secretsKey: process.env.SECRETS_KEY,
+  secretsKeyPrevious: process.env.SECRETS_KEY_PREVIOUS,
   // Optional: the day's spend that alerts the team (src/inngest/watch.ts). Server-only.
   alertDailyDollars: process.env.ALERT_DAILY_DOLLARS,
 } as const;
