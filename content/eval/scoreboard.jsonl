@@ -29,3 +29,15 @@
 {"at":"2026-12-29T05:42:02.850Z","commit":"e0efe74","task":"chat","smoke":false,"mean":0.9758064516129032,"margin":0.0331169772392379,"cases":31}
 {"at":"2026-12-29T05:42:02.850Z","commit":"e0efe74","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
 {"at":"2026-12-29T05:42:02.850Z","commit":"e0efe74","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2026-12-30T04:45:41.948Z","commit":"e59fa21","task":"chat","smoke":false,"mean":0.9587096774193548,"margin":0.03966372021405064,"cases":31}
+{"at":"2026-12-30T04:45:41.948Z","commit":"e59fa21","task":"triage","smoke":false,"mean":0.95,"margin":0.053676810635506285,"cases":30}
+{"at":"2026-12-30T04:45:41.949Z","commit":"e59fa21","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2026-12-31T04:45:10.344Z","commit":"620aecb","task":"chat","smoke":false,"mean":0.9780645161290322,"margin":0.023357967147216486,"cases":31}
+{"at":"2026-12-31T04:45:10.345Z","commit":"620aecb","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
+{"at":"2026-12-31T04:45:10.345Z","commit":"620aecb","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2027-01-01T04:49:40.961Z","commit":"49ba022","task":"chat","smoke":false,"mean":0.9406451612903227,"margin":0.04646073421834778,"cases":31}
+{"at":"2027-01-01T04:49:40.961Z","commit":"49ba022","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
+{"at":"2027-01-01T04:49:40.961Z","commit":"49ba022","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
+{"at":"2027-01-02T11:00:50.319Z","commit":"49ba022","task":"chat","smoke":false,"mean":0.996774193548387,"margin":0.006219767603886521,"cases":31}
+{"at":"2027-01-02T11:00:50.319Z","commit":"49ba022","task":"triage","smoke":false,"mean":0.9333333333333333,"margin":0.060822023301749156,"cases":30}
+{"at":"2027-01-02T11:00:50.319Z","commit":"49ba022","task":"extract","smoke":false,"mean":0.98,"margin":0.021470724254202503,"cases":30}
